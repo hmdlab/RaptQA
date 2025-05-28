@@ -6,7 +6,7 @@ import random
 import re
 import time
 from collections import Counter, defaultdict
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Literal, Set, Tuple
 
 import matplotlib
 
@@ -424,39 +424,6 @@ def compute_loss(
 # =====================================================================================
 # 6. 再構成誤差・疑似尤度・分布比較・可視化など
 # =====================================================================================
-#
-# def reconstruction_error(rbm: BetaPottsRBM, v_batch: torch.Tensor, bidx_batch: torch.Tensor):
-#     rbm.eval()
-#     with torch.no_grad():
-#         h, _ = rbm.sample_h(v_batch, bidx_batch)
-#         v_recon, _ = rbm.sample_v(h, bidx_batch)
-#         B = v_batch.size(0)
-#         D = rbm.D
-#         Q = rbm.Q
-#         orig_cat = v_batch.view(B, D, Q).argmax(dim=2)
-#         recon_cat = v_recon.view(B, D, Q).argmax(dim=2)
-#         mismatches = (orig_cat != recon_cat).sum().item()
-#         mismatch_fraction = mismatches / (B * D)
-#     return mismatch_fraction
-#
-#
-# def reconstruction_error_single(rbm: SingleBetaRBM, v_batch: torch.Tensor):
-#     """
-#     SingleBetaRBM用のrecon error
-#     """
-#     rbm.eval()
-#     with torch.no_grad():
-#         h, _ = rbm.sample_h(v_batch)
-#         v_recon, _ = rbm.sample_v(h)
-#         B, DQ = v_batch.shape
-#         D = rbm.D
-#         Q = rbm.Q
-#         orig_cat = v_batch.view(B, D, Q).argmax(dim=2)
-#         recon_cat = v_recon.view(B, D, Q).argmax(dim=2)
-#         mismatches = (orig_cat != recon_cat).sum().item()
-#         mismatch_fraction = mismatches / (B * D)
-#     return mismatch_fraction
-#
 def reconstruction_error(
     rbm: BetaPottsRBM,
     v_batch: torch.Tensor,
@@ -541,307 +508,181 @@ def random_subset_of_dataloader(loader: DataLoader, max_subset_size=1000):
 
 
 # =====================================================================================
-# 6‑B.  log‑sum‑exp 安定化版 : pseudo‑likelihood
+# 6‑B.  pseudo‑likelihood
 # =====================================================================================
 
-# def compute_pseudo_likelihood_incr(
-#     rbm: BetaPottsRBM,
-#     v_batch: torch.Tensor,
-#     bidx_batch: torch.Tensor,
-#     single_random_site: bool = True,
-# ) -> float:
-#     """
-#     BetaPottsRBM 用 : 1 サイト (または全サイト) を入れ替える近似 ‑logPL。
-#     log‑sum‑exp trick で exp オーバーフローを防ぐ。
-#     """
-#     rbm.eval()
-#     B = v_batch.size(0)
-#     D, Q = rbm.D, rbm.Q
-#     v_3d = v_batch.view(B, D, Q)
-#
-#     log_prob_accum, denom_count = 0.0, 0
-#     eps = 1e-12  # 端数用だが log_softmax 採用で通常は不要
-#
-#     with torch.no_grad():
-#         all_betas = rbm.beta_schedule()
-#         betas_for_batch = all_betas[bidx_batch]
-#         lin_h = (v_batch @ rbm.W.view(D * Q, rbm.hidden_units)) + rbm.b_h  # shape: [B,H]
-#         vbias_all = (v_3d * rbm.b_v).sum(dim=(1, 2))                       # shape: [B]
-#
-#         if single_random_site:
-#             rand_sites = torch.randint(0, D, (B,), device=v_batch.device)
-#
-#             for b in range(B):
-#                 beta_b = betas_for_batch[b]
-#                 i_site = rand_sites[b].item()
-#                 k_true = v_3d[b, i_site].argmax().item()
-#
-#                 # エネルギーの候補を作る
-#                 E_candidates = []
-#                 for k_cat in range(Q):
-#                     if k_cat == k_true:
-#                         # 元のエネルギー
-#                         E_true = -(
-#                             beta_b * vbias_all[b] + F.softplus(beta_b * lin_h[b]).sum()
-#                         )
-#                         E_candidates.append(E_true)
-#                     else:
-#                         delta_vb = (
-#                             rbm.b_v[i_site, k_cat] - rbm.b_v[i_site, k_true]
-#                         ).item()
-#                         w_diff = rbm.W[i_site, k_cat] - rbm.W[i_site, k_true]
-#                         new_lin = lin_h[b] + w_diff
-#                         E_new = -(
-#                             beta_b * (vbias_all[b] + delta_vb)
-#                             + F.softplus(beta_b * new_lin).sum()
-#                         )
-#                         E_candidates.append(E_new)
-#
-#                 logits = -torch.tensor(E_candidates, device=v_batch.device)  # −E
-#                 log_probs = torch.log_softmax(logits, dim=0)                 # 安定化
-#                 log_prob_accum += log_probs[k_true].item()
-#                 denom_count += 1
-#         else:
-#             # 全サイト版
-#             for b in range(B):
-#                 beta_b = betas_for_batch[b]
-#                 vb_orig = vbias_all[b]
-#                 lin_h_b = lin_h[b]
-#
-#                 for i_site in range(D):
-#                     k_true = v_3d[b, i_site].argmax().item()
-#                     E_candidates = []
-#                     for k_cat in range(Q):
-#                         if k_cat == k_true:
-#                             E_true = -(
-#                                 beta_b * vb_orig + F.softplus(beta_b * lin_h_b).sum()
-#                             )
-#                             E_candidates.append(E_true)
-#                         else:
-#                             delta_vb = (
-#                                 rbm.b_v[i_site, k_cat] - rbm.b_v[i_site, k_true]
-#                             ).item()
-#                             w_diff = rbm.W[i_site, k_cat] - rbm.W[i_site, k_true]
-#                             new_lin = lin_h_b + w_diff
-#                             E_new = -(
-#                                 beta_b * (vb_orig + delta_vb)
-#                                 + F.softplus(beta_b * new_lin).sum()
-#                             )
-#                             E_candidates.append(E_new)
-#
-#                     logits = -torch.tensor(E_candidates, device=v_batch.device)
-#                     log_probs = torch.log_softmax(logits, dim=0)
-#                     log_prob_accum += log_probs[k_true].item()
-#                     denom_count += 1
-#
-#     if denom_count == 0:
-#         return 0.0
-#     avg_log_prob = log_prob_accum / denom_count
-#     return -avg_log_prob  # −logPL
 
-
+@torch.no_grad()
 def compute_pseudo_likelihood_incr(
-    rbm: BetaPottsRBM,
-    v_batch: torch.Tensor,
-    bidx_batch: torch.Tensor,
+    rbm: "BetaPottsRBM",
+    v_batch: torch.Tensor,  # (B, D*Q)
+    bidx_batch: torch.Tensor,  # (B,)
     single_random_site: bool = True,
-    reduction: str = "mean",  # ★ 追加
-) -> float:
+    reduction: Literal["mean", "sum", "none"] = "mean",
+) -> float | torch.Tensor:
     """
-    BetaPottsRBM 用 : 1 サイト (または全サイト) を入れ替える近似 ‑logPL。
-    log‑sum‑exp trick で exp オーバーフローを防ぐ。
+    (-)log-pseudo-likelihood for **BetaPottsRBM** (完全 GPU ベクトル化)。
+
+    Parameters
+    ----------
+    single_random_site : True  -> 各サンプルにつき 1 サイトだけを置換
+                         False -> 全 D サイトを平均
+    reduction          : {"mean","sum","none"}
+
+    Returns
+    -------
+    - float            … mean / sum
+    - torch.Tensor(B,) … none
     """
     rbm.eval()
-    B = v_batch.size(0)
-    D, Q = rbm.D, rbm.Q
-    v_3d = v_batch.view(B, D, Q)
-    device = v_batch.device
+    B, D, Q = v_batch.size(0), rbm.D, rbm.Q
+    H = rbm.hidden_units
+    dev = v_batch.device
+    dtype = v_batch.dtype
 
-    log_prob_accum = torch.zeros(B, device=device)
-    denom_count = torch.zeros(B, device=device)
+    # ---------- 事前計算 (各サンプル共通部分) ----------
+    v3d = v_batch.view(B, D, Q)  # (B,D,Q)
+    betas = rbm.beta_schedule()[bidx_batch]  # (B,)
+    lin_h_orig = v_batch @ rbm.W.view(D * Q, H) + rbm.b_h  # (B,H)
+    vbias_orig = (v3d * rbm.b_v).sum(dim=(1, 2))  # (B,)
 
-    # log_prob_accum, denom_count = 0.0, 0
-    eps = 1e-12  # 端数用だが log_softmax 採用で通常は不要
+    # ---------- 置換サイトを決定 ----------
+    if single_random_site:
+        sites = torch.randint(D, (B,), device=dev)  # (B,)
+        rep = 1  # ←1 サイト
+    else:  # ←全サイト
+        sites = torch.arange(D, device=dev).repeat(B)  # (B*D,)
+        rep = D
 
-    with torch.no_grad():
-        all_betas = rbm.beta_schedule()
-        betas_for_batch = all_betas[bidx_batch]
-        lin_h = (
-            v_batch @ rbm.W.view(D * Q, rbm.hidden_units)
-        ) + rbm.b_h  # shape: [B,H]
-        vbias_all = (v_3d * rbm.b_v).sum(dim=(1, 2))  # shape: [B]
+    B_eff = B * rep  # 展開後バッチ
+    betas_eff = betas.repeat_interleave(rep).to(dtype)  # (B_eff,)
+    vbias_eff = vbias_orig.repeat_interleave(rep).to(dtype)  # (B_eff,)
+    lin_h_eff = lin_h_orig.repeat_interleave(rep, 0).to(dtype)  # (B_eff,H)
 
-        if single_random_site:
-            rand_sites = torch.randint(0, D, (B,), device=v_batch.device)
+    # ---------- サイトごとのパラメータ ----------
+    W_site = rbm.W[sites]  # (B_eff,Q,H)
+    b_site = rbm.b_v[sites]  # (B_eff,Q)
+    k_true = v3d.repeat_interleave(rep, 0)[
+        torch.arange(B_eff, device=dev), sites
+    ]  # (B_eff,Q)
+    k_idx = k_true.argmax(dim=1)  # (B_eff,)
 
-            for b in range(B):
-                beta_b = betas_for_batch[b]
-                i_site = rand_sites[b].item()
-                k_true = v_3d[b, i_site].argmax().item()
+    # ---------- Δvb, ΔW (全カテゴリについて並列計算) ----------
+    delta_bv = b_site - b_site.gather(1, k_idx[:, None])  # (B_eff,Q)
 
-                # エネルギーの候補を作る
-                E_candidates = []
-                for k_cat in range(Q):
-                    if k_cat == k_true:
-                        # 元のエネルギー
-                        E_true = -(
-                            beta_b * vbias_all[b] + F.softplus(beta_b * lin_h[b]).sum()
-                        )
-                        E_candidates.append(E_true)
-                    else:
-                        delta_vb = (
-                            rbm.b_v[i_site, k_cat] - rbm.b_v[i_site, k_true]
-                        ).item()
-                        w_diff = rbm.W[i_site, k_cat] - rbm.W[i_site, k_true]
-                        new_lin = lin_h[b] + w_diff
-                        E_new = -(
-                            beta_b * (vbias_all[b] + delta_vb)
-                            + F.softplus(beta_b * new_lin).sum()
-                        )
-                        E_candidates.append(E_new)
+    idx_W = k_idx[:, None, None].expand(-1, 1, W_site.size(2))  # (B_eff, 1, H)
+    delta_W = W_site - W_site.gather(1, idx_W)  # (B_eff, Q, H)
 
-                logits = -torch.tensor(E_candidates, device=v_batch.device)  # −E
-                log_probs = torch.log_softmax(logits, dim=0)  # 安定化
-                log_prob_accum[b] += log_probs[k_true].item()
-                denom_count[b] += 1
-        else:
-            # 全サイト版
-            for b in range(B):
-                beta_b = betas_for_batch[b]
-                vb_orig = vbias_all[b]
-                lin_h_b = lin_h[b]
+    # ---------- エネルギー行列 E(b,site,q) ----------
+    lin_term = lin_h_eff[:, None, :] + delta_W  # (B_eff,Q,H)
+    hidden_term = F.softplus(betas_eff[:, None, None] * lin_term).sum(-1)  # (B_eff,Q)
+    E = -(
+        betas_eff[:, None] * (vbias_eff[:, None] + delta_bv) + hidden_term
+    )  # (B_eff,Q)
 
-                for i_site in range(D):
-                    k_true = v_3d[b, i_site].argmax().item()
-                    E_candidates = []
-                    for k_cat in range(Q):
-                        if k_cat == k_true:
-                            E_true = -(
-                                beta_b * vb_orig + F.softplus(beta_b * lin_h_b).sum()
-                            )
-                            E_candidates.append(E_true)
-                        else:
-                            delta_vb = (
-                                rbm.b_v[i_site, k_cat] - rbm.b_v[i_site, k_true]
-                            ).item()
-                            w_diff = rbm.W[i_site, k_cat] - rbm.W[i_site, k_true]
-                            new_lin = lin_h_b + w_diff
-                            E_new = -(
-                                beta_b * (vb_orig + delta_vb)
-                                + F.softplus(beta_b * new_lin).sum()
-                            )
-                            E_candidates.append(E_new)
+    # ---------- 条件付き log-prob ----------
+    logp = F.log_softmax(-E, dim=1)  # (B_eff,Q)
+    logp_true = logp[torch.arange(B_eff, device=dev), k_idx]  # (B_eff,)
 
-                    logits = -torch.tensor(E_candidates, device=v_batch.device)
-                    log_probs = torch.log_softmax(logits, dim=0)
-                    # log_prob_accum += log_probs[k_true].item()
-                    # denom_count += 1
-                    log_prob_accum[b] += log_probs[k_true].item()
-                    denom_count[b] += 1
-
-    denom_f = denom_count.to(dtype=log_prob_accum.dtype)
-    per_seq = -log_prob_accum / torch.clamp(denom_f, min=1)  # shape = (B,)
-
-    if reduction == "none":
-        return per_seq  # Tensor[B]
-    elif reduction == "sum":
-        return per_seq.sum().item()  # float
-    elif reduction == "mean":
-        return per_seq.mean().item()  # float
+    if single_random_site:
+        per_sample = -logp_true  # (B_eff,)
     else:
-        raise ValueError(f"Unknown reduction: {reduction}")
+        per_sample = -logp_true.view(B, D).mean(dim=1)  # (B,)
+
+    # ---------- reduction ----------
+    if reduction == "none":
+        return per_sample
+    if reduction == "sum":
+        return per_sample.sum().item()
+    if reduction == "mean":
+        return per_sample.mean().item()
+    raise ValueError(f"Unknown reduction: {reduction}")
 
 
+@torch.no_grad()
 def compute_pseudo_likelihood_incr_single(
-    rbm: SingleBetaRBM,
-    v_batch: torch.Tensor,
+    rbm: "SingleBetaRBM",
+    v_batch: torch.Tensor,  # (B, D*Q)
     single_random_site: bool = True,
-    reduction: str = "mean",  # ★ 追加
-) -> float:
+    reduction: Literal["mean", "sum", "none"] = "mean",
+) -> float | torch.Tensor:
     """
-    SingleBetaRBM 用 : 1 サイト (または全サイト) 入れ替え近似 ‑logPL。
-    log‑sum‑exp trick で数値安定化。
+    SingleBetaRBM 用 : 1 サイト (または全サイト) 入れ替え近似 -logPL 完全ベクトル化版。
+    log-sum-exp trick で数値安定化。B:バッチ, D:配列長, Q:アルファベット数, H:隠れユニット数
     """
     rbm.eval()
-    B = v_batch.size(0)
-    D, Q = rbm.D, rbm.Q
-    v_3d = v_batch.view(B, D, Q)
-    device = v_batch.device
+    B, D, Q = v_batch.size(0), rbm.D, rbm.Q
+    H = rbm.hidden_units
+    dev = v_batch.device
+    dtype = v_batch.dtype
 
-    log_prob_accum = torch.zeros(B, device=device)
-    denom_count = torch.zeros(B, device=device)
+    # --- 共通事前計算 ---
+    v3d = v_batch.view(B, D, Q)  # (B,D,Q)
+    W2d = rbm.W.view(D * Q, H)  # (D*Q,H)
+    h_lin = v_batch @ W2d + rbm.b_h  # (B,H)
+    vbias = (v3d * rbm.b_v).sum(dim=(1, 2))  # (B,)
 
-    # log_prob_accum, denom_count = 0.0, 0
-    eps = 1e-12
+    # --- 置換サイトの選択 ---
+    if single_random_site:
+        sites = torch.randint(0, D, (B,), device=dev)  # (B,)
+        rep = 1
+    else:
+        sites = torch.arange(D, device=dev).repeat(B)  # (B*D,)
+        rep = D
 
-    with torch.no_grad():
-        h_lin = (v_batch @ rbm.W.view(D * Q, rbm.hidden_units)) + rbm.b_h
-        vbias_all = (v_3d * rbm.b_v).sum(dim=(1, 2))
+    # --- バッチ展開 ---
+    B_eff = B * rep
+    batch_idx = torch.arange(B, device=dev).repeat_interleave(rep)  # (B_eff,)
+    sites_eff = sites  # (B_eff,)
 
-        if single_random_site:
-            rand_sites = torch.randint(0, D, (B,), device=v_batch.device)
+    h_lin_eff = h_lin.repeat_interleave(rep, 0)  # (B_eff,H)
+    vbias_eff = vbias.repeat_interleave(rep)  # (B_eff,)
 
-            for b in range(B):
-                i_site = rand_sites[b].item()
-                k_true = v_3d[b, i_site].argmax().item()
+    # --- サイト依存パラメータ取得 ---
+    W_site = rbm.W[sites_eff]  # (B_eff,Q,H)
+    b_site = rbm.b_v[sites_eff]  # (B_eff,Q)
 
-                E_candidates = []
-                for k_cat in range(Q):
-                    if k_cat == k_true:
-                        E_true = -(vbias_all[b] + F.softplus(h_lin[b]).sum())
-                        E_candidates.append(E_true)
-                    else:
-                        delta_vb = (
-                            rbm.b_v[i_site, k_cat] - rbm.b_v[i_site, k_true]
-                        ).item()
-                        w_diff = rbm.W[i_site, k_cat] - rbm.W[i_site, k_true]
-                        new_lin = h_lin[b] + w_diff
-                        E_new = -(vbias_all[b] + delta_vb + F.softplus(new_lin).sum())
-                        E_candidates.append(E_new)
+    # --- 真のカテゴリ index ---
+    v3d_flat = v3d.repeat_interleave(rep, 0)  # (B_eff,D,Q)
+    true_onehot = v3d_flat[torch.arange(B_eff, device=dev), sites_eff]  # (B_eff,Q)
+    k_idx = true_onehot.argmax(dim=1)  # (B_eff,)
 
-                logits = -torch.tensor(E_candidates, device=v_batch.device)
-                log_probs = torch.log_softmax(logits, dim=0)
-                log_prob_accum[b] += log_probs[k_true].item()
-                denom_count[b] += 1
-        else:
-            for b in range(B):
-                for i_site in range(D):
-                    k_true = v_3d[b, i_site].argmax().item()
-                    E_candidates = []
-                    for k_cat in range(Q):
-                        if k_cat == k_true:
-                            E_true = -(vbias_all[b] + F.softplus(h_lin[b]).sum())
-                            E_candidates.append(E_true)
-                        else:
-                            delta_vb = (
-                                rbm.b_v[i_site, k_cat] - rbm.b_v[i_site, k_true]
-                            ).item()
-                            w_diff = rbm.W[i_site, k_cat] - rbm.W[i_site, k_true]
-                            new_lin = h_lin[b] + w_diff
-                            E_new = -(
-                                vbias_all[b] + delta_vb + F.softplus(new_lin).sum()
-                            )
-                            E_candidates.append(E_new)
+    # --- Δバイアス, Δ重み ---
+    delta_bv = b_site - b_site.gather(1, k_idx[:, None])  # (B_eff,Q)
+    idx_W = k_idx[:, None, None].expand(-1, 1, W_site.size(2))  # (B_eff, 1, H)
+    delta_W = W_site - W_site.gather(1, idx_W)  # (B_eff, Q, H)
 
-                    logits = -torch.tensor(E_candidates, device=v_batch.device)
-                    log_probs = torch.log_softmax(logits, dim=0)
-                    log_prob_accum[b] += log_probs[k_true].item()
-                    denom_count[b] += 1
+    # --- 新 lin_h for each (b_eff, q) ---
+    new_lin = h_lin_eff.unsqueeze(1) + delta_W  # (B_eff,Q,H)
 
-    # if denom_count == 0:
-    #     return 0.0
-    # avg_log_prob = log_prob_accum / denom_count
-    # return -avg_log_prob  # −logPL
-    denom_f = denom_count.to(dtype=log_prob_accum.dtype)
-    per_seq = -log_prob_accum / torch.clamp(denom_f, min=1)
+    # --- 隠れ層項 ---
+    hidden_term = F.softplus(new_lin).sum(dim=2)  # (B_eff,Q)
+
+    # --- ロジット (–E ではなく vbias+Δbv+hidden をそのまま使う) ---
+    logits = (
+        vbias_eff.unsqueeze(1)  # (B_eff,1)
+        + delta_bv  # (B_eff,Q)
+        + hidden_term  # (B_eff,Q)
+    )  # -> (B_eff,Q)
+
+    # --- 対数確率取得 ---
+    logp = F.log_softmax(logits, dim=1)  # (B_eff,Q)
+    logp_true = logp[torch.arange(B_eff, device=dev), k_idx]  # (B_eff,)
+
+    # --- 各サンプルあたりの -logPL ---
+    if single_random_site:
+        per_seq = -logp_true  # (B_eff==B,)
+    else:
+        per_seq = -logp_true.view(B, D).mean(dim=1)  # (B,)
+
+    # --- reduction ---
     if reduction == "none":
         return per_seq
-    elif reduction == "sum":
+    if reduction == "sum":
         return per_seq.sum().item()
-    elif reduction == "mean":
+    if reduction == "mean":
         return per_seq.mean().item()
-    else:
-        raise ValueError(f"Unknown reduction: {reduction}")
+    raise ValueError(f"Unknown reduction: {reduction}")
 
 
 def compute_distribution_metrics(
@@ -2054,13 +1895,15 @@ def main(resume=True):
     # data_dir = "./toy_data_30"  # <- データフォルダ（CSVがある場所）
     # data_dir = "./toy_data_40"  # <- データフォルダ（CSVがある場所）
     # data_dir = "./rna_csv"  # <- データフォルダ（CSVがある場所）
-    data_dir = "./rna_csv_log"  # <- データフォルダ（CSVがある場所）
+    # data_dir = "./rna_csv_log"  # <- データフォルダ（CSVがある場所）
+    data_dir = "./RAPT20"  # <- データフォルダ（CSVがある場所）
+    # data_dir = "./RAPT20_log"  # <- データフォルダ（CSVがある場所）
     split_file = os.path.join(data_dir, "split_info.json")
 
     # 事前学習関連
     # epochs_pre = 20000
     epochs_pre = 0
-    # epochs_pre = 100
+    # epochs_pre = 1000
     cd_k_pre = 2
     N_top_pretrain = 100000
 
@@ -2073,12 +1916,12 @@ def main(resume=True):
     # lr_main = 1e-2
     lr_beta = lr_main
 
-    # reg_lambda = 1e-3
-    reg_lambda = 1e-2
+    reg_lambda = 1e-3
+    # reg_lambda = 1e-2
     beta_reg_lambda = 1e-6
     beta_dist_reg_lambda = 0.0
     hidden_units_factor = 8
-    batch_size = 8192
+    batch_size = 8192 * 8
 
     param_str = (
         f"lrMain_{lr_main}_lrBeta_{lr_beta}_reg_{reg_lambda}"
@@ -2147,10 +1990,24 @@ def main(resume=True):
     )
 
     train_loader = DataLoader(
-        ds_train, batch_size=batch_size, sampler=sampler_train, drop_last=False
+        ds_train,
+        batch_size=batch_size,
+        sampler=sampler_train,
+        drop_last=False,
+        num_workers=4,
+        pin_memory=True,
+        persistent_workers=True,
+        prefetch_factor=4,
     )
     test_loader = DataLoader(
-        ds_test, batch_size=batch_size, sampler=sampler_test, drop_last=False
+        ds_test,
+        batch_size=batch_size,
+        sampler=sampler_test,
+        drop_last=False,
+        num_workers=4,
+        pin_memory=True,
+        persistent_workers=True,
+        prefetch_factor=4,
     )
 
     # ラウンド別 read_counts の総和（Train/Test）
@@ -2216,6 +2073,10 @@ def main(resume=True):
         batch_size=batch_size,
         sampler=sampler_final_top_train,
         drop_last=False,
+        num_workers=4,
+        pin_memory=True,
+        persistent_workers=True,
+        prefetch_factor=4,
     )
 
     # Test 側(最終ラウンド)
@@ -2247,6 +2108,10 @@ def main(resume=True):
         batch_size=batch_size,
         sampler=sampler_final_top_test,
         drop_last=False,
+        num_workers=4,
+        pin_memory=True,
+        persistent_workers=True,
+        prefetch_factor=4,
     )
 
     # ログ保存用
@@ -2757,6 +2622,7 @@ def main(resume=True):
             epoch_list_for_plot.append(ep)
             avg_train_loss = sum_loss_ep / count_train_ep if count_train_ep > 0 else 0.0
 
+            print(f"[INFO] Start Eval at Epoch {ep}")
             rbm.eval()
             # test loss
             sum_test_loss_ = 0.0
@@ -2844,6 +2710,7 @@ def main(resume=True):
             # train_pl_list.append(avg_pl_train)
             # test_pl_list.append(avg_pl_test)
 
+            print("[INFO] Epoch Summary:")
             # round-wise
             recon_dict_tr, pl_dict_tr = compute_round_wise_recon_and_pl(
                 rbm,
