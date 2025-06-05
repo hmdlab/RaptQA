@@ -734,23 +734,38 @@ def compute_distribution_metrics(
 
 
 def sample_from_rbm(
-    rbm: BetaPottsRBM, beta_idx: int, num_samples=1000, burn_in=50, device="cpu"
-):
+    rbm: BetaPottsRBM,
+    beta_idx: int,
+    num_samples: int = 1000,
+    burn_in: int = 50,
+    device: str = "cuda",  # ★ GPU 前提で既定値変更
+) -> torch.Tensor:
+    """BetaPottsRBM から Gibbs-sampling で visible サンプルを生成する。
+
+    変更点:
+    - init_v を one-hot ベクトルのバッチとして GPU 上で一括生成
+    - Python ループを完全排除（randint + one_hot → reshape）
+    """
     rbm.eval()
     D, Q = rbm.D, rbm.Q
-    init_v = torch.zeros(num_samples, D * Q, device=device)
-    for i in range(num_samples):
-        for d in range(D):
-            cat = torch.randint(0, Q, (1,), device=device)
-            init_v[i, d * Q + cat] = 1.0
+
+    # --- (1) one-hot 初期化を GPU でベクトル化 ---------------------------
+    #  shape: (num_samples, D)  各サイトのカテゴリ整数
+    cat_idx = torch.randint(Q, (num_samples, D), device=device)
+
+    #  shape: (num_samples, D, Q) → (num_samples, D*Q)
+    init_v = F.one_hot(cat_idx, num_classes=Q).float().reshape(num_samples, D * Q)
+    # -------------------------------------------------------------------
 
     v_samp = init_v.clone()
+
     with torch.no_grad():
+        beta_tensor = torch.full(
+            (num_samples,), beta_idx, device=device, dtype=torch.long
+        )
         for _ in range(burn_in):
-            v_samp, _ = rbm(
-                v_samp,
-                torch.full((num_samples,), beta_idx, device=device, dtype=torch.long),
-            )
+            v_samp, _ = rbm(v_samp, beta_tensor)
+
     return v_samp.cpu()
 
 
@@ -953,22 +968,37 @@ def build_data_counts_map(
 
 
 def sample_from_single_rbm(
-    rbm: SingleBetaRBM, num_samples=1000, burn_in=50, device="cpu"
-):
+    rbm: "SingleBetaRBM",
+    num_samples: int = 1000,
+    burn_in: int = 50,
+    device: str = "cuda",  # ★ GPU を前提に既定値変更
+) -> torch.Tensor:
     """
-    SingleBetaRBMからサンプリング
+    SingleBetaRBM から Gibbs サンプリングで visible サンプルを生成する。
+
+    改良点
+    -------
+    1. Python ループを排除し、GPU で one-shot で one-hot 行列を生成。
+    2. `torch.nn.functional.one_hot(...).reshape(...)` で
+       shape=(num_samples, D*Q) の初期可視ユニットを作成。
+    3. 残りの burn-in ループは元実装のまま。
     """
     rbm.eval()
     D, Q = rbm.D, rbm.Q
-    init_v = torch.zeros(num_samples, D * Q, device=device)
+
+    # --- GPU 上で初期可視ユニットを一括生成 ---------------------------
+    # 各サイトのカテゴリ整数 (num_samples, D)
+    cat_idx = torch.randint(Q, (num_samples, D), device=device)
+    # One-hot → (num_samples, D, Q)  →  (num_samples, D*Q)
+    init_v = F.one_hot(cat_idx, num_classes=Q).float().reshape(num_samples, D * Q)
+    # -----------------------------------------------------------------
+
+    v_samp = init_v.clone()
+
     with torch.no_grad():
-        for i in range(num_samples):
-            for d in range(D):
-                cat = torch.randint(0, Q, (1,), device=device)
-                init_v[i, d * Q + cat] = 1.0
-        v_samp = init_v.clone()
         for _ in range(burn_in):
             v_samp, _ = rbm(v_samp)
+
     return v_samp.cpu()
 
 
@@ -1908,23 +1938,33 @@ def main(resume=True):
     N_top_pretrain = 100000
 
     # 本学習関連
-    epochs_main = 20000
+    epochs_main = 30000
     # epochs_main = 0
     cd_steps_main = 2
     use_pcd = True
-    lr_main = 5e-4
+    lr_main = 1e-4
+    # lr_main = 2e-4
+    # lr_main = 5e-4
+    # lr_main = 1e-3
     # lr_main = 1e-2
     lr_beta = lr_main
 
-    reg_lambda = 1e-3
+    # reg_lambda = 1e-3
     # reg_lambda = 1e-2
+    reg_lambda = 1e-1
     beta_reg_lambda = 1e-6
     beta_dist_reg_lambda = 0.0
     hidden_units_factor = 8
     batch_size = 8192 * 8
 
+    # OneCycleLR
+    pct_start = 0.1
+    div_factor = 10.0
+    final_div_factor = 1e2
+
     param_str = (
         f"lrMain_{lr_main}_lrBeta_{lr_beta}_reg_{reg_lambda}"
+        f"_pctStart_{pct_start}_divFactor_{div_factor}_finalDivFactor_{final_div_factor}"
         f"_betaReg_{beta_reg_lambda}_distReg_{beta_dist_reg_lambda}"
         f"_epochsMain_{epochs_main}_epochsPre_{epochs_pre}"
         f"_cd_{cd_steps_main}_usePCD_{use_pcd}"
@@ -1932,11 +1972,6 @@ def main(resume=True):
     )
     output_dir = os.path.join(data_dir, f"Result_{param_str}")
     os.makedirs(output_dir, exist_ok=True)
-
-    # OneCycleLR
-    pct_start = 0.15
-    div_factor = 10.0
-    final_div_factor = 1e2
 
     # resume チェックポイント
     ckpt_pattern = os.path.join(output_dir, "checkpoint_epoch_*.pth")

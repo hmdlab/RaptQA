@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 
 # 入力フォルダと出力フォルダを指定
-input_dir = "./toy_data_10"  # CSVファイルが置いてあるフォルダ
-output_dir = "./toy_data_10_log"  # 加工後のCSVファイルを出力するフォルダ
+input_dir = "./RAPT20"  # CSVファイルが置いてあるフォルダ
+output_dir = "./RAPT20_log"  # 加工後のCSVファイルを出力するフォルダ
 
 # 出力フォルダが存在しなければ作成
 os.makedirs(output_dir, exist_ok=True)

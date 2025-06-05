@@ -29,33 +29,18 @@ import matplotlib
 import numpy as np
 import torch
 import torch.nn.functional as F
-from scipy.stats import (
-    norm,
-    pearsonr,
-    probplot,
-    shapiro,
-    spearmanr,
-    t,
-    ttest_rel,
-    wilcoxon,
-)
+from scipy.stats import (norm, pearsonr, probplot, shapiro, spearmanr, t,
+                         ttest_rel, wilcoxon)
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from selex_rbm_core import (
-    BetaPottsRBM,
-    RnaSeqBetaDataset,
-    SingleBetaRBM,
-    compute_pseudo_likelihood_incr,
-    compute_pseudo_likelihood_incr_single,
-    onehot_to_rna_seq,
-    pick_free_gpu,
-    reconstruction_error,
-    reconstruction_error_single,
-    sample_from_rbm,
-    sample_from_single_rbm,
-)
+from selex_rbm_core import (BetaPottsRBM, RnaSeqBetaDataset, SingleBetaRBM,
+                            compute_pseudo_likelihood_incr,
+                            compute_pseudo_likelihood_incr_single,
+                            onehot_to_rna_seq, pick_free_gpu,
+                            reconstruction_error, reconstruction_error_single,
+                            sample_from_rbm, sample_from_single_rbm)
 
 # ======================= CLI & ユーザ設定 ===========================
 DO_W = True  # 重み付き統計を出力
@@ -77,95 +62,70 @@ AIS_BETA_SCHEDULE_ALPHA = 4.0
 #     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
 # )
 # EPOCH: int = 19999
-# EPOCH: int = 18850
-# EPOCH: int = 5000
 
 
 # CKPT_DIR_SINGLE = DATA_DIR / Path(
 #     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4"
 # )
-#
 # CKPT_DIR = DATA_DIR / Path(
 #     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4"
 # )
 # EPOCH: int = 19999
-# EPOCH: int = 18850
-# EPOCH: int = 5000
 
 
-# CKPT_DIR_SINGLE = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_8"
-# )
-# CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
-# )
-# EPOCH: int = 19999
-# EPOCH: int = 3600
-
-
-# CKPT_DIR_SINGLE = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4"
-# )
-#
-# CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4"
-# )
-# EPOCH: int = 19999
-# EPOCH: int = 3600
-
-
-DATA_DIR = Path("./rna_csv_log")
+# DATA_DIR = Path("./rna_csv_log")
 
 # CKPT_DIR_SINGLE = DATA_DIR / Path(
 #     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_8"
 # )
-#
 # CKPT_DIR = DATA_DIR / Path(
 #     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
 # )
 # EPOCH: int = 19999
 
 
-CKPT_DIR_SINGLE = DATA_DIR / Path(
-    "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4"
-)
-CKPT_DIR = DATA_DIR / Path(
-    "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4"
-)
-EPOCH: int = 19999
-
-
-# CKPT_DIR_SINGLE = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_8"
-# )
-# CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
-# )
-# EPOCH: int = 19999
-# EPOCH: int = 3600
-
-
 # CKPT_DIR_SINGLE = DATA_DIR / Path(
 #     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4"
 # )
 # CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4"
+#     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4"
 # )
 # EPOCH: int = 19999
-# EPOCH: int = 3600
 
 
-# DATA_DIR = Path("./toy_data_10")  # CSV & split_info.json
-# CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_100_epochsPre_100_cd_2_usePCD_True_NHU_8"
+# DATA_DIR = Path("./RAPT20")
+# CKPT_DIR_SINGLE = DATA_DIR / Path(
+#     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8"
 # )
-# CKPT_DIR_SINGLE = CKPT_DIR
-# EPOCH: int = 50
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain_0.0002_lrBeta_0.0002_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
+# )
+# EPOCH: int = 19999
+
+
+# CKPT_DIR_SINGLE = DATA_DIR / Path(
+#     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8"
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain_0.0002_lrBeta_0.0002_reg_0.1_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
+# )
+# EPOCH: int = 19999
+
+
+DATA_DIR = Path("./RAPT20_log")
+CKPT_DIR_SINGLE = DATA_DIR / Path(
+    "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8"
+)
+CKPT_DIR = DATA_DIR / Path(
+    "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
+)
+EPOCH: int = 19999
+
 
 # TOP_N: int = 1000000
 TOP_N: int = 50
 MAX_N: int = 100  # Overlap@N の最大 N
-NUM_SAMPLES: int = 100_000  # 生成サンプル数
+NUM_SAMPLES: int = 1_000_000  # 生成サンプル数
 # NUM_SAMPLES: int = 1_000  # 生成サンプル数
 BURN_IN: int = 50
 SEED: int = 1234
@@ -533,8 +493,10 @@ def scatter_plot_metrics_vs_rc(
     _draw_metric_subplot(
         axes_comb[1],
         x_axis_rc_data,
-        pseudo_neg_logpl_s,
-        pseudo_neg_logpl_p,
+        # pseudo_neg_logpl_s,
+        # pseudo_neg_logpl_p,
+        None,
+        None,
         ais_neg_logll_s,
         ais_neg_logll_p,
         "neg-logLikelihood / site",

@@ -34,11 +34,7 @@ from rapidfuzz.process import cdist
 # DATA_DIR = Path("./rna_csv")  # SELEX CSV 保存ディレクトリ
 # CKPT_PATH = Path(
 #     # "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
-#     # "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_18850.pth"
-#     # "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_5000.pth"
 #     # "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4/checkpoint_epoch_19999.pth"
-#     # "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4/checkpoint_epoch_18850.pth"
-#     "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4/checkpoint_epoch_5000.pth"
 # )
 # WEIGHT_CONSTRAINT = 0.1  # checkpoint_epoch_XXXX.pth
 
@@ -65,6 +61,35 @@ from rapidfuzz.process import cdist
 #     "./rna_csv_log/Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4/pretrained_single_rbm.pth"
 # )
 # WEIGHT_CONSTRAINT = 0.5  # pretrained_single_rbm
+
+
+# DATA_DIR = Path("./RAPT20")  # SELEX CSV 保存ディレクトリ
+# CKPT_PATH = Path(
+#     # "./RAPT20/Result_lrMain_0.0002_lrBeta_0.0002_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
+#     "./RAPT20/Result_lrMain_0.0002_lrBeta_0.0002_reg_0.1_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
+# )
+# WEIGHT_CONSTRAINT = 0.1  # checkpoint_epoch_XXXX.pth
+
+
+# DATA_DIR = Path("./RAPT20")  # SELEX CSV 保存ディレクトリ
+# CKPT_PATH = Path(
+#     "./RAPT20/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
+# )
+# WEIGHT_CONSTRAINT = 0.5  # pretrained_single_rbm
+
+
+# DATA_DIR = Path("./RAPT20_log")  # SELEX CSV 保存ディレクトリ
+# CKPT_PATH = Path(
+#     "./RAPT20_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
+# )
+# WEIGHT_CONSTRAINT = 0.1  # checkpoint_epoch_XXXX.pth
+
+
+DATA_DIR = Path("./RAPT20_log")  # SELEX CSV 保存ディレクトリ
+CKPT_PATH = Path(
+    "./RAPT20_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
+)
+WEIGHT_CONSTRAINT = 0.5  # pretrained_single_rbm
 
 
 TOP_K_SOL = 100  # 取得解数
