@@ -165,7 +165,7 @@ if __name__ == "__main__":
     # - 各ラウンド 2000サンプル => CSVにまとめる
     generate_toy_csv_data(
         num_rounds=3,
-        length=40,
+        length=5,
         Q=4,
         hidden_units=5,
         samples_per_round=100000,
