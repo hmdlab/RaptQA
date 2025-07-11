@@ -5,16 +5,6 @@
 SELEX RBM Core Module
 ---------------------
 
-世界的ITエンジニアによる徹底レビューのもと、以下の改善点を反映した実装：
-
-1. データセットはCPU上で保持し、必要時にのみGPU転送。
-2. BetaScheduleはキャッシュを導入して毎forwardでの再計算を回避。
-3. K=1のときもE系パラメータはダミーTensorとして定義し、常に同じ形を保つ。
-4. GPUサンプリング時のpersistent bufferサイズを動的に管理し、`size_sub > chain_count`問題を回避。
-5. 評価ルーチンは単一のバッチ化関数に統一し、分岐を排除。
-6. プロット／ユーティリティ関数を見やすく整理、不要な引数やdtype変換を削除。
-7. ドキュメント文字列（docstring）およびコメントを充実させ、意図を明示。
-
 依存ライブラリ：
     torch, numpy, pandas, matplotlib
 
@@ -41,7 +31,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
-from torch.optim.lr_scheduler import OneCycleLR
+from torch.optim.lr_scheduler import OneCycleLR, ReduceLROnPlateau
 from torch.utils.data import DataLoader, Dataset, Subset, WeightedRandomSampler
 
 
@@ -58,7 +48,7 @@ def init_seed(seed: int = 1234):
     random.seed(seed)
 
 
-init_seed(1234)
+init_seed(12345678)
 
 
 def pick_free_gpu() -> str:
@@ -111,15 +101,33 @@ class RnaSeqBetaDataset(Dataset):
             round_num = self._extract_round(fname)
             if round_num is None:
                 continue
-            df = pd.read_csv(csv_path)
+            # df = pd.read_csv(csv_path)
+            # read only needed columns with correct dtypes
+            df = pd.read_csv(
+                csv_path,
+                usecols=["Aptamer_sequence", "read_counts"],
+                dtype={"Aptamer_sequence": str, "read_counts": float},
+            )
+
             if not {"Aptamer_sequence", "read_counts"}.issubset(df.columns):
                 raise ValueError(f"CSV {fname} missing required columns.")
-            for _, row in df.iterrows():
-                seq_ = str(row["Aptamer_sequence"]).upper().strip()
-                seq_ = seq_.replace("T", "U")  # DNAならUに置換
-                rc_ = float(row["read_counts"])
+            # for _, row in df.iterrows():
+            #     seq_ = str(row["Aptamer_sequence"]).upper().strip()
+            #     seq_ = seq_.replace("T", "U")  # DNAならUに置換
+            #     rc_ = float(row["read_counts"])
+            #     length_counter[len(seq_)] += rc_
+            #     round_data_map[round_num].append((seq_, rc_))
+            # vectorized cleanup of sequences
+            seqs = (
+                df["Aptamer_sequence"]
+                .str.upper()
+                .str.strip()
+                .str.replace("T", "U", regex=False)
+            )
+            rcs = df["read_counts"].values
+            for seq_, rc_ in zip(seqs, rcs):
                 length_counter[len(seq_)] += rc_
-                round_data_map[round_num].append((seq_, rc_))
+                round_data_map[round_num].append((seq_, float(rc_)))
 
         if not round_data_map:
             raise ValueError("No valid SELEX data found in CSV files.")
@@ -299,13 +307,14 @@ class SingleBetaRBM(nn.Module):
         self.hidden_units = hidden_units
         self.reg_lambda = reg_lambda
 
+        # scale = 0.5
         scale = 0.1
         # 重み: (D, Q, H)
         self.W = nn.Parameter(torch.randn(D, Q, hidden_units) * scale)
         # visibleバイアス: (D, Q)
         self.b_v = nn.Parameter(torch.zeros(D, Q))
         # hiddenバイアス: (H,)
-        self.b_h = nn.Parameter(torch.zeros(hidden_units))
+        self.b_h = nn.Parameter(-torch.ones(hidden_units))
 
     def sample_h(self, v: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         """
@@ -566,13 +575,14 @@ class BetaPottsRBM(nn.Module):
         self.num_betas = num_betas
         self.use_E = num_betas > 1  # K>1ならE項を使用
 
+        # scale = 0.5
         scale = 0.1
 
         # --- E系パラメータ: K>1 で使う。K=1でもダミーで定義し requires_grad=False とする ---
         if self.use_E:
             self.W = nn.Parameter(torch.randn(D, Q, hidden_units) * scale)
             self.b_v = nn.Parameter(torch.zeros(D, Q))
-            self.b_h = nn.Parameter(torch.zeros(hidden_units))
+            self.b_h = nn.Parameter(-torch.ones(hidden_units))
         else:
             # K=1のときは学習不要だが形を保つためrequires_grad=Falseで定義
             self.W = nn.Parameter(torch.zeros(D, Q, hidden_units), requires_grad=False)
@@ -581,8 +591,8 @@ class BetaPottsRBM(nn.Module):
 
         # --- G系パラメータ: 常に定義 ---
         self.U = nn.Parameter(torch.randn(D, Q, self.hidden_units_g) * scale)
-        self.b_ht = nn.Parameter(torch.zeros(self.hidden_units_g))
         self.c_v = nn.Parameter(torch.zeros(D, Q))
+        self.b_ht = nn.Parameter(-torch.ones(self.hidden_units_g))
 
         # βスケジュール
         self.beta_schedule = BetaSchedule(num_betas)
@@ -1168,6 +1178,32 @@ def top_n_patterns_from_counts(
     return result
 
 
+def compute_beta_metrics(rbm, loader, device, bidx, cd_k=1):
+    """BetaPottsRBM用: CD Loss, Reconstruction Error, -LogPL を計算"""
+    rbm.eval()
+    sum_loss = sum_recon = sum_pl = cnt = 0.0
+    for v_batch, _, _, _ in loader:
+        B = v_batch.size(0)
+        v = v_batch.to(device)
+        b = torch.full((B,), bidx, device=device, dtype=torch.long)
+        # CD Loss
+        vneg, _ = rbm(v, b)
+        loss, _, _ = compute_loss(rbm, v, b, vneg, b)
+        sum_loss += loss.item() * B
+        # 再構成誤差
+        err = reconstruction_error(rbm, v, b, reduction="mean")
+        sum_recon += err.item() * B
+        # 負の対数尤度
+        pl = compute_pseudo_likelihood_incr(
+            rbm, v, b, single_random_site=True, reduction="mean"
+        )
+        sum_pl += pl.item() * B
+        cnt += B
+    if cnt == 0:
+        return 0.0, 0.0, 0.0
+    return sum_loss / cnt, sum_recon / cnt, sum_pl / cnt
+
+
 def print_top_n_patterns(
     data_counts,
     model_counts,
@@ -1533,6 +1569,7 @@ def compute_free_energy_for_loader_by_beta_subset(
 
     with torch.no_grad():
         for v_batch, bidx_batch, _, _ in data_loader:
+            # ← ここで必ず同じ device に乗せる
             v_batch = v_batch.to(device)
             bidx_batch = bidx_batch.to(device)
             fe = rbm.free_energy(v_batch, bidx_batch)  # (B,)
@@ -1672,22 +1709,26 @@ def print_distribution_comparison(
     os.makedirs(out_dir, exist_ok=True)
     with open(output_file, "w") as f:
         f.write("=== Distribution Comparison ===\n\n")
-        for i, r_ in enumerate(round_list):
-            f.write(f" round={r_}, beta_idx={i}, Beta={all_betas[i]:.4f}\n")
+        for r_ in round_list:
+            # 実ラウンド番号 → βインデックスを取得
+            bidx = dataset.round_to_idx[r_]
+            f.write(f" round={r_}, beta_idx={bidx}, Beta={all_betas[bidx]:.4f}\n")
 
-    num_betas = len(round_list)
+    num_local = len(round_list)
     M_all = data_counts_map.size(1)
     model_counts_map = torch.zeros(
-        (num_betas, M_all), dtype=torch.float32, device=device
+        (num_local, M_all), dtype=torch.float32, device=device
     )
-    # 各βごとに既知シーケンスIDと未知シーケンス文字列のカウントを保持
-    model_unknown_dicts: List[Dict[str, int]] = [{} for _ in range(num_betas)]
+    # 各ローカルインデックスごとに未知シーケンス辞書を保持
+    model_unknown_dicts: List[Dict[str, int]] = [{} for _ in range(num_local)]
 
     # モデルからサンプリングしてパターン頻度を集計
-    for bidx in range(num_betas):
+    for local_i, r_ in enumerate(round_list):
+        # 実ラウンド番号 → βインデックス
+        bidx = dataset.round_to_idx[r_]
         v_samps = sample_from_rbm(
             rbm, bidx, num_samples=samples_per_round, burn_in=50, device=device
-        )  # (N, D, Q)
+        )
         v_np = v_samps.argmax(dim=2).cpu().numpy()  # (N, D)
         # 既知シーケンスIDと未知シーケンス文字列を分けて集計
         known_seq_ids: List[int] = []
@@ -1705,36 +1746,34 @@ def print_distribution_comparison(
                 known_seq_ids, device=device, dtype=torch.long
             )
             counts = torch.bincount(seq_ids_tensor, minlength=M_all).float()
-            model_counts_map[bidx] = counts
         else:
-            model_counts_map[bidx] = torch.zeros(M_all, device=device)
-        # (B) 未知シーケンス辞書を保存
-        model_unknown_dicts[bidx] = unknown_counts
+            counts = torch.zeros(M_all, device=device)
+        # ローカル行に詰め替え
+        model_counts_map[local_i] = counts
+        model_unknown_dicts[local_i] = unknown_counts
 
-    metrics_by_round: List[Dict[str, float]] = [None] * num_betas
+    metrics_by_round: List[Dict[str, float]] = [None] * num_local
 
-    # ------------------------------------------------------------
-    # ここから修正：トップNを出力するループと、メトリクス＆プロットを分離
-    # ------------------------------------------------------------
     with open(output_file, "a") as f:
         f.write(f"\n[Compare top {top_n} patterns]\n")
-        for bidx in range(num_betas):
-            r_ = round_list[bidx]
+        for local_i, r_ in enumerate(round_list):
+            # 実ラウンド番号 → βインデックス
+            bidx = dataset.round_to_idx[r_]
             f.write(f"\n--- Round={r_} => beta_idx={bidx} ---\n")
 
             # 1) Data側 Top N をファイルに書き出す
+            #    本来の β インデックス行を参照
             print_top_n_patterns(
                 data_counts_map[bidx],
-                model_counts_map[bidx],
+                model_counts_map[local_i],
                 id_to_seq,
                 top_n=top_n,
                 out_file=output_file,
             )
-
             # 2) Model側トップ N をファイルに書き出す前にリストを作成
             # (既知シーケンスの和) + (未知シーケンスの和) を total_model とする
-            total_model_known = float(model_counts_map[bidx].sum().item())
-            total_model_unknown = float(sum(model_unknown_dicts[bidx].values()))
+            total_model_known = float(model_counts_map[local_i].sum().item())
+            total_model_unknown = float(sum(model_unknown_dicts[local_i].values()))
             total_model = total_model_known + total_model_unknown
             total_data = float(data_counts_map[bidx].sum().item())
             seq_to_id_map = {s: i for i, s in enumerate(id_to_seq)}
@@ -1742,13 +1781,13 @@ def print_distribution_comparison(
             # (A) 既知シーケンスIDを集める
             known_list: List[Tuple[str, float]] = []
             for seq_id in range(M_all):
-                cnt = model_counts_map[bidx, seq_id].item()
+                cnt = model_counts_map[local_i, seq_id].item()
                 if cnt > 0:
                     known_list.append((id_to_seq[seq_id], cnt))
 
             # (B) 未知シーケンスを集計
             unknown_list: List[Tuple[str, float]] = []
-            for seq_str, cnt_unknown in model_unknown_dicts[bidx].items():
+            for seq_str, cnt_unknown in model_unknown_dicts[local_i].items():
                 unknown_list.append((seq_str, float(cnt_unknown)))
 
             # (C) 統合して降順ソート
@@ -1774,11 +1813,11 @@ def print_distribution_comparison(
                 )
 
             # (A) 未知配列の合計カウント
-            unknown_mass = float(sum(model_unknown_dicts[bidx].values()))
+            unknown_mass = float(sum(model_unknown_dicts[local_i].values()))
 
             # (B) GPU 上の Tensor として、既知ベクトルを取得
             data_vec = data_counts_map[bidx]  # Tensor, shape=(M_all,)
-            model_vec = model_counts_map[bidx]  # Tensor, shape=(M_all,)
+            model_vec = model_counts_map[local_i]  # Tensor, shape=(M_all,)
 
             # (C) 末尾に 1 要素だけ追加するための Tensor を用意
             zero_tensor = torch.tensor([0.0], device=device)
@@ -1794,7 +1833,7 @@ def print_distribution_comparison(
             #     → 新しい compute_distribution_metrics を呼び出す
             dist_metrics = compute_distribution_metrics(data_aug, model_aug)
 
-            metrics_by_round[bidx] = dist_metrics
+            metrics_by_round[local_i] = dist_metrics
 
             # (F) 計算結果をファイルに書き出し
             f.write("[Distribution metrics]\n")
@@ -1824,7 +1863,6 @@ def print_distribution_comparison(
                 out_dir,
                 f"hist_top_{top_n}_round_{r_}_beta_{bidx}_epoch_{epoch}.png",
             )
-
             # Data側辞書を作成
             data_dict: Dict[str, float] = {
                 dataset.id_to_seq[i]: float(data_counts_map[bidx, i].item())
@@ -1833,12 +1871,12 @@ def print_distribution_comparison(
             }
             # Model側辞書を作成
             model_dict: Dict[str, float] = {
-                dataset.id_to_seq[i]: float(model_counts_map[bidx, i].item())
+                dataset.id_to_seq[i]: float(model_counts_map[local_i, i].item())
                 for i in range(M_all)
-                if model_counts_map[bidx, i].item() > 0
+                if model_counts_map[local_i, i].item() > 0
             }
             # 未知シーケンスも追記
-            for seq_str, cnt_unknown in model_unknown_dicts[bidx].items():
+            for seq_str, cnt_unknown in model_unknown_dicts[local_i].items():
                 model_dict[seq_str] = float(cnt_unknown)
 
             plot_top_n_patterns_bar_chart(
@@ -2723,31 +2761,67 @@ def main(resume: bool = True):
     # -----------------------------
     # 1) 設定パラメータ
     # -----------------------------
-    data_dir = "./toy_data_10"
-    # data_dir = "./RAPT3"
+    # data_dir = "./toy_data_10"
+    data_dir = "./RAPT3"
+    # data_dir = "./RAPT3_log"
+    # data_dir = "./RAPT4"
+    # data_dir = "./RAPT20"
+    # data_dir = "./RAPT20_log"
     split_file = os.path.join(data_dir, "split_info.json")
 
-    epochs_pre_E = 100
-    epochs_pre_G = 100
+    # epochs_pre_E = 100000
+    epochs_pre_E = 10000
+    # epochs_pre_G = 20000
+    epochs_pre_G = 10000
     cd_k_pre = 2
-    N_top_pretrain = 100000
+    # cd_k_pre = 10
+    # N_top_pretrain = 100000000000
+    N_top_pretrain = 1000000
+    # N_top_pretrain = 1000
+    # N_top_pretrain = 100
 
-    epochs_main = 30000
+    # epochs_main = 0
+    epochs_main = 200000
     cd_steps_main = 2
+    # cd_steps_main = 10
     use_pcd = True
+    # lr_main = 1e-1
     # lr_main = 1e-2
-    lr_main = 1e-3
+    lr_main = 5e-3
+    # lr_main = 2e-3
+    # lr_main = 1e-3
+    # lr_main = 5e-4  # default
+    # lr_main = 2e-4
     # lr_main = 1e-4
-    lr_beta = lr_main
+    # lr_main = 0.0
+    lr_beta = lr_main / 10.0
 
-    # reg_lambda = 1e-4
-    reg_lambda = 1e-3
+    # lr_preE = 1.0e-1
+    # lr_preE = 1.0e-2
+    # lr_preE = 5.0e-3
+    # lr_preE = 2.0e-3
+    lr_preE = 1.0e-3  # default
+    # lr_preE = 2.0e-4
+    # lr_preE = 1.0e-4
+    # lr_preE = 2.0e-5
+    # lr_preE = 1.0e-5
+    # lr_preE = 1.0e-6
+    # lr_preG = 1.0e-3
+    lr_preG = 1.0e-4  # default
+    # lr_preG = 2.0e-5
+    # lr_preG = 1.0e-5
+
+    # reg_lambda = 1e-6
+    # reg_lambda = 1e-5
+    reg_lambda = 1e-4  # lr_main = 5e-4
+    # reg_lambda = 1e-3  # lr_main = 2e-4 ??
     # reg_lambda = 1e-2
     beta_reg_lambda = 1e-6
-    batch_size = 1024 * 64  # 適切なサイズにチューニング推奨
+    batch_size = 1024 * 64
+    # batch_size = 1024
 
-    light_log_interval = 50
-    heavy_log_interval = 100
+    light_log_interval = 1000
+    heavy_log_interval = 10000
 
     light_interval_preE = light_log_interval
     heavy_interval_preE = heavy_log_interval
@@ -2762,18 +2836,26 @@ def main(resume: bool = True):
     samples_for_pretrain = 10000
 
     pct_start = 0.1
-    div_factor = 10.0
+    div_factor = 20.0
     final_div_factor = 1e2
+    three_phase = True
 
-    # --- 追加：EとGそれぞれの事前学習を行うかどうかのフラグ
+    # # ReduceLROnPlateauの設定
+    # patience_reduce = 500
+    # factor_reduce = 0.5
+    # min_lr = 1e-6
+    # threshold_reduce = 1e-5
+
     pretrain_E = True
     pretrain_G = True
-    # pretrain_E = False
+
+    # pretrain_E = True
     # pretrain_G = False
 
     # --- 追加：E系とG系それぞれの隠れユニット数
-    # hidden_units_factor_E = 8  # E 用
-    hidden_units_factor_E = 4  # E 用
+    # hidden_units_factor_E = 32  # E 用
+    hidden_units_factor_E = 8  # E 用
+    # hidden_units_factor_E = 4  # E 用
     hidden_units_factor_G = 4  # G 用
 
     device_str = pick_free_gpu()
@@ -2938,12 +3020,15 @@ def main(resume: bool = True):
     final_train_records.sort(key=lambda x: x[1], reverse=True)
     N_top_E = min(len(final_train_records), N_top_pretrain)
     final_top_train_ids = [sid for sid, _ in final_train_records[:N_top_E]]
-    seq_id_to_index_train = {dataset.get_full_record(i)[3]: i for i in train_indices}
     final_top_indices_train = [
-        seq_id_to_index_train[sid]
-        for sid in final_top_train_ids
-        if sid in seq_id_to_index_train
+        i
+        for i in train_indices
+        if (
+            dataset.get_full_record(i)[1] == idx_final
+            and dataset.get_full_record(i)[3] in final_top_train_ids
+        )
     ]
+
     ds_final_top_train_E = Subset(dataset, final_top_indices_train)
     weights_final_top_train_E = [
         dataset.get_full_record(i)[2] for i in final_top_indices_train
@@ -2972,13 +3057,17 @@ def main(resume: bool = True):
             final_test_records.append((seq_id, rc))
     final_test_records.sort(key=lambda x: x[1], reverse=True)
     N_top_test_E = min(len(final_test_records), N_top_pretrain)
-    final_top_test_ids = [sid for sid, _ in final_test_records[:N_top_test_E]]
-    seq_id_to_index_test = {dataset.get_full_record(i)[3]: i for i in test_indices}
+
     final_top_indices_test = [
-        seq_id_to_index_test[sid]
-        for sid in final_top_test_ids
-        if sid in seq_id_to_index_test
+        i
+        for i in test_indices
+        if (
+            dataset.get_full_record(i)[1] == idx_final
+            and dataset.get_full_record(i)[3]
+            in {sid for sid, _ in final_test_records[:N_top_test_E]}
+        )
     ]
+
     ds_final_top_test_E = Subset(dataset, final_top_indices_test)
     weights_final_top_test_E = [
         dataset.get_full_record(i)[2] for i in final_top_indices_test
@@ -3008,12 +3097,16 @@ def main(resume: bool = True):
     first_train_records.sort(key=lambda x: x[1], reverse=True)
     N_top_G = min(len(first_train_records), N_top_pretrain)
     first_top_train_ids = [sid for sid, _ in first_train_records[:N_top_G]]
-    seq_id_to_index_train = {dataset.get_full_record(i)[3]: i for i in train_indices}
     first_top_indices_train = [
-        seq_id_to_index_train[sid]
-        for sid in first_top_train_ids
-        if sid in seq_id_to_index_train
+        i
+        for i in train_indices
+        if (
+            dataset.get_full_record(i)[1] == idx_first  # ラウンドが第一ラウンド
+            and dataset.get_full_record(i)[3]
+            in first_top_train_ids  # seq_id がトップに含まれる
+        )
     ]
+
     ds_first_top_train_G = Subset(dataset, first_top_indices_train)
     weights_first_top_train_G = [
         dataset.get_full_record(i)[2] for i in first_top_indices_train
@@ -3043,12 +3136,15 @@ def main(resume: bool = True):
     first_test_records.sort(key=lambda x: x[1], reverse=True)
     N_top_test_G = min(len(first_test_records), N_top_pretrain)
     first_top_test_ids = [sid for sid, _ in first_test_records[:N_top_test_G]]
-    seq_id_to_index_test = {dataset.get_full_record(i)[3]: i for i in test_indices}
     first_top_indices_test = [
-        seq_id_to_index_test[sid]
-        for sid in first_top_test_ids
-        if sid in seq_id_to_index_test
+        i
+        for i in test_indices
+        if (
+            dataset.get_full_record(i)[1] == idx_first
+            and dataset.get_full_record(i)[3] in first_top_test_ids
+        )
     ]
+
     ds_first_top_test_G = Subset(dataset, first_top_indices_test)
     weights_first_top_test_G = [
         dataset.get_full_record(i)[2] for i in first_top_indices_test
@@ -3164,11 +3260,13 @@ def main(resume: bool = True):
     # 5) メイン出力ディレクトリを先に定義し、Pretrain結果をその下に保存
     # ---------------------------------------------------------------
     param_str = (
-        f"lrMain{lr_main}_lrBeta{lr_beta}_reg{reg_lambda}_betaReg{beta_reg_lambda}"
-        f"_useE{pretrain_E}_useG{pretrain_G}"
+        f"lrMain{lr_main}_lrBeta{lr_beta}_lrE{lr_preE}_lrG{lr_preG}"
+        f"reg{reg_lambda}_betaReg{beta_reg_lambda}"
+        f"_useE{pretrain_E}_useG{pretrain_G}_Npre{N_top_pretrain}"
         f"_epE{epochs_pre_E}_epG_{epochs_pre_G}_epMain{epochs_main}_cdPre{cd_k_pre}_usePCD{use_pcd}"
         f"_hE{hidden_units_factor_E}_hG{hidden_units_factor_G}_batch{batch_size}"
-        f"_pctStart{pct_start}_divFactor{div_factor}_finalDiv{final_div_factor}"
+        f"_pctStart{pct_start}_divFactor{div_factor}_finalDiv{final_div_factor}_threePhase{three_phase}"
+        # f"factorReduce{factor_reduce}_patienceReduce{patience_reduce}_minLR{min_lr}_thresholdReduce{threshold_reduce}"
     )
     output_dir = os.path.join(data_dir, f"Result_{param_str}")
     os.makedirs(output_dir, exist_ok=True)
@@ -3176,17 +3274,11 @@ def main(resume: bool = True):
     # -----------------------------
     # 5) SingleBetaRBM 事前学習
     # -----------------------------
-    # --- E用 SingleBetaRBM と G用 SingleBetaRBM を準備
-    if pretrain_E:
-        single_rbm_E = SingleBetaRBM(
-            D, Q, D * hidden_units_factor_E, reg_lambda=1e-4
-        ).to(device)
-        optimizer_pre_E = optim.Adam(single_rbm_E.parameters(), lr=1e-2)
     if pretrain_G:
         single_rbm_G = SingleBetaRBM(
-            D, Q, D * hidden_units_factor_G, reg_lambda=1e-4
+            D, Q, D * hidden_units_factor_G, reg_lambda=reg_lambda
         ).to(device)
-        optimizer_pre_G = optim.Adam(single_rbm_G.parameters(), lr=1e-2)
+        optimizer_pre_G = optim.AdamW(single_rbm_G.parameters(), lr=lr_preG)
 
     def compute_single_rbm_metrics(
         rbm: SingleBetaRBM,
@@ -3232,130 +3324,30 @@ def main(resume: bool = True):
             sum_pl_ / float(cnt_),
         )
 
-    # ----- (E用) 事前学習ループ -----
-    if pretrain_E:
-        print("\n=== [Pre-training SingleBetaRBM for E (Final Round)] ===")
-        pretrainE_dir = os.path.join(
-            output_dir,
-            f"pretrainE_lr{lr_main}_cd{cd_k_pre}_hiddenE{hidden_units_factor_E}",
-        )
-        os.makedirs(pretrainE_dir, exist_ok=True)
-
-        ep_list_preE = []
-        tr_loss_list_preE = []
-        te_loss_list_preE = []
-        tr_recon_list_preE = []
-        te_recon_list_preE = []
-        tr_pl_list_preE = []
-        te_pl_list_preE = []
-        dist_metrics_history_E: Dict[int, List[Dict[str, float]]] = {}
-
-        for ep in range(epochs_pre_E):
-            single_rbm_E.train()
-            sum_loss = 0.0
-            cnt_data = 0
-            for v_batch, _, _, _ in loader_final_top_train_E:
-                B_ = v_batch.size(0)
-                cnt_data += B_
-                v_batch = v_batch.to(device)
-
-                optimizer_pre_E.zero_grad()
-                loss_ = single_beta_cd_loss(single_rbm_E, v_batch, cd_k=cd_k_pre)
-                loss_.backward()
-                optimizer_pre_E.step()
-                sum_loss += loss_.item() * B_
-
-            avg_loss_train = sum_loss / cnt_data if cnt_data > 0 else 0.0
-
-            # --- 軽量出力: ロス表示・training_history 更新 ---
-            if (ep % light_interval_preE == 0) or (ep == epochs_pre_E - 1):
-                tr_loss, tr_recon, tr_pl = compute_single_rbm_metrics(
-                    single_rbm_E, loader_final_top_train_E, device, cd_k_pre
-                )
-                te_loss, te_recon, te_pl = compute_single_rbm_metrics(
-                    single_rbm_E, loader_final_top_test_E, device, cd_k_pre
-                )
-                print(
-                    f"[Pretrain-E Ep={ep}/{epochs_pre_E}] "
-                    f"lossTrain={tr_loss:.4f}, lossTest={te_loss:.4f}, "
-                    f"reconTrain={tr_recon:.4f}, reconTest={te_recon:.4f}, "
-                    f"plTrain={tr_pl:.4f}, plTest={te_pl:.4f}"
-                )
-
-                # Record metrics for plotting
-                ep_list_preE.append(ep)
-                tr_loss_list_preE.append(tr_loss)
-                te_loss_list_preE.append(te_loss)
-                tr_recon_list_preE.append(tr_recon)
-                te_recon_list_preE.append(te_recon)
-                tr_pl_list_preE.append(tr_pl)
-                te_pl_list_preE.append(te_pl)
-                # training history を常に更新
-                pretrain_history_path = os.path.join(
-                    pretrainE_dir, f"pretrainE_history_epoch_{ep}.png"
-                )
-                plot_training_history(
-                    epoch_list=ep_list_preE,
-                    train_loss_list=tr_loss_list_preE,
-                    test_loss_list=te_loss_list_preE,
-                    train_recon_list=tr_recon_list_preE,
-                    test_recon_list=te_recon_list_preE,
-                    train_pl_list=tr_pl_list_preE,
-                    test_pl_list=te_pl_list_preE,
-                    out_path=pretrain_history_path,
-                )
-
-            # --- 重量出力: distribution 比較・TopN・マージナル は heavy_interval_preE 毎 ---
-            if (ep % heavy_interval_preE == 0) or (ep == epochs_pre_E - 1):
-                metrics = pretrain_evaluation_singleRBM(
-                    rbm=single_rbm_E,
-                    epoch=ep,
-                    train_loader_full=DataLoader(
-                        ds_train, batch_size=batch_size, shuffle=False, drop_last=False
-                    ),
-                    test_loader_full=DataLoader(
-                        ds_test, batch_size=batch_size, shuffle=False, drop_last=False
-                    ),
-                    train_data_counts_map=train_data_counts_map,
-                    test_data_counts_map=test_data_counts_map,
-                    round_list=round_list,
-                    data_counts_map_all=data_counts_map_all,
-                    dataset=dataset,
-                    out_dir=pretrainE_dir,
-                    device=device,
-                    top_n=100,
-                    num_samples=samples_for_pretrain,
-                    flag_E_or_G="E",
-                    train_seqs=train_seqs,
-                    test_seqs=test_seqs,
-                )
-                dist_metrics_history_E[ep] = metrics
-
-                # 時系列グラフを出力
-                plot_distribution_metrics_history(
-                    distribution_metrics_history=dist_metrics_history_E,
-                    round_list=[r_final],  # E は最終ラウンドだけプロット
-                    out_path=os.path.join(
-                        pretrainE_dir, f"dist_metrics_history_epoch_{ep}.png"
-                    ),
-                )
-            else:
-                # エポックごとの簡易ログ
-                print(
-                    f"[Pretrain-E Ep={ep}/{epochs_pre_E}] lossTrain={avg_loss_train:.4f}"
-                )
-
-        # E用モデル保存
-        pretrainE_path = os.path.join(pretrainE_dir, "pretrained_single_rbm_E.pth")
-        torch.save({"model_state_dict": single_rbm_E.state_dict()}, pretrainE_path)
-        print(f"[INFO] saved single_rbm_E => {pretrainE_path}")
-
     # ----- (G用) 事前学習ループ -----
+    # --- 全データを一度 GPU に転送（SingleBetaRBM Pretrain/Eval 共通利用） ---
+    onehot_all, bidx_all, seqid_all = dataset.to_gpu_tensors(device)
+
+    # Pretrain-G 用のサブセットインデックスを GPU tensor 化
+    train_idx_tensor_G = torch.tensor(
+        first_top_indices_train, dtype=torch.long, device=device
+    )
+
+    train_weights_G = torch.tensor(
+        [dataset.get_full_record(i)[2] for i in first_top_indices_train],
+        dtype=torch.float32,
+        device=device,
+    )  # ← read_counts をそのまま GPU へ
+
+    test_idx_tensor_G = torch.tensor(
+        first_top_indices_test, dtype=torch.long, device=device
+    )
+
     if pretrain_G:
         print("\n=== [Pre-training SingleBetaRBM for G (First Round)] ===")
         pretrainG_dir = os.path.join(
             output_dir,
-            f"pretrainG_lr{lr_main}_cd{cd_k_pre}_hiddenG{hidden_units_factor_G}",
+            f"pretrainG",
         )
         os.makedirs(pretrainG_dir, exist_ok=True)
 
@@ -3367,25 +3359,41 @@ def main(resume: bool = True):
         tr_pl_list_preG = []
         te_pl_list_preG = []
         dist_metrics_history_G: Dict[int, List[Dict[str, float]]] = {}
+
+        N_train_G = train_idx_tensor_G.size(0)
+        sample_probs_G = train_weights_G / train_weights_G.sum()
+
         for ep in range(epochs_pre_G):
             single_rbm_G.train()
             sum_loss = 0.0
-            cnt_data = 0
-            for v_batch, _, _, _ in loader_first_top_train_G:
-                B_ = v_batch.size(0)
-                cnt_data += B_
-                v_batch = v_batch.to(device)
+            # ミニバッチに分割して GPU 上で一括処理
+            step_cnt = (N_train_G + batch_size - 1) // batch_size
+            for _ in range(step_cnt):
+                # --- read_counts ∝ 確率でサンプル ---
+                idx_in_subset = torch.multinomial(
+                    sample_probs_G, batch_size, replacement=True
+                )
+                batch_idx = train_idx_tensor_G[idx_in_subset]
+
+                v_batch = onehot_all[batch_idx]  # GPU 上のワンホット
 
                 optimizer_pre_G.zero_grad()
                 loss_ = single_beta_cd_loss(single_rbm_G, v_batch, cd_k=cd_k_pre)
                 loss_.backward()
                 optimizer_pre_G.step()
-                sum_loss += loss_.item() * B_
+
+                B_cur = v_batch.size(0)  # ＝ batch_idx.numel()
+                sum_loss += loss_.item() * B_cur
+
+            # 総サンプル数をカウント
+            cnt_data = N_train_G
 
             avg_loss_train = sum_loss / cnt_data if cnt_data > 0 else 0.0
 
             # --- 軽量出力 ---
             if (ep % light_interval_preG == 0) or (ep == epochs_pre_G - 1):
+                # GPU テンソル＋インデックスで高速評価
+                # GPUモード用評価（既存の compute_single_rbm_metrics を使用）
                 tr_loss, tr_recon, tr_pl = compute_single_rbm_metrics(
                     single_rbm_G, loader_first_top_train_G, device, cd_k_pre
                 )
@@ -3465,10 +3473,232 @@ def main(resume: bool = True):
         torch.save({"model_state_dict": single_rbm_G.state_dict()}, pretrainG_path)
         print(f"[INFO] saved single_rbm_G => {pretrainG_path}")
 
+    if pretrain_E:
+        print("\n=== [Pre-training E in BetaPottsRBM with frozen G (Final Round)] ===")
+
+        pretrainE_dir = os.path.join(output_dir, f"pretrainE")
+        os.makedirs(pretrainE_dir, exist_ok=True)
+
+        # ------------------------------------------------------------------
+        # GPU サンプリング準備（alias 法：累積重みテーブルを事前計算 & キャッシュ）
+        # ------------------------------------------------------------------
+        train_indices_E = [
+            i for i in train_indices if dataset.get_full_record(i)[1] == idx_final
+        ]
+        train_idx_tensor_E = torch.tensor(
+            train_indices_E, dtype=torch.long, device=device
+        )
+        train_weights_E = torch.tensor(
+            [dataset.get_full_record(i)[2] for i in train_indices_E],
+            dtype=torch.float32,
+            device=device,
+        )
+        cumw_E = train_weights_E.cumsum(dim=0)  # (N_E,)
+        total_w_E = cumw_E[-1]  # スカラー
+
+        # (1) BetaPottsRBM を準備し、Gパラメータをロードして凍結
+        pretrain_model_E = BetaPottsRBM(
+            D=D,
+            Q=Q,
+            hidden_units=D * hidden_units_factor_E,
+            num_betas=num_betas,
+            hidden_units_g=D * hidden_units_factor_G,
+            reg_lambda=reg_lambda,
+            beta_reg_lambda=0.0,
+        ).to(device)
+        if pretrain_G:
+            # 学習済み G をコピー
+            checkpoint_G = torch.load(pretrainG_path, map_location=device)
+            single_rbm_G.load_state_dict(checkpoint_G["model_state_dict"])
+            with torch.no_grad():
+                pretrain_model_E.U.copy_(single_rbm_G.W)
+                pretrain_model_E.c_v.copy_(single_rbm_G.b_v)
+                pretrain_model_E.b_ht.copy_(single_rbm_G.b_h)
+
+        else:
+            with torch.no_grad():
+                # Gがない場合はゼロ初期化
+                pretrain_model_E.U.copy_(torch.zeros_like(pretrain_model_E.U))
+                pretrain_model_E.c_v.copy_(torch.zeros_like(pretrain_model_E.c_v))
+                pretrain_model_E.b_ht.copy_(torch.zeros_like(pretrain_model_E.b_ht))
+        # ---------------- β を固定したい場合ここを追加 ----------------
+        if pretrain_model_E.beta_schedule.K > 2:
+            pretrain_model_E.beta_schedule.diff_params.requires_grad_(False)
+        # --------------------------------------------------------------
+
+        # G パラメータは常に凍結
+        for p in (pretrain_model_E.U, pretrain_model_E.c_v, pretrain_model_E.b_ht):
+            p.requires_grad = False
+
+        # オプティマイザ：E の W / b_v / b_h だけ
+        optimizer_pre_E = optim.AdamW(
+            [pretrain_model_E.W, pretrain_model_E.b_v, pretrain_model_E.b_h],
+            lr=lr_preE,
+        )
+
+        # (2) 最終ラウンド固定でEのみCD学習
+        ep_list_preE = []
+        tr_loss_list_preE = []
+        te_loss_list_preE = []
+        tr_recon_list_preE = []
+        te_recon_list_preE = []
+        tr_pl_list_preE = []
+        te_pl_list_preE = []
+        dist_metrics_history_E = {}
+
+        for ep in range(epochs_pre_E):
+            pretrain_model_E.train()
+            sum_loss = 0.0
+            cnt = 0
+
+            # --- alias 法（cumw_E, searchsorted）でバッチを構築 ---
+            N_train_E = train_idx_tensor_E.size(0)
+            steps_per_ep = (N_train_E + batch_size - 1) // batch_size
+            for _ in range(steps_per_ep):
+                rand_vals = torch.rand(batch_size, device=device) * total_w_E
+                sel = torch.searchsorted(cumw_E, rand_vals)
+                batch_idx = train_idx_tensor_E[sel]  # (batch_size,)
+
+                v_batch = onehot_all[batch_idx]  # GPU Tensor (B, D*Q)
+                bidx = torch.full(
+                    (v_batch.size(0),), idx_final, device=device, dtype=torch.long
+                )
+
+                optimizer_pre_E.zero_grad()
+                vneg, _ = pretrain_model_E(v_batch, bidx)
+                loss_val, _, _ = compute_loss(
+                    pretrain_model_E, v_batch, bidx, vneg, bidx
+                )
+                loss_val.backward()
+                optimizer_pre_E.step()
+
+                sum_loss += loss_val.item() * v_batch.size(0)
+                cnt += v_batch.size(0)
+
+            avg_loss = sum_loss / max(cnt, 1)
+
+            print(f"[Pretrain-E Ep={ep}/{epochs_pre_E}] avg_loss={avg_loss:.4f}")
+            # light_interval_preE: CD Loss, 再構成誤差, -LogPL の履歴とグラフ出力
+            if (ep % light_interval_preE == 0) or (ep == epochs_pre_E - 1):
+                # トレーニング/Test メトリクス計算
+                tr_loss, tr_recon, tr_pl = compute_beta_metrics(
+                    pretrain_model_E,
+                    loader_final_top_train_E,
+                    device,
+                    idx_final,
+                    cd_k_pre,
+                )
+                te_loss, te_recon, te_pl = compute_beta_metrics(
+                    pretrain_model_E,
+                    loader_final_top_test_E,
+                    device,
+                    idx_final,
+                    cd_k_pre,
+                )
+                ep_list_preE.append(ep)
+                tr_loss_list_preE.append(tr_loss)
+                te_loss_list_preE.append(te_loss)
+                tr_recon_list_preE.append(tr_recon)
+                te_recon_list_preE.append(te_recon)
+                tr_pl_list_preE.append(tr_pl)
+                te_pl_list_preE.append(te_pl)
+                # 学習曲線プロット
+                plot_training_history(
+                    epoch_list=ep_list_preE,
+                    train_loss_list=tr_loss_list_preE,
+                    test_loss_list=te_loss_list_preE,
+                    train_recon_list=tr_recon_list_preE,
+                    test_recon_list=te_recon_list_preE,
+                    train_pl_list=tr_pl_list_preE,
+                    test_pl_list=te_pl_list_preE,
+                    out_path=os.path.join(
+                        pretrainE_dir, f"pretrainE_history_epoch_{ep}.png"
+                    ),
+                )
+            # heavy_interval_preE: 分布比較, 自由エネルギーヒストグラム, メトリクス履歴
+            if (ep % heavy_interval_preE == 0) or (ep == epochs_pre_E - 1):
+                # 分布比較 (最終ラウンドのみ)
+                dist_metrics = print_distribution_comparison(
+                    rbm=pretrain_model_E,
+                    data_counts_map=data_counts_map_all,
+                    round_list=[r_final],
+                    output_file=os.path.join(
+                        pretrainE_dir, f"dist_comp_E_epoch_{ep}.txt"
+                    ),
+                    samples_per_round=samples_for_pretrain,
+                    device=device,
+                    top_n=100,
+                    epoch=ep,
+                    train_data_counts_map=train_data_counts_map,
+                    test_data_counts_map=test_data_counts_map,
+                    id_to_seq=dataset.id_to_seq,
+                    dataset=dataset,
+                )
+                dist_metrics_history_E[ep] = dist_metrics
+                # Free-Energy ヒストグラム
+                fe_train = compute_free_energy_for_loader_by_beta_subset(
+                    pretrain_model_E,
+                    loader_final_top_train_E,
+                    device,
+                    max_samples_per_beta=samples_for_pretrain,
+                )
+                fe_test = compute_free_energy_for_loader_by_beta_subset(
+                    pretrain_model_E,
+                    loader_final_top_test_E,
+                    device,
+                    max_samples_per_beta=samples_for_pretrain,
+                )
+                fe_rand = compute_free_energy_for_random_data_by_beta(
+                    pretrain_model_E,
+                    num_samples=samples_for_pretrain,
+                    D=D,
+                    Q=Q,
+                    bidx=idx_final,
+                    device=device,
+                )
+                fe_rand_dict = {idx_final: fe_rand}
+                plot_free_energy_histogram_by_beta(
+                    energies_train_by_beta=fe_train,
+                    energies_test_by_beta=fe_test,
+                    energies_rand_by_beta={idx_final: fe_rand},
+                    epoch=ep,
+                    out_dir=pretrainE_dir,
+                    bins=50,
+                )
+                # メトリクス履歴プロット
+                plot_distribution_metrics_history(
+                    distribution_metrics_history=dist_metrics_history_E,
+                    round_list=[r_final],
+                    out_path=os.path.join(
+                        pretrainE_dir, f"dist_metrics_history_E_epoch_{ep}.png"
+                    ),
+                )
+
+        with torch.no_grad():
+            # 現在の β スケジュール（最後の値が βmax）
+            betas = pretrain_model_E.beta_schedule().detach()
+            beta_max = betas[-1].item()
+
+            # E 系パラメータを βmax 倍して上書き
+            pretrain_model_E.W *= beta_max
+            pretrain_model_E.b_v *= beta_max
+            pretrain_model_E.b_h *= beta_max
+
+            # 2 つ目以降の β を 1.0 に固定
+            if pretrain_model_E.beta_schedule.K > 2:
+                # softplus(diff)=0 になるように diff≈-20 に
+                pretrain_model_E.beta_schedule.diff_params.data.fill_(-50.0)
+        # (3) モデル保存
+        pretrainE_path = os.path.join(pretrainE_dir, "pretrained_E_in_BetaPottsRBM.pth")
+        torch.save({"model_state_dict": pretrain_model_E.state_dict()}, pretrainE_path)
+        print(f"[INFO] saved E-in-BetaPottsRBM => {pretrainE_path}")
     # -----------------------------
     # 6) BetaPottsRBM 構築 + 事前学習重みの読み込み (EとG)
     # -----------------------------
-    hidden_units_main = D * max(hidden_units_factor_E, hidden_units_factor_G)
+    if epochs_main <= 0:
+        print("[INFO] No main training epochs specified, exiting.")
+        return
+
     rbm = BetaPottsRBM(
         D=D,
         Q=Q,
@@ -3482,13 +3712,15 @@ def main(resume: bool = True):
     # (E用) 事前学習済みからコピー
     if pretrain_E:
         checkpoint_E = torch.load(pretrainE_path, map_location=device)
-        single_rbm_E.load_state_dict(checkpoint_E["model_state_dict"])
+        # pretrain_model_E は「Pre-training E」で定義した BetaPottsRBM
+        pretrain_model_E.load_state_dict(checkpoint_E["model_state_dict"])
         with torch.no_grad():
+            # 最後の β 値でスケーリングされていた E 部分を main モデルに移植
             beta_max = rbm.beta_schedule().to(device)[-1].item()
-            rbm.W.copy_(single_rbm_E.W / beta_max)
-            rbm.b_v.copy_(single_rbm_E.b_v / beta_max)
-            rbm.b_h.copy_(single_rbm_E.b_h / beta_max)
-        print("[INFO] Copied E parameters from single_rbm_E to BetaPottsRBM")
+            rbm.W.copy_(pretrain_model_E.W / beta_max)
+            rbm.b_v.copy_(pretrain_model_E.b_v / beta_max)
+            rbm.b_h.copy_(pretrain_model_E.b_h / beta_max)
+        print("[INFO] Copied E parameters from pretrained BetaPottsRBM to main model")
 
     # (G用) 事前学習済みからコピー
     if pretrain_G:
@@ -3508,7 +3740,7 @@ def main(resume: bool = True):
     if rbm.beta_schedule.K > 2:
         param_groups.append({"params": rbm.beta_schedule.diff_params, "lr": lr_beta})
 
-    optimizer = optim.Adam(param_groups)
+    optimizer = optim.AdamW(param_groups)
     steps_per_epoch = (len(train_indices) // batch_size) + 1
     total_steps_main = steps_per_epoch * epochs_main
     if rbm.beta_schedule.K > 2:
@@ -3524,7 +3756,17 @@ def main(resume: bool = True):
         anneal_strategy="cos",
         div_factor=div_factor,
         final_div_factor=final_div_factor,
+        three_phase=three_phase,
     )
+
+    # scheduler = ReduceLROnPlateau(
+    #     optimizer,
+    #     mode="min",
+    #     factor=factor_reduce,
+    #     patience=patience_reduce,
+    #     min_lr=min_lr,
+    #     threshold=threshold_reduce,
+    # )
 
     start_epoch = 0
     if resume:
@@ -3718,8 +3960,93 @@ def main(resume: bool = True):
                         total_batch_loss += loss_val_sub * float(size_sub)
                     total_batch_loss = total_batch_loss / float(batch_size)
                     total_batch_loss.backward()
+
+                    debug_dir = os.path.join(output_dir, "debug_initial")
+                    if ep == start_epoch and step_idx == 0:
+                        print("[DEBUG]  optimizer.step() 前の分布を計算中 …")
+                        os.makedirs(debug_dir, exist_ok=True)
+
+                        # 6) Free-Energy 分布ヒストグラム by β
+                        if not use_gpu_sampling:
+                            train_loader_for_fe = train_loader
+                            test_loader_for_fe = test_loader
+                        else:
+                            train_loader_for_fe = DataLoader(
+                                ds_train, batch_size=batch_size
+                            )
+                            test_loader_for_fe = DataLoader(
+                                ds_test, batch_size=batch_size
+                            )
+
+                        train_energies_by_beta = (
+                            compute_free_energy_for_loader_by_beta_subset(
+                                rbm,
+                                train_loader_for_fe,
+                                device,
+                                max_samples_per_beta=samples_for_distribution_main,
+                            )
+                        )
+                        test_energies_by_beta = (
+                            compute_free_energy_for_loader_by_beta_subset(
+                                rbm,
+                                test_loader_for_fe,
+                                device,
+                                max_samples_per_beta=samples_for_distribution_main,
+                            )
+                        )
+                        random_energies_by_beta = {}
+                        for bidx_ in range(num_betas):
+                            random_energies_by_beta[bidx_] = (
+                                compute_free_energy_for_random_data_by_beta(
+                                    rbm,
+                                    samples_for_distribution_main,
+                                    D,
+                                    Q,
+                                    bidx_,
+                                    device,
+                                )
+                            )
+
+                        plot_free_energy_histogram_by_beta(
+                            train_energies_by_beta,
+                            test_energies_by_beta,
+                            random_energies_by_beta,
+                            epoch=ep,
+                            out_dir=debug_dir,
+                        )
+
+                        plot_marginal_distribution_comparison_by_round(
+                            rbm=rbm,
+                            dataset=dataset,
+                            round_list=round_list,
+                            out_dir=debug_dir,
+                            epoch=ep,
+                            device=device,
+                            num_samples=samples_per_round_main,
+                            burn_in=50,
+                            file_prefix="main_rbm_",
+                        )
+                        dist_comp_file = os.path.join(
+                            debug_dir, f"distribution_comparison_epoch_{ep}.txt"
+                        )
+                        metrics_by_round = print_distribution_comparison(
+                            rbm=rbm,
+                            data_counts_map=data_counts_map_all,
+                            round_list=round_list,
+                            output_file=dist_comp_file,
+                            samples_per_round=samples_per_round_main,
+                            device=device,
+                            top_n=100,
+                            epoch=ep,
+                            train_data_counts_map=train_data_counts_map,
+                            test_data_counts_map=test_data_counts_map,
+                            id_to_seq=dataset.id_to_seq,
+                            dataset=dataset,
+                        )
+
                     optimizer.step()
                     scheduler.step()
+                    # scheduler.step(metrics=total_batch_loss)
                     sum_loss_ep += total_batch_loss.item() * batch_size
                 else:
                     vneg = v_batch.clone()
@@ -4056,23 +4383,6 @@ def main(resume: bool = True):
                 num_samples=samples_per_round_main,
                 burn_in=50,
                 file_prefix="main_rbm_",
-            )
-            dist_comp_file = os.path.join(
-                output_dir, f"distribution_comparison_epoch_{ep}.txt"
-            )
-            metrics_by_round = print_distribution_comparison(
-                rbm=rbm,
-                data_counts_map=data_counts_map_all,
-                round_list=round_list,
-                output_file=dist_comp_file,
-                samples_per_round=1000,
-                device=device,
-                top_n=100,
-                epoch=ep,
-                train_data_counts_map=train_data_counts_map,
-                test_data_counts_map=test_data_counts_map,
-                id_to_seq=dataset.id_to_seq,
-                dataset=dataset,
             )
             distribution_metrics_history[ep] = metrics_by_round
             dist_metrics_fig = os.path.join(

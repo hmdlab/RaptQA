@@ -39,43 +39,142 @@ from scipy.special import expit, logit
 from selex_rbm_core import BetaPottsRBM, RnaSeqBetaDataset, SingleBetaRBM, pick_free_gpu
 
 # ──────────────────────────── 設定 ────────────────────────────
-# DATA_DIR = Path("./toy_data_10")
-# CKPT_PATH = Path(
-#     "./toy_data_10/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_2000_epochsPre_2000_cd_10_usePCD_True_NHU_8/checkpoint_epoch_1999.pth"
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0/pretrainE_beta8_frozenG"
 # )
-
-
-# DATA_DIR = Path("./rna_csv")  # SELEX CSV 保存ディレクトリ
-# CKPT_PATH = Path(
-#     # "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
-#     # "./rna_csv/Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
-#     # "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4/checkpoint_epoch_19999.pth"
-#     "./rna_csv/Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4/pretrained_single_rbm.pth"
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.002_lrBeta0.0002_lrE0.001_lrG0.0001reg0.01_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain200000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.05_divFactor10.0_finalDiv100.0"
 # )
+# EPOCH: int = 197000
 
 
-# DATA_DIR = Path("./rna_csv_log")  # SELEX CSV 保存ディレクトリ
-# CKPT_PATH = Path(
-#     # "./rna_csv_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
-#     # "./rna_csv_log/Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
-#     # "./rna_csv_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4/checkpoint_epoch_19999.pth"
-#     "./rna_csv_log/Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4/pretrained_single_rbm.pth"
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0/pretrainE_beta8_frozenG"
 # )
-
-
-# DATA_DIR = Path("./RAPT20")  # SELEX CSV 保存ディレクトリ
-# CKPT_PATH = Path(
-#     # "./RAPT20/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
-#     # "./RAPT20/Result_lrMain_0.0002_lrBeta_0.0002_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
-#     "./RAPT20/Result_lrMain_0.0002_lrBeta_0.0002_reg_0.1_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.002_lrBeta0.0002_lrE0.001_lrG0.0001reg0.01_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
 # )
+# EPOCH: int = 99999
 
-DATA_DIR = Path("./RAPT20_log")  # SELEX CSV 保存ディレクトリ
-CKPT_PATH = Path(
-    # "./RAPT20_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
-    "./RAPT20_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0/pretrainE_beta8_frozenG"
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0/pretrainE_beta8_frozenG"
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0/pretrainE_beta8_frozenG"
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre10000_epE1000_epG_1000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0/pretrainE_beta8_frozenG"
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3_log")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
+# )
+#
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.01_lrG0.0001reg0.01_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3_log")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
+# )
+#
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3_log")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
+# )
+#
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+DATA_DIR = Path("./RAPT4")
+CKPT_DIR_SINGLE = (
+    DATA_DIR
+    / Path(
+        "Result_lrMain0.001_lrBeta0.0001_lrE0.0001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGFalse_Npre1000000_epE100000_epG_10000_epMain0_cdPre10_usePCDTrue_hE8_hG4_batch1024_pctStart0.1_divFactor10.0_finalDiv100.0"
+    )
+    / Path("pretrainE_beta8_frozenG")
 )
 
+CKPT_DIR = DATA_DIR / Path(
+    "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain200000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+)
+EPOCH: int = 199999
+
+
+# DATA_DIR = Path("./RAPT4")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.001_lrBeta0.0001_lrE0.0001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGFalse_Npre1000000_epE100000_epG_10000_epMain0_cdPre10_usePCDTrue_hE8_hG4_batch1024_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
+# )
+#
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE100000_epG_10000_epMain500000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 499999
+
+
+CKPT_PATH = CKPT_DIR / f"checkpoint_epoch_{EPOCH}.pth"
 
 BETA_IDX = -1  # BetaPottsRBM 用 β index（巡回）
 BIN_HIST = 20
@@ -100,24 +199,51 @@ OUT_DIR = get_out_dir(CKPT_PATH)
 
 
 # ──────────────────────────── モデルロード ────────────────────────────
+def _infer_num_betas(state_dict: dict) -> int:
+    if "beta_schedule.fixed_betas" in state_dict:  # K <= 2
+        return state_dict["beta_schedule.fixed_betas"].shape[0]
+    if "beta_schedule.diff_params" in state_dict:  # K > 2
+        return state_dict["beta_schedule.diff_params"].shape[0] + 2
+    return 1  # フォールバック
+
+
 def load_rbm(ckpt: Path, device) -> Tuple[str, torch.nn.Module]:
-    st = torch.load(ckpt, map_location=device)
-    st = st["model_state_dict"] if "model_state_dict" in st else st
-    W = next(v for k, v in st.items() if k.endswith("W"))
-    D, Q, H = W.shape
+    """
+    Checkpoint をロードし **E 系パラメータのみ** を可視化対象とする。
+    G 系 (U, c_v, b_ht) は無視。ただしロード自体は行い、strict=False で破棄する。
+    """
+    st_raw = torch.load(ckpt, map_location=device)
+    st = st_raw["model_state_dict"] if "model_state_dict" in st_raw else st_raw
+
+    # ---------- E 系 W から基本次元を推定 ----------
+    W_E = next(v for k, v in st.items() if k.endswith("W"))  # E 系
+    D, Q, H_E = W_E.shape
     assert Q == 4, "Q must be 4 (A,C,G,U)"
 
+    # ---------- モデル種別 ----------
     if any(k.startswith("beta_schedule") for k in st):
         mdl = "BetaPottsRBM"
-        K = (
-            st["beta_schedule.diff_params"].shape[0] + 1
-            if "beta_schedule.diff_params" in st
-            else 1
-        )
-        model = BetaPottsRBM(D, Q, H, K).to(device)
-    else:
-        mdl, model = "SingleBetaRBM", SingleBetaRBM(D, Q, H).to(device)
 
+        # G 系ユニット数を推定（無い場合は H_E と同じに揃える）
+        U_param = next((v for k, v in st.items() if k.endswith("U")), None)
+        H_G = U_param.shape[2] if U_param is not None else H_E
+
+        K = _infer_num_betas(st)
+
+        # 新 API: hidden_units (E) と hidden_units_g (G) を明示
+        model = BetaPottsRBM(
+            D,
+            Q,
+            hidden_units=H_E,  # --- E 系 ---
+            num_betas=K,
+            hidden_units_g=H_G,  # --- G 系（ロード用のダミーでも可）
+            reg_lambda=0.0,
+            beta_reg_lambda=0.0,
+        ).to(device)
+    else:
+        mdl, model = "SingleBetaRBM", SingleBetaRBM(D, Q, H_E).to(device)
+
+    # ---------- strict=False でロードし、G 系パラメータの欠落を許容 ----------
     model.load_state_dict(st, strict=False)
     model.eval()
     return mdl, model
@@ -125,9 +251,22 @@ def load_rbm(ckpt: Path, device) -> Tuple[str, torch.nn.Module]:
 
 # ──────────────────────────── データセット ────────────────────────────
 def load_sequences(dir_: Path, target_len: int) -> np.ndarray:
+    """
+    指定ディレクトリの CSV 群から RnaSeqBetaDataset を生成し、
+    全シーケンスの one-hot 表現を (N,D,4) の NumPy 配列で返す。
+
+    Parameters
+    ----------
+    dir_ : Path
+        データディレクトリ
+    target_len : int
+        シーケンス長 D (mode length)。reshape 用に使うだけで、
+        RnaSeqBetaDataset は既にこの長さでフィルタ済み。
+    """
     ds = RnaSeqBetaDataset(str(dir_))
-    oh = [oh.numpy() for oh, *_ in ds.data_list if oh.shape[0] == target_len * 4]
-    return np.stack(oh).reshape(-1, target_len, 4)
+    # すべてモード長なのでそのまま reshape
+    oh_np = ds.onehot_cpu.numpy()  # shape = (N, D*4)
+    return oh_np.reshape(-1, target_len, 4)  # shape = (N, D, 4)
 
 
 # ──────────────────────────── 情報量 (bit) ────────────────────────────

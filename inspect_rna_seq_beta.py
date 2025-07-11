@@ -37,7 +37,8 @@ import numpy as np
 from selex_rbm_core import RnaSeqBetaDataset
 
 # ---------- ハードコーディング設定 ---------------------------------
-DATA_DIR = Path("./rna_csv")  # CSV 群を置いたフォルダ
+# DATA_DIR = Path("./RAPT3")  # CSV 群を置いたフォルダ
+DATA_DIR = Path("./RAPT4")  # CSV 群を置いたフォルダ
 # DATA_DIR = Path("./rna_csv_log")  # CSV 群を置いたフォルダ
 # DATA_DIR = Path("./RAPT20/")  # CSV 群を置いたフォルダ
 # DATA_DIR = Path("./RAPT20_log/")  # CSV 群を置いたフォルダ
@@ -168,12 +169,28 @@ def hist_reads(reads: List[float], round_label: str, out_dir: Path) -> None:
     plt.close(fig)
 
 
-def heatmap_pwm(pwm: np.ndarray, title: str, out_path: Path) -> None:
-    """PWM ヒートマップを保存。"""
+def heatmap_pwm(
+    pwm: np.ndarray,
+    title: str,
+    out_path: Path,
+    *,
+    vmin: float,
+    vmax: float,
+) -> None:
+    """
+    PWM ヒートマップを保存する（全ラウンド共通のカラースケールを使用）。
+
+    Parameters
+    ----------
+    pwm : np.ndarray
+        形状 (L, 4) の PWM 行列
+    vmin, vmax : float
+        imshow に渡すカラーマップの下限・上限
+    """
     if pwm.size == 0:
         return
     fig, ax = plt.subplots()
-    im = ax.imshow(pwm.T, aspect="auto", origin="lower")
+    im = ax.imshow(pwm.T, aspect="auto", origin="lower", vmin=vmin, vmax=vmax)
     ax.set_yticks(range(4))
     ax.set_yticklabels(NUCS)
     ax.set_xlabel("position")
@@ -199,8 +216,7 @@ def plot_total_reads(rounds: List[int], totals: List[float], out_path: Path) -> 
 # --------------------------------------------------------------------
 #  CSV 出力
 # --------------------------------------------------------------------
-def save_round_csv(round_id: str, stats: Dict, out_dir: Path) -> None:
-    out_path = out_dir / "round_stats.csv"
+def save_round_csv(round_id: str, stats: Dict, out_path: Path) -> None:
     header = [
         "round",
         "seq_count",
@@ -218,7 +234,7 @@ def save_round_csv(round_id: str, stats: Dict, out_dir: Path) -> None:
         stats["reads_per_seq_median"],
     ]
     write_header = not out_path.exists()
-    with out_path.open("w", newline="") as f:
+    with out_path.open("a", newline="") as f:
         w = csv.writer(f)
         if write_header:
             w.writerow(header)
@@ -238,40 +254,92 @@ def main() -> None:
     ds = RnaSeqBetaDataset(str(data_dir))
     rounds = ds.get_rounds_sorted()
 
-    # ラウンド → (sequence, read_counts) 一覧
+    # ----------------------------------------
+    # ① 統計計算フェーズ
+    # ----------------------------------------
     round_map: Dict[int, List[Tuple[str, float]]] = defaultdict(list)
-    for _, bidx, rc, seq in (ds.get_full_record(i) for i in range(len(ds))):
+    for _, bidx, rc, seq_or_id in (ds.get_full_record(i) for i in range(len(ds))):
+        seq = (
+            ds.id_to_seq[seq_or_id]  # seq_id → 文字列
+            if isinstance(seq_or_id, int)
+            else seq_or_id
+        )
         round_num = rounds[bidx]
         round_map[round_num].append((seq, rc))
 
-    out_dir = data_dir
-    total_reads_per_round = []
-
-    # ラウンド別
+    # 各ラウンドの統計を保持
+    stats_round: Dict[int, Dict] = {}
     for r in rounds:
-        stats = summarize_round(round_map[r], top_n)
-        save_round_csv(f"R{r}", stats, out_dir)
+        stats_round[r] = summarize_round(round_map[r], top_n)
 
-        barplot_top_seqs(f"R{r}", stats["top_n_seqs"], out_dir)
-        hist_reads([rc for _, rc in round_map[r]], f"R{r}", out_dir)
-        heatmap_pwm(
-            stats["pwm"], f"PWM heatmap – R{r}", out_dir / f"pwm_heatmap_R{r}.png"
-        )
-
-        total_reads_per_round.append(stats["total_reads"])
-
-    # 全体
+    # 全体統計
     all_seq_rc = [pair for lst in round_map.values() for pair in lst]
     stats_all = summarize_round(all_seq_rc, top_n)
 
-    save_round_csv("ALL", stats_all, out_dir)
+    # ----------------------------------------
+    # ② カラースケール決定
+    # ----------------------------------------
+    #   最小値は理論上 0，最大値は全 PWM の最大値を取る
+    pwm_matrices = [s["pwm"] for s in stats_round.values() if s["pwm"].size] + [
+        stats_all["pwm"]
+    ]
+    global_vmax = max(pwm.max() for pwm in pwm_matrices) if pwm_matrices else 1.0
+
+    # 最小値は「本当に 0 が存在するか」をチェックして決定
+    raw_min = min(pwm.min() for pwm in pwm_matrices) if pwm_matrices else 0.0
+    # ゼロが含まれていれば 0.0，含まれていなければ最小値より少し小さく
+    EPS = 1e-6
+    global_vmin = 0.0 if np.isclose(raw_min, 0.0) else max(raw_min - EPS, 0.0)
+    # ----------------------------------------
+    # ③ 出力フェーズ（CSV & プロット）
+    # ----------------------------------------
+    out_dir = data_dir
+    csv_path = out_dir / "round_stats.csv"
+
+    # CSV ヘッダー初期化
+    with csv_path.open("w", newline="") as f:
+        csv.writer(f).writerow(
+            [
+                "round",
+                "seq_count",
+                "unique_seq_count",
+                "total_reads",
+                "reads_per_seq_mean",
+                "reads_per_seq_median",
+            ]
+        )
+
+    total_reads_per_round = []
+
+    for r in rounds:
+        stats = stats_round[r]
+        round_label = f"R{r}"
+
+        save_round_csv(round_label, stats, csv_path)
+        barplot_top_seqs(round_label, stats["top_n_seqs"], out_dir)
+        hist_reads([rc for _, rc in round_map[r]], round_label, out_dir)
+        heatmap_pwm(
+            stats["pwm"],
+            f"PWM heatmap – {round_label}",
+            out_dir / f"pwm_heatmap_{round_label}.png",
+            vmin=global_vmin,
+            vmax=global_vmax,
+        )
+        total_reads_per_round.append(stats["total_reads"])
+
+    # 全体プロット
+    save_round_csv("ALL", stats_all, csv_path)
     barplot_top_seqs("ALL", stats_all["top_n_seqs"], out_dir)
     hist_reads([rc for _, rc in all_seq_rc], "ALL", out_dir)
-    heatmap_pwm(stats_all["pwm"], "PWM heatmap – ALL", out_dir / "pwm_heatmap_ALL.png")
+    heatmap_pwm(
+        stats_all["pwm"],
+        "PWM heatmap – ALL",
+        out_dir / "pwm_heatmap_ALL.png",
+        vmin=global_vmin,
+        vmax=global_vmax,
+    )
 
-    # total_reads 推移
     plot_total_reads(rounds, total_reads_per_round, out_dir / "reads_vs_round.png")
-
     print("[INFO] Finished. すべての統計とプロットを data_dir に保存しました。")
 
 

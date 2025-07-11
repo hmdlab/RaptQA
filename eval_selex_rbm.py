@@ -42,6 +42,8 @@ from selex_rbm_core import (BetaPottsRBM, RnaSeqBetaDataset, SingleBetaRBM,
                             reconstruction_error, reconstruction_error_single,
                             sample_from_rbm, sample_from_single_rbm)
 
+# IGNORE_G: bool = True
+IGNORE_G: bool = False
 # ======================= CLI & ユーザ設定 ===========================
 DO_W = True  # 重み付き統計を出力
 DO_UW = True  # 等重み統計を出力
@@ -53,73 +55,162 @@ S_AIS_GIBBS_STEPS = 2
 AIS_BETA_SCHEDULE_ALPHA = 4.0
 
 # ----------------------- パス関連 -----------------------
-# DATA_DIR = Path("./rna_csv")
-# CKPT_DIR_SINGLE = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_8"
+
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.002_lrBeta0.0002_lrE0.001_lrG0.0001reg0.01_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain200000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.05_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 197000
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.002_lrBeta0.0002_lrE0.001_lrG0.0001reg0.01_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+DATA_DIR = Path("./RAPT3")
+CKPT_DIR_SINGLE = (
+    DATA_DIR
+    / Path(
+        "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+    )
+    / Path("pretrainE_beta8_frozenG")
+)
+CKPT_DIR = DATA_DIR / Path(
+    "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre10000_epE1000_epG_1000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+)
+EPOCH: int = 99999
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre100000000000_epE10000_epG_10000_epMain0_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
+# )
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3_log")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
 # )
 #
 # CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
+#     "Result_lrMain0.005_lrBeta0.0005_lrE0.01_lrG0.0001reg0.01_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
 # )
-# EPOCH: int = 19999
+# EPOCH: int = 99999
 
 
-# CKPT_DIR_SINGLE = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4"
+# DATA_DIR = Path("./RAPT3_log")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
 # )
+#
 # CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4"
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
 # )
-# EPOCH: int = 19999
+# EPOCH: int = 99999
 
 
-# DATA_DIR = Path("./rna_csv_log")
-
-# CKPT_DIR_SINGLE = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_8"
+# DATA_DIR = Path("./RAPT3_log")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
 # )
+#
 # CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
 # )
-# EPOCH: int = 19999
+# EPOCH: int = 99999
 
-
-# CKPT_DIR_SINGLE = DATA_DIR / Path(
-#     "Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4"
+# DATA_DIR = Path("./RAPT4")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.001_lrBeta0.0001_lrE0.0001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGFalse_Npre1000000_epE100000_epG_10000_epMain0_cdPre10_usePCDTrue_hE8_hG4_batch1024_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
 # )
+#
 # CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4"
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain200000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
 # )
-# EPOCH: int = 19999
+# EPOCH: int = 199999
 
 
-# DATA_DIR = Path("./RAPT20")
-# CKPT_DIR_SINGLE = DATA_DIR / Path(
-#     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8"
+# DATA_DIR = Path("./RAPT4")
+# CKPT_DIR_SINGLE = (
+#     DATA_DIR
+#     / Path(
+#         "Result_lrMain0.001_lrBeta0.0001_lrE0.0001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGFalse_Npre1000000_epE100000_epG_10000_epMain0_cdPre10_usePCDTrue_hE8_hG4_batch1024_pctStart0.1_divFactor10.0_finalDiv100.0"
+#     )
+#     / Path("pretrainE_beta8_frozenG")
 # )
+#
 # CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.0002_lrBeta_0.0002_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE100000_epG_10000_epMain500000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
 # )
-# EPOCH: int = 19999
-
-
-# CKPT_DIR_SINGLE = DATA_DIR / Path(
-#     "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8"
-# )
-# CKPT_DIR = DATA_DIR / Path(
-#     "Result_lrMain_0.0002_lrBeta_0.0002_reg_0.1_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
-# )
-# EPOCH: int = 19999
-
-
-DATA_DIR = Path("./RAPT20_log")
-CKPT_DIR_SINGLE = DATA_DIR / Path(
-    "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8"
-)
-CKPT_DIR = DATA_DIR / Path(
-    "Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8"
-)
-EPOCH: int = 19999
+# EPOCH: int = 499999
 
 
 # TOP_N: int = 1000000
@@ -130,29 +221,30 @@ NUM_SAMPLES: int = 1_000_000  # 生成サンプル数
 BURN_IN: int = 50
 SEED: int = 1234
 
-primary_ckpt_dir_for_nhu = (
-    CKPT_DIR_SINGLE
-    if CKPT_DIR_SINGLE.exists() and "NHU_" in str(CKPT_DIR_SINGLE)
-    else CKPT_DIR
+# フォルダ名から hE / hG の両方を抜き取る
+match_h = re.search(r"_hE(?P<hE>\d+)_hG(?P<hG>\d+)", str(CKPT_DIR))
+if not match_h:
+    raise ValueError(f"Cannot extract hE/hG from CKPT_DIR name: {CKPT_DIR}")
+FAC_HIDDEN_UNIT_E = int(match_h.group("hE"))
+FAC_HIDDEN_UNIT_G = int(match_h.group("hG"))
+print(
+    f"[INFO] Extracted FAC_HIDDEN_UNIT_E={FAC_HIDDEN_UNIT_E}, FAC_HIDDEN_UNIT_G={FAC_HIDDEN_UNIT_G}"
 )
-match_nhu = re.search(r"NHU_(\d+)$", str(primary_ckpt_dir_for_nhu))
-if not match_nhu:
-    FAC_HIDDEN_UNIT = 4
-    print(
-        f"[WARNING] NHU not found in '{primary_ckpt_dir_for_nhu}', FAC_HIDDEN_UNIT defaulting to {FAC_HIDDEN_UNIT}"
-    )
-else:
-    FAC_HIDDEN_UNIT = int(match_nhu.group(1))
-    print(f"[INFO] Extracted FAC_HIDDEN_UNIT = {FAC_HIDDEN_UNIT} from CKPT_DIR name.")
 
-SINGLE_CKPT = CKPT_DIR_SINGLE / "pretrained_single_rbm.pth"
+
+SINGLE_CKPT = CKPT_DIR_SINGLE / "pretrained_E_in_BetaPottsRBM.pth"
 POTTS_CKPT = CKPT_DIR / f"checkpoint_epoch_{EPOCH}.pth"
 SPLIT_JSON = DATA_DIR / "split_info.json"
-RESULT_DIR_SUFFIX = (
+RESULT_DIR_SUFFIX_BASE = (
     f"_AIS_K{K_AIS_INTERMEDIATE_DISTRIBUTIONS}_M{N_AIS_CHAINS}_S{S_AIS_GIBBS_STEPS}_alpha{AIS_BETA_SCHEDULE_ALPHA}"
     if COMPUTE_AIS
     else ""
 )
+
+RESULT_DIR_SUFFIX = (
+    (RESULT_DIR_SUFFIX_BASE + "_Eonly") if IGNORE_G else RESULT_DIR_SUFFIX_BASE
+)
+
 RESULT_DIR = (
     CKPT_DIR
     / f"eval_epoch_{EPOCH}_topN_{TOP_N}_samples_{NUM_SAMPLES}{RESULT_DIR_SUFFIX}"
@@ -195,6 +287,43 @@ torch.manual_seed(SEED)
 np.random.seed(SEED)
 random.seed(SEED)
 log_message(f"[INFO] Random seeds set to {SEED}.")
+
+
+def collapse_potts_to_single(
+    potts: BetaPottsRBM,
+    beta_idx: int,
+    device: torch.device,
+    include_g: bool = True,
+) -> SingleBetaRBM:
+    """
+    Collapse a trained BetaPottsRBM at round beta_idx into a SingleBetaRBM
+    whose energy is β_final * E + G, so we can reuse the SingleRBM AIS logic.
+    """
+    D, Q = potts.D, potts.Q
+    H_E, H_G = potts.hidden_units, potts.hidden_units_g
+    beta_final = potts.beta_schedule()[beta_idx].item()
+
+    if include_g:
+        # ---------- E + G 連結 ----------
+        bv_star = beta_final * potts.b_v + potts.c_v
+        bh_star = torch.cat([beta_final * potts.b_h, potts.b_ht], dim=0)
+        W_star = torch.cat([beta_final * potts.W, potts.U], dim=2)
+        hidden_total = H_E + H_G
+    else:
+        # ---------- E のみ ----------
+        bv_star = beta_final * potts.b_v
+        bh_star = beta_final * potts.b_h
+        W_star = beta_final * potts.W
+        hidden_total = H_E
+
+    # instantiate collapsed SingleRBM
+    single = SingleBetaRBM(D, Q, hidden_total).to(device)
+
+    with torch.no_grad():
+        single.W.copy_(W_star)
+        single.b_v.copy_(bv_star)
+        single.b_h.copy_(bh_star)
+    return single
 
 
 def d_cohen_z(diff_array: np.ndarray) -> float:
@@ -618,8 +747,13 @@ def load_split_indices_and_seqs(
     test_data_indices: List[int] = []
 
     for i in range(len(dataset)):
-        # get_full_recordは (onehot_vis, beta_idx, read_count, sequence_string) を返すと仮定
-        _, _, _, sequence_string = dataset.get_full_record(i)
+        # get_full_record returns (onehot_vis, beta_idx, read_count, seq_id);
+        onehot_vis, _, _, _ = dataset.get_full_record(i)
+        if onehot_vis.dim() == 1:
+            D_len = dataset.get_mode_length()
+            Q_alpha = onehot_vis.numel() // D_len
+            onehot_vis = onehot_vis.view(D_len, Q_alpha)
+        sequence_string = onehot_to_rna_seq(onehot_vis)
 
         if sequence_string in test_sequences_set:
             test_data_indices.append(i)
@@ -644,10 +778,15 @@ def get_top_n_sequences_from_indices(
 ) -> List[Tuple[int, str, float]]:
     candidate_sequences_list = []
     for original_idx in data_indices:
-        _onehot_vis, _beta_idx, read_count_val, sequence_str = dataset.get_full_record(
-            original_idx
-        )
+        onehot_vis, _beta_idx, read_count_val, _ = dataset.get_full_record(original_idx)
+        # 同様に flat→(D,Q) リシェイプ
+        if onehot_vis.dim() == 1:
+            D_len = dataset.get_mode_length()
+            Q_alpha = onehot_vis.numel() // D_len
+            onehot_vis = onehot_vis.view(D_len, Q_alpha)
+        sequence_str = onehot_to_rna_seq(onehot_vis)
         candidate_sequences_list.append((original_idx, read_count_val, sequence_str))
+
     candidate_sequences_list.sort(key=lambda item_tuple: item_tuple[1], reverse=True)
     return [
         (idx, seq, rc_val)
@@ -696,17 +835,33 @@ def recommend_statistical_test(
 
 @dataclass
 class _RBMEnergyParams:
+    # --- E 系パラメータ（必須）---
     W_flat: torch.Tensor
     vbias_flat: torch.Tensor
     hbias: torch.Tensor
+
+    # モデルの形状情報（必須）
     D_len: int
     Q_alpha: int
-    H_units: int
+    # E 系隠れユニット数
+    H_E_units: int
+    # G 系隠れユニット数（Potts 用、Single 系は None）
+    H_G_units: Optional[int]
     device: torch.device
+
+    # --- G 系パラメータ（PottsRBM 用、デフォルトで None）---
+    U_flat: Optional[torch.Tensor] = None
+    cv_flat: Optional[torch.Tensor] = None
+    bht: Optional[torch.Tensor] = None
 
     @property
     def vis_dim(self) -> int:
         return self.D_len * self.Q_alpha
+
+    @property
+    def H_total(self) -> int:
+        """E+G 連結後の総ユニット数 (G 系が無ければ H_E_units)"""
+        return self.H_E_units + (self.H_G_units or 0)
 
 
 def _rbm_joint_energy(
@@ -715,10 +870,24 @@ def _rbm_joint_energy(
     energy_params: _RBMEnergyParams,
 ) -> torch.Tensor:
     """Calculates E(v,h) = -vT*b_v - hT*b_h - vT*W*h. P(v,h) ~ exp(-E(v,h))."""
-    term_vWh = -torch.sum((vis_flat_batch @ energy_params.W_flat) * hid_batch, dim=1)
-    term_vbv = -torch.matmul(vis_flat_batch, energy_params.vbias_flat)
-    term_hbh = -torch.matmul(hid_batch, energy_params.hbias)
-    return term_vWh + term_vbv + term_hbh
+    B, H_total = hid_batch.shape
+
+    # --- E 系 --------------------------------------------------------
+    h_E = hid_batch[:, : energy_params.H_E_units]  # (B, H_E)
+    term_E_vWh = -(vis_flat_batch @ energy_params.W_flat * h_E).sum(dim=1)
+    term_E_hb = -(h_E @ energy_params.hbias)
+    term_E_vb = -(vis_flat_batch @ energy_params.vbias_flat)
+    energy = term_E_vWh + term_E_hb + term_E_vb
+
+    # --- G 系 --------------------------------------------------------
+    if energy_params.U_flat is not None:
+        h_G = hid_batch[:, energy_params.H_E_units :]  # (B, H_G)
+        term_G_vUh = -(vis_flat_batch @ energy_params.U_flat * h_G).sum(dim=1)
+        term_G_hb = -(h_G @ energy_params.bht)
+        term_G_vb = -(vis_flat_batch @ energy_params.cv_flat)
+        energy = energy + term_G_vUh + term_G_hb + term_G_vb
+
+    return energy
 
 
 def _rbm_free_energy_for_beta_scaled_model(
@@ -727,15 +896,34 @@ def _rbm_free_energy_for_beta_scaled_model(
     current_beta_scaling: float,
 ) -> torch.Tensor:
     with torch.no_grad():
-        scaled_vbias_term = -current_beta_scaling * torch.matmul(
+        lin_E = (
+            vis_flat_batch @ base_energy_params.W_flat
+        ) + base_energy_params.hbias.unsqueeze(
+            0
+        )  # (B,H_E)
+
+        lin_G = (
+            (vis_flat_batch @ base_energy_params.U_flat)
+            + base_energy_params.bht.unsqueeze(0)
+            if base_energy_params.U_flat is not None
+            else None
+        )
+
+        energy_bias = -current_beta_scaling * torch.matmul(
             vis_flat_batch, base_energy_params.vbias_flat
         )
-        hidden_field_unscaled = (
-            vis_flat_batch @ base_energy_params.W_flat
-        ) + base_energy_params.hbias.unsqueeze(0)
-        scaled_hidden_field = current_beta_scaling * hidden_field_unscaled
-        softplus_sum_term = -torch.sum(F.softplus(scaled_hidden_field), dim=1)
-        return scaled_vbias_term + softplus_sum_term
+        if base_energy_params.U_flat is not None:
+            energy_bias = energy_bias - current_beta_scaling * torch.matmul(
+                vis_flat_batch, base_energy_params.cv_flat
+            )
+
+        free_term_E = -torch.sum(F.softplus(current_beta_scaling * lin_E), dim=1)
+        free_term_G = (
+            -torch.sum(F.softplus(current_beta_scaling * lin_G), dim=1)
+            if lin_G is not None
+            else torch.zeros_like(free_term_E)
+        )
+        return energy_bias + free_term_E + free_term_G
 
 
 def _make_power_beta_schedule(
@@ -749,7 +937,6 @@ def _make_power_beta_schedule(
 
 def _estimate_log_Z_ais_tempering(
     base_energy_params: _RBMEnergyParams,
-    final_beta_for_target_model: float,
     num_ais_chains: int,
     num_intermediate_betas_K: int,
     num_gibbs_steps_S: int,
@@ -757,19 +944,25 @@ def _estimate_log_Z_ais_tempering(
     device: torch.device,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     with torch.no_grad():
-        D_len, Q_alpha, H_units = (
+        # AIS では “E 系” 隠れユニットのみサンプリング
+        D_len, Q_alpha, H_E_units = (
             base_energy_params.D_len,
             base_energy_params.Q_alpha,
-            base_energy_params.H_units,
+            base_energy_params.H_E_units,
         )
+        H_G_units = base_energy_params.H_G_units or 0
+        H_total = H_E_units + H_G_units
+
         vis_dim_flat = D_len * Q_alpha
+        # 初期モデルの正準分配関数 log Z₀ = D·log(Q) + H_E·log(2)
         log_Z0_value = D_len * torch.log(
-            torch.tensor(Q_alpha, dtype=torch.float32, device=device)
-        ) + H_units * torch.log(torch.tensor(2.0, dtype=torch.float32, device=device))
+            torch.tensor(Q_alpha, device=device, dtype=torch.float32)
+        ) + H_total * torch.log(torch.tensor(2.0, device=device, dtype=torch.float32))
         _power_betas_0_to_1 = _make_power_beta_schedule(
             num_intermediate_betas_K, beta_schedule_exponent_alpha, device
         )
-        ais_beta_schedule_values = _power_betas_0_to_1 * final_beta_for_target_model
+        ais_beta_schedule_values = _power_betas_0_to_1  # range 0 … 1
+
         log_importance_ratios_sum = torch.zeros(num_ais_chains, device=device)
         cat_idx_vis_init = torch.randint(
             0, Q_alpha, (num_ais_chains, D_len), device=device
@@ -781,33 +974,72 @@ def _estimate_log_Z_ais_tempering(
             num_ais_chains, vis_dim_flat
         )
         current_hid_chains = torch.randint(
-            0, 2, (num_ais_chains, H_units), device=device, dtype=torch.float32
+            0, 2, (num_ais_chains, H_total), device=device, dtype=torch.float32
         )
-        energy_at_prev_step = _rbm_joint_energy(
-            current_vis_chains_flat, current_hid_chains, base_energy_params
+        # --- **E+G 全体エネルギー** (AIS 重み用) ---
+        energy_total_prev = _rbm_joint_energy(
+            current_vis_chains_flat,  # v
+            current_hid_chains,  # h
+            base_energy_params,  # params
         )
         for k_schedule_idx in range(1, num_intermediate_betas_K + 1):
             beta_ais_prev = ais_beta_schedule_values[k_schedule_idx - 1]
             beta_ais_curr = ais_beta_schedule_values[k_schedule_idx]
             log_importance_ratios_sum += (
-                -(beta_ais_curr - beta_ais_prev) * energy_at_prev_step
+                -(beta_ais_curr - beta_ais_prev) * energy_total_prev
             )
+
             for _ in range(num_gibbs_steps_S):
-                hidden_field_unscaled_at_v = (
+
+                # ---------- step 1: p(h|v) ----------
+                h_E_field = (
                     current_vis_chains_flat @ base_energy_params.W_flat
-                ) + base_energy_params.hbias.unsqueeze(0)
-                prob_h_given_v = torch.sigmoid(
-                    beta_ais_curr * hidden_field_unscaled_at_v
-                )
-                current_hid_chains = torch.bernoulli(prob_h_given_v)
-                vis_logits_flat_unscaled_at_h = (
-                    current_hid_chains @ base_energy_params.W_flat.T
-                ) + base_energy_params.vbias_flat.unsqueeze(0)
-                vis_logits_structured_unscaled_at_h = (
-                    vis_logits_flat_unscaled_at_h.view(num_ais_chains, D_len, Q_alpha)
+                ) + base_energy_params.hbias.unsqueeze(
+                    0
+                )  # (B,H_E)
+                prob_h_E = torch.sigmoid(beta_ais_curr * h_E_field)
+                h_E = torch.bernoulli(prob_h_E)
+
+                if H_G_units > 0:
+                    h_G_field = (
+                        current_vis_chains_flat @ base_energy_params.U_flat
+                    ) + base_energy_params.bht.unsqueeze(
+                        0
+                    )  # (B,H_G)
+                    prob_h_G = torch.sigmoid(beta_ais_curr * h_G_field)
+                    h_G = torch.bernoulli(prob_h_G)
+                    current_hid_chains = torch.cat([h_E, h_G], dim=1)
+                else:
+                    current_hid_chains = h_E
+
+                # ---------- step 2: p(v|h) ----------
+                vis_logits_E = (
+                    h_E @ base_energy_params.W_flat.T
+                ) + base_energy_params.vbias_flat.unsqueeze(
+                    0
+                )  # (B,DQ)
+
+                if H_G_units > 0:
+                    vis_logits_G = (
+                        h_G @ base_energy_params.U_flat.T
+                    ) + base_energy_params.cv_flat.unsqueeze(
+                        0
+                    )  # (B,DQ)
+                else:
+                    # --- G 系なし（SingleRBM）: c_v はゼロベクトルとみなす ---
+                    vis_logits_G = torch.zeros_like(
+                        base_energy_params.vbias_flat, device=device
+                    ).unsqueeze(
+                        0
+                    )  # (1, DQ)
+
+                vis_logits_flat = beta_ais_curr * (vis_logits_E + vis_logits_G)
+
+                vis_logits_structured_unscaled_at_h = vis_logits_flat.view(
+                    num_ais_chains, D_len, Q_alpha
                 )
                 vis_probs_structured = F.softmax(
-                    beta_ais_curr * vis_logits_structured_unscaled_at_h, dim=-1
+                    vis_logits_structured_unscaled_at_h, dim=-1
                 )
                 N_chains_local, _, Q_choices_local = vis_probs_structured.shape
                 vis_probs_reshaped = vis_probs_structured.reshape(-1, Q_choices_local)
@@ -818,7 +1050,7 @@ def _estimate_log_Z_ais_tempering(
                     vis_probs_reshaped, device=device
                 ).scatter_(1, sampled_indices_vis, 1.0)
                 current_vis_chains_flat = vis_one_hot_flat_new.view(N_chains_local, -1)
-            energy_at_prev_step = _rbm_joint_energy(
+            energy_total_prev = _rbm_joint_energy(
                 current_vis_chains_flat, current_hid_chains, base_energy_params
             )
 
@@ -853,49 +1085,52 @@ def _get_rbm_base_params_and_final_beta(
     beta_idx_for_potts_model: int | None,
     target_device: torch.device,
 ) -> Tuple[_RBMEnergyParams, float]:
+
     D_len, Q_alpha = rbm_model_instance.D, rbm_model_instance.Q
-    H_units = rbm_model_instance.hidden_units
-    vis_dim_flat = D_len * Q_alpha
+    # hidden_units_E / hidden_units_G をモデルから取得
     if isinstance(rbm_model_instance, SingleBetaRBM):
-        W_base_flat = rbm_model_instance.W.reshape(vis_dim_flat, H_units)
-        vbias_base_flat = rbm_model_instance.b_v.reshape(vis_dim_flat)
-        hbias_base = rbm_model_instance.b_h
-        final_beta_target_scaling = 1.0
-    elif isinstance(rbm_model_instance, BetaPottsRBM):
-        if beta_idx_for_potts_model is None:
-            raise ValueError(
-                "beta_idx_for_potts_model must be provided for BetaPottsRBM."
-            )
-        if not (
-            hasattr(rbm_model_instance, "W")
-            and hasattr(rbm_model_instance, "b_v")
-            and hasattr(rbm_model_instance, "b_h")
-            and hasattr(rbm_model_instance, "beta_schedule")
-            and callable(rbm_model_instance.beta_schedule)
-        ):
-            log_message(
-                "[FATAL ERROR] BetaPottsRBM does not match expected structure for AIS v3."
-            )
-            raise AttributeError("BetaPottsRBM structure mismatch.")
-        W_base_flat = rbm_model_instance.W.reshape(vis_dim_flat, H_units)
-        vbias_base_flat = rbm_model_instance.b_v.reshape(vis_dim_flat)
-        hbias_base = rbm_model_instance.b_h
-        beta_schedule_all_values = rbm_model_instance.beta_schedule()
-        final_beta_target_scaling = beta_schedule_all_values[
-            beta_idx_for_potts_model
-        ].item()
+        H_E_units = rbm_model_instance.hidden_units
+        H_G_units = None
     else:
-        raise TypeError(
-            f"Unsupported RBM model type for AIS: {type(rbm_model_instance)}"
-        )
+        H_E_units = rbm_model_instance.hidden_units
+        H_G_units = rbm_model_instance.hidden_units_g
+
+    vis_dim_flat = D_len * Q_alpha
+    # E 系パラメータ共通
+    W_base_flat = rbm_model_instance.W.view(vis_dim_flat, H_E_units)
+    vbias_flat = rbm_model_instance.b_v.view(vis_dim_flat)
+    hbias = rbm_model_instance.b_h
+    # G 系パラメータ (PottsRBM のみ)
+    if isinstance(rbm_model_instance, BetaPottsRBM):
+        U_flat = rbm_model_instance.U.view(vis_dim_flat, H_G_units)
+        cv_flat = rbm_model_instance.c_v.view(vis_dim_flat)
+        bht = rbm_model_instance.b_ht
+        beta_schedule_all_values = rbm_model_instance.beta_schedule()
+        beta_E_final = beta_schedule_all_values[beta_idx_for_potts_model].item()
+        # ★ E 系パラメータに β_final を掛け込む（G 系は掛けない）
+        W_base_flat = W_base_flat * beta_E_final
+        vbias_flat = vbias_flat * beta_E_final
+        hbias = hbias * beta_E_final
+        final_beta_target_scaling = 1.0
+
+    else:
+        U_flat = None
+        cv_flat = None
+        bht = None
+        final_beta_target_scaling = 1.0
+
     base_energy_parameters = _RBMEnergyParams(
         W_flat=W_base_flat,
-        vbias_flat=vbias_base_flat,
-        hbias=hbias_base,
+        vbias_flat=vbias_flat,
+        hbias=hbias,
         D_len=D_len,
         Q_alpha=Q_alpha,
-        H_units=H_units,
+        H_E_units=H_E_units,
+        H_G_units=H_G_units,
         device=target_device,
+        U_flat=U_flat,
+        cv_flat=cv_flat,
+        bht=bht,
     )
     return base_energy_parameters, final_beta_target_scaling
 
@@ -926,7 +1161,6 @@ def compute_ais_log_likelihood_temperature_annealing(
     )
     log_Z_estimated_value, std_err_log_Z_value = _estimate_log_Z_ais_tempering(
         base_energy_params=base_rbm_energy_params,
-        final_beta_for_target_model=final_beta_for_target,
         num_ais_chains=num_ais_chains,
         num_intermediate_betas_K=K_intermediate_betas_ais,
         num_gibbs_steps_S=S_gibbs_steps_ais,
@@ -947,11 +1181,14 @@ def main():
     tr_idx, te_idx, train_seqs_set, _ = load_split_indices_and_seqs(ds, SPLIT_JSON)
     dev = pick_free_gpu()
     log_message(f"[INFO] Using device: {dev}")
+
     D_len, Q_alpha = ds.get_mode_length(), 4
-    H_units = D_len * FAC_HIDDEN_UNIT
+    # E 系／G 系の隠れユニット数を分けて設定
+    H_E_units = D_len * FAC_HIDDEN_UNIT_E
+    H_G_units = D_len * FAC_HIDDEN_UNIT_G
     num_betas = ds.get_num_betas()
     log_message(
-        f"[INFO] Model dimensions: D_len={D_len}, Q_alpha={Q_alpha}, H_units={H_units}, Num_Betas={num_betas}"
+        f"[INFO] Model dimensions: D_len={D_len}, Q_alpha={Q_alpha}, H_E={H_E_units}, H_G={H_G_units}, Num_Betas={num_betas}"
     )
     rc_sum_final_round = 0.0
     count_final_round = 0
@@ -967,11 +1204,32 @@ def main():
     log_message(
         f"[INFO] Total raw read count (final round, for {count_final_round} entries): {rc_sum_final_round:.2f}"
     )
-    s_rbm = SingleBetaRBM(D_len, Q_alpha, H_units).to(dev)
-    s_rbm.load_state_dict(torch.load(SINGLE_CKPT, map_location=dev)["model_state_dict"])
+    s_rbm = SingleBetaRBM(D_len, Q_alpha, H_E_units).to(dev)
+    # --- SingleBetaRBM: E 系パラメータのみ抜き出して読み込む ---
+    # 将来の pickle 警告を避けるなら weights_only=True を設定
+    ckpt = torch.load(SINGLE_CKPT, map_location=dev, weights_only=True)
+    sd_full = ckpt.get("model_state_dict", ckpt)
+    sd_model = s_rbm.state_dict()
+    # モデル側に存在するキーのみフィルタ
+    sd_filtered = {k: v for k, v in sd_full.items() if k in sd_model}
+    # どのキーを無視したかログ出力
+    ignored = sorted(set(sd_full) - set(sd_filtered))
+    if ignored:
+        log_message(
+            f"[INFO] Ignoring unexpected keys in SingleBetaRBM checkpoint: {ignored}"
+        )
+    missing = sorted(set(sd_model) - set(sd_filtered))
+    if missing:
+        log_message(
+            f"[WARNING] Missing keys in filtered SingleBetaRBM state_dict: {missing}"
+        )
+    # strict=False で余計なキーを許容しつつロード
+    s_rbm.load_state_dict(sd_filtered, strict=False)
     s_rbm.eval()
-    log_message(f"[INFO] Loaded SingleBetaRBM from {SINGLE_CKPT}")
-    p_rbm = BetaPottsRBM(D_len, Q_alpha, H_units, num_betas).to(dev)
+    log_message(f"[INFO] Loaded SingleBetaRBM (E-part) from {SINGLE_CKPT}")
+
+    p_rbm = BetaPottsRBM(D_len, Q_alpha, H_E_units, num_betas, H_G_units).to(dev)
+
     p_rbm.load_state_dict(torch.load(POTTS_CKPT, map_location=dev)["model_state_dict"])
     p_rbm.eval()
     log_message(f"[INFO] Loaded BetaPottsRBM from {POTTS_CKPT} (Epoch {EPOCH})")
@@ -1016,22 +1274,22 @@ def main():
         .cpu()
         .numpy()
     )
+    collapsed_p_rbm = collapse_potts_to_single(
+        p_rbm, b_batch_test[0].item(), dev, include_g=not IGNORE_G
+    ).eval()
     re_p = (
-        reconstruction_error(p_rbm, v_batch_test, b_batch_test, reduction="none")
+        reconstruction_error_single(collapsed_p_rbm, v_batch_test, reduction="none")
         .cpu()
         .numpy()
     )
     pl_p = (
-        compute_pseudo_likelihood_incr(
-            p_rbm,
-            v_batch_test,
-            b_batch_test,
-            single_random_site=False,
-            reduction="none",
+        compute_pseudo_likelihood_incr_single(
+            collapsed_p_rbm, v_batch_test, single_random_site=False, reduction="none"
         )
         .cpu()
         .numpy()
     )
+
     ais_neg_ll_s_mean, ais_neg_ll_p_mean = np.nan, np.nan
     ais_sem_s, ais_sem_p = np.nan, np.nan
     ais_neg_ll_s_wmean, ais_neg_ll_p_wmean = np.nan, np.nan
@@ -1041,6 +1299,10 @@ def main():
             f"\n[INFO] Computing AIS log-likelihood (M={N_AIS_CHAINS}, K={K_AIS_INTERMEDIATE_DISTRIBUTIONS}, S={S_AIS_GIBBS_STEPS}, β-α={AIS_BETA_SCHEDULE_ALPHA})"
         )
         log_message("[INFO] This may take a significant amount of time...")
+        torch.manual_seed(SEED)
+        np.random.seed(SEED)
+        random.seed(SEED)
+
         ais_ll_s_raw, std_err_logZ_s_raw = (
             compute_ais_log_likelihood_temperature_annealing(
                 s_rbm,
@@ -1060,11 +1322,19 @@ def main():
             f"[INFO] Mean AIS neg-logLL (SingleRBM): {ais_neg_ll_s_mean:.4f} ± {ais_sem_s:.4f} (SEM for logZ)"
         )
         try:
+            # collapse the Potts RBM into a SingleBetaRBM and reuse the SingleRBM AIS logic
+            collapsed_p_rbm = collapse_potts_to_single(
+                p_rbm,
+                b_batch_test[0].item(),
+                dev,
+                include_g=not IGNORE_G,
+            )
+            collapsed_p_rbm.eval()
             ais_ll_p_raw, std_err_logZ_p_raw = (
                 compute_ais_log_likelihood_temperature_annealing(
-                    p_rbm,
+                    collapsed_p_rbm,
                     v_batch_test,
-                    b_batch_test,
+                    None,
                     N_AIS_CHAINS,
                     K_AIS_INTERMEDIATE_DISTRIBUTIONS,
                     S_AIS_GIBBS_STEPS,
@@ -1072,6 +1342,7 @@ def main():
                     dev,
                 )
             )
+
             ais_ll_p_all_samples = ais_ll_p_raw.cpu().numpy()
             ais_neg_ll_p_mean = -ais_ll_p_all_samples.mean() / D_len
             ais_sem_p = std_err_logZ_p_raw.item() / D_len
@@ -1504,8 +1775,15 @@ def main():
     freq_counter_p_novel_gen = Counter(novel_generated_seqs_p_list)
     final_round_test_seq_rc_counts = Counter()
     for test_original_idx in final_round_test_indices:
-        _, _, rc_val_test, seq_str_test = ds.get_full_record(test_original_idx)
+        onehot_vis, _, rc_val_test, _ = ds.get_full_record(test_original_idx)
+        # flat→(D,Q) 保護
+        if onehot_vis.dim() == 1:
+            D_len = ds.get_mode_length()
+            Q_alpha = onehot_vis.numel() // D_len
+            onehot_vis = onehot_vis.view(D_len, Q_alpha)
+        seq_str_test = onehot_to_rna_seq(onehot_vis)
         final_round_test_seq_rc_counts[seq_str_test] += rc_val_test
+
     reference_top_N_test_sequences_list = [
         s for s, _ in final_round_test_seq_rc_counts.most_common(MAX_N)
     ]

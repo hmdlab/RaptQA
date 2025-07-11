@@ -29,65 +29,56 @@ import torch
 from rapidfuzz.distance import Levenshtein
 from rapidfuzz.process import cdist
 
-from selex_rbm_core import (
-    BetaPottsRBM,
-    SingleBetaRBM,
-    onehot_to_rna_seq,
-    pick_free_gpu,
-    sample_from_rbm,
-    sample_from_single_rbm,
-)
+from eval_selex_rbm import collapse_potts_to_single
+from selex_rbm_core import (BetaPottsRBM, SingleBetaRBM, onehot_to_rna_seq,
+                            pick_free_gpu, sample_from_rbm,
+                            sample_from_single_rbm)
 
 # ----------------------------------------------------------------------
 # ★ ハードコード設定 ★
 # ----------------------------------------------------------------------
 
-# DATA_DIR = Path("./toy_data_10")  # SELEX CSV 保存ディレクトリ
-# CKPT_PATH = Path(
-#     # "./toy_data_10/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_2000_epochsPre_2000_cd_10_usePCD_True_NHU_8/checkpoint_epoch_1999.pth"
-#     # "./toy_data_10/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_2000_epochsPre_2000_cd_10_usePCD_True_NHU_8/pretrained_single_rbm.pth"
-# )
-
-
-# DATA_DIR = Path("./rna_csv")  # SELEX CSV 保存ディレクトリ
-# CKPT_PATH = Path(
-#     # "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
-#     # "./rna_csv/Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
-#     # "./rna_csv/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4/checkpoint_epoch_19999.pth"
-#     "./rna_csv/Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4/pretrained_single_rbm.pth"
-# )
-
-
-# DATA_DIR = Path("./rna_csv_log")  # SELEX CSV 保存ディレクトリ
-# CKPT_PATH = Path(
-#     # "./rna_csv_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
-#     # "./rna_csv_log/Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
-#     # "./rna_csv_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_4/checkpoint_epoch_19999.pth"
-#     "./rna_csv_log/Result_lrMain_0.001_lrBeta_0.001_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_0_epochsPre_20000_cd_2_usePCD_True_NHU_4/pretrained_single_rbm.pth"
-# )
-
-
-# DATA_DIR = Path("./RAPT20")  # SELEX CSV 保存ディレクトリ
-# CKPT_PATH = Path(
-#     "./RAPT20/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
-#     # "./RAPT20/Result_lrMain_0.0002_lrBeta_0.0002_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
-#     # "./RAPT20/Result_lrMain_0.0002_lrBeta_0.0002_reg_0.1_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
-# )
-
-DATA_DIR = Path("./RAPT20_log")  # SELEX CSV 保存ディレクトリ
-CKPT_PATH = Path(
-    "./RAPT20_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_1000_cd_2_usePCD_True_NHU_8/pretrained_single_rbm.pth"
-    # "./RAPT20_log/Result_lrMain_0.0005_lrBeta_0.0005_reg_0.001_betaReg_1e-06_distReg_0.0_epochsMain_20000_epochsPre_0_cd_2_usePCD_True_NHU_8/checkpoint_epoch_19999.pth"
+DATA_DIR = Path("./RAPT3")
+CKPT_DIR = DATA_DIR / Path(
+    "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.0001_betaReg1e-06_useETrue_useGTrue_Npre10000_epE1000_epG_1000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
 )
+EPOCH: int = 99999
 
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.001_lrBeta0.0001_lrE0.001_lrG0.0001reg0.001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.01_lrBeta0.001_lrE0.001_lrG0.0001reg0.001_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+# DATA_DIR = Path("./RAPT3")
+# CKPT_DIR = DATA_DIR / Path(
+#     "Result_lrMain0.002_lrBeta0.0002_lrE0.001_lrG0.0001reg0.01_betaReg1e-06_useETrue_useGTrue_Npre1000000_epE10000_epG_10000_epMain100000_cdPre2_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0"
+# )
+# EPOCH: int = 99999
+
+
+CKPT_PATH = CKPT_DIR / f"checkpoint_epoch_{EPOCH}.pth"
 
 BETA_IDX: int = -1  # 巡回 β-idx (例: -1=最後, -2=最後から2番目…)
 N_SAMPLES = 1_000_000  # Gibbs サンプル数
+# N_SAMPLES = 100_000  # Gibbs サンプル数
 # N_SAMPLES = 1000  # Gibbs サンプル数
-TOP_X = 100  # 頻度上位取得数
+TOP_X = 1000  # 頻度上位取得数
 TOP_Y = 10  # 最近傍表示数
 BURN_IN = 50
 CSV_ENCODING = "utf-8-sig"  # Excel 互換 BOM 付き UTF-8
+
+# IGNORE_G = True
+IGNORE_G = False
 
 
 # ──────────────────────────── 0. 出力ディレクトリ ────────────────────────────
@@ -97,34 +88,57 @@ def get_out_dir(ckpt: Path) -> Path:
     """
     m = re.search(r"epoch[_\-]?(\d+)", ckpt.stem, re.IGNORECASE)
     out = ckpt.parent / f"epoch_{m.group(1)}" if m else ckpt.parent
-    out.mkdir(exist_ok=True)
     return out
 
 
 OUT_DIR = get_out_dir(CKPT_PATH)
+
+if IGNORE_G:
+    OUT_DIR = OUT_DIR.with_name(OUT_DIR.name + "_Eonly")
+
+OUT_DIR.mkdir(exist_ok=True)
 
 
 # ──────────────────────────── 1. checkpoint → model ────────────────────────────
 def load_rbm(ckpt_path: Path, device: torch.device) -> Tuple[str, torch.nn.Module, int]:
     ckpt = torch.load(ckpt_path, map_location=device)
     state = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
-    W = next(v for k, v in state.items() if k.endswith("W"))
-    D, Q, H = W.shape
+
+    W = next(v for k, v in state.items() if k.endswith("W"))  # E 系
+    D, Q, H_E = W.shape  # H_E = hidden_units (E)
     assert Q == 4, "Q=4 (A,C,G,U) のみ対応"
 
+    # G 系ユニット数も（あれば）推定
+    U_param = next((v for k, v in state.items() if k.endswith("U")), None)
+    H_G = U_param.shape[2] if U_param is not None else H_E
+
+    assert Q == 4, "Q=4 (A,C,G,U) のみ対応"
+
+    # ------------------- βスケジュールから K を決定 -------------------
     if any(k.startswith("beta_schedule") for k in state):
         mdl_type = "BetaPottsRBM"
-        K = (
-            state["beta_schedule.diff_params"].shape[0] + 1
-            if "beta_schedule.diff_params" in state
-            else 1
-        )
-        model = BetaPottsRBM(D, Q, H, K).to(device)
+        if "beta_schedule.fixed_betas" in state:  # K<=2 のケース
+            K = state["beta_schedule.fixed_betas"].shape[0]
+        elif "beta_schedule.diff_params" in state:  # K>2
+            K = state["beta_schedule.diff_params"].shape[0] + 2  # +2 = β0,β1
+        else:
+            raise RuntimeError("Could not infer K for BetaSchedule.")
+
+        model = BetaPottsRBM(
+            D,
+            Q,
+            hidden_units=H_E,
+            num_betas=K,
+            hidden_units_g=H_G,
+            reg_lambda=0.0,
+            beta_reg_lambda=0.0,
+        ).to(device)
     else:
         mdl_type = "SingleBetaRBM"
-        model = SingleBetaRBM(D, Q, H).to(device)
+        model = SingleBetaRBM(D, Q, H_E).to(device)
 
     model.load_state_dict(state, strict=False)
+    model.to(device)
     model.eval()
     return mdl_type, model, D
 
@@ -253,9 +267,22 @@ def write_csv(
 def main() -> None:
     try:
         device = pick_free_gpu()
+        # mdl_type, rbm, D = load_rbm(CKPT_PATH, device)
+        #
+        # round_num, csv_round, beta_idx = pick_round_file(DATA_DIR, BETA_IDX)
         mdl_type, rbm, D = load_rbm(CKPT_PATH, device)
 
         round_num, csv_round, beta_idx = pick_round_file(DATA_DIR, BETA_IDX)
+
+        # ----------------- (Option) G を無視して SingleRBM へ畳み込み -----------------
+        if IGNORE_G and mdl_type == "BetaPottsRBM":
+            rbm = collapse_potts_to_single(
+                rbm, beta_idx=beta_idx, device=device, include_g=False
+            )
+            mdl_type = "SingleBetaRBM"
+            print(
+                f"[INFO] IGNORE_G=True → Collapsed to SingleBetaRBM (β_idx={beta_idx})"
+            )
 
         orig_cnt = load_mode_length_sequences(csv_round, D)
         rank_map = build_rank_map(orig_cnt)
