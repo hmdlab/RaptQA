@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+Result_*/
+*/Result_*/
+*/*/Result_*/
+*/*/epoch_*/
+*/*/eval_*/
+*/*/plots_*/
+*/*/hidden_units/
+*/*/qubo_smoke/

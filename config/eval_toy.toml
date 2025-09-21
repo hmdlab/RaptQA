@@ -1,0 +1,22 @@
+[paths]
+data_dir = "./toy_data_10"
+checkpoint_dir = "./toy_data_10/Result_lrMain0.001_lrBeta0.0001_reg0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE5_epG_5_cdPre1_epMain20_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+
+[evaluation]
+epoch = 19
+ignore_g = false
+weighted_stats = true
+unweighted_stats = true
+top_n = 20
+num_samples = 500
+burn_in = 50
+seed = 1234
+fac_hidden_unit_e = 2
+fac_hidden_unit_g = 2
+
+[ais]
+compute = false
+chains = 10
+intermediates = 100
+gibbs_steps = 1
+alpha = 4.0
