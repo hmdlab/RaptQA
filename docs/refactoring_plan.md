@@ -1,0 +1,151 @@
+# Refactoring Plan & Status
+
+This document keeps a living, session-independent map of the SELEX RBM refactor. Update it whenever milestones move so future work (after token expiry, machine restarts, etc.) can resume instantly.
+
+---
+## Vision
+Deliver a modular, well-tested `selex_rbm` package where training, evaluation, sampling, QUBO design, and analytics share common infrastructure instead of relying on the monolithic `selex_rbm_core.py` and ad‑hoc legacy scripts. All existing behaviours (CLIs, outputs, configs) must remain intact or gain compatibility shims until users migrate.
+
+## Phase Breakdown
+| Phase | Goal | Key Deliverables | Current Status |
+|-------|------|------------------|----------------|
+| **0. Baseline & Fixtures** | Freeze legacy behaviour before refactoring. | • Inventory of legacy scripts and entry points<br>• Smoke pipeline on `toy_data_10` (`tests/run_smoke_suite.py`)<br>• Reference configs / checkpoints | ✅ Completed (2025‑09‑25) |
+| **1. Training Core Extraction** | Carve training logic into modular services. | Detailed plan below | 🟡 In progress |
+| **2. Workflow Modules (Eval / Sampling / QUBO / Analysis)** | Port the remaining high-level scripts onto structured modules with shared utilities. | Pending | ⏳ Not started |
+| **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, document package. | Covers final verification & release prep | ⏳ Not started |
+
+---
+## Phase 1: Training Core Extraction (Detailed)
+**Objective:** Shrink `selex_rbm_core.py` into an orchestration shim by moving reusable functionality under `selex_rbm/training/`. Ensure CLI (`selex-rbm-train`) remains stable.
+
+### 1.1 Metrics, Plotting, Reporting (**Done**)  
+- ✅ `training/metrics.py`: numerical helpers (`compute_beta_metrics`, free energy, distributions, etc.).  
+- ✅ `training/plots.py`: Matplotlib wrappers for training diagnostics.  
+- ✅ `training/reporting.py`: text report generation (`print_distribution_comparison*`).  
+- ✅ Wiring: core imports updated; smoke suite rerun.
+
+### 1.2 Trainer Engine (**Done 2025-09-21**)  
+- ✅ Introduced `training/engine.py` with a `Trainer` class wrapping the legacy training workflow (config ingestion, dataset prep, pretrain/main loops, checkpoint handling).
+- ✅ `selex_rbm_core.py` trimmed to a shim delegating to `run_training`; CLI now instantiates `Trainer` for standard entry point usage.
+- ✅ Regression: `python tests/run_smoke_suite.py` (toy_data_10) passes with identical artefacts to the previous baseline.
+- Notes: engine still mirrors the monolithic flow; follow-up subphases (1.3+) will carve out checkpoint/logging services and sampler abstractions.
+
+### 1.3 Checkpoint & Logging Services (**Done 2025-09-21**)  
+- ✅ Moved `CheckpointManager`, `ExperimentLogger`, and run metadata persistence into `training/checkpointing.py`, `training/logging.py`, and `training/metadata.py` with clear `__all__` surfaces.
+- ✅ `selex_rbm/logging.py` now re-exports the new services as a compatibility shim for legacy imports.
+- ✅ Training engine imports updated modules; redundant dependencies trimmed in preparation for upcoming modularisation.
+- Regression: `python tests/run_smoke_suite.py` (toy_data_10) remains green.
+
+### 1.4 Sampling Infrastructure (**Done 2025-09-21**)  
+- ✅ Added `training/sampling.py` providing `prepare_sampling_resources` and `create_weighted_subset_loader` for CPU DataLoaders and GPU tensor paths.
+- ✅ Training engine now consumes the helper to manage samplers; legacy direct `WeightedRandomSampler` calls removed.
+- ✅ Regression: `python tests/run_smoke_suite.py` (toy_data_10) remains green after the refactor.
+- Notes: sampling helpers retain current behaviour (including top-k subset sampling) while paving the way for future sampler abstractions.
+
+### 1.5 Configuration Resolvers (**Done 2025-09-21**)  
+- ✅ Introduced `training/config.py` with `resolve_training_config` (validation + derived defaults) and `apply_runtime_overrides` for CLI/programmatic callers.
+- ✅ Training CLI now relies on the helper for overrides; `Trainer` resolves configs on instantiation so downstream modules see consistent values.
+- ✅ Regression: `python tests/run_smoke_suite.py` (toy_data_10) passes with the resolver-enabled flow.
+
+### 1.6 Visualization/Artifacts Lifecycle (**Done 2025-09-21**)  
+- ✅ Added `training/artifacts.py` with an `ArtifactManager` to manage run directories and sub-folders used by the training engine.
+- ✅ Engine now builds artifact paths via the manager (pretrain outputs, debug dumps, heavy-eval plots) instead of ad-hoc `os.path.join` usage.
+- ✅ Regression: `python tests/run_smoke_suite.py` (toy_data_10) passed, confirming artifact layout parity.
+
+### 1.7 Testing & Validation  
+- Maintain `tests/run_smoke_suite.py` as regression harness; extend to assert presence of key outputs (e.g., JSONL metrics, config snapshots) after engine migration.
+- Add unit tests for new modules:
+  - Metrics: deterministic outputs for toy tensors.
+  - Plotting: smoke tests ensuring figure files created (use temporary directories + `matplotlib.testing`).
+  - Reporting: verify text output strings for small synthetic datasets.
+  - Engine: integrate test using mocked dataset/checkpoint components for a 1-epoch run (use `pytest` fixtures).
+
+### 1.8 Documentation  
+- Update `docs/README.md` training section to explain the new architecture (Trainer, hooks, config flow).
+- Add developer guide under `docs/` describing module responsibilities and extension points.
+
+**Dependencies / Notes**
+- Keep `selex_rbm_core.py` functional until all external callers migrate; flag TODOs for deletion in Phase 3.
+- Ensure new modules use explicit `__all__` exports to define public surface.
+- Continue storing resolved configurations via `persist_run_metadata` (may move into logging utilities later).
+- Maintain tight git cadence (stage/commit after each completed phase or significant subtask, push once smoke tests are green).
+
+---
+## Phase 2: Workflow Modules (Eval / Sampling / QUBO / Analysis)
+**Objective:** Replace legacy wrappers that still shell into `selex_rbm.legacy.*` with first-class modules under `selex_rbm`.
+
+### 2.1 Evaluation (`selex_rbm/eval`)
+- Split `runner.py` into:
+  - `eval/config.py`: dataclasses + validation.
+  - `eval/metrics.py`: reconstruction error, pseudo-likelihood, AIS.
+  - `eval/reporting.py`: summary text, CSV outputs.
+  - `eval/visuals.py`: evaluation plots.
+  - `eval/engine.py`: orchestrator similar to training `Trainer`.
+- Provide CLI entry (`selex_rbm.cli.eval`) that mirrors training pattern.
+- Regression: rerun evaluation portion of smoke suite, add targeted unit tests.
+
+### 2.2 Sampling (`selex_rbm/sampling`)
+- Port `legacy.sample_rbm` to structured module supporting:
+  - Config-driven runs (TOML + programmatic).
+  - Gibbs sampling with burn-in, top‑K extraction, nearest-neighbour comparison.
+  - Output management (CSV, JSON, sequence differences).
+- Expose API for reuse in evaluation/QUBO modules.
+
+### 2.3 QUBO Pipeline (`selex_rbm/qubo`)
+- Break into submodules:
+  - `qubo/builder.py`: construct QUBO matrices from RBM parameters.
+  - `qubo/solvers.py`: Amplify / Fujitsu DA integration (token handling, retries, logging).
+  - `qubo/postprocess.py`: scoring, distance metrics, deduplication.
+  - `qubo/reporting.py`: CSV writers, summaries.
+- Ensure CLI continues to read existing TOML configs (`config/qubo_toy.toml`).
+- Introduce simulation mode for testing when tokens unavailable (flag to reuse cached solver responses).
+
+### 2.4 Contribution Analysis (`selex_rbm/analysis/contribution.py`)
+- Remove dependency on legacy script – use new sampling/QUBO infrastructure for motif contributions and logos.
+- Standardize logo rendering pipeline (Matplotlib or Logomaker) with shared theme.
+
+### 2.5 Visual Analytics (`selex_rbm/analysis/*`)
+- Consolidate energy/enrichment, hidden units, QUBO metrics, diversity plots to leverage shared plotting utilities introduced in Phase 1.
+- Ensure each module accepts config objects rather than mutating globals.
+- Update CLI wrappers in `scripts/` to call new modules, keeping command line flags identical.
+
+### 2.6 Testing
+- Extend pytest suite with scenario-based tests (mock solver, sample dataset).
+- Ensure `tests/run_smoke_suite.py` uses only new modules (no `selex_rbm.legacy` imports).
+
+---
+## Phase 3: Cleanup, Hardening & Documentation
+- Remove or archive unused legacy scripts once parity verified (retain `selex_rbm/legacy` for historical reference as needed, but mark deprecated).
+- Update `__all__` and type hints across package for clarity.
+- Enforce lint/format (`ruff`, `black`, `isort`) and type checking (`mypy`, optional `pyright`).
+- Final documentation pass: API reference, CLI usage, developer guide.
+- Final regression on real datasets (CDga7, RAPT3, etc.) with Amplify tokens to verify end-to-end outputs.
+- Tag release / Git commit once all tests green.
+
+---
+## Testing Strategy
+| Layer | Tools | Notes |
+|-------|-------|-------|
+| Unit | `pytest`, tensor assertions, temporary dirs | Metrics, plotting, reporting, config validation. |
+| Integration | Extended `tests/run_smoke_suite.py`; additional CLI invocations | Should run fast (toy dataset). |
+| System | Manual runs on real datasets with Amplify/DA tokens | Execute post-refactor, capture outputs for QA. |
+| Static | `mypy`, `ruff`, `black --check` | Integrate into CI before Phase 3 completion. |
+
+---
+## Reference Assets
+- Legacy backup: `/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM`.
+- Tokens for external solvers:
+  - SQBM: `SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF`
+  - Fujitsu Digital Annealer: `DA/Z95sIHn9pJJLM11c7P2ClIYSaSrJ0zm9`
+- Configs (samples): `config/toy_smoke.toml`, `config/qubo_toy.toml`, `config/eval_toy.toml`.
+
+---
+## Change Log
+- **2025‑09‑25:** Document created; Phase 1.1 complete; smoke suite green.
+- **2025-09-21:** Phase 1.2 Trainer engine extracted into `training/engine.py`; CLI + legacy shim updated; toy smoke suite green.
+- **2025-09-21:** Phase 1.3 checkpoint/logging services moved under `selex_rbm/training`; compatibility shim retained; toy smoke suite green.
+- **2025-09-21:** Phase 1.4 sampling helpers extracted to `training/sampling.py`; engine rewired; toy smoke suite green.
+- **2025-09-21:** Phase 1.5 configuration resolver added to `training/config.py`; CLI + Trainer now share validated config flows; toy smoke suite green.
+- **2025-09-21:** Phase 1.6 artifact manager introduced; training outputs now flow through `training/artifacts.py`; toy smoke suite green.
+- (add new entries here as progress continues)
+
