@@ -92,36 +92,4 @@ ignore_missing_imports = true
 follow_imports = "silent"
 warn_unused_configs = true
 exclude = ["^selex_rbm/legacy", "^scripts", "^tests"]
-files = [
-  "selex_rbm/config.py",
-  "selex_rbm/utils.py",
-  "selex_rbm/training/config.py",
-  "selex_rbm/training/checkpointing.py",
-  "selex_rbm/training/logging.py",
-  "selex_rbm/training/metadata.py",
-  "selex_rbm/training/artifacts.py",
-  "selex_rbm/training/sampling.py",
-  "selex_rbm/training/metrics.py",
-  "selex_rbm/eval/metrics.py",
-  "selex_rbm/eval/engine.py",
-  "selex_rbm/analysis/contribution.py",
-  "selex_rbm/analysis/diversity.py",
-  "selex_rbm/analysis/energy_vs_enrichment.py",
-  "selex_rbm/analysis/hidden_units.py",
-  "selex_rbm/analysis/qubo_metrics.py",
-  "selex_rbm/qubo/config.py",
-  "selex_rbm/qubo/engine.py",
-  "selex_rbm/qubo/postprocess.py",
-  "selex_rbm/qubo/reporting.py",
-  "selex_rbm/qubo/solvers.py",
-  "selex_rbm/sampling/config.py",
-  "selex_rbm/sampling/engine.py",
-  "selex_rbm/cli/sample.py",
-  "selex_rbm/preprocess/__init__.py",
-  "selex_rbm/preprocess/fastq.py",
-  "selex_rbm/preprocess/filtering.py",
-  "selex_rbm/preprocess/htselex.py",
-  "selex_rbm/preprocess/log_transform.py",
-  "selex_rbm/preprocess/synthetic.py",
-  "selex_rbm/training/engine.py",
-]
+files = ["selex_rbm"]

@@ -9,6 +9,7 @@ import matplotlib
 
 matplotlib.use("Agg", force=True)
 import matplotlib.pyplot as plt
+from matplotlib import cm
 import numpy as np
 import torch
 
@@ -81,16 +82,17 @@ def plot_free_energy_histogram_singleBeta(
         data_min -= 0.5
         data_max += 0.5
     bins_array = np.linspace(data_min, data_max, bins + 1)
+    bins_list = bins_array.tolist()
 
     if train_data.size > 0:
         weights = np.ones(len(train_data)) * 100.0 / len(train_data)
-        plt.hist(train_data, bins=bins_array, alpha=0.5, label="Train", weights=weights)
+        plt.hist(train_data, bins=bins_list, alpha=0.5, label="Train", weights=weights)
     if test_data.size > 0:
         weights = np.ones(len(test_data)) * 100.0 / len(test_data)
-        plt.hist(test_data, bins=bins_array, alpha=0.5, label="Test", weights=weights)
+        plt.hist(test_data, bins=bins_list, alpha=0.5, label="Test", weights=weights)
     if rand_data.size > 0:
         weights = np.ones(len(rand_data)) * 100.0 / len(rand_data)
-        plt.hist(rand_data, bins=bins_array, alpha=0.5, label="Random", weights=weights)
+        plt.hist(rand_data, bins=bins_list, alpha=0.5, label="Random", weights=weights)
 
     plt.xlabel("Free Energy", fontsize=10)
     plt.ylabel("Percentage (%)", fontsize=10)
@@ -133,17 +135,18 @@ def plot_free_energy_histogram_by_beta(
             data_min -= 0.5
             data_max += 0.5
         bins_array = np.linspace(data_min, data_max, bins + 1)
+        bins_list = bins_array.tolist()
 
         plt.figure(figsize=(8, 6))
         if train_data.size > 0:
             weights = np.ones(len(train_data)) * 100.0 / len(train_data)
-            plt.hist(train_data, bins=bins_array, alpha=0.5, label="Train", weights=weights)
+            plt.hist(train_data, bins=bins_list, alpha=0.5, label="Train", weights=weights)
         if test_data.size > 0:
             weights = np.ones(len(test_data)) * 100.0 / len(test_data)
-            plt.hist(test_data, bins=bins_array, alpha=0.5, label="Test", weights=weights)
+            plt.hist(test_data, bins=bins_list, alpha=0.5, label="Test", weights=weights)
         if rand_data.size > 0:
             weights = np.ones(len(rand_data)) * 100.0 / len(rand_data)
-            plt.hist(rand_data, bins=bins_array, alpha=0.5, label="Random", weights=weights)
+            plt.hist(rand_data, bins=bins_list, alpha=0.5, label="Random", weights=weights)
 
         plt.xlabel("Free Energy", fontsize=10)
         plt.ylabel("Percentage (%)", fontsize=10)
@@ -329,7 +332,10 @@ def plot_round_wise_metrics_history(
     epochs_sorted = sorted(
         set(round_recon_history_train.keys()) | set(round_recon_history_test.keys())
     )
-    colors = plt.cm.tab10.colors
+    tab_cmap = cm.get_cmap("tab10")
+    colors = getattr(tab_cmap, "colors", None)
+    if colors is None:
+        colors = tuple(tab_cmap(i) for i in np.linspace(0, 1, len(round_list) or 1))
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
     ax_left, ax_right = axes

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from collections import defaultdict
-from typing import Dict, List, Optional
+from typing import DefaultDict, Dict, List, Optional
 
 import torch
 
@@ -100,7 +100,7 @@ def print_distribution_comparison_singleBeta(
     test_data_counts_map: List[Dict[str, float]],
     output_file: str,
     samples_per_round: int,
-    device: str,
+    device: torch.device,
     top_n: int,
     epoch: int,
     id_to_seq: Optional[List[str]] = None,
@@ -111,7 +111,9 @@ def print_distribution_comparison_singleBeta(
         fp.write("=== SingleBetaRBM Distribution Comparison ===\n\n")
         fp.write(f" Epoch={epoch}\n\n")
 
-    model_counts_map = [defaultdict(float) for _ in range(len(round_list))]
+    model_counts_map: List[DefaultDict[str, float]] = [
+        defaultdict(float) for _ in range(len(round_list))
+    ]
 
     for bidx, round_id in enumerate(round_list):
         samples = sample_from_single_rbm(
@@ -219,7 +221,7 @@ def print_distribution_comparison(
         model_counts_map[local_idx] = counts
         model_unknown_dicts[local_idx] = unknown_counts
 
-    metrics_by_round: List[Dict[str, float]] = [None] * num_rounds
+    metrics_by_round: List[Optional[Dict[str, float]]] = [None] * num_rounds
 
     with open(output_file, "a") as fp:
         fp.write(f"\n[Compare top {top_n} patterns]\n")
@@ -246,7 +248,9 @@ def print_distribution_comparison(
                 for seq_id in range(num_sequences)
                 if model_counts_map[local_idx, seq_id].item() > 0
             ]
-            unknown_entries = list(model_unknown_dicts[local_idx].items())
+            unknown_entries = [
+                (seq_str, float(count)) for seq_str, count in model_unknown_dicts[local_idx].items()
+            ]
             combined = sorted(known_entries + unknown_entries, key=lambda x: x[1], reverse=True)
 
             fp.write(f"[Top {top_n} by Model freq]\n")
@@ -312,7 +316,7 @@ def print_distribution_comparison(
                 test_seq_set=test_set,
             )
 
-    return metrics_by_round
+    return [metrics for metrics in metrics_by_round if metrics is not None]
 
 
 __all__ = [

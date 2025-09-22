@@ -518,7 +518,7 @@ class Trainer:
                 test_data_counts_map=test_dicts,
                 output_file=str(out_txt),
                 samples_per_round=num_samples,
-                device=device_str,
+                device=device,
                 top_n=top_n,
                 epoch=epoch,
                 id_to_seq=dataset.id_to_seq,
