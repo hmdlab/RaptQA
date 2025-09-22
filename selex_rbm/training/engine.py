@@ -1,4 +1,19 @@
-"""Training engine encapsulating the legacy SELEX RBM pipeline."""
+"""
+Training engine for SELEX RBM
+===============================
+
+Historically the end-to-end training flow lived in a single monolithic script.
+This module keeps a single orchestrator class (`Trainer`) so the CLIs and smoke
+suite still have one entry point, while the heavy lifting is delegated to the
+refactored training submodules (config resolution, sampling, metrics, plotting,
+checkpointing, …).
+
+The code is intentionally explicit rather than clever: each stage mirrors the
+legacy sequence of steps (dataset prep → optional pretrain passes → main
+training loop → artifact/logging fan-out). Comments are documented at a fairly
+high level to make the orchestration readable while Phase 3 work further breaks
+the engine apart.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +24,8 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 import matplotlib
 
-matplotlib.use("Agg")  # 画像ファイル保存のため
+# Force headless rendering (the engine often runs inside GPU-enabled servers).
+matplotlib.use("Agg")
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -78,25 +94,27 @@ from selex_rbm.training.reporting import (
 )
 from selex_rbm.utils import init_seed, pick_free_gpu
 
-
-# =====================================================================================
-# 0. グローバル設定：torch の再現性とデバイス設定
-# =====================================================================================
-
-
-# =====================================================================================
-# 7. train/test 分割ロジック (ファイル保存/読み込み)
-# =====================================================================================
-
-
 class Trainer:
-    """Encapsulates the legacy training workflow for re-use."""
+    """High level coordinator for the SELEX RBM training workflow."""
 
     def __init__(self, config: Optional[TrainingConfig] = None) -> None:
         self.config = resolve_training_config(config)
 
     def run(self) -> None:
-        """メイン学習フローを実行する。"""
+        """Execute the end-to-end training routine."""
+
+        # A rough outline of the flow handled below:
+        #   1. Resolve runtime/device/data configuration and initialise RNG.
+        #   2. Materialise dataset + train/test split and staging DataLoaders.
+        #   3. Build weighted samplers / lookup tensors used by both pretrain and
+        #      main training loops (incl. GPU caches when requested).
+        #   4. Optionally perform the SingleBeta (`G`) and BetaPotts (`E`) pretrain
+        #      phases, logging diagnostics and persisting intermediate artefacts.
+        #   5. Run the main BetaPottsRBM training loop with periodic "light"
+        #      (cheap) and "heavy" (expensive) evaluation passes.
+        #   6. Persist checkpoints, plots, tables, and console summaries for each
+        #      milestone so downstream analysis scripts observe the same outputs
+        #      as the legacy pipeline.
 
         cfg = self.config
         runtime_cfg = cfg.runtime
@@ -156,7 +174,7 @@ class Trainer:
         resume = runtime_cfg.resume
 
         # -----------------------------------
-        # 2) データセット読み込み
+        # 2) Dataset materialisation
         # -----------------------------------
         dataset = RnaSeqBetaDataset(data_dir)
         D = dataset.get_mode_length()
@@ -165,7 +183,9 @@ class Trainer:
         round_list = dataset.get_rounds_sorted()
         print(f"[INFO] round_list={round_list}, num_betas={num_betas}")
 
-        # A) train/test 分割 (seq_strベース)
+        # Train/test splits are sequence based (not sample index based) to ensure
+        # consistent comparisons when the same sequence appears in multiple
+        # rounds. The helper reuses cached metadata if it exists on disk.
         train_seqs, test_seqs, split_metadata = prepare_train_test_split(
             dataset=dataset,
             split_file=split_file,
@@ -178,7 +198,9 @@ class Trainer:
                 f"files={len(split_metadata.dataset_files)}"
             )
 
-        # B) train_indices, test_indices 作成
+        # Build concrete index lists that back the Dataset/Subsets used for
+        # loaders and GPU caches. We read the full record because round / read
+        # count / sequence id are all needed later for weighting.
         train_indices = []
         test_indices = []
         for i in range(len(dataset)):
@@ -189,6 +211,9 @@ class Trainer:
             else:
                 train_indices.append(i)
 
+        # `prepare_sampling_resources` returns CPU loaders plus optional GPU
+        # tensors that downstream sampling / evaluation code can reuse without
+        # repeatedly materialising tensors.
         sampling = prepare_sampling_resources(
             dataset,
             train_indices=train_indices,
@@ -206,6 +231,9 @@ class Trainer:
         test_loader = sampling.test_loader
 
         if sampling.gpu is not None:
+            # When GPU caching is enabled we reuse the tensor views throughout
+            # pretraining and main training to avoid repeated host→device
+            # transfers.
             gpu_sampling = sampling.gpu
             all_onehot = gpu_sampling.all_onehot
             all_bidx = gpu_sampling.all_bidx
@@ -226,7 +254,7 @@ class Trainer:
             test_bidx_tensor = None
 
         # -----------------------------
-        # 3) ラウンド別 read_counts の総和（Train/Test）
+        # 3) Round-wise read-count totals (train / test)
         # -----------------------------
         round_weight_train = [0.0] * num_betas
         round_weight_test = [0.0] * num_betas
@@ -237,7 +265,9 @@ class Trainer:
             _, b_, rc, _ = dataset.get_full_record(idx)
             round_weight_test[b_] += rc
 
-        # データ全体のラウンドごとのリードカウント分布 (Tensor版)
+        # Round-by-round read-count tensor for the entire dataset.
+        # Materialise the round × sequence count tensor once; downstream metric
+        # code expects the GPU representation for efficient slicing.
         data_counts_map_all = build_data_counts_map_gpu(
             dataset=dataset,
             round_list=round_list,
@@ -245,8 +275,11 @@ class Trainer:
             device=device,
         )  # Tensor (num_betas, num_seqs)
 
-        # train/test の分布マップをゼロ初期化して作成
+        # Initialise train/test count maps (same shape as the global map).
         M_all = dataset.num_seqs
+        # The following tensors track read-count distributions for the
+        # train/test subsets separately; the shape matches `data_counts_map_all`
+        # so callers can freely compare them without additional reshaping.
         train_data_counts_map = torch.zeros(
             (num_betas, M_all), device=device, dtype=torch.float32
         )
@@ -261,9 +294,9 @@ class Trainer:
             test_data_counts_map[bidx, seq_id] += rc
 
         # -----------------------------
-        # 4) 事前学習用 SingleBetaRBM サブセット作成
+        # 4) Build SingleBetaRBM pretrain subsets (final & first round views)
         # -----------------------------
-        # 最終ラウンドと最初のラウンドを取得
+        # Cache indexes for the first/last round — reused by both E/G pretrain.
         r_final = max(round_list)
         idx_final = dataset.round_to_idx[r_final]
         r_first = min(round_list)
@@ -271,7 +304,10 @@ class Trainer:
 
         if pretrain_E:
 
-            # --- (A) train最終ラウンド上位 N_top_pretrain を取得 (E用)
+            # --- (A) Collect top-N training sequences from the final round ---
+            # These drive the SingleBeta pretrain "E" phase. We fall back to all
+            # final-round sequences if the split removed every training sample
+            # (can happen with extremely small toy datasets).
             final_train_records: List[Tuple[int, float]] = []
             for i in range(len(dataset)):
                 _, b_, rc, seq_id = dataset.get_full_record(i)
@@ -304,7 +340,8 @@ class Trainer:
                 batch_size=batch_size,
             )
 
-            # --- (B) test最終ラウンド上位 N_top_pretrain を取得 (E用)
+            # --- (B) Mirror the selection for the test split so diagnostics can
+            # compare train/test behaviour using the same number of sequences.
             final_test_records: List[Tuple[int, float]] = []
             for i in range(len(dataset)):
                 _, b_, rc, seq_id = dataset.get_full_record(i)
@@ -335,8 +372,11 @@ class Trainer:
                 batch_size=batch_size,
             )
 
-        # --- (C) train最初のラウンド上位 N_top_pretrain を取得 (G用)
+        # --- (C) Gather first-round top sequences for `G` pretrain ---
         if pretrain_G:
+            # First-round sequences drive the `G` pretrain pass (which learns the
+            # shared Gibbs sampler state). Selection mirrors the final-round flow
+            # above but works off the earliest round.
             first_train_records: List[Tuple[int, float]] = []
             for i in range(len(dataset)):
                 _, b_, rc, seq_id = dataset.get_full_record(i)
@@ -349,9 +389,8 @@ class Trainer:
                 i
                 for i in train_indices
                 if (
-                    dataset.get_full_record(i)[1] == idx_first  # ラウンドが第一ラウンド
-                    and dataset.get_full_record(i)[3]
-                    in first_top_train_ids  # seq_id がトップに含まれる
+                    dataset.get_full_record(i)[1] == idx_first  # belongs to first round
+                    and dataset.get_full_record(i)[3] in first_top_train_ids
                 )
             ]
 
@@ -361,7 +400,7 @@ class Trainer:
                 batch_size=batch_size,
             )
 
-            # --- (D) test最初のラウンド上位 N_top_pretrain を取得 (G用)
+            # --- (D) Repeat the selection for the test split ---
             first_test_records: List[Tuple[int, float]] = []
             for i in range(len(dataset)):
                 _, b_, rc, seq_id = dataset.get_full_record(i)
@@ -386,7 +425,7 @@ class Trainer:
             )
 
         # -----------------------------
-        # 4-B. SingleBetaRBM 事前学習評価関数
+        # 4-B. SingleBetaRBM pretrain evaluation helper
         # -----------------------------
         def pretrain_evaluation_singleRBM(
             rbm: SingleBetaRBM,
@@ -406,16 +445,19 @@ class Trainer:
             train_seqs: Set[str] = set(),
             test_seqs: Set[str] = set(),
         ):
-            """
-            SingleBetaRBM の事前学習評価用:
-              1) Free-Energy ヒスト (train/test/random)
-              2) hist_top_N (最終ラウンド(E) or 最初のラウンド(G))
-              3) マージナル分布比較 (同上)
+            """Run the expensive SingleBetaRBM diagnostics for the pretrain pass.
+
+            Outputs include:
+              1. Free-energy histograms (train / test / random baselines).
+              2. Top-N motif frequency comparisons for the targeted round
+                 (final round for "E", first round for "G").
+              3. Text summaries mirroring the legacy distribution comparison
+                 helpers, written to disk for side-by-side evaluation.
             """
             out_dir = Path(out_dir)
             out_dir.mkdir(parents=True, exist_ok=True)
 
-            # Free-Energyヒスト
+            # Free-energy histograms for train/test/random baselines.
             train_energies = compute_free_energy_for_loader_singleRBM(
                 rbm, train_loader_full, device=device, max_samples=1000
             )
@@ -434,10 +476,11 @@ class Trainer:
                 bins=50,
             )
 
-            # 1) 何を比較するかのラウンド番号リスト
+            # 1) Select the round we will compare (final for E / first for G).
             rounds = [r_final if flag_E_or_G == "E" else r_first]
 
-            # 2) data/train/test のカウントマップを Python の dict に変換
+            # 2) Convert the tensor-based count maps into dictionaries for the
+            #    legacy reporting helpers.
             def tensor_to_dict(t: torch.Tensor) -> Dict[str, float]:
                 return {
                     seq: float(t[idx].item())
@@ -455,11 +498,11 @@ class Trainer:
                 tensor_to_dict(test_data_counts_map[dataset.round_to_idx[rounds[0]]])
             ]
 
-            # 3) 出力ファイルパスを定義
+            # 3) Define target artefact paths (mirrors the legacy naming).
             suffix = "E" if flag_E_or_G == "E" else "G"
             out_txt = Path(out_dir) / f"single_distribution_comparison_{suffix}_epoch_{epoch}.txt"
 
-            # 4) 呼び出し
+            # 4) Run the reporting helper and capture metrics for logging.
             metrics = print_distribution_comparison_singleBeta(
                 rbm=rbm,
                 round_list=rounds,
@@ -476,8 +519,11 @@ class Trainer:
             return metrics
 
         # ---------------------------------------------------------------
-        # 5) メイン出力ディレクトリを先に定義し、Pretrain結果をその下に保存
+        # 5) Establish output directory and supporting managers
         # ---------------------------------------------------------------
+        # Derive the legacy-compatible directory name (many downstream scripts
+        # rely on the exact format). The string intentionally mirrors the
+        # historical naming scheme so that regression comparisons remain valid.
         param_str = (
             f"lrMain{lr_main}_lrBeta{lr_beta}"
         f"_l1sq{l1_square_lambda}_betaReg{beta_reg_lambda}"
@@ -497,12 +543,15 @@ class Trainer:
 
         output_dir = Path(data_dir) / f"Result_{param_str}"
         artifact_mgr = ArtifactManager.from_path(output_dir)
+        # Persist a snapshot of the resolved configuration so we can
+        # reconstruct exact runs even if the CLI inputs were partially derived
+        # from defaults.
         persist_run_metadata(artifact_mgr.base_dir, cfg, device_str)
         checkpoint_mgr = CheckpointManager(artifact_mgr.base_dir)
         experiment_logger = ExperimentLogger(artifact_mgr.base_dir)
 
         # -----------------------------
-        # 5) SingleBetaRBM 事前学習
+        # 5) Run SingleBetaRBM pretraining (G/E)
         # -----------------------------
         if pretrain_G:
             single_rbm_G = SingleBetaRBM(
@@ -520,6 +569,7 @@ class Trainer:
             device: torch.device,
             cd_k: int = 1,
         ) -> Tuple[float, float, float]:
+            """Return average CD loss / reconstruction error / pseudo-likelihood."""
             rbm.eval()
             sum_loss_ = 0.0
             sum_recon_ = 0.0
@@ -558,12 +608,17 @@ class Trainer:
                 sum_pl_ / float(cnt_),
             )
 
-        # ----- (G用) 事前学習ループ -----
-        # --- 全データを一度 GPU に転送（SingleBetaRBM Pretrain/Eval 共通利用） ---
+        # ----- SingleBeta pretrain loop for the `G` component -----
+        # Reuse a GPU cache of the full dataset so both pretrain and evaluation
+        # avoid repeated transfers.
         onehot_all, bidx_all, seqid_all = dataset.to_gpu_tensors(device)
 
         if pretrain_G:
-            # Pretrain-G 用のサブセットインデックスを GPU tensor 化
+            # Cache the high-read-count indices + weights on the GPU so the CD
+            # loop can sample proportionally to read counts without touching the
+            # CPU again each iteration.
+            # (Note: we intentionally keep the tensors on the target training
+            # device to avoid device mismatch when the loop runs under CUDA.)
             train_idx_tensor_G = torch.tensor(
                 first_top_indices_train, dtype=torch.long, device=device
             )
@@ -572,7 +627,7 @@ class Trainer:
                 [dataset.get_full_record(i)[2] for i in first_top_indices_train],
                 dtype=torch.float32,
                 device=device,
-            )  # ← read_counts をそのまま GPU へ
+            )  # Directly reuse read_counts as sampling weights.
 
             test_idx_tensor_G = torch.tensor(
                 first_top_indices_test, dtype=torch.long, device=device
@@ -590,21 +645,24 @@ class Trainer:
             dist_metrics_history_G: Dict[int, List[Dict[str, float]]] = {}
 
             N_train_G = train_idx_tensor_G.size(0)
+            # Multinomial sampling uses read-count proportions as importance
+            # weights; matches the behaviour of the original alias-method
+            # sampler.
             sample_probs_G = train_weights_G / train_weights_G.sum()
 
             for ep in range(epochs_pre_G):
                 single_rbm_G.train()
                 sum_loss = 0.0
-                # ミニバッチに分割して GPU 上で一括処理
+                # Split into pseudo mini-batches so we can reuse the GPU cache.
                 step_cnt = (N_train_G + batch_size - 1) // batch_size
                 for _ in range(step_cnt):
-                    # --- read_counts ∝ 確率でサンプル ---
+                    # Sample indices proportionally to read counts (alias method equivalent).
                     idx_in_subset = torch.multinomial(
                         sample_probs_G, batch_size, replacement=True
                     )
                     batch_idx = train_idx_tensor_G[idx_in_subset]
 
-                    v_batch = onehot_all[batch_idx]  # GPU 上のワンホット
+                    v_batch = onehot_all[batch_idx]  # Already on the target device.
 
                     optimizer_pre_G.zero_grad()
                     loss_ = single_beta_cd_loss(single_rbm_G, v_batch, cd_k=cd_k_pre)
@@ -614,15 +672,15 @@ class Trainer:
                     B_cur = v_batch.size(0)  # ＝ batch_idx.numel()
                     sum_loss += loss_.item() * B_cur
 
-                # 総サンプル数をカウント
+                # Track how many training samples contributed to this epoch.
                 cnt_data = N_train_G
 
                 avg_loss_train = sum_loss / cnt_data if cnt_data > 0 else 0.0
 
-                # --- 軽量出力 ---
+                # Light diagnostics: cheap metrics every few epochs to track
+                # loss/recon/pl without the heavier sampling steps.
                 if (ep % light_interval_preG == 0) or (ep == epochs_pre_G - 1):
-                    # GPU テンソル＋インデックスで高速評価
-                    # GPUモード用評価（既存の compute_single_rbm_metrics を使用）
+                    # Fast evaluation path leveraging the GPU cached tensors.
                     tr_loss, tr_recon, tr_pl = compute_single_rbm_metrics(
                         single_rbm_G, loader_first_top_train_G, device, cd_k_pre
                     )
@@ -679,7 +737,8 @@ class Trainer:
                         out_path=str(pretrain_history_path_G),
                     )
 
-                # --- 重量出力 ---
+                # Heavy diagnostics: run the expensive distribution comparisons
+                # (plots + text summaries). These mirror the legacy cadence.
                 if (ep % heavy_interval_preG == 0) or (ep == epochs_pre_G - 1):
                     metrics_G = pretrain_evaluation_singleRBM(
                         rbm=single_rbm_G,
@@ -705,10 +764,10 @@ class Trainer:
                     )
                     dist_metrics_history_G[ep] = metrics_G
 
-                    # G の distribution metrics 履歴をプロット
+                    # Persist distribution-metric plots for the G pretrain run.
                     plot_distribution_metrics_history(
                         distribution_metrics_history=dist_metrics_history_G,
-                        round_list=[r_first],  # G は最初のラウンドだけ
+                        round_list=[r_first],  # G pretrain analyses focus on first round
                         out_path=str(
                             artifact_mgr.path(
                                 "pretrainG", f"dist_metrics_history_G_epoch_{ep}.png"
@@ -734,7 +793,7 @@ class Trainer:
                         metrics={"loss_epoch": avg_loss_train},
                     )
 
-            # G用モデル保存
+            # Persist the pretrained SingleBetaRBM used for the G component.
             pretrainG_path = artifact_mgr.path("pretrainG", "pretrained_single_rbm_G.pth")
             torch.save({"model_state_dict": single_rbm_G.state_dict()}, str(pretrainG_path))
             print(f"[INFO] saved single_rbm_G => {pretrainG_path}")
@@ -744,9 +803,9 @@ class Trainer:
 
             pretrainE_dir = artifact_mgr.subdir("pretrainE")
 
-            # ------------------------------------------------------------------
-            # GPU サンプリング準備（alias 法：累積重みテーブルを事前計算 & キャッシュ）
-            # ------------------------------------------------------------------
+            # Build the alias-table inputs for the final-round sampler.
+            # The cumulative weights mirror the behaviour of the legacy alias
+            # method while keeping the implementation explicit.
             train_indices_E = [
                 i for i in train_indices if dataset.get_full_record(i)[1] == idx_final
             ]
@@ -759,9 +818,10 @@ class Trainer:
                 device=device,
             )
             cumw_E = train_weights_E.cumsum(dim=0)  # (N_E,)
-            total_w_E = cumw_E[-1]  # スカラー
+            total_w_E = cumw_E[-1]  # Scalar total weight.
 
-            # (1) BetaPottsRBM を準備し、Gパラメータをロードして凍結
+            # (1) Initialise the BetaPottsRBM and optionally seed it with the
+            # `G` parameters produced by the SingleBeta pretrain.
             pretrain_model_E = BetaPottsRBM(
                 D=D,
                 Q=Q,
@@ -775,7 +835,8 @@ class Trainer:
                 use_non_negative=use_non_negative,
             ).to(device)
             if pretrain_G:
-                # 学習済み G をコピー
+                # Copy the pretrained G parameters into the BetaPotts model so
+                # E pretraining starts from a consistent state.
                 checkpoint_G = torch.load(pretrainG_path, map_location=device)
                 single_rbm_G.load_state_dict(checkpoint_G["model_state_dict"])
                 with torch.no_grad():
@@ -785,26 +846,25 @@ class Trainer:
 
             else:
                 with torch.no_grad():
-                    # Gがない場合はゼロ初期化
+                    # No G pretrain: initialise the shared parameters with zeros.
                     pretrain_model_E.U.copy_(torch.zeros_like(pretrain_model_E.U))
                     pretrain_model_E.c_v.copy_(torch.zeros_like(pretrain_model_E.c_v))
                     pretrain_model_E.b_ht.copy_(torch.zeros_like(pretrain_model_E.b_ht))
-            # ---------------- β を固定したい場合ここを追加 ----------------
             if pretrain_model_E.beta_schedule.K > 2:
                 pretrain_model_E.beta_schedule.diff_params.requires_grad_(False)
-            # --------------------------------------------------------------
 
-            # G パラメータは常に凍結
+            # Always freeze the shared G parameters during the E-only pretrain.
             for p in (pretrain_model_E.U, pretrain_model_E.c_v, pretrain_model_E.b_ht):
                 p.requires_grad = False
 
-            # オプティマイザ：E の W / b_v / b_h だけ
+            # Optimise the E-specific parameters only.
             optimizer_pre_E = optim.AdamW(
                 [pretrain_model_E.W, pretrain_model_E.b_v, pretrain_model_E.b_h],
                 lr=lr_preE,
             )
 
-            # (2) 最終ラウンド固定でEのみCD学習
+            # (2) Contrastive divergence updates on the final-round subset. Only
+            # the E-specific parameters are trainable at this stage.
             ep_list_preE = []
             tr_loss_list_preE = []
             te_loss_list_preE = []
@@ -819,7 +879,7 @@ class Trainer:
                 sum_loss = 0.0
                 cnt = 0
 
-                # --- alias 法（cumw_E, searchsorted）でバッチを構築 ---
+                # Sample batches using the alias-method style cumulative weights.
                 N_train_E = train_idx_tensor_E.size(0)
                 steps_per_ep = (N_train_E + batch_size - 1) // batch_size
                 for _ in range(steps_per_ep):
@@ -852,9 +912,9 @@ class Trainer:
                     split="train",
                     metrics={"loss_epoch": avg_loss},
                 )
-                # light_interval_preE: CD Loss, 再構成誤差, -LogPL の履歴とグラフ出力
+                # Light interval: log CD loss / recon error / pseudo-likelihood and update plots.
                 if (ep % light_interval_preE == 0) or (ep == epochs_pre_E - 1):
-                    # トレーニング/Test メトリクス計算
+                    # Log train/test metrics for the current epoch.
                     tr_loss, tr_recon, tr_pl = compute_beta_metrics(
                         pretrain_model_E,
                         loader_final_top_train_E,
@@ -876,7 +936,7 @@ class Trainer:
                     te_recon_list_preE.append(te_recon)
                     tr_pl_list_preE.append(tr_pl)
                     te_pl_list_preE.append(te_pl)
-                    # 学習曲線プロット
+                    # Update training-curve plots.
                     history_path_e = artifact_mgr.path(
                         "pretrainE", f"pretrainE_history_epoch_{ep}.png"
                     )
@@ -910,9 +970,10 @@ class Trainer:
                             "pseudo_likelihood": te_pl,
                         },
                     )
-                # heavy_interval_preE: 分布比較, 自由エネルギーヒストグラム, メトリクス履歴
+                # Heavy diagnostics: match the legacy routine (distribution
+                # comparisons + free-energy histograms + metrics history).
                 if (ep % heavy_interval_preE == 0) or (ep == epochs_pre_E - 1):
-                    # 分布比較 (最終ラウンドのみ)
+                    # Distribution comparison for the final round.
                     dist_metrics = print_distribution_comparison(
                         rbm=pretrain_model_E,
                         data_counts_map=data_counts_map_all,
@@ -932,7 +993,7 @@ class Trainer:
                         dataset=dataset,
                     )
                     dist_metrics_history_E[ep] = dist_metrics
-                    # Free-Energy ヒストグラム
+                    # Plot free-energy histograms for the current snapshot.
                     fe_train = compute_free_energy_for_loader_by_beta_subset(
                         pretrain_model_E,
                         loader_final_top_train_E,
@@ -962,7 +1023,7 @@ class Trainer:
                         out_dir=str(pretrainE_dir),
                         bins=50,
                     )
-                    # メトリクス履歴プロット
+                    # Plot historical distribution metrics for inspection.
                     plot_distribution_metrics_history(
                         distribution_metrics_history=dist_metrics_history_E,
                         round_list=[r_final],
@@ -981,25 +1042,27 @@ class Trainer:
                         )
 
             with torch.no_grad():
-                # 現在の β スケジュール（最後の値が βmax）
+                # Snapshot the beta schedule so we can rescale the parameters to
+                # match the legacy export which stored them at beta_max.
                 betas = pretrain_model_E.beta_schedule().detach()
                 beta_max = betas[-1].item()
 
-                # E 系パラメータを βmax 倍して上書き
+                # Align E parameters with the legacy scaling convention.
                 pretrain_model_E.W *= beta_max
                 pretrain_model_E.b_v *= beta_max
                 pretrain_model_E.b_h *= beta_max
 
-                # 2 つ目以降の β を 1.0 に固定
+                # Freeze the higher-order beta schedule entries (legacy shim
+                # assumes only the first two entries vary during pretrain).
                 if pretrain_model_E.beta_schedule.K > 2:
-                    # softplus(diff)=0 になるように diff≈-20 に
+                    # Force diff_params close to zero so softplus(diff) ≈ 0.
                     pretrain_model_E.beta_schedule.diff_params.data.fill_(-50.0)
-            # (3) モデル保存
+            # Persist the E pretrain checkpoint for reuse during main training.
             pretrainE_path = artifact_mgr.path("pretrainE", "pretrained_E_in_BetaPottsRBM.pth")
             torch.save({"model_state_dict": pretrain_model_E.state_dict()}, str(pretrainE_path))
             print(f"[INFO] saved E-in-BetaPottsRBM => {pretrainE_path}")
         # -----------------------------
-        # 6) BetaPottsRBM 構築 + 事前学習重みの読み込み (EとG)
+        # 6) Instantiate the main BetaPottsRBM and load pretrain weights
         # -----------------------------
         if epochs_main <= 0:
             print("[INFO] No main training epochs specified, exiting.")
@@ -1009,9 +1072,9 @@ class Trainer:
         rbm = BetaPottsRBM(
             D=D,
             Q=Q,
-            hidden_units=int(D * hidden_units_factor_E),  # E 用ユニット数
+            hidden_units=int(D * hidden_units_factor_E),  # number of E units
             num_betas=num_betas,
-            hidden_units_g=int(D * hidden_units_factor_G),  # G 用ユニット数
+            hidden_units_g=int(D * hidden_units_factor_G),  # number of G units
             l1_square_lambda=l1_square_lambda,
             beta_reg_lambda=beta_reg_lambda,
             l1_lambda=l1_lambda,
@@ -1019,30 +1082,32 @@ class Trainer:
             use_non_negative=use_non_negative,
         ).to(device)
 
-        # (E用) 事前学習済みからコピー
+        # Copy the pretrained E parameters when available.
         if pretrain_E:
             checkpoint_E = torch.load(pretrainE_path, map_location=device)
-            # pretrain_model_E は「Pre-training E」で定義した BetaPottsRBM
+            # `pretrain_model_E` is the BetaPottsRBM used during the E pretrain phase.
             pretrain_model_E.load_state_dict(checkpoint_E["model_state_dict"])
             with torch.no_grad():
-                # 最後の β 値でスケーリングされていた E 部分を main モデルに移植
+                # Copy the E parameters scaled by beta_max back into the main model.
                 beta_max = rbm.beta_schedule().to(device)[-1].item()
                 rbm.W.copy_(pretrain_model_E.W / beta_max)
                 rbm.b_v.copy_(pretrain_model_E.b_v / beta_max)
                 rbm.b_h.copy_(pretrain_model_E.b_h / beta_max)
             print("[INFO] Copied E parameters from pretrained BetaPottsRBM to main model")
 
-        # (G用) 事前学習済みからコピー
+        # Copy over the pretrained G parameters when available.
         if pretrain_G:
             checkpoint_G = torch.load(pretrainG_path, map_location=device)
             single_rbm_G.load_state_dict(checkpoint_G["model_state_dict"])
             with torch.no_grad():
-                rbm.U.copy_(single_rbm_G.W)  # G は β scaling 非適用
+                rbm.U.copy_(single_rbm_G.W)  # G parameters are not beta-scaled.
                 rbm.c_v.copy_(single_rbm_G.b_v)
                 rbm.b_ht.copy_(single_rbm_G.b_h)
             print("[INFO] Copied G parameters from single_rbm_G to BetaPottsRBM")
 
-        # オプティマイザとスケジューラ準備
+        # Optimiser / scheduler mirror the legacy configuration: shared learning
+        # rates for E/G parameters and optional beta schedule learning when the
+        # schedule exposes diff parameters.
         param_groups = [
             {"params": [rbm.W, rbm.b_v, rbm.b_h], "lr": lr_main},
             {"params": [rbm.U, rbm.c_v, rbm.b_ht], "lr": lr_main},
@@ -1091,7 +1156,7 @@ class Trainer:
                 if latest_path:
                     print(f"[INFO] Resumed from {latest_path} (epoch={checkpoint_resume['epoch']})")
 
-        # 活性化スパース性のための目標確率を計算
+        # Derive the activation sparsity target probability (if enabled).
         H_E = D * hidden_units_factor_E
         if target_active_units > 0 and H_E > 0:
             target_sparsity_p = float(target_active_units) / H_E
@@ -1125,7 +1190,7 @@ class Trainer:
         mem_alloc_list: List[float] = []
         mem_reserved_list: List[float] = []
 
-        # PCDチェーン初期化 (各βごとにbatch_size分)
+        # Initial persistent chains for PCD mode (one chain per sample per β).
         persistent_buffers = None
         if use_pcd:
             chain_count = batch_size
@@ -1137,7 +1202,7 @@ class Trainer:
 
         print("\n=== [Main Training BetaPottsRBM] ===")
         # --------------------------------------
-        # 本学習ループ
+        # Main training loop
         # --------------------------------------
         for ep in range(start_epoch, epochs_main):
             print(f"\n== [Epoch {ep}/{epochs_main}] ==")
@@ -1149,7 +1214,7 @@ class Trainer:
             step_sum_time = 0.0
 
             if not use_gpu_sampling:
-                # CPU DataLoaderを使うモード
+                # CPU-backed path: move each batch onto the device on demand.
                 for v_batch_cpu, bidx_batch_cpu in train_loader:
                     step_start = time.time()
                     B_ = v_batch_cpu.size(0)
@@ -1167,11 +1232,11 @@ class Trainer:
                             size_sub = v_sub.size(0)
                             if size_sub == 0:
                                 continue
-                            # バッファサイズチェック
+                            # Ensure the persistent buffer can host the sub-batch.
                             buf = persistent_buffers[b_]
                             chain_count = buf.size(0)
                             if size_sub > chain_count:
-                                # サブバッチサイズがチェーン長を超える場合はchain_countにカット
+                                # Sub-batch bigger than chain cache: trim randomly.
                                 perm = torch.randperm(size_sub, device=device)[:chain_count]
                                 v_sub = v_sub[perm]
                                 size_sub = chain_count
@@ -1199,9 +1264,9 @@ class Trainer:
                             )
                             total_batch_loss += loss_val_sub * float(size_sub)
 
-                        # --- 活性化スパース性損失の計算（最終ラウンドのみ） ---
+                        # Activation sparsity loss (applied only on the final round).
                         if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                            # 順伝播の活性化確率を取得
+                            # Obtain activation probabilities for the forward pass.
                             (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
 
                             final_round_mask = bidx_batch == idx_final
@@ -1233,17 +1298,17 @@ class Trainer:
                             rbm, v_batch, bidx_batch, vneg, bidx_batch
                         )
 
-                        # --- 活性化スパース性損失の計算（最終ラウンドのみ） ---
-                        if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                            (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                    # Activation sparsity loss (applied only on the final round).
+                    if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
+                        (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
 
-                            final_round_mask = bidx_batch == idx_final
-                            if final_round_mask.any():
-                                p_h_final_round = p_h_E_positive[final_round_mask]
-                                sparsity_loss = compute_activation_sparsity_loss(
-                                    p_h_final_round, target_sparsity_p
-                                )
-                                loss_val += activation_sparsity_lambda * sparsity_loss
+                        final_round_mask = bidx_batch == idx_final
+                        if final_round_mask.any():
+                            p_h_final_round = p_h_E_positive[final_round_mask]
+                            sparsity_loss = compute_activation_sparsity_loss(
+                                p_h_final_round, target_sparsity_p
+                            )
+                            loss_val += activation_sparsity_lambda * sparsity_loss
 
                         loss_val.backward()
                         optimizer.step()
@@ -1260,7 +1325,8 @@ class Trainer:
                     step_sum_time += time.time() - step_start
 
             else:
-                # GPUサンプリングモード
+                # GPU-backed path: sample directly from the cached tensors using
+                # the alias-table style cumulative weights.
                 N_train = train_idx_tensor.size(0)
                 cumw = train_weights.cumsum(dim=0)  # (N_train,)
                 total_w = cumw[-1]
@@ -1331,9 +1397,9 @@ class Trainer:
 
                         debug_dir = artifact_mgr.subdir("debug_initial")
                         if ep == start_epoch and step_idx == 0:
-                            print("[DEBUG]  optimizer.step() 前の分布を計算中 …")
+                            print("[DEBUG] Computing pre-update distribution diagnostics …")
 
-                            # 6) Free-Energy 分布ヒストグラム by β
+                            # Free-energy histograms by β.
                             if not use_gpu_sampling:
                                 train_loader_for_fe = train_loader
                                 test_loader_for_fe = test_loader
@@ -1427,7 +1493,7 @@ class Trainer:
                         loss_val, _, _ = compute_loss(
                             rbm, v_batch, bidx_batch, vneg, bidx_batch
                         )
-                        # --- 活性化スパース性損失の計算（最終ラウンドのみ） ---
+                        # Activation sparsity loss (applied only on the final round).
                         if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
                             (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
 
@@ -1469,13 +1535,13 @@ class Trainer:
                 mem_alloc_list.append(0.0)
                 mem_reserved_list.append(0.0)
 
-            # --- 軽量出力: チェックポイント保存・軽ログ・学習曲線更新など ---
+            # Light evaluation: periodic checkpointing + summary metrics + plots.
             if (ep % light_interval_main == 0) or (ep == epochs_main - 1):
                 print(f"[INFO] Start light eval at Epoch {ep}")
 
                 rbm.eval()
 
-                # チェックポイント保存
+                # Save checkpoint snapshot.
                 sum_test_loss_ = 0.0
                 sum_test_count_ = 0
 
@@ -1514,7 +1580,7 @@ class Trainer:
                         sum_test_loss_ += l_val.item() * Bv_
                         step_idx_test += 1
 
-                # 2) 再構成誤差の計算（train / test）
+                # 2) Reconstruction error (train / test).
                 if not use_gpu_sampling:
                     sum_recon_train = 0.0
                     cnt_recon_train = 0
@@ -1577,7 +1643,7 @@ class Trainer:
                             denom += round_weight_test[r_i]
                     avg_recon_test = numerator / max(denom, 1e-12)
 
-                # 3) ラウンドごとの再構成誤差 & 疑似尤度を計算
+                # 3) Round-wise reconstruction error & pseudo-likelihood.
                 recon_dict_tr, pl_dict_tr = compute_round_wise_recon_and_pl(
                     rbm,
                     (
@@ -1606,7 +1672,7 @@ class Trainer:
                     single_random_site=True,
                     batch_size=batch_size,
                 )
-                # 全体 -Log PL の計算
+                # Aggregate -log pseudo-likelihood across rounds.
                 sum_w_train = sum_val_train = sum_w_test = sum_val_test = 0.0
                 for r_i in range(num_betas):
                     pl_tr_i = pl_dict_tr.get(r_i, None)
@@ -1679,7 +1745,7 @@ class Trainer:
                 betas_history.append((ep, cur_betas))
                 plot_beta_history(betas_history, str(output_dir), ep)
 
-                # 10) パラメータ統計プロット
+                # 10) Parameter statistics plots.
                 cur_w_mean = rbm.W.data.abs().mean().item()
                 cur_bv_mean = rbm.b_v.data.abs().mean().item()
                 cur_bh_mean = rbm.b_h.data.abs().mean().item()
@@ -1699,7 +1765,7 @@ class Trainer:
                 )
                 plot_rbm_params_stats(params_history, str(output_dir), ep)
 
-                # 11) ラウンドごとの履歴プロット
+                # 11) Round-wise metric history plots.
                 round_metrics_fig = artifact_mgr.path(
                     f"round_wise_metrics_history_epoch_{ep}.png"
                 )
@@ -1712,7 +1778,7 @@ class Trainer:
                     str(round_metrics_fig),
                 )
 
-                # training history / params stats / beta schedule history はここで継続
+                # Training history / parameter stats / beta schedule history continue here.
             else:
                 avg_train_loss = sum_loss_ep / max(count_train_ep, 1e-12)
                 print(
@@ -1725,11 +1791,12 @@ class Trainer:
                     metrics={"loss": avg_train_loss},
                 )
 
-            # --- 重量出力: distribution 比較・Free-Energy ヒストグラム・TopN・マージナルなど ---
+            # Heavy evaluation: distribution comparison / free-energy histograms
+            # / Top-N motif summaries / marginal plots.
             if (ep % heavy_interval_main == 0) or (ep == epochs_main - 1):
                 print(f"[INFO] Start heavy eval at Epoch {ep}")
 
-                # 5) 分布比較・メトリクス保存
+                # 5) Persist distribution comparisons and metrics snapshots.
                 dist_comp_file = artifact_mgr.path(
                     f"distribution_comparison_epoch_{ep}.txt"
                 )
@@ -1748,7 +1815,7 @@ class Trainer:
                     dataset=dataset,
                 )
 
-                # 6) Free-Energy 分布ヒストグラム by β
+                # 6) Free-energy histograms by β.
                 if not use_gpu_sampling:
                     train_loader_for_fe = train_loader
                     test_loader_for_fe = test_loader
@@ -1812,9 +1879,9 @@ class Trainer:
                             metrics=metrics,
                         )
 
-            # 評価フェーズ
+            # Evaluation phase (no light/heavy diagnostics this cycle).
 
-        # 最終的なβ値を表示
+        # Print the final beta schedule for visibility in logs.
         final_betas = rbm.beta_schedule().detach().cpu().numpy()
         print("\n=== Learned Beta values ===")
         for i, r_ in enumerate(round_list):
@@ -1825,7 +1892,7 @@ class Trainer:
 
 
     # =====================================================================================
-    # 8. メイン実行
+    # 8. Entry point helper for legacy scripts.
     # =====================================================================================
 
 
