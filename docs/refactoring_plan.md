@@ -118,7 +118,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### 3.2 Legacy Surface Audit (**In Progress 2025-09-22**)
 - ✅ Rewired modern CLI wrappers (`scripts/rbm.py`, `scripts/sample_rbm.py`, `scripts/run_qubo.py`) plus analytics utilities to target the modular `selex_rbm.cli` / `selex_rbm.analysis` entry points.
 - ✅ Archived the remaining legacy-only helpers under `scripts/legacy/` with a README explaining the compatibility layer.
-- 🔜 Document migration guidance for notebooks still importing `selex_rbm_core.py` and schedule refactors for the outstanding legacy scripts (HT-SELEX extractor, filters, etc.).
+- ✅ Added migration guidance for `selex_rbm_core.py` users to `docs/README.md`, clarifying how to adopt the modular CLI/API surfaces.
+- 🔜 Plan the staged refactor of remaining legacy helpers (HT-SELEX extractor, filters, etc.) and outline the legacy deprecation schedule.
 
 ### 3.3 Package API Cleanup (**Queued**)
 - Update `__all__`, module docstrings, and type hints to reflect the new package layout.
@@ -152,6 +153,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-22:** Documented migration guidance for `selex_rbm_core.py` users and updated Phase 3.2 status.
 - **2025-09-22:** Rewired CLI wrappers to modular entry points and archived outstanding legacy scripts under `scripts/legacy/` (Phase 3.2).
 - **2025-09-22:** Restored SingleBeta pre-train helpers, clarified training engine documentation, and aligned roadmap statuses; Phase 3 polish now in flight.
 - **2025-09-22:** Completed Phase 2.6 testing expansion; added scenario tests for analytics modules and ensured smoke suite avoids legacy imports.

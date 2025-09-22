@@ -191,7 +191,31 @@ selex_rbm/       # モジュール化された実装本体
 docs/            # 本 README と開発ガイド
 ```
 
-## 4. 収録データセット
+## 4. 旧 `selex_rbm_core.py` からの移行ガイド
+
+従来は `selex_rbm_core.py` を直接 import し、`main()` を介してトレーニングや解析を実行するワークフローが大半でした。本リポジトリでは互換性を維持しつつ、次の構成へ移行しています。
+
+- **CLI は `selex_rbm.cli.*` に統合**
+  - `python -m selex_rbm.cli.train --config <toml>` : 旧 `rbm.py` / `train_main` に対応。
+  - `python -m selex_rbm.cli.sample --config <toml>` : 旧 `sample_rbm.py` の置き換え。
+  - `python -m selex_rbm.cli.qubo --config <toml>` : 旧 `run_qubo.py` をモジュール化。
+  - `python -m selex_rbm.cli.eval --config <toml>` : 旧 `eval_rbm.py` の後継。
+- **ライブラリ API の直接利用**
+  - トレーニングは `from selex_rbm.training import Trainer` で `Trainer(cfg).run()` を呼び出す。
+  - 前処理は `selex_rbm.preprocess.fastq.batch_fastq_to_csv` などの関数を import して活用。
+  - チェックポイントや実験ログは `selex_rbm.logging` で提供されるマネージャを使用。
+- **互換レイヤー**
+  - `selex_rbm.legacy.*` が旧スクリプトを保持しており、既存ノートブックは import パスを変更するだけで動作を継続できます。
+  - `scripts/legacy/` 以下に、互換 CLI をそのまま呼び出せるラッパーを格納しています (`python scripts/legacy/<name>.py`)。
+- **移行時の推奨手順**
+  1. `import selex_rbm_core as core` などの行を、目的のモジュール (`selex_rbm.training`, `selex_rbm.analysis` 等) に差し替える。
+  2. CLI を使っているシェル・CI 設定は `selex-rbm-<command>`/`python -m selex_rbm.cli.<command>` に置換する。
+  3. 既存の設定オブジェクトは TOML に移行し、`selex_rbm.config.load_training_config` で読み込む。
+  4. 未移植の補助スクリプトについては当面 `selex_rbm.legacy` を利用しつつ、Phase 3.2 のロードマップに沿って順次モジュール化する。
+
+互換層は当面保持しますが、新規コードは必ずモジュール化された API を利用してください。
+
+## 5. 収録データセット
 
 | データセット | ラウンド数 | FASTQ | 備考 |
 |--------------|:---------:|:-----:|------|
