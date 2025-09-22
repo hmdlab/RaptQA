@@ -293,3 +293,13 @@ python tests/run_smoke_suite.py
 - 長期的なリファクタリング計画: `docs/refactoring_plan.md`
 
 以上をベースに、Phase 2 以降で評価・サンプリング・QUBO モジュールを順次モダナイズしていきます。
+
+## 6. レガシー互換性と廃止予定
+
+`selex_rbm.legacy` 配下と `scripts/legacy/` のラッパーは互換維持のために残されていますが、
+Phase 3 完了後に予定している 0.3 系リリースで削除対象となります。現在は import 時に
+`DeprecationWarning` を発行するため、新規コードは必ず `selex_rbm.cli` / `selex_rbm.preprocess` / `selex_rbm.analysis` に移行してください。
+
+移行ガイドは「旧 `selex_rbm_core.py` からの移行ガイド」節を参照し、CI やノートブックの
+呼び出しを段階的に置き換えてください。互換ラッパーを使用する場合は 0.3 リリースまでに
+移行を完了させることを推奨します。
