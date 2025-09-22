@@ -6,7 +6,7 @@ import json
 import random
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -153,8 +153,12 @@ class EvaluationEngine:
         data_dir = Path(cfg.data_dir)
         checkpoint_dir = Path(cfg.checkpoint_dir)
 
-        single_ckpt = cfg.single_checkpoint or discover_single_checkpoint(checkpoint_dir)
-        split_json = cfg.split_json or (data_dir / "split_info.json")
+        single_ckpt = (
+            Path(cfg.single_checkpoint)
+            if cfg.single_checkpoint
+            else discover_single_checkpoint(checkpoint_dir)
+        )
+        split_json_path = Path(cfg.split_json) if cfg.split_json else (data_dir / "split_info.json")
         fac_e = extract_hidden_factor(checkpoint_dir, r"_hE(\d+)_", cfg.fac_hidden_unit_e)
         fac_g = extract_hidden_factor(checkpoint_dir, r"_hG(\d+)", cfg.fac_hidden_unit_g)
         freq_log = (
@@ -172,8 +176,8 @@ class EvaluationEngine:
         summary_path = Path(cfg.summary_path or (output_dir / "evaluation_summary.txt"))
 
         resolved = cfg.with_updates(
-            single_checkpoint=Path(single_ckpt),
-            split_json=Path(split_json),
+            single_checkpoint=single_ckpt,
+            split_json=split_json_path,
             output_dir=output_dir,
             summary_path=summary_path,
             fac_hidden_unit_e=fac_e,
@@ -187,10 +191,23 @@ class EvaluationEngine:
         cfg = self._resolve_config()
         torch.set_grad_enabled(False)
 
-        output_dir = Path(cfg.output_dir)
+        assert cfg.output_dir is not None
+        assert cfg.summary_path is not None
+        assert cfg.single_checkpoint is not None
+        assert cfg.split_json is not None
+        assert cfg.fac_hidden_unit_e is not None
+        assert cfg.fac_hidden_unit_g is not None
+        assert cfg.frequency_already_log is not None
+
+        output_dir = cfg.output_dir
         output_dir.mkdir(parents=True, exist_ok=True)
-        summary_path = Path(cfg.summary_path)
+        summary_path = cfg.summary_path
         reporter = EvalReporter(summary_path)
+
+        single_ckpt_path = cfg.single_checkpoint
+        fac_hidden_unit_e = cfg.fac_hidden_unit_e
+        fac_hidden_unit_g = cfg.fac_hidden_unit_g
+        freq_already_log = cfg.frequency_already_log
 
         _copy_config_if_needed(cfg, output_dir)
         resolved_toml_path = output_dir / "eval_config_resolved.toml"
@@ -213,8 +230,8 @@ class EvaluationEngine:
             f"[INFO] Loaded dataset with {len(dataset)} samples; rounds={dataset.get_rounds_sorted()}"
         )
 
-        H_E_units = D_len * cfg.fac_hidden_unit_e
-        H_G_units = D_len * cfg.fac_hidden_unit_g
+        H_E_units = D_len * fac_hidden_unit_e
+        H_G_units = D_len * fac_hidden_unit_g
         reporter.log(
             f"[INFO] Model dimensions: D={D_len}, H_E={H_E_units}, H_G={H_G_units}, num_betas={num_betas}"
         )
@@ -228,7 +245,7 @@ class EvaluationEngine:
         for i in range(len(dataset)):
             _, beta_idx, rc_val, _ = dataset.get_full_record(i)
             if beta_idx == num_betas - 1:
-                if cfg.frequency_already_log and rc_val > -np.inf:
+                if freq_already_log and rc_val > -np.inf:
                     rc_sum_final_round += float(np.power(10, rc_val))
                 else:
                     rc_sum_final_round += float(rc_val)
@@ -238,7 +255,7 @@ class EvaluationEngine:
         )
 
         single_rbm = SingleBetaRBM(D_len, 4, H_E_units).to(device)
-        ckpt_payload = torch.load(cfg.single_checkpoint, map_location=device, weights_only=True)
+        ckpt_payload = torch.load(single_ckpt_path, map_location=device, weights_only=True)
         state_dict_full = ckpt_payload.get("model_state_dict", ckpt_payload)
         current_state = single_rbm.state_dict()
         filtered_state = {k: v for k, v in state_dict_full.items() if k in current_state}
@@ -250,7 +267,7 @@ class EvaluationEngine:
             reporter.log(f"[WARNING] Missing keys when loading single-β checkpoint: {missing_keys}")
         single_rbm.load_state_dict(filtered_state, strict=False)
         single_rbm.eval()
-        reporter.log(f"[INFO] Loaded single-β RBM from {cfg.single_checkpoint}")
+        reporter.log(f"[INFO] Loaded single-β RBM from {single_ckpt_path}")
 
         potts_rbm = BetaPottsRBM(D_len, 4, H_E_units, num_betas, H_G_units).to(device)
         potts_state = torch.load(
@@ -421,7 +438,7 @@ class EvaluationEngine:
             ],
         )
 
-        log_rc_for_corr = rc_weights if cfg.frequency_already_log else np.log10(rc_weights + 1)
+        log_rc_for_corr = rc_weights if freq_already_log else np.log10(rc_weights + 1)
         correlation_rows: List[List[str]] = []
         metrics_for_corr = [
             (metric_samples_single.reconstruction, "Single ReconErr"),
@@ -455,7 +472,7 @@ class EvaluationEngine:
             )
 
         reporter.log_table(
-            f"Correlation: Metrics vs. Read Count ( {'log10(RC+1)' if not cfg.frequency_already_log else 'RC (log10-transformed)'} )",
+            f"Correlation: Metrics vs. Read Count ( {'log10(RC+1)' if not freq_already_log else 'RC (log10-transformed)'} )",
             ["Metric", "Pearson r", "p-value", "Spearman ρ", "p-value"],
             correlation_rows,
         )
@@ -470,7 +487,7 @@ class EvaluationEngine:
             ais_neg_logll_p=metric_samples_potts.ais_neg_loglik,
             base_output_filename=output_dir / "scatter_freq_vs_metrics.png",
             total_rc_for_baseline=rc_sum_final_round,
-            is_rc_log_transformed_input=cfg.frequency_already_log,
+            is_rc_log_transformed_input=freq_already_log,
             seq_len_for_norm=D_len,
             plot_title_prefix=f"Epoch {cfg.epoch} ",
         )
@@ -531,7 +548,7 @@ class EvaluationEngine:
         tests_unweighted_w: List[List[str]] = []
         tests_weighted_t: List[List[str]] = []
         tests_weighted_w: List[List[str]] = []
-        metric_pairs = [
+        metric_pairs: List[Tuple[str, np.ndarray, np.ndarray, np.ndarray]] = [
             (
                 "Recon Error",
                 diff_re,
@@ -545,15 +562,13 @@ class EvaluationEngine:
                 metric_samples_potts.pseudo_neg_loglik,
             ),
         ]
+        ais_single_vals: Optional[np.ndarray] = None
+        ais_potts_vals: Optional[np.ndarray] = None
         if diff_ais is not None:
-            metric_pairs.append(
-                (
-                    "AIS neg-logLL",
-                    diff_ais,
-                    metric_samples_single.ais_neg_loglik,
-                    metric_samples_potts.ais_neg_loglik,
-                )
-            )
+            ais_single_vals = metric_samples_single.ais_neg_loglik
+            ais_potts_vals = metric_samples_potts.ais_neg_loglik
+            if ais_single_vals is not None and ais_potts_vals is not None:
+                metric_pairs.append(("AIS neg-logLL", diff_ais, ais_single_vals, ais_potts_vals))
 
         for name, diff, single_vals, potts_vals in metric_pairs:
             if diff is None or len(diff) < 2:
@@ -634,7 +649,7 @@ class EvaluationEngine:
                 tests_weighted_w,
             )
 
-        raw_counts = np.power(10, rc_weights) if cfg.frequency_already_log else rc_weights
+        raw_counts = np.power(10, rc_weights) if freq_already_log else rc_weights
         plot_difference_histogram(
             diff_re,
             metric_name="Reconstruction Error",
@@ -660,7 +675,7 @@ class EvaluationEngine:
             log_scale=True,
         )
 
-        if diff_ais is not None:
+        if diff_ais is not None and ais_single_vals is not None and ais_potts_vals is not None:
             plot_difference_histogram(
                 diff_ais,
                 metric_name="Negative Log-Likelihood (AIS)",
@@ -668,8 +683,8 @@ class EvaluationEngine:
                 output_filename=output_dir / "hist_diff_ais_log_likelihood.png",
             )
             plot_model_scatter(
-                metric_samples_single.ais_neg_loglik,
-                metric_samples_potts.ais_neg_loglik,
+                ais_single_vals,
+                ais_potts_vals,
                 metric_name="Negative Log-Likelihood (AIS)",
                 unit="/ Site",
                 output_filename=output_dir / "scatter_models_ais_log_likelihood_linear.png",
@@ -677,8 +692,8 @@ class EvaluationEngine:
                 log_scale=False,
             )
             plot_model_scatter(
-                metric_samples_single.ais_neg_loglik,
-                metric_samples_potts.ais_neg_loglik,
+                ais_single_vals,
+                ais_potts_vals,
                 metric_name="Negative Log-Likelihood (AIS)",
                 unit="/ Site",
                 output_filename=output_dir / "scatter_models_ais_log_likelihood_loglog.png",

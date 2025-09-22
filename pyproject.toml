@@ -103,6 +103,7 @@ files = [
   "selex_rbm/training/sampling.py",
   "selex_rbm/training/metrics.py",
   "selex_rbm/eval/metrics.py",
+  "selex_rbm/eval/engine.py",
 ]
 
 [[tool.mypy.overrides]]
