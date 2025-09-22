@@ -90,9 +90,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Simulation mode now underpins tests (no Amplify dependency) while preserving CSV schema for downstream analytics.
 - ✅ Regression: `CUDA_VISIBLE_DEVICES=0 python -m unittest discover tests` + `python tests/run_smoke_suite.py` (`solver_mode=simulated`) passed.
 
-### 2.4 Contribution Analysis (`selex_rbm/analysis/contribution.py`)
-- Remove dependency on legacy script – use new sampling/QUBO infrastructure for motif contributions and logos.
-- Standardize logo rendering pipeline (Matplotlib or Logomaker) with shared theme.
+### 2.4 Contribution Analysis (`selex_rbm/analysis/contribution.py`) (**Done 2025-09-22**)
+- ✅ Replaced the legacy `calculate_qubo_contribution` shim with a `ContributionAnalyzer` backed by `qubo.builder.load_rbm_parameters` and structured outputs.
+- ✅ Standardised logo rendering via Logomaker (colour theme + headless-safe plotting) and long-format CSV export without global state.
+- ✅ Added `tests/test_contribution.py` covering CSV/logos generation and sequence validation behaviour.
+- ✅ Regression: `CUDA_VISIBLE_DEVICES=0 python -m unittest discover tests` + `python tests/run_smoke_suite.py` (`toy_data_10`) green.
 
 ### 2.5 Visual Analytics (`selex_rbm/analysis/*`)
 - Consolidate energy/enrichment, hidden units, QUBO metrics, diversity plots to leverage shared plotting utilities introduced in Phase 1.
@@ -140,6 +142,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-21:** Phase 1.7 testing pass and documentation refresh (JP README / developer guide); renamed `reg_lambda` → `l1_square_lambda` to align with L1\(^2\) 正則化。
 - **2025-09-22:** Restored `beta_reg_lambda` default (1e-6) across configs/models per legacy baseline; smoke suite rerun to confirm no regressions.
 - **2025-09-22:** Digested `/home/uno/Work/AIST-RNA-annealer/250717_doc` Methods section and expanded `docs/README.md` with the multi-β RBM theory, equations, and AIS/QUBO notes to keep documentation aligned with the scientific spec.
+- **2025-09-22:** Completed Phase 2.4 contribution analysis refactor (`selex_rbm/analysis/contribution.py`); new tests + GPU smoke suite green.
 - **2025-09-26:** Completed Phase 2.1 evaluation refactor (`selex_rbm/eval/*` modules + CLI); smoke suite + unit tests green.
 - **2025-09-26:** Completed Phase 2.2 sampling refactor (`selex_rbm/sampling/*` + CLI); unit + smoke tests (GPU) green.
 - **2025-09-26:** Completed Phase 2.3 QUBO pipeline refactor (`selex_rbm/qubo/*`, simulation mode, CLI); unit + smoke tests (GPU) green.
