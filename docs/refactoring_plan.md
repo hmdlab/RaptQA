@@ -145,6 +145,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Typed `selex_rbm.analysis.contribution`, reconciling plotting helpers with typing (`tick` axes, rect tuples) to keep CLI + smoke runs untouched while satisfying mypy.
 - ✅ Typed `selex_rbm.analysis.diversity`, bringing sequence-distance plots and TSNE helpers under the mypy allowlist without altering outputs.
 - ✅ Typed `selex_rbm.analysis.energy_vs_enrichment`, asserting required paths and ensuring plotting helpers satisfy type contracts.
+- ✅ Typed `selex_rbm.analysis.hidden_units`, stabilising config path loading and plot helpers so the diagnostics run under mypy.
 - 🔜 Incrementally widen typing coverage (evaluation engine/metrics, analysis packages) and retire the remaining overrides once annotations land.
 
 ### 3.5 Documentation & Release Readiness (**Queued**)

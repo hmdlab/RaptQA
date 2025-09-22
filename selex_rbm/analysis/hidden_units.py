@@ -99,22 +99,23 @@ def load_hidden_unit_config(path: str | Path) -> HiddenUnitPlotConfig:
     with Path(path).open("rb") as fh:
         payload = tomllib.load(fh)
 
-    def _path(key: str, *, required: bool = True) -> Optional[Path]:
+    def _required_path(key: str) -> Path:
         if key not in payload:
-            if required:
-                raise KeyError(f"Missing required key: {key}")
-            return None
+            raise KeyError(f"Missing required key: {key}")
         return Path(payload[key])
 
+    def _optional_path(key: str) -> Optional[Path]:
+        return Path(payload[key]) if key in payload else None
+
     return HiddenUnitPlotConfig(
-        data_dir=_path("data_dir"),
-        checkpoint_dir=_path("checkpoint_dir"),
+        data_dir=_required_path("data_dir"),
+        checkpoint_dir=_required_path("checkpoint_dir"),
         epoch=int(payload.get("epoch", 0)),
         beta_index=int(payload.get("beta_index", -1)),
         bin_hist=int(payload.get("bin_hist", 20)),
         out_dpi=int(payload.get("out_dpi", 600)),
         csv_encoding=str(payload.get("csv_encoding", "utf-8-sig")),
-        output_dir=_path("output_dir", required=False),
+        output_dir=_optional_path("output_dir"),
         max_units=(int(payload["max_units"]) if "max_units" in payload else None),
     )
 
@@ -157,7 +158,7 @@ def _load_scaled_parameters(
         u_param = next((v for k, v in state.items() if k.endswith("U")), None)
         hidden_g = u_param.shape[2] if u_param is not None else hidden_e
         num_betas = _infer_num_betas(state)
-        model = BetaPottsRBM(
+        potts_model = BetaPottsRBM(
             D,
             Q,
             hidden_units=hidden_e,
@@ -169,18 +170,18 @@ def _load_scaled_parameters(
             diversity_lambda=0.0,
             use_non_negative=False,
         ).to(torch.device("cpu"))
-        model.load_state_dict(state, strict=False)
-        betas = model.beta_schedule().detach().cpu().numpy()
+        potts_model.load_state_dict(state, strict=False)
+        betas = potts_model.beta_schedule().detach().cpu().numpy()
         idx = beta_index % len(betas) if len(betas) else 0
         beta = float(betas[idx])
-        weight = (model.W.detach().cpu().numpy()) * beta
-        bias = (model.b_h.detach().cpu().numpy()) * beta
+        weight = (potts_model.W.detach().cpu().numpy()) * beta
+        bias = (potts_model.b_h.detach().cpu().numpy()) * beta
         return "BetaPottsRBM", weight, bias, idx, beta
 
-    model = SingleBetaRBM(D, Q, hidden_e).to(torch.device("cpu"))
-    model.load_state_dict(state, strict=False)
-    weight = model.W.detach().cpu().numpy()
-    bias = model.b_h.detach().cpu().numpy()
+    single_model = SingleBetaRBM(D, Q, hidden_e).to(torch.device("cpu"))
+    single_model.load_state_dict(state, strict=False)
+    weight = single_model.W.detach().cpu().numpy()
+    bias = single_model.b_h.detach().cpu().numpy()
     return "SingleBetaRBM", weight, bias, 0, 1.0
 
 
@@ -237,7 +238,7 @@ def _draw_unit_figure(
     ax_text.text(0.02, 0.98, title, fontsize=11, va="top", ha="left", transform=ax_text.transAxes)
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", category=UserWarning)
-        plt.tight_layout(rect=[0, 0, 1, 0.9])
+        plt.tight_layout(rect=(0.0, 0.0, 1.0, 0.9))
     fig.savefig(output_path, dpi=cfg.out_dpi)
     plt.close(fig)
 
