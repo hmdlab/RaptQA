@@ -118,6 +118,46 @@ def sample_from_single_rbm(
     return v.view(num_samples, D, Q)
 
 
+def collapse_beta_potts_to_single(
+    potts: "BetaPottsRBM",
+    beta_idx: int,
+    *,
+    include_g: bool = True,
+    device: Optional[torch.device] = None,
+) -> SingleBetaRBM:
+    """Collapse a :class:`BetaPottsRBM` into a :class:`SingleBetaRBM` at ``beta_idx``.
+
+    This mirrors the legacy evaluation/sampling behaviour where the multi-β model is
+    converted into a single-β RBM (optionally dropping the G-component) so that
+    downstream utilities can reuse single-model tooling such as AIS and sampling.
+    """
+
+    if device is None:
+        device = potts.W.device
+
+    D, Q, hidden_e = potts.W.shape
+    hidden_g = potts.hidden_units_g
+    beta_final = potts.beta_schedule()[beta_idx].item()
+
+    if include_g:
+        bv_star = beta_final * potts.b_v + potts.c_v
+        bh_star = torch.cat([beta_final * potts.b_h, potts.b_ht], dim=0)
+        W_star = torch.cat([beta_final * potts.W, potts.U], dim=2)
+        hidden_total = hidden_e + hidden_g
+    else:
+        bv_star = beta_final * potts.b_v
+        bh_star = beta_final * potts.b_h
+        W_star = beta_final * potts.W
+        hidden_total = hidden_e
+
+    single = SingleBetaRBM(D, Q, hidden_total).to(device)
+    with torch.no_grad():
+        single.W.copy_(W_star)
+        single.b_v.copy_(bv_star)
+        single.b_h.copy_(bh_star)
+    return single
+
+
 class BetaSchedule(nn.Module):
     def __init__(self, K: int):
         super().__init__()
@@ -149,7 +189,7 @@ class BetaPottsRBM(nn.Module):
         num_betas: int,
         hidden_units_g: Optional[int] = None,
         l1_square_lambda: float = 0.0,
-        beta_reg_lambda: float = 0.0,
+        beta_reg_lambda: float = 1.0e-6,
         l1_lambda: float = 0.0,
         diversity_lambda: float = 0.0,
         use_non_negative: bool = False,

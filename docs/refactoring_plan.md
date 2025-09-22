@@ -78,12 +78,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Updated CLI overrides (including `--overlap-max-n`) and kept `run_from_config` compatibility via the new engine.
 - ✅ Regression: `python -m unittest discover tests` + `python tests/run_smoke_suite.py` on `toy_data_10` passed.
 
-### 2.2 Sampling (`selex_rbm/sampling`)
-- Port `legacy.sample_rbm` to structured module supporting:
-  - Config-driven runs (TOML + programmatic).
-  - Gibbs sampling with burn-in, top‑K extraction, nearest-neighbour comparison.
-  - Output management (CSV, JSON, sequence differences).
-- Expose API for reuse in evaluation/QUBO modules.
+### 2.2 Sampling (`selex_rbm/sampling`) (**Done 2025-09-26**)
+- ✅ Introduced `sampling/engine.py` with a `SamplingEngine` + `SampleRunConfig`, replicating legacy behaviour (round selection, Gibbs sampling, nearest-neighbour metrics) without depending on `selex_rbm.legacy`.
+- ✅ Added TOML loader/serialiser, GPU-aware device selection, and structured outputs (CSV, JSON, summary) under `selex_rbm/sampling` with CLI parity (`selex-rbm-sample`).
+- ✅ Updated `analysis.sample` to remain backward compatible via re-exports and ensured evaluation/sampling share the RBM collapse helper in `selex_rbm.models`.
+- ✅ Regression: `CUDA_VISIBLE_DEVICES=0 python -m unittest discover tests` + `python tests/run_smoke_suite.py` (`toy_data_10`) passed.
 
 ### 2.3 QUBO Pipeline (`selex_rbm/qubo`)
 - Break into submodules:
@@ -145,4 +144,5 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Restored `beta_reg_lambda` default (1e-6) across configs/models per legacy baseline; smoke suite rerun to confirm no regressions.
 - **2025-09-22:** Digested `/home/uno/Work/AIST-RNA-annealer/250717_doc` Methods section and expanded `docs/README.md` with the multi-β RBM theory, equations, and AIS/QUBO notes to keep documentation aligned with the scientific spec.
 - **2025-09-26:** Completed Phase 2.1 evaluation refactor (`selex_rbm/eval/*` modules + CLI); smoke suite + unit tests green.
+- **2025-09-26:** Completed Phase 2.2 sampling refactor (`selex_rbm/sampling/*` + CLI); unit + smoke tests (GPU) green.
 - (add new entries here as progress continues)

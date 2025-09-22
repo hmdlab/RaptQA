@@ -13,6 +13,7 @@ from scipy.stats import norm, t
 from selex_rbm.models import (
     BetaPottsRBM,
     SingleBetaRBM,
+    collapse_beta_potts_to_single,
     compute_pseudo_likelihood_incr,
     compute_pseudo_likelihood_incr_single,
     reconstruction_error,
@@ -144,36 +145,7 @@ def compute_weighted_and_unweighted_means(
     return float(np.nanmean(samples)), weighted_mean(samples, weights)
 
 
-def collapse_potts_to_single(
-    potts: BetaPottsRBM,
-    beta_idx: int,
-    device: torch.device,
-    *,
-    include_g: bool = True,
-) -> SingleBetaRBM:
-    """Collapse a multi-β RBM into a single-β model at ``beta_idx``."""
-
-    D, Q = potts.D, potts.Q
-    H_E, H_G = potts.hidden_units, potts.hidden_units_g
-    beta_final = potts.beta_schedule()[beta_idx].item()
-
-    if include_g:
-        bv_star = beta_final * potts.b_v + potts.c_v
-        bh_star = torch.cat([beta_final * potts.b_h, potts.b_ht], dim=0)
-        W_star = torch.cat([beta_final * potts.W, potts.U], dim=2)
-        hidden_total = H_E + H_G
-    else:
-        bv_star = beta_final * potts.b_v
-        bh_star = beta_final * potts.b_h
-        W_star = beta_final * potts.W
-        hidden_total = H_E
-
-    single = SingleBetaRBM(D, Q, hidden_total).to(device)
-    with torch.no_grad():
-        single.W.copy_(W_star)
-        single.b_v.copy_(bv_star)
-        single.b_h.copy_(bh_star)
-    return single
+collapse_potts_to_single = collapse_beta_potts_to_single
 
 
 def d_cohen_z(diff_array: np.ndarray) -> float:

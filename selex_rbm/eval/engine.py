@@ -287,7 +287,10 @@ class EvaluationEngine:
 
         recon_single, pseudo_single = compute_single_metrics(single_rbm, v_batch)
         collapsed_potts = collapse_potts_to_single(
-            potts_rbm, int(b_batch[0].item()), device, include_g=not cfg.ignore_g
+            potts_rbm,
+            int(b_batch[0].item()),
+            include_g=not cfg.ignore_g,
+            device=device,
         ).eval()
         recon_potts, pseudo_potts = compute_single_metrics(collapsed_potts, v_batch)
 
