@@ -84,14 +84,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Updated `analysis.sample` to remain backward compatible via re-exports and ensured evaluation/sampling share the RBM collapse helper in `selex_rbm.models`.
 - ✅ Regression: `CUDA_VISIBLE_DEVICES=0 python -m unittest discover tests` + `python tests/run_smoke_suite.py` (`toy_data_10`) passed.
 
-### 2.3 QUBO Pipeline (`selex_rbm/qubo`)
-- Break into submodules:
-  - `qubo/builder.py`: construct QUBO matrices from RBM parameters.
-  - `qubo/solvers.py`: Amplify / Fujitsu DA integration (token handling, retries, logging).
-  - `qubo/postprocess.py`: scoring, distance metrics, deduplication.
-  - `qubo/reporting.py`: CSV writers, summaries.
-- Ensure CLI continues to read existing TOML configs (`config/qubo_toy.toml`).
-- Introduce simulation mode for testing when tokens unavailable (flag to reuse cached solver responses).
+### 2.3 QUBO Pipeline (`selex_rbm/qubo`) (**Done 2025-09-26**)
+- ✅ Added `builder.py`, `solvers.py`, `postprocess.py`, and `reporting.py` implementing modular RBM→QUBO conversion, solver abstraction (SQBM + offline simulation), and CSV/report generation.
+- ✅ Replaced the legacy shim with `QuboEngine` + CLI updates, supporting TOML configs, derived output directories, and GPU-aware reference sequence loading.
+- ✅ Simulation mode now underpins tests (no Amplify dependency) while preserving CSV schema for downstream analytics.
+- ✅ Regression: `CUDA_VISIBLE_DEVICES=0 python -m unittest discover tests` + `python tests/run_smoke_suite.py` (`solver_mode=simulated`) passed.
 
 ### 2.4 Contribution Analysis (`selex_rbm/analysis/contribution.py`)
 - Remove dependency on legacy script – use new sampling/QUBO infrastructure for motif contributions and logos.
@@ -145,4 +142,5 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Digested `/home/uno/Work/AIST-RNA-annealer/250717_doc` Methods section and expanded `docs/README.md` with the multi-β RBM theory, equations, and AIS/QUBO notes to keep documentation aligned with the scientific spec.
 - **2025-09-26:** Completed Phase 2.1 evaluation refactor (`selex_rbm/eval/*` modules + CLI); smoke suite + unit tests green.
 - **2025-09-26:** Completed Phase 2.2 sampling refactor (`selex_rbm/sampling/*` + CLI); unit + smoke tests (GPU) green.
+- **2025-09-26:** Completed Phase 2.3 QUBO pipeline refactor (`selex_rbm/qubo/*`, simulation mode, CLI); unit + smoke tests (GPU) green.
 - (add new entries here as progress continues)

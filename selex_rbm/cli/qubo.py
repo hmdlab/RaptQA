@@ -1,0 +1,139 @@
+"""CLI entry point for running QUBO submissions."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+from typing import Sequence
+
+from selex_rbm.qubo import QuboRunConfig, load_qubo_config, run_from_config
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="selex-rbm-qubo",
+        description="Submit QUBO problems derived from RBM checkpoints.",
+    )
+
+    parser.add_argument(
+        "--config",
+        type=str,
+        help="Path to a TOML configuration file describing the QUBO job.",
+    )
+    parser.add_argument("--data-dir", type=str, help="Directory containing SELEX CSV rounds.")
+    parser.add_argument("--checkpoint-dir", type=str, help="Directory holding RBM checkpoints.")
+    parser.add_argument("--epoch", type=int, help="Epoch number of the checkpoint to use.")
+    parser.add_argument("--token", type=str, help="Amplify access token (sqbm mode).")
+
+    parser.add_argument("--weight-constraint", type=float, help="Weight constraint used in QUBO construction.")
+    parser.add_argument("--top-k", type=int, help="Number of QUBO solutions to retain.")
+    parser.add_argument("--near-k", type=int, help="Number of nearest neighbours to annotate per solution.")
+    parser.add_argument("--timeout-ms", type=int, help="Amplify solver timeout in milliseconds.")
+    parser.add_argument("--max-hiddens", type=int, help="Maximum active hidden units during sampling.")
+    parser.add_argument("--num-solves", type=int, help="Number of solver iterations to perform.")
+    parser.add_argument("--output-dir", type=str, help="Optional override for the output directory.")
+    parser.add_argument("--solver-mode", type=str, help="Solver backend ('sqbm' or 'simulated').")
+    parser.add_argument("--simulation-samples", type=int, help="Number of samples for simulated solver.")
+    parser.add_argument("--beta-index", type=int, help="Round index (cyclic) used for reference sequences.")
+    parser.add_argument("--seed", type=int, help="Random seed used by local sampling.")
+    parser.add_argument("--csv-encoding", type=str, help="Encoding for the generated CSV (default utf-8-sig).")
+
+    return parser
+
+
+def _build_config_from_args(args: argparse.Namespace) -> QuboRunConfig:
+    data_dir = args.data_dir
+    checkpoint_dir = args.checkpoint_dir
+    if not (data_dir and checkpoint_dir and args.epoch is not None):
+        raise SystemExit(
+            "Either --config must be supplied or all of --data-dir, --checkpoint-dir, and --epoch must be provided."
+        )
+
+    cfg = QuboRunConfig(
+        data_dir=Path(data_dir),
+        checkpoint_dir=Path(checkpoint_dir),
+        epoch=args.epoch,
+    )
+    if args.weight_constraint is not None:
+        cfg.weight_constraint = args.weight_constraint
+    if args.top_k is not None:
+        cfg.top_k = args.top_k
+    if args.near_k is not None:
+        cfg.near_k = args.near_k
+    if args.timeout_ms is not None:
+        cfg.timeout_ms = args.timeout_ms
+    if args.max_hiddens is not None:
+        cfg.max_hiddens = args.max_hiddens
+    if args.num_solves is not None:
+        cfg.num_solves = args.num_solves
+    if args.output_dir:
+        cfg.output_dir = Path(args.output_dir)
+    if args.token:
+        cfg.solver.token = args.token
+    if args.solver_mode:
+        cfg.solver.mode = args.solver_mode
+    if args.simulation_samples is not None:
+        cfg.solver.simulation_samples = args.simulation_samples
+    if args.beta_index is not None:
+        cfg.beta_index = args.beta_index
+    if args.seed is not None:
+        cfg.seed = args.seed
+    if args.csv_encoding:
+        cfg.csv_encoding = args.csv_encoding
+    return cfg
+
+
+def _apply_overrides(cfg: QuboRunConfig, args: argparse.Namespace) -> QuboRunConfig:
+    if args.weight_constraint is not None:
+        cfg.weight_constraint = args.weight_constraint
+    if args.top_k is not None:
+        cfg.top_k = args.top_k
+    if args.near_k is not None:
+        cfg.near_k = args.near_k
+    if args.timeout_ms is not None:
+        cfg.timeout_ms = args.timeout_ms
+    if args.max_hiddens is not None:
+        cfg.max_hiddens = args.max_hiddens
+    if args.num_solves is not None:
+        cfg.num_solves = args.num_solves
+    if args.output_dir:
+        cfg.output_dir = Path(args.output_dir)
+    if args.token:
+        cfg.solver.token = args.token
+    if args.solver_mode:
+        cfg.solver.mode = args.solver_mode
+    if args.simulation_samples is not None:
+        cfg.solver.simulation_samples = args.simulation_samples
+    if args.epoch is not None:
+        cfg.epoch = args.epoch
+    if args.data_dir:
+        cfg.data_dir = Path(args.data_dir)
+    if args.checkpoint_dir:
+        cfg.checkpoint_dir = Path(args.checkpoint_dir)
+    if args.beta_index is not None:
+        cfg.beta_index = args.beta_index
+    if args.seed is not None:
+        cfg.seed = args.seed
+    if args.csv_encoding:
+        cfg.csv_encoding = args.csv_encoding
+    return cfg
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.config:
+        cfg = load_qubo_config(args.config)
+        cfg = _apply_overrides(cfg, args)
+    else:
+        cfg = _build_config_from_args(args)
+
+    out_dir = run_from_config(cfg)
+    print(out_dir)
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())
