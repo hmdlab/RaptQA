@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Sequence, Tuple, Union
 
 import pandas as pd
 import torch
@@ -28,6 +28,9 @@ from selex_rbm.models import (
 from selex_rbm.utils import pick_free_gpu
 
 from .config import SampleRunConfig, serialise_sample_config
+
+
+RbmModel = Union[BetaPottsRBM, SingleBetaRBM]
 
 
 @dataclass
@@ -50,7 +53,7 @@ def _default_output_dir(checkpoint_path: Path, ignore_g: bool) -> Path:
     return base
 
 
-def _load_rbm(ckpt_path: Path, device: torch.device) -> Tuple[str, torch.nn.Module, int]:
+def _load_rbm(ckpt_path: Path, device: torch.device) -> Tuple[str, RbmModel, int]:
     payload = torch.load(ckpt_path, map_location=device)
     state = payload["model_state_dict"] if "model_state_dict" in payload else payload
 
@@ -63,6 +66,7 @@ def _load_rbm(ckpt_path: Path, device: torch.device) -> Tuple[str, torch.nn.Modu
     hidden_g = u_param.shape[2] if u_param is not None else hidden_e
 
     beta_schedule_keys = [k for k in state if k.startswith("beta_schedule")]
+    model: RbmModel
     if beta_schedule_keys:
         mdl_type = "BetaPottsRBM"
         if "beta_schedule.fixed_betas" in state:
@@ -206,7 +210,9 @@ class SamplingEngine:
 
     def run(self) -> SamplingResult:
         cfg = self._resolve_config()
-        output_dir = Path(cfg.output_dir)
+        output_dir = cfg.output_dir
+        if output_dir is None:
+            raise ValueError("Resolved sampling config is missing output_dir")
         output_dir.mkdir(parents=True, exist_ok=True)
 
         summary_lines: List[str] = []
@@ -236,19 +242,25 @@ class SamplingEngine:
         round_num, csv_round, beta_idx = _pick_round_file(cfg.data_dir, cfg.beta_index)
         log(f"[INFO] Selected round {round_num} ({csv_round.name}), beta_idx={beta_idx}")
 
-        if cfg.ignore_g and mdl_type == "BetaPottsRBM":
-            rbm = collapse_beta_potts_to_single(rbm, beta_idx, include_g=False, device=device)
-            mdl_type = "SingleBetaRBM"
-            log("[INFO] Collapsed multi-β RBM to single-β (IGNORE_G=True)")
+        rbm_model: RbmModel = rbm
+        if isinstance(rbm, BetaPottsRBM):
+            if cfg.ignore_g:
+                rbm_model = collapse_beta_potts_to_single(
+                    rbm, beta_idx, include_g=False, device=device
+                )
+                mdl_type = "SingleBetaRBM"
+                log("[INFO] Collapsed multi-β RBM to single-β (IGNORE_G=True)")
+            else:
+                rbm_model = rbm
 
         orig_counts = _load_mode_length_sequences(csv_round, D)
         rank_map = _build_rank_map(orig_counts)
         orig_sequences = list(orig_counts.keys())
 
-        if mdl_type == "SingleBetaRBM":
-            vis = sample_from_single_rbm(rbm, cfg.num_samples, cfg.burn_in, device)
+        if isinstance(rbm_model, SingleBetaRBM):
+            vis = sample_from_single_rbm(rbm_model, cfg.num_samples, cfg.burn_in, device)
         else:
-            vis = sample_from_rbm(rbm, beta_idx, cfg.num_samples, cfg.burn_in, device)
+            vis = sample_from_rbm(rbm_model, beta_idx, cfg.num_samples, cfg.burn_in, device)
         generated = [onehot_to_rna_seq(vis[i].cpu()) for i in range(vis.size(0))]
         top_samples = Counter(generated).most_common(cfg.top_x)
 

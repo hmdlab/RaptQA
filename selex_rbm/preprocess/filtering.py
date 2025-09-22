@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Sequence
+from typing import Dict, List, Sequence
 
 import pandas as pd
 from rapidfuzz.distance import Levenshtein
@@ -89,13 +89,30 @@ def filter_sequences(config: SequenceFilterConfig) -> Path:
             f"{config.initial_sequence_index} not in [1, {len(sequences)}]"
         )
 
-    selected = []
+    selected_cols: List[str] = []
+    selected_sequences: List[str] = []
     idx0 = config.initial_sequence_index - 1
     init_col = sequences.index[idx0]
     init_seq = sequences.iloc[idx0]
+    selected_cols.append(init_col)
+    selected_sequences.append(init_seq)
 
-    def _collect(col_name: str, seq_value: str) -> Dict[str, str | None]:
-        info: Dict[str, str | None] = {
+    for col_name, seq_value in sequences.items():
+        if col_name == init_col:
+            continue
+        is_far = all(
+            Levenshtein.distance(seq_value, existing) >= config.distance_threshold
+            for existing in selected_sequences
+        )
+        if is_far:
+            selected_cols.append(col_name)
+            selected_sequences.append(seq_value)
+
+    if not selected_cols:
+        raise ValueError("No sequences satisfied the distance criteria.")
+
+    def _collect(col_name: str, seq_value: str) -> Dict[str, object]:
+        info: Dict[str, object] = {
             "original_col_name": col_name,
             "sequence": seq_value,
         }
@@ -103,22 +120,9 @@ def filter_sequences(config: SequenceFilterConfig) -> Path:
             info[row] = df.loc[row, col_name] if row in df.index else None
         return info
 
-    selected.append(_collect(init_col, init_seq))
+    records = [_collect(col, seq) for col, seq in zip(selected_cols, selected_sequences)]
 
-    for col_name, seq_value in sequences.items():
-        if col_name == init_col:
-            continue
-        is_far = all(
-            Levenshtein.distance(seq_value, item["sequence"]) >= config.distance_threshold
-            for item in selected
-        )
-        if is_far:
-            selected.append(_collect(col_name, seq_value))
-
-    if not selected:
-        raise ValueError("No sequences satisfied the distance criteria.")
-
-    frame = pd.DataFrame(selected)
+    frame = pd.DataFrame(records)
     frame = _rename_columns(frame)
 
     output_dir = config.output_dir or config.input_csv.parent
