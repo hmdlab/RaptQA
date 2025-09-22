@@ -52,17 +52,15 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Engine now builds artifact paths via the manager (pretrain outputs, debug dumps, heavy-eval plots) instead of ad-hoc `os.path.join` usage.
 - ✅ Regression: `python tests/run_smoke_suite.py` (toy_data_10) passed, confirming artifact layout parity.
 
-### 1.7 Testing & Validation  
-- Maintain `tests/run_smoke_suite.py` as regression harness; extend to assert presence of key outputs (e.g., JSONL metrics, config snapshots) after engine migration.
-- Add unit tests for new modules:
-  - Metrics: deterministic outputs for toy tensors.
-  - Plotting: smoke tests ensuring figure files created (use temporary directories + `matplotlib.testing`).
-  - Reporting: verify text output strings for small synthetic datasets.
-  - Engine: integrate test using mocked dataset/checkpoint components for a 1-epoch run (use `pytest` fixtures).
+### 1.7 Testing & Validation (**Done 2025-09-21**)  
+- ✅ Added unit tests discoverable via `python -m unittest discover tests` covering distribution metrics, artifact management, and plotting helpers (smoke creation).
+- ✅ Smoke suite still serves as the integration harness; run alongside unit tests before staging/committing.
+- Notes: future expansion may introduce mocked engine/reporting tests, but current coverage guards the refactored helpers introduced in Phase 1.
 
-### 1.8 Documentation  
-- Update `docs/README.md` training section to explain the new architecture (Trainer, hooks, config flow).
-- Add developer guide under `docs/` describing module responsibilities and extension points.
+### 1.8 Documentation (**Done 2025-09-21**)  
+- ✅ Expanded `docs/README.md` with architecture overview, testing cadence, and extension guidelines.
+- ✅ Added `docs/developer_guide.md` capturing contributor workflow, testing references, and coding conventions.
+- ✅ Roadmap now highlights the expectation to commit/push after each green test cycle.
 
 **Dependencies / Notes**
 - Keep `selex_rbm_core.py` functional until all external callers migrate; flag TODOs for deletion in Phase 3.
@@ -148,4 +146,3 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-21:** Phase 1.5 configuration resolver added to `training/config.py`; CLI + Trainer now share validated config flows; toy smoke suite green.
 - **2025-09-21:** Phase 1.6 artifact manager introduced; training outputs now flow through `training/artifacts.py`; toy smoke suite green.
 - (add new entries here as progress continues)
-
