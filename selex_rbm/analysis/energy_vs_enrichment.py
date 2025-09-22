@@ -97,21 +97,24 @@ def load_energy_config(path: str | Path) -> EnergyVsEnrichmentConfig:
     with Path(path).open("rb") as fh:
         payload = tomllib.load(fh)
 
-    def _path(key: str, required: bool = True) -> Optional[Path]:
+    def _required_path(key: str) -> Path:
         if key not in payload:
-            if required:
-                raise KeyError(f"Missing required key: {key}")
-            return None
+            raise KeyError(f"Missing required key: {key}")
         return Path(payload[key])
 
+    def _optional_path(key: str) -> Optional[Path]:
+        return Path(payload[key]) if key in payload else None
+
+    data_dir = _required_path("data_dir")
+    checkpoint_dir = _required_path("checkpoint_dir")
     return EnergyVsEnrichmentConfig(
-        data_dir=_path("data_dir"),
-        checkpoint_dir=_path("checkpoint_dir"),
+        data_dir=data_dir,
+        checkpoint_dir=checkpoint_dir,
         epoch=int(payload.get("epoch", 0)),
         final_round=int(payload.get("final_round", 0)),
         prev_round=int(payload.get("prev_round", 0)),
-        split_json=_path("split_json", required=False),
-        fastq_dir=_path("fastq_dir", required=False),
+        split_json=_optional_path("split_json"),
+        fastq_dir=_optional_path("fastq_dir"),
         seq_length=int(payload.get("seq_length", 40)),
         alphabet=str(payload.get("alphabet", "ACGU")),
         forward_primer=str(payload.get("forward_primer", DEFAULT_FORWARD)),
@@ -119,7 +122,7 @@ def load_energy_config(path: str | Path) -> EnergyVsEnrichmentConfig:
         batch_size=int(payload.get("batch_size", 1024)),
         min_read_count_prev=int(payload.get("min_read_count_prev", 5)),
         min_read_count_final=int(payload.get("min_read_count_final", 5)),
-        output_dir=_path("output_dir", required=False),
+        output_dir=_optional_path("output_dir"),
         csv_encoding=str(payload.get("csv_encoding", "utf-8-sig")),
     )
 
