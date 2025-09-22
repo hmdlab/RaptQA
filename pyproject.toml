@@ -101,6 +101,7 @@ files = [
   "selex_rbm/training/metadata.py",
   "selex_rbm/training/artifacts.py",
   "selex_rbm/training/sampling.py",
+  "selex_rbm/training/metrics.py",
 ]
 
 [[tool.mypy.overrides]]

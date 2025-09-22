@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -18,10 +18,12 @@ from selex_rbm.models import (
     reconstruction_error,
 )
 
+BatchTuple = Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]
+
 
 def compute_beta_metrics(
     rbm: BetaPottsRBM,
-    loader_subset: DataLoader,
+    loader_subset: DataLoader[BatchTuple],
     device: torch.device,
     beta_idx: int,
     cd_k: int = 1,
@@ -61,7 +63,7 @@ def compute_beta_metrics(
 
 def compute_free_energy_for_loader_singleRBM(
     rbm: SingleBetaRBM,
-    data_loader: Optional[DataLoader],
+    data_loader: Optional[DataLoader[Sequence[torch.Tensor]]],
     device: torch.device,
     max_samples: int = 1_000,
 ) -> List[float]:
@@ -154,7 +156,7 @@ def compute_distribution_metrics(
 
 def compute_free_energy_for_loader_by_beta_subset(
     rbm: BetaPottsRBM,
-    data_loader: Optional[DataLoader],
+    data_loader: Optional[DataLoader[BatchTuple]],
     device: torch.device,
     max_samples_per_beta: int = 1_000,
 ) -> Dict[int, List[float]]:
@@ -202,7 +204,7 @@ def compute_activation_sparsity_loss(
     """KL-divergence style sparsity penalty used for hidden activations."""
 
     if p_h_positive is None or p_h_positive.numel() == 0:
-        device = getattr(p_h_positive, "device", torch.device("cpu"))
+        device = p_h_positive.device if p_h_positive is not None else torch.device("cpu")
         return torch.tensor(0.0, device=device)
 
     avg_activations = p_h_positive.mean(dim=0)
@@ -239,7 +241,7 @@ def compute_round_wise_recon_and_pl(
     cd_steps: int = 1,
     single_random_site: bool = True,
     batch_size: int = 1_024,
-) -> Tuple[Dict[int, float], Dict[int, float]]:
+) -> Tuple[Dict[int, Optional[float]], Dict[int, Optional[float]]]:
     """Return reconstruction error and pseudo-likelihood per β index."""
 
     rbm.eval()
@@ -272,8 +274,8 @@ def compute_round_wise_recon_and_pl(
             sum_pl[beta_index] += per_seq_pl[mask].sum()
             cnt_pl[beta_index] += mask.sum()
 
-    recon_dict: Dict[int, float] = {}
-    pl_dict: Dict[int, float] = {}
+    recon_dict: Dict[int, Optional[float]] = {}
+    pl_dict: Dict[int, Optional[float]] = {}
     for beta_index in range(num_betas):
         if cnt_recon[beta_index] > 0:
             recon_dict[beta_index] = (sum_recon[beta_index] / cnt_recon[beta_index]).item()
