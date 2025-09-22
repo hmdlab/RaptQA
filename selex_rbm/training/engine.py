@@ -70,9 +70,12 @@ from selex_rbm.models import (
 )
 from selex_rbm.training.metrics import (
     compute_beta_metrics,
+    compute_activation_sparsity_loss,
     compute_distribution_metrics,
     compute_free_energy_for_loader_by_beta_subset,
+    compute_free_energy_for_loader_singleRBM,
     compute_free_energy_for_random_data_by_beta,
+    compute_free_energy_for_random_data_singleRBM,
     compute_nucleotide_marginal_weighted,
     compute_round_wise_recon_and_pl,
     compute_timing_memory,
@@ -1213,6 +1216,11 @@ class Trainer:
             step_count = 0
             step_sum_time = 0.0
 
+            # Training splits into two execution modes:
+            #   • CPU loaders stream mini-batches from the host and move them onto the
+            #     target device on demand.
+            #   • GPU caching reuses alias-sampled indices so batches are formed
+            #     directly on the device without host interaction.
             if not use_gpu_sampling:
                 # CPU-backed path: move each batch onto the device on demand.
                 for v_batch_cpu, bidx_batch_cpu in train_loader:
@@ -1226,6 +1234,8 @@ class Trainer:
                     if use_pcd:
                         total_batch_loss = torch.tensor(0.0, device=device)
                         unique_betas = bidx_batch.unique()
+                        # Maintain one persistent Gibbs chain per β so contrastive
+                        # divergence mirrors the legacy alias-method implementation.
                         for b_ in unique_betas:
                             mask_ = bidx_batch == b_
                             v_sub = v_batch[mask_]
@@ -1343,6 +1353,8 @@ class Trainer:
                     if use_pcd:
                         total_batch_loss = torch.tensor(0.0, device=device)
                         unique_betas = bidx_batch.unique()
+                        # Reuse the same per-β persistent buffers as the CPU path,
+                        # but batches are drawn via the GPU-side alias sampler.
                         for b_ in unique_betas:
                             mask_ = bidx_batch == b_
                             v_sub = v_batch[mask_]
@@ -1793,6 +1805,8 @@ class Trainer:
 
             # Heavy evaluation: distribution comparison / free-energy histograms
             # / Top-N motif summaries / marginal plots.
+            # These artefacts are expensive but ensure parity with the original
+            # notebooks, so they run on the same cadence as the legacy script.
             if (ep % heavy_interval_main == 0) or (ep == epochs_main - 1):
                 print(f"[INFO] Start heavy eval at Epoch {ep}")
 

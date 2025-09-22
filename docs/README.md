@@ -1,41 +1,175 @@
 # SELEX RBM ツールキット概要
 
-本リポジトリは、HT-SELEX データを対象とした多温度 (multi-β) RBM 学習と QUBO 最適化によるアプタマー設計パイプラインを再構成したものです。詳細な数式や実験結果は `/home/uno/Work/AIST-RNA-annealer/250717_doc/main.tex` に整理されており、ここではソフトウェア構成と利用手順をまとめています。
+本リポジトリは、HT-SELEX データを対象とした多温度 (multi-β) RBM 学習と QUBO 最適化によるアプタマー設計パイプラインを再構成したものです。詳細な理論・実験結果は `/home/uno/Work/AIST-RNA-annealer/250717_doc/main.tex` にまとまっており、ここではソフトウェア構成と主要な数理的背景を整理します。
 
-## 1. 背景とモデルの考え方
+## 1. 背景と設計思想
 
-- SELEX の各ラウンドは逆温度 β を段階的に引き上げる焼きなまし過程とみなせます。
+- SELEX の連続ラウンドは、逆温度 β を段階的に引き上げる焼きなまし過程とみなせます。
 - RBM を「適応度エネルギー」\(E\) と「背景エネルギー」\(G\) に分け、ラウンドごとに β を割り当てることで、全ラウンドを一括して学習します。
 - 学習済み RBM のエネルギーを QUBO に写像すると、アニーラ (SQBM / Fujitsu Digital Annealer) を用いた新規配列設計が可能になります。
 - 隠れユニットの重み・活性を解析することで、協調的なモチーフを抽出し、生物学的な解釈に繋げます。
 
-## 2. 数理モデルと損失関数
+## 2. 理論背景（Methods サマリ）
 
-多温度 RBM のラウンド \(r\) における配列確率は、下式で定義されます。
+### 2.1 SELEX 進化ダイナミクスのボルツマン近似
 
-\[
-P_r(s \mid \theta) = \frac{\exp\{\beta_r E(s; \theta_E) + G(s; \theta_G)\}}{Z_r(\theta)},
-\qquad Z_r(\theta) = \sum_{s'} \exp\{\beta_r E(s'; \theta_E) + G(s'; \theta_G)\}.
-\]
-
-ここで \(E\) は適応度エネルギー、\(G\) は背景エネルギー、\(\beta_r\) はラウンド特有の逆温度です。観測された read count \(n_{r,s}\) を用いると、最大化すべき対数尤度は次の通りです。
+HT-SELEX のラウンド $r$ で観測される配列分布 $q_r(s)$ は、前ラウンド $q_{r-1}(s)$ に対する指数重み付けとしてモデリングします（Di et al., 2022 の定式化に準拠）。
 
 \[
-\mathcal{L}(\theta) = \sum_{r} \sum_{s} n_{r,s} \left[ \beta_r E(s; \theta_E) + G(s; \theta_G) - \log Z_r(\theta) \right].
+q_r(s) \propto q_{r-1}(s) \exp\{-\alpha_{r-1} E(s)\}, \qquad \alpha_{r-1} \ge 0.
 \]
 
-学習では \(-\mathcal{L}(\theta)\) に正則化項を加えた損失を最小化します。既定の正則化は以下の 2 つです。
+基準ラウンドの背景分布を $\mu(s) \propto \exp\{-G(s)\}$ とすると、任意ラウンドは
 
-1. **非負制約 (`use_non_negative`):** 重み行列 \(W, U\) を更新後に \(\max(W, 0)\) へクリップし、隠れユニットの寄与を解釈しやすくします。
-2. **L1\(^2\) 正則化 (`l1\_square\_lambda`):** 隠れユニットごとの L1 ノルムを二乗したペナルティ
+\[
+q_r(s) = \frac{1}{Z_r} \exp\{-G(s) - \beta_r E(s)\}, \qquad
+\beta_r = \sum_{k=0}^{r-1} \alpha_k,
+\]
 
-   \[
-   \mathcal{R}_{\mathrm{L1}^2} = \lambda_{\mathrm{L1}^2} \sum_{h=1}^{H} \left( \sum_{i=1}^{D} \sum_{a=1}^{Q} |W_{i,a,h}| \right)^{2},
-   \]
+で与えられます。ゲージ自由度を固定するため、本実装では
 
-   により各ユニットの感受野を局在化させます。
+\[
+\beta_0 = 0, \qquad \beta_1 = 1,
+\]
 
-必要に応じて、隠れユニットの過剰活性化を抑えるスパース化項 (`activation_sparsity_lambda`) や β のドリフトを抑える L2 正則化 (`beta_reg_lambda`) も追加できます。これらの定式化は `/home/uno/Work/AIST-RNA-annealer/250717_doc/main.tex` の Methods 節（式 (3)–(7)）と対応しています。
+を課し、残りのラウンドは単調増加制約
+
+\[
+\beta_{r+1} = \beta_r + \Delta\beta_r, \qquad
+\Delta\beta_r = \operatorname{softplus}(\theta_r) \ge 0
+\]
+
+のもとで学習します。ここで $\operatorname{softplus}(x) = \log(1 + e^x)$ です。$G(s)$ はラウンド非依存の系統誤差（ライブラリ構成偏り、PCR バイアス等）を吸収します。
+
+### 2.2 multi-β RBM によるエネルギー分解
+
+長さ $D$ の配列を one-hot ベクトル \(\mathbf v \in \{0,1\}^{4D}\) として扱い、適応度 RBM と背景 RBM を可視層共有で構築します。各 RBM の同時エネルギーは
+
+\[
+\mathcal{H}_E(\mathbf v, \mathbf h^E)
+= - \sum_{i,q,j} W_{iqj} v_{iq} h^E_j
+  - \sum_{i,q} b_{iq} v_{iq}
+  - \sum_{j} c_j h^E_j,
+\]
+\[
+\mathcal{H}_G(\mathbf v, \mathbf h^G)
+= - \sum_{i,q,k} U_{iqk} v_{iq} h^G_k
+  - \sum_{i,q} d_{iq} v_{iq}
+  - \sum_{k} e_k h^G_k.
+\]
+
+可視層のみを周辺化すると自由エネルギー
+
+\[
+F_r(\mathbf v) = F_G(\mathbf v) + F_E^{(\beta_r)}(\mathbf v)
+\]
+
+が得られ、各項は
+
+\[
+F_G(\mathbf v) = - \sum_{i,q} d_{iq} v_{iq} - \sum_{k} \log\Bigl(1 + \exp\bigl(e_k + \sum_{i,q} U_{iqk} v_{iq}\bigr)\Bigr),
+\]
+\[
+F_E^{(\beta)}(\mathbf v) = - \beta \sum_{i,q} b_{iq} v_{iq} - \sum_{j} \log\Bigl(1 + \exp\bigl(\beta [ c_j + \sum_{i,q} W_{iqj} v_{iq} ]\bigr)\Bigr).
+\]
+
+ラウンド条件付き分布は \(P_r(\mathbf v) = Z_r^{-1} \exp\{-F_r(\mathbf v)\}\) として定義されます。
+
+### 2.3 対数尤度と PCD 学習
+
+学習では、観測データ集合 $\mathcal{D} = \{(\mathbf v^{(i)}, r^{(i)})\}$ に対する対数尤度
+
+\[
+\mathcal{L}(\Theta) = \sum_{(\mathbf v, r) \in \mathcal{D}} \left[-F_r(\mathbf v; \Theta) - \log Z_r(\Theta)\right]
+\]
+
+を最大化します。勾配は
+
+\[
+\nabla_\Theta \mathcal{L} = \mathbb{E}_{\text{data}}[-\nabla_\Theta F_r(\mathbf v)] - \mathbb{E}_{\text{model}}[-\nabla_\Theta F_r(\mathbf v)]
+\]
+
+で表され、後者を効率良く推定するため \textbf{Persistent Contrastive Divergence (PCD)} を採用します。ブロック化 Gibbs で必要となる条件付き確率は、隠れ層について
+
+\[
+p_r(h^G_k=1 \mid \mathbf v) = \sigma\Bigl(e_k + \sum_{i,q} U_{iqk} v_{iq}\Bigr),
+\]
+\[
+p_r(h^E_j=1 \mid \mathbf v; r) = \sigma\Bigl(\beta_r [ c_j + \sum_{i,q} W_{iqj} v_{iq} ]\Bigr),
+\]
+
+可視層について
+
+\[
+p_r(v_{iq}=1 \mid \mathbf h^G, \mathbf h^E; r) = \frac{\exp\left(d_{iq} + \sum_k U_{iqk} h^G_k + \beta_r \left[b_{iq} + \sum_j W_{iqj} h^E_j\right]\right)}{\sum_{q'\in\{\mathrm{A,C,G,U}\}} \exp\left(d_{iq'} + \sum_k U_{iq'k} h^G_k + \beta_r \left[b_{iq'} + \sum_j W_{iq'j} h^E_j\right]\right)}
+\]
+
+と与えられます（$\sigma$ はシグモイド）。逆温度列 $\{\beta_r\}$ も他のパラメータと同時に最適化され、SELEX の実データから選択圧を推定します。
+
+### 2.4 正則化と制約
+
+実装済みの正則化項および制約は次の通りです。
+
+- **非負制約 (`use_non_negative`)**: 更新ごとに \(W, U\) を \(\max(\cdot, 0)\) へ射影し、隠れユニットの寄与を解釈しやすくします。
+- **L1\(^2\) 正則化 (`l1_square_lambda`)**:
+  \[
+  \mathcal{R}_{\mathrm{L1}^2} = \lambda_{\mathrm{L1}^2} \sum_{j=1}^{H_E} \left( \sum_{i,q} |W_{iqj}| \right)^{2},
+  \]
+  隠れユニット単位でのスパース化を促します。
+- **β L2 正則化 (`beta_reg_lambda`)**:
+  \[
+  \mathcal{R}_{\beta} = \lambda_{\beta} \sum_r (\beta_r - 1)^2,
+  \]
+  過度な選択圧の発散を抑えます（デフォルトで \(\lambda_{\beta} = 10^{-6}\)）。
+- **活性スパース化 (`activation_sparsity_lambda`)**: 必要な場合のみ有効化し、平均発火率を目標値に近づけます（既定では無効）。
+
+これらを合わせた総損失は
+
+\[
+\mathcal{L}_{\text{total}} = -\mathcal{L}(\Theta) + \mathcal{R}_{\mathrm{L1}^2} + \mathcal{R}_{\beta} + \cdots
+\]
+
+として最小化します。
+
+### 2.5 AIS による対数尤度推定
+
+汎化評価では自由エネルギーから対数尤度
+
+\[
+\log P(\mathbf v \mid r) = -F_r(\mathbf v) - \log Z_r
+\]
+
+を推定します。分配関数 \(Z_r\) は Annealed Importance Sampling (AIS) により
+
+\[
+\hat Z_r = Z_0 \cdot \frac{1}{M} \sum_{m=1}^M \exp\bigl(\log w^{(m)}\bigr),
+\]
+
+で近似します。基準分布 \(Z_0\) は一様分布上で閉形式に求まり、中間温度列 \(\tau_k = (k/K)^\alpha\)（既定: \(K=1000, \alpha=4\)）に沿ってブロック化 Gibbs 更新を行います。
+
+### 2.6 QUBO 変換とアニーラ連携
+
+適応度 RBM の二次形式と one-hot 制約を一体化し、アニーラ入力用の QUBO を構築します。
+
+\[
+\mathcal{H}(\mathbf v, \mathbf h) = E(\mathbf v, \mathbf h) + \lambda_P \sum_{i=1}^D \left( \sum_{q=1}^4 v_{iq} - 1 \right)^2.
+\]
+
+ペナルティ係数 \(\lambda_P\) は制約違反を抑えるハイパーパラメータです。生成された QUBO を SQBM+（トークン `SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF`）や Fujitsu Digital Annealer（トークン `DA/Z95sIHn9pJJLM11c7P2ClIYSaSrJ0zm9`）へ投入し、低エネルギー配列をサンプリングします。
+
+### 2.7 隠れユニット解析の指標
+
+配列 \(\mathbf v\) に対する隠れユニット $j$ の応答は、モチーフマッチングスコアと活性化ポテンシャルで評価します。
+
+\[
+S_j(\mathbf v) = \sum_{i,q} W_{iqj} v_{iq}, \qquad
+A_j(\mathbf v) = c_j + S_j(\mathbf v),
+\]
+\[
+p_r(h_j = 1 \mid \mathbf v) = \sigma\bigl(\beta_r A_j(\mathbf v)\bigr).
+\]
+
+これにより、RBM が抽出したモチーフの普遍性と特異性を切り分けます。
 
 ## 3. リポジトリ構成
 
@@ -79,7 +213,7 @@ python -m selex_rbm.cli.train --config config/toy_test.toml
 - `[data]` セクション: データディレクトリと split の指定。
 - `[pretrain]` セクション: E/G 事前学習の有無やエポック数。
 - `[main]` セクション: multi-β 学習のエポック、学習率、サンプリング方式など。
-- 既定の正則化は「非負制約 (`use_non_negative = True`)」と「L1\(^2\) ペナルティ (`l1_square_lambda = 1e-3`)」。活性スパース化は `activation_sparsity_lambda` を正に設定した場合のみ有効になります。β に対する L2 正則化 (`beta_reg_lambda`) はデフォルト無効です。
+- 既定の正則化は「非負制約 (`use_non_negative = True`)」と「L1\(^2\) ペナルティ (`l1_square_lambda = 1e-3`)」。活性スパース化は `activation_sparsity_lambda` を正に設定した場合のみ有効になります。β に対する L2 正則化 (`beta_reg_lambda`) はデフォルトで `1e-6` が与えられています。
 
 ### 5.2 評価
 ```
@@ -116,8 +250,8 @@ python tests/run_smoke_suite.py
 
 | コマンド | 内容 |
 |----------|------|
-| `python -m unittest discover tests` | ユニットテスト。メトリクス・アーティファクト管理・プロットのスモーク確認を実施。 |
-| `python tests/run_smoke_suite.py` | 端末からの再現性確認。学習→評価→QUBO→解析の一連を実行。 |
+| `python -m unittest discover tests` | ユニットテスト。メトリクス・アーティファクト管理・プロットの基本動作確認を実施。 |
+| `python tests/run_smoke_suite.py` | `toy_data_10` を用いたエンドツーエンドの回帰テスト。 |
 
 コミット前には上記 2 種類のテストを必ず実行し、成功後すぐに `git commit`/`git push` してください。
 

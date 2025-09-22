@@ -57,7 +57,7 @@ class MainTrainingConfig:
     batch_size: int = 1024 * 64
     use_pcd: bool = True
     l1_square_lambda: float = 1.0e-3
-    beta_reg_lambda: float = 0.0
+    beta_reg_lambda: float = 1.0e-6
     l1_lambda: float = 0.0
     activation_sparsity_lambda: float = 0.0
     target_active_units: int = 0

@@ -10,9 +10,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | Phase | Goal | Key Deliverables | Current Status |
 |-------|------|------------------|----------------|
 | **0. Baseline & Fixtures** | Freeze legacy behaviour before refactoring. | • Inventory of legacy scripts and entry points<br>• Smoke pipeline on `toy_data_10` (`tests/run_smoke_suite.py`)<br>• Reference configs / checkpoints | ✅ Completed (2025‑09‑21) |
-| **1. Training Core Extraction** | Carve training logic into modular services. | Detailed plan below | 🟡 In progress |
-| **2. Workflow Modules (Eval / Sampling / QUBO / Analysis)** | Port the remaining high-level scripts onto structured modules with shared utilities. | Pending | ⏳ Not started |
-| **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, document package. | Covers final verification & release prep | ⏳ Not started |
+| **1. Training Core Extraction** | Carve training logic into modular services. | Detailed plan below | ✅ Completed (2025‑09‑22) |
+| **2. Workflow Modules (Eval / Sampling / QUBO / Analysis)** | Port the remaining high-level scripts onto structured modules with shared utilities. | Delivered across dedicated packages (`selex_rbm/eval`, `sampling`, `qubo`, `analysis`) | ✅ Completed (2025‑09‑22) |
+| **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, document package. | Covers final verification & release prep | 🟡 In progress |
 
 ---
 ## Phase 1: Training Core Extraction (Detailed)
@@ -108,12 +108,30 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Phase 3: Cleanup, Hardening & Documentation
-- Remove or archive unused legacy scripts once parity verified (retain `selex_rbm/legacy` for historical reference as needed, but mark deprecated).
-- Update `__all__` and type hints across package for clarity.
-- Enforce lint/format (`ruff`, `black`, `isort`) and type checking (`mypy`, optional `pyright`).
-- Final documentation pass: API reference, CLI usage, developer guide.
-- Final regression on real datasets (CDga7, RAPT3, etc.) with Amplify tokens to verify end-to-end outputs.
-- Tag release / Git commit once all tests green.
+**Status:** In progress – focus shifts from modularisation to polish while keeping legacy parity guarantees.
+
+### 3.1 Training Engine Readability & Guard Rails (**Done 2025-09-22**)
+- ✅ Restored SingleBeta pre-train diagnostics (`compute_free_energy_for_loader_singleRBM`, `compute_free_energy_for_random_data_singleRBM`) and the activation sparsity penalty helper under `selex_rbm/training/metrics.py`.
+- ✅ Added clarifying comments in `selex_rbm/training/engine.py` covering CPU vs GPU sampling modes and the per-β persistent CD buffers.
+- ✅ Confirmed resume/path toggles via `CUDA_VISIBLE_DEVICES=0 python -m unittest discover tests` and `CUDA_VISIBLE_DEVICES=0 python tests/run_smoke_suite.py`.
+
+### 3.2 Legacy Surface Audit (**In Progress 2025-09-22**)
+- ✅ Rewired modern CLI wrappers (`scripts/rbm.py`, `scripts/sample_rbm.py`, `scripts/run_qubo.py`) plus analytics utilities to target the modular `selex_rbm.cli` / `selex_rbm.analysis` entry points.
+- ✅ Archived the remaining legacy-only helpers under `scripts/legacy/` with a README explaining the compatibility layer.
+- 🔜 Document migration guidance for notebooks still importing `selex_rbm_core.py` and schedule refactors for the outstanding legacy scripts (HT-SELEX extractor, filters, etc.).
+
+### 3.3 Package API Cleanup (**Queued**)
+- Update `__all__`, module docstrings, and type hints to reflect the new package layout.
+- Ensure downstream imports resolve to public modules only (no reliance on private helpers).
+
+### 3.4 Tooling & Static Analysis (**Queued**)
+- Integrate `ruff`, `black`, and `isort` configuration and run them in check mode.
+- Re-enable `mypy`/`pyright` with the refactored module boundaries.
+
+### 3.5 Documentation & Release Readiness (**Queued**)
+- Refresh API/CLI docs and developer guide with the modular structure.
+- Run GPU-backed smoke/regression suites on real datasets (CDga7, RAPT3, etc.) with Amplify tokens.
+- Tag release and prepare final change log once all gates are green.
 
 ---
 ## Testing Strategy
@@ -134,22 +152,24 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
-- **2025‑09‑25:** Document created; Phase 1.1 complete; smoke suite green.
-- **2025-09-21:** Phase 1.2 Trainer engine extracted into `training/engine.py`; CLI + legacy shim updated; toy smoke suite green.
-- **2025-09-21:** Phase 1.3 checkpoint/logging services moved under `selex_rbm/training`; compatibility shim retained; toy smoke suite green.
-- **2025-09-21:** Phase 1.4 sampling helpers extracted to `training/sampling.py`; engine rewired; toy smoke suite green.
-- **2025-09-21:** Phase 1.5 configuration resolver added to `training/config.py`; CLI + Trainer now share validated config flows; toy smoke suite green.
-- **2025-09-21:** Phase 1.6 artifact manager introduced; training outputs now flow through `training/artifacts.py`; toy smoke suite green.
-- **2025-09-21:** Phase 1.7 testing pass and documentation refresh (JP README / developer guide); renamed `reg_lambda` → `l1_square_lambda` to align with L1\(^2\) 正則化。
-- **2025-09-22:** Restored `beta_reg_lambda` default (1e-6) across configs/models per legacy baseline; smoke suite rerun to confirm no regressions.
-- **2025-09-22:** Digested `/home/uno/Work/AIST-RNA-annealer/250717_doc` Methods section and expanded `docs/README.md` with the multi-β RBM theory, equations, and AIS/QUBO notes to keep documentation aligned with the scientific spec.
-- **2025-09-22:** Completed Phase 2.1 evaluation refactor (`selex_rbm/eval/*` modules + CLI); smoke suite + unit tests green.
-- **2025-09-22:** Completed Phase 2.2 sampling refactor (`selex_rbm/sampling/*` + CLI); unit + smoke tests (GPU) green.
-- **2025-09-22:** Completed Phase 2.3 QUBO pipeline refactor (`selex_rbm/qubo/*`, simulation mode, CLI); unit + smoke tests (GPU) green.
-- **2025-09-22:** Completed Phase 2.4 contribution analysis refactor (`selex_rbm/analysis/contribution.py`); new tests + GPU smoke suite green.
-- **2025-09-22:** Completed Phase 2.5a energy vs enrichment analytics refactor (`selex_rbm/analysis/energy_vs_enrichment.py` + CLI); added regression unit test and updated smoke suite to consume the structured result.
-- **2025-09-22:** Completed Phase 2.5b hidden-unit diagnostics refactor (`selex_rbm/analysis/hidden_units.py` + CLI); structured outputs, new unit test, smoke suite updated.
-- **2025-09-22:** Completed Phase 2.5c QUBO metrics dashboard refactor (`selex_rbm/analysis/qubo_metrics.py` + CLI); structured analytics, plots, regression coverage, smoke updated.
-- **2025-09-22:** Completed Phase 2.5d sequence diversity refactor (`selex_rbm/analysis/diversity.py` + CLI); structured outputs, unit test, smoke suite updated.
+- **2025-09-22:** Rewired CLI wrappers to modular entry points and archived outstanding legacy scripts under `scripts/legacy/` (Phase 3.2).
+- **2025-09-22:** Restored SingleBeta pre-train helpers, clarified training engine documentation, and aligned roadmap statuses; Phase 3 polish now in flight.
 - **2025-09-22:** Completed Phase 2.6 testing expansion; added scenario tests for analytics modules and ensured smoke suite avoids legacy imports.
+- **2025-09-22:** Completed Phase 2.5d sequence diversity refactor (`selex_rbm/analysis/diversity.py` + CLI); structured outputs, unit test, smoke suite updated.
+- **2025-09-22:** Completed Phase 2.5c QUBO metrics dashboard refactor (`selex_rbm/analysis/qubo_metrics.py` + CLI); structured analytics, plots, regression coverage, smoke updated.
+- **2025-09-22:** Completed Phase 2.5b hidden-unit diagnostics refactor (`selex_rbm/analysis/hidden_units.py` + CLI); structured outputs, new unit test, smoke suite updated.
+- **2025-09-22:** Completed Phase 2.5a energy vs enrichment analytics refactor (`selex_rbm/analysis/energy_vs_enrichment.py` + CLI); added regression unit test and updated smoke suite to consume the structured result.
+- **2025-09-22:** Completed Phase 2.4 contribution analysis refactor (`selex_rbm/analysis/contribution.py`); new tests + GPU smoke suite green.
+- **2025-09-22:** Completed Phase 2.3 QUBO pipeline refactor (`selex_rbm/qubo/*`, simulation mode, CLI); unit + smoke tests (GPU) green.
+- **2025-09-22:** Completed Phase 2.2 sampling refactor (`selex_rbm/sampling/*` + CLI); unit + smoke tests (GPU) green.
+- **2025-09-22:** Completed Phase 2.1 evaluation refactor (`selex_rbm/eval/*` modules + CLI); smoke suite + unit tests green.
+- **2025-09-22:** Digested `/home/uno/Work/AIST-RNA-annealer/250717_doc` Methods section and expanded `docs/README.md` with the multi-β RBM theory, equations, and AIS/QUBO notes to keep documentation aligned with the scientific spec.
+- **2025-09-22:** Restored `beta_reg_lambda` default (1e-6) across configs/models per legacy baseline; smoke suite rerun to confirm no regressions.
+- **2025-09-21:** Phase 1.7 testing pass and documentation refresh (JP README / developer guide); renamed `reg_lambda` → `l1_square_lambda` to align with L1\(^2\) 正則化。
+- **2025-09-21:** Phase 1.6 artifact manager introduced; training outputs now flow through `training/artifacts.py`; toy smoke suite green.
+- **2025-09-21:** Phase 1.5 configuration resolver added to `training/config.py`; CLI + Trainer now share validated config flows; toy smoke suite green.
+- **2025-09-21:** Phase 1.4 sampling helpers extracted to `training/sampling.py`; engine rewired; toy smoke suite green.
+- **2025-09-21:** Phase 1.3 checkpoint/logging services moved under `selex_rbm/training`; compatibility shim retained; toy smoke suite green.
+- **2025-09-21:** Phase 1.2 Trainer engine extracted into `training/engine.py`; CLI + legacy shim updated; toy smoke suite green.
+- **2025-09-20:** Document created; Phase 1.1 complete; smoke suite green.
 - (add new entries here as progress continues)

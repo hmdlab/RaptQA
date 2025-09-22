@@ -1,5 +1,5 @@
-data_dir = "./toy_data_10"
-checkpoint_dir = "./toy_data_10/Result_lrMain0.001_lrBeta0.0001_reg0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE5_epG_5_cdPre1_epMain20_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+data_dir = "./data/toy_data_10/processed/counts"
+checkpoint_dir = "./data/toy_data_10/Result_lrMain0.001_lrBeta0.0001_reg0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE5_epG_5_cdPre1_epMain20_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
 epoch = 19
 token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"
 
