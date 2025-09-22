@@ -3,23 +3,28 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple, cast
 
 import numpy as np
+import numpy.typing as npt
 import torch
 
 from selex_rbm.models import SingleBetaRBM, onehot_to_rna_seq, sample_from_single_rbm
 
-from .builder import QuboProblem, initialise_single_rbm
+from .builder import QuboProblem, RbmParameters, initialise_single_rbm
+
+
+FloatArray = npt.NDArray[np.float64]
+IntArray = npt.NDArray[np.int_]
 
 
 @dataclass
 class QuboSolution:
     sequence: str
     objective: float
-    h_bits: np.ndarray
-    contributions: np.ndarray
-    nearest: List[dict] = field(default_factory=list)
+    h_bits: IntArray
+    contributions: FloatArray
+    nearest: List[Dict[str, object]] = field(default_factory=list)
 
     @property
     def h_on(self) -> int:
@@ -43,7 +48,7 @@ class BaseSolver:
         raise NotImplementedError
 
 
-def _compute_hidden_activation(params, v_matrix: np.ndarray) -> np.ndarray:
+def _compute_hidden_activation(params: RbmParameters, v_matrix: FloatArray) -> FloatArray:
     D, Q, H = params.weights.shape
     v_flat = v_matrix.reshape(D * Q)
     W_flat = params.weights.reshape(D * Q, H)
@@ -51,13 +56,13 @@ def _compute_hidden_activation(params, v_matrix: np.ndarray) -> np.ndarray:
     return hidden_linear
 
 
-def _project_hidden_bits(hidden_linear: np.ndarray) -> np.ndarray:
+def _project_hidden_bits(hidden_linear: FloatArray) -> IntArray:
     return (hidden_linear > 0.0).astype(int)
 
 
 def _score_solution(
-    params, v_matrix: np.ndarray, h_bits: np.ndarray
-) -> (float, np.ndarray, np.ndarray):
+    params: RbmParameters, v_matrix: FloatArray, h_bits: IntArray
+) -> Tuple[float, FloatArray, FloatArray]:
     hidden_linear = _compute_hidden_activation(params, v_matrix)
     weight_term = -(hidden_linear - params.hidden_bias)
     bias_term = -params.hidden_bias
@@ -90,13 +95,13 @@ class SQBMSolver(BaseSolver):
         from datetime import timedelta
 
         from amplify import (
-            AmplifyClient,
             Poly,
             ToshibaSQBM2Client,
             VariableGenerator,
             one_hot,
             solve,
         )
+        from amplify import less_equal
 
         params = problem.rbm
         D, Q, H = params.weights.shape
@@ -105,7 +110,8 @@ class SQBMSolver(BaseSolver):
         v_var = gen.array("Binary", shape=(D, Q))
         h_var = gen.array("Binary", shape=(H,))
 
-        objective: Poly = (-params.visible_bias * v_var).sum() + (-params.hidden_bias * h_var).sum()
+        objective: Poly = (-params.visible_bias * v_var).sum(axis=(0, 1))
+        objective += (-params.hidden_bias * h_var).sum(axis=(0,))
         for i in range(D):
             for k in range(Q):
                 for j in range(H):
@@ -118,14 +124,12 @@ class SQBMSolver(BaseSolver):
             1.0,
         )
 
-        from amplify import less_equal
-
         if problem.max_hiddens > 0:
-            objective += less_equal(h_var.sum(), problem.max_hiddens) * lam
+            objective += less_equal(h_var.sum(axis=(0,)), problem.max_hiddens) * lam
 
         objective += lam * one_hot(v_var, axis=1)
 
-        client: AmplifyClient = ToshibaSQBM2Client()
+        client = cast(Any, ToshibaSQBM2Client())
         client.token = token
         client.parameters.timeout = timedelta(milliseconds=timeout_ms)
         client.parameters.maxout = 1_000_000
@@ -133,19 +137,19 @@ class SQBMSolver(BaseSolver):
 
         result = solve(objective, client, filter_solution=True, num_solves=num_solves)
 
-        sequences = []
-        seen = set()
+        sequences: List[QuboSolution] = []
+        seen: Set[str] = set()
         base_map = np.array(["A", "C", "G", "U"])
 
         for solution in result.solutions:
-            v_matrix = v_var.decode(solution.values)
+            v_matrix = np.asarray(v_var.decode(solution.values), dtype=int)
             if v_matrix.ndim != 2:
-                v_matrix = np.array(v_matrix, dtype=int)
+                v_matrix = np.array(v_matrix, dtype=int).reshape(D, Q)
             seq = "".join(base_map[v_matrix.argmax(axis=1)])
             if seq in seen:
                 continue
 
-            h_bits = h_var.decode(solution.values).astype(int)
+            h_bits = np.asarray(h_var.decode(solution.values), dtype=int)
             weight_term = -(params.weights.reshape(D * Q, H).T @ v_matrix.reshape(D * Q))
             bias_term = -params.hidden_bias
             contributions = (weight_term + bias_term) * h_bits
@@ -191,7 +195,8 @@ class SimulatedSolver(BaseSolver):
         torch.manual_seed(seed)
         np.random.seed(seed)
 
-        rbm: SingleBetaRBM = initialise_single_rbm(problem.rbm).to(self.device)
+        rbm = initialise_single_rbm(problem.rbm)
+        rbm = cast(SingleBetaRBM, rbm.to(self.device))
         num_samples = max(simulation_samples, top_k * 10, 100)
         vis = sample_from_single_rbm(
             rbm,
@@ -202,7 +207,7 @@ class SimulatedSolver(BaseSolver):
         sequences = [onehot_to_rna_seq(vis[i].cpu()) for i in range(vis.size(0))]
 
         params = problem.rbm
-        seq_scores = {}
+        seq_scores: Dict[str, Tuple[float, IntArray, FloatArray]] = {}
         for seq in sequences:
             if seq in seq_scores:
                 continue
@@ -225,8 +230,8 @@ class SimulatedSolver(BaseSolver):
         return solutions
 
 
-def _seq_to_matrix(seq: str, length: int, alphabet: int) -> np.ndarray:
-    matrix = np.zeros((length, alphabet), dtype=np.float64)
+def _seq_to_matrix(seq: str, length: int, alphabet: int) -> FloatArray:
+    matrix: FloatArray = np.zeros((length, alphabet), dtype=np.float64)
     mapping = {"A": 0, "C": 1, "G": 2, "U": 3}
     for idx, base in enumerate(seq.upper()[:length]):
         if base in mapping:

@@ -147,7 +147,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Typed `selex_rbm.analysis.energy_vs_enrichment`, asserting required paths and ensuring plotting helpers satisfy type contracts.
 - ✅ Typed `selex_rbm.analysis.hidden_units`, stabilising config path loading and plot helpers so the diagnostics run under mypy.
 - ✅ Typed `selex_rbm.analysis.qubo_metrics`, aligning model loaders and plot helpers with type enforcement while preserving CLI behaviour.
-- 🔜 Incrementally widen typing coverage (evaluation engine/metrics, analysis packages) and retire the remaining overrides once annotations land.
+- ✅ Extended typing coverage to `selex_rbm.qubo` (config/engine/postprocess/reporting/solvers), replacing runtime-only casts with typed helpers and bringing the solver layer under `mypy`.
+- 🔜 Continue widening typing coverage (sampling CLI + preprocess modules) and retire the remaining allowlist entries once annotations land.
 
 ### 3.5 Documentation & Release Readiness (**Queued**)
 - Refresh API/CLI docs and developer guide with the modular structure.
@@ -175,6 +176,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Change Log
 - **2025-09-22:** Enforced mypy on `selex_rbm.training.engine`, introduced CPU-safe evaluation loaders (num_workers=0 / pin_memory=False), made SingleBeta reporting return typed metrics, and updated `selex_rbm_core.py` to import via the public training API.
   `ruff`, `python -m black --check`, `mypy`, `python -m unittest`, and `python tests/run_smoke_suite.py` (toy_data_10) all pass (Phase 3.3 & 3.4).
+- **2025-09-22:** Expanded mypy coverage to the QUBO pipeline (`selex_rbm.qubo.*`), refactored solver helpers for typed numpy/Torch interop, and preserved Amplify integration behaviour while satisfying the stricter type contract.
+  `ruff check selex_rbm/qubo`, `python -m black --check --fast selex_rbm/qubo/solvers.py`, `mypy`, `python -m unittest`, and `python tests/run_smoke_suite.py` (toy_data_10) all pass (Phase 3.4).
 - **2025-09-22:** Integrated repository-wide lint/type tooling (ruff/black/isort/mypy) with initial enforcement scope; unit + smoke suites green post-format (Phase 3.4).
 - **2025-09-22:** Tightened typing for `selex_rbm.training.sampling`, enabling mypy enforcement on sampler helpers without overrides; full unit + GPU smoke suites remain green (Phase 3.4).
 - **2025-09-22:** Added type annotations to `selex_rbm.training.metrics`, aligning DataLoader generics and optional outputs so mypy enforces training metric helpers (Phase 3.4).
