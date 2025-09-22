@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 from datetime import datetime
 from pathlib import Path
 
@@ -16,6 +18,8 @@ __all__ = [
     "CheckpointInfo",
     "find_latest_checkpoints",
 ]
+
+warn_legacy_module(__name__)
 
 
 def main() -> None:

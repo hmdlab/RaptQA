@@ -37,6 +37,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
+warn_legacy_module(__name__)
+
 # ────────────────────────────────────────────────────────────────────
 # 入力（ここで設定する。引数にしない）
 # ────────────────────────────────────────────────────────────────────

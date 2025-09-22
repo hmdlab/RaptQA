@@ -150,7 +150,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Extended typing coverage to `selex_rbm.qubo` (config/engine/postprocess/reporting/solvers), replacing runtime-only casts with typed helpers and bringing the solver layer under `mypy`.
 - ✅ Typed the sampling CLI (`selex_rbm.sampling` / `selex_rbm.cli.sample`) and preprocessing utilities, resolving distance-filter edge cases and enforcing Optional→Path guards under mypy.
 - ✅ Collapsed the mypy allowlist to cover the entire `selex_rbm` package (excluding legacy) by fixing plotting/reporting helpers and CLI adapters.
-- 🔜 Review legacy compatibility surfaces (`selex_rbm_core.py`, `scripts/legacy/`) for deprecation timeline and type-safety shims.
+- ✅ Added import-time deprecation warnings across legacy modules/CLIs (`selex_rbm.legacy.*`, `scripts/legacy/*`, `selex_rbm_core.py`) so users are nudged toward the modular entry points.
+- 🔜 Refresh documentation to highlight the legacy removal timeline (Phase 3.5 prep) and line up the remaining release readiness tasks.
 
 ### 3.5 Documentation & Release Readiness (**Queued**)
 - Refresh API/CLI docs and developer guide with the modular structure.
@@ -183,6 +184,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Extended typing to the sampling CLI (`selex_rbm.sampling.*`, `selex_rbm.cli.sample`) and preprocessing modules, fixing Optional Path guards and edit-distance helpers while keeping CLI outputs intact.
   `ruff check selex_rbm/sampling selex_rbm/preprocess selex_rbm/cli/sample.py`, `python -m black --check --fast selex_rbm/sampling/engine.py selex_rbm/preprocess/filtering.py`, `mypy`, `python -m unittest`, and `python tests/run_smoke_suite.py` (toy_data_10) all pass (Phase 3.4).
 - **2025-09-22:** Collapsed the mypy allowlist to cover the entire `selex_rbm` package (excluding legacy) by typing plotting/reporting helpers and CLI adapters; full lint/type/test/smoke suite remains green (Phase 3.4).
+- **2025-09-22:** Added import-time deprecation warnings across `selex_rbm_core.py`, `selex_rbm.legacy.*`, and `scripts/legacy/*`, plus a shared `_compat` helper so legacy CLIs surface guidance toward the modular commands.
+  `ruff check .`, `mypy`, `python -m unittest`, and `python tests/run_smoke_suite.py` (toy_data_10) all pass (Phase 3.4).
 - **2025-09-22:** Integrated repository-wide lint/type tooling (ruff/black/isort/mypy) with initial enforcement scope; unit + smoke suites green post-format (Phase 3.4).
 - **2025-09-22:** Tightened typing for `selex_rbm.training.sampling`, enabling mypy enforcement on sampler helpers without overrides; full unit + GPU smoke suites remain green (Phase 3.4).
 - **2025-09-22:** Added type annotations to `selex_rbm.training.metrics`, aligning DataLoader generics and optional outputs so mypy enforces training metric helpers (Phase 3.4).

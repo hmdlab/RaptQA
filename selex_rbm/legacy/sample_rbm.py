@@ -13,6 +13,8 @@ sample_rbm.py  –  cyclic β-index & mode-length filtering
 
 from __future__ import annotations
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 import csv
 import json
 import re
@@ -36,6 +38,8 @@ from selex_rbm.models import (
     sample_from_single_rbm,
 )
 from selex_rbm.utils import pick_free_gpu
+
+warn_legacy_module(__name__)
 
 from .eval_selex_rbm import collapse_potts_to_single
 

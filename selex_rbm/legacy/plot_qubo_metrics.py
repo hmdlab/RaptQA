@@ -14,6 +14,8 @@ Usage
 $ python plot_rbm_metrics.py
 """
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 import random
 from collections import defaultdict
 from pathlib import Path
@@ -30,6 +32,8 @@ from matplotlib.colors import LogNorm
 from tqdm import tqdm
 
 from selex_rbm import RnaSeqBetaDataset
+
+warn_legacy_module(__name__)
 
 # (ハードコーディング設定、モデル定義、計算ロジックは変更なし)
 # ========================================

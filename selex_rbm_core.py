@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import warnings
 from typing import Optional
 
 from selex_rbm.config import TrainingConfig, load_training_config
@@ -49,6 +50,12 @@ def _parse_cli_args() -> argparse.Namespace:
 
 
 if __name__ == "__main__":
+    warnings.simplefilter("default", DeprecationWarning)
+    warnings.warn(
+        "The selex_rbm_core.py entry point is deprecated; use 'python -m selex_rbm.cli.train' instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     args = _parse_cli_args()
     cfg = load_training_config(args.config)
     if args.resume:

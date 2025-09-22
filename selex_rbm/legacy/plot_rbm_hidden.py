@@ -23,6 +23,8 @@ PNG は
 
 from __future__ import annotations
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 import re
 from datetime import datetime
 from pathlib import Path
@@ -38,6 +40,8 @@ from scipy.special import expit
 
 from selex_rbm import RnaSeqBetaDataset
 from selex_rbm.models import BetaPottsRBM, SingleBetaRBM
+
+warn_legacy_module(__name__)
 from selex_rbm.utils import pick_free_gpu
 
 # ──────────────────────────── 設定 ────────────────────────────

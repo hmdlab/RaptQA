@@ -5,6 +5,10 @@ from __future__ import annotations
 
 import argparse
 import sys
+import warnings
+
+warnings.simplefilter("default", DeprecationWarning)
+
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]

@@ -1,5 +1,7 @@
 import os
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 import logomaker
 import matplotlib.pyplot as plt
 import numpy as np
@@ -8,6 +10,8 @@ import seaborn as sns
 from rapidfuzz.distance import Levenshtein
 from rapidfuzz.process import cdist
 from sklearn.manifold import TSNE
+
+warn_legacy_module(__name__)
 
 # =================================================
 # 1. パラメータ設定

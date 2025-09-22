@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 from selex_rbm.preprocess.synthetic import (
     ToyDatasetConfig,
     generate_toy_dataset,
@@ -13,6 +15,8 @@ __all__ = [
     "generate_toy_dataset",
     "load_toy_dataset_config",
 ]
+
+warn_legacy_module(__name__)
 
 
 def main(config_path: str) -> None:

@@ -6,6 +6,8 @@ run_qubo.py ― RBM → QUBO → Amplify v1.x  (近傍 TOP-K 付き CSV)
 
 from __future__ import annotations
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 import re
 import sys
 import traceback
@@ -19,6 +21,8 @@ import torch
 from amplify import AmplifyClient, Poly, ToshibaSQBM2Client, VariableGenerator, one_hot, solve
 from rapidfuzz.distance import Levenshtein
 from rapidfuzz.process import cdist
+
+warn_legacy_module(__name__)
 
 # ──────────────────────────────────────────────────────────
 # 設定

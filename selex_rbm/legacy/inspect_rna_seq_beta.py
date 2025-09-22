@@ -25,6 +25,8 @@ SELEX 多ラウンド CSV を RnaSeqBetaDataset で読み込み，
 """
 from __future__ import annotations
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 import csv
 from collections import defaultdict
 from pathlib import Path
@@ -34,6 +36,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from selex_rbm import RnaSeqBetaDataset
+
+warn_legacy_module(__name__)
 
 # ---------- ハードコーディング設定 ---------------------------------
 # DATA_DIR = Path("./RAPT3")  # CSV 群を置いたフォルダ

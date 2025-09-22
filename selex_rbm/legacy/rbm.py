@@ -1,11 +1,15 @@
 from typing import Dict, List, Tuple
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
 from torch.utils.data import DataLoader, Dataset, TensorDataset, random_split
+
+warn_legacy_module(__name__)
 
 
 # --------------------------------------------------

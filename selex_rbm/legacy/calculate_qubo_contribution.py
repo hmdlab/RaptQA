@@ -6,6 +6,8 @@ calculate_contribution.py ― 配列を入力として、各モチーフの貢�
 
 from __future__ import annotations
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 import sys
 import traceback
 from pathlib import Path
@@ -16,6 +18,9 @@ import numpy as np
 import pandas as pd
 import torch
 from logomaker import Logo
+
+# Emit import-time deprecation guidance for legacy usage.
+warn_legacy_module(__name__)
 
 # ──────────────────────────────────────────────────────────
 # 設定

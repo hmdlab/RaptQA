@@ -11,6 +11,8 @@ split_info.jsonに基づき、訓練/テストデータを区別して相関を�
 """
 from __future__ import annotations
 
+from selex_rbm.legacy._compat import warn_legacy_module
+
 import gzip
 import json
 import re
@@ -28,6 +30,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 from scipy.stats import pearsonr, spearmanr
 from tqdm import tqdm
+
+# Emit import-time deprecation warning for the legacy CLI.
+warn_legacy_module(__name__)
 
 # ====================================================================
 # ユーザー設定項目
