@@ -13,8 +13,6 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 warnings.simplefilter("default", DeprecationWarning)
 
-warnings.simplefilter("default", DeprecationWarning)
-
 from selex_rbm.legacy.find_checkpoints import main
 
 if __name__ == "__main__":  # pragma: no cover
