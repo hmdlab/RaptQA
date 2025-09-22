@@ -1,207 +1,109 @@
-# RaptQA Toolkit Overview
+# SELEX RBM ツールキット概要
 
-This repository contains the code and curated datasets used to model HT-SELEX enrichment dynamics with multi-β Restricted Boltzmann Machines (RBMs) and to design RNA aptamers via QUBO optimisation. The implementation distils the workflow described in the original RaptQA LaTeX manuscript (`/home/uno/Work/AIST-RNA-annealer/250717_doc`) into an end-to-end, reproducible software stack.
+本リポジトリは、HT-SELEX データを対象とした多温度 (multi-β) RBM 学習と QUBO 最適化によるアプタマー設計パイプラインを再構成したものです。詳細な数式や実験結果は `/home/uno/Work/AIST-RNA-annealer/250717_doc/main.tex` に整理されており、ここではソフトウェア構成と利用手順をまとめています。
 
-## 1. Scientific Background
+## 1. 背景とモデルの考え方
 
-### 1.1 HT-SELEX as an annealing process
-High-throughput SELEX iteratively enriches functional aptamer sequences through alternating selection and amplification. Each selection round sharpens the distribution over sequence space and can be interpreted as raising an inverse-temperature parameter β. Modelling all rounds jointly therefore resembles learning an annealing trajectory over the underlying fitness landscape.
+- SELEX の各ラウンドは逆温度 β を段階的に引き上げる焼きなまし過程とみなせます。
+- RBM を「適応度エネルギー」\(E\) と「背景エネルギー」\(G\) に分け、ラウンドごとに β を割り当てることで、全ラウンドを一括して学習します。
+- 学習済み RBM のエネルギーを QUBO に写像すると、アニーラ (SQBM / Fujitsu Digital Annealer) を用いた新規配列設計が可能になります。
+- 隠れユニットの重み・活性を解析することで、協調的なモチーフを抽出し、生物学的な解釈に繋げます。
 
-### 1.2 Multi-β RBM formulation
-To capture higher-order epistasis beyond pairwise models (e.g. DCA), we employ an RBM with:
-
-- **Fitness energy** \(E(s; \theta_E)\) parameterised by hidden units that couple to arbitrary-order multinucleotide patterns.
-- **Background energy** \(G(s; \theta_G)\) absorbing β-independent effects such as initial library biases or PCR/sequencing skews.
-- **Round-specific inverse temperature** \(β_r\) so the observed probability of sequence \(s\) at round \(r\) follows:
-  \[
-  P_r(s) \propto \exp\{β_r E(s; \theta_E) + G(s; \theta_G)\}.
-  \]
-
-Learning proceeds in three stages:
-1. **Pretraining** to initialise the energy component on the terminal round.
-2. **Multi-β joint training** using Contrastive Divergence / Persistent CD with scheduling over \(β_r\).
-3. **Monitoring** via reconstruction error, pseudo-likelihood increments, AIS estimates, and round-wise metrics to ensure the learnt fitness landscape generalises across rounds.
-
-### 1.3 QUBO-driven sequence design
-The learnt fitness energy is mapped to a quadratic unconstrained binary optimisation (QUBO) problem. Each nucleotide position is one-hot encoded; hidden-unit activations generate quadratic coupling terms. Solving the QUBO (with quantum annealers or classical quantum-inspired solvers) yields low-energy candidate sequences that extend beyond the training distribution while avoiding local minima that would confound Gibbs sampling.
-
-### 1.4 Model interpretation
-The hidden units act as motif detectors. By analysing weight tensors, activation statistics, and energy contributions we recover cooperative sequence features (e.g. G-quadruplex patterns) that explain functional activity—closing the “Learn → Design → Understand” loop emphasised in the RaptQA manuscript.
-
-### 1.5 Regularisation and diagnostics
-The model is trained on read-count–weighted log-likelihood. Persistent Contrastive
-Divergence (PCD) chains track the annealing schedule, while auxiliary losses stabilise
-learning:
-
-- **L2 terms** on weights, β drift, and visible biases to prevent runaway energies.
-- **Activation sparsity** and diversity penalties that encourage complementary hidden-unit
-  motifs instead of redundant detectors.
-- **Non-negativity constraints** (optional) for interpretability when mapping hidden weights
-  back to sequence logos.
-
-Diagnostic hooks mirror the derivations in the manuscript: reconstruction errors, pseudo
-likelihood increments, AIS estimates, per-round KL divergences, and marginal nucleotide
-distributions are logged after both light and heavy evaluation intervals. These metrics are
-written alongside configuration snapshots so every experimental run is reproducible.
-
-### 1.6 From RBM energy to deployable QUBO models
-A learned RBM energy defines a Gibbs distribution over one-hot nucleotides. To design new
-aptamers we freeze β at the terminal round, translate visible/hidden interactions into a QUBO,
-and solve it with either the SQBM or Fujitsu Digital Annealer back-ends. Linear terms capture
-single-nucleotide preferences; quadratic couplings encode cooperative motifs induced by hidden
-units. The procedure matches the analytical bridge described in `main.tex`: gauge offsets keep
-absolute energies comparable, and solution batches are post-filtered against the training set to
-surface genuinely novel candidates.
-
-## 2. Repository Layout
+## 2. リポジトリ構成
 
 ```
 data/
   <dataset>/
-    raw/
-      fastq/             # Original sequencing reads (if available)
-      archives/          # Optional zipped archives
-      csv/               # Raw count tables from SELEX rounds (toy data)
-    processed/
-      counts/            # Canonical per-round count tables (CSV/FASTA/XLSX manifestations)
-      csv/               # Derived metrics, QC summaries, or cache artefacts (.gitkeep when empty)
-    metadata/
-      split_info.json    # Train/test split metadata used in training scripts
-scripts/
-  selex_rbm-*.py         # Legacy wrappers kept for backwards compatibility
-selex_rbm/
-  cli/                   # Modern CLI entry points (train/preprocess/eval/qubo)
-  eval/                  # New evaluation config & runner bridge
-  legacy/                # Original standalone analysis scripts
-config/
-  eval_toy.toml          # Example evaluation run for toy_data_10
-  qubo_toy.toml          # Example QUBO submission for toy_data_10
-  toy_smoke.toml         # Lightweight training config for smoke tests
-  toy_test.toml          # Medium-sized training recipe (200 epochs)
-docs/
-  README.md              # This document
+    raw/         # FASTQ や生データ (存在する場合)
+    processed/   # 学習・解析で参照する正規化済みカウント表
+    metadata/    # 学習用の train/test split 情報
+config/          # TOML 形式のサンプル設定ファイル
+scripts/         # 旧来のラッパー。互換目的で保持
+selex_rbm/       # モジュール化された実装本体
+  training/      # Trainer・設定・サンプリング・可視化など
+  eval/          # 評価フロー (Phase 2 で本格分離予定)
+  analysis/      # 可視化・統計解析モジュール
+  legacy/        # 旧来スクリプトの互換レイヤー
+  cli/           # `python -m selex_rbm.cli.*` で呼び出す CLI
+  ...
+docs/            # 本 README と開発ガイド
 ```
 
-Directories that are intentionally empty (for example when a dataset ships counts but
-no raw FASTQ) include a `.gitkeep` placeholder so the tree structure stays aligned
-across all datasets.
+## 3. 収録データセット
 
-## 3. Datasets
+| データセット | ラウンド数 | FASTQ | 備考 |
+|--------------|:---------:|:-----:|------|
+| `CDga7`      | 2         | ✓     | 序盤ラウンドの QC 用。 |
+| `RAPT3`      | 4         | ✓     | 論文で使用した主データ。 |
+| `RAPT4`      | 6         | ✓     | 追加アーカイブ付。 |
+| `RAPT20`     | 8         | —     | カウント表のみ。 |
+| `TBc10`      | 4         | ✓     | ベンチマーク用途。 |
+| `toy_data_10`| 3         | ✓     | スモークテスト用の極小データ。 |
 
-The following curated datasets are provided under `data/`:
+`processed/counts/` 以下にある CSV (および付随する FASTA/Excel) が学習・解析の入力となります。`metadata/split_info.json` には再現性のある train/test split が記録されています。
 
-| Dataset    | Rounds | Raw FASTQ | Round-count CSV | Notes |
-|------------|:------:|:---------:|:----------------:|-------|
-| `CDga7`    | 2      | ✓         | ✓                | Early SELEX rounds and count summaries. |
-| `RAPT3`    | 4      | ✓         | ✓                | Full multi-round data used in the manuscript. |
-| `RAPT4`    | 6      | ✓         | ✓                | Includes optional archive of original FASTQ delivery. |
-| `RAPT20`   | 8      | —         | ✓                | Only processed counts available. |
-| `TBc10`    | 4      | ✓         | ✓                | Additional benchmarking dataset. |
-| `toy_data_10` | 3   | ✓         | ✓                | Minimal subset for automated testing. |
+## 4. コマンドラインワークフロー
 
-“Round-count CSV” indicates that the dataset ships canonical per-round tables in
-`processed/counts`, ready for immediate consumption by the training and QUBO pipelines.
-
-All derived figures, result dumps, and historical `Result_*` directories have been removed from version control to keep the repository focused on reproducible inputs.
-
-## 4. Data Flow & Reproducibility
-
-1. **Raw ingestion.** Sequencing deliveries (FASTQ/FASTA archives) live under
-   `raw/fastq` or `raw/archives`; count tables exported from upstream pipelines can be
-   cached in `raw/csv`. The preprocessing CLI (`python -m selex_rbm.cli.preprocess`)
-   consolidates these inputs, performs filtering/log transforms, and writes canonical
-   round-count CSV files into `processed/counts` alongside QC summaries in
-   `processed/csv`.
-2. **Training inputs.** All training/evaluation/QUBO configs now point to
-   `processed/counts`. Corresponding `metadata/split_info.json` defines the deterministic
-   train/test split; setting `data.split_file` in TOML keeps the split stable across reruns.
-3. **Experiment artefacts.** Each training run emits a `Result_{hyperparams}` folder next to
-   the dataset; resolved configs, RNG seeds, and metric logs are copied there before model
-   checkpoints are written. Downstream evaluation/QUBO stages append their own sub-folders
-   (e.g. `eval_*`, `qubo_*`) inside the run directory.
-4. **External solvers.** The repository expects the SQBM token in
-   `AMPLIFY_TOKEN_SQBM` and the Fujitsu Digital Annealer token in
-   `AMPLIFY_TOKEN_DA`. Leaving these unset triggers informative errors instead of silent
-   failures, making it obvious when an annealing backend must be run manually.
-5. **Regression harness.** `tests/run_smoke_suite.py` orchestrates the full pipeline on the
-   `toy_data_10` dataset (training → evaluation → QUBO → legacy analytics). Keep this suite
-   green whenever a refactor touches shared utilities.
-
-## 5. Command-line Workflows
-
-### 5.1 Training a multi-β RBM
-```bash
+### 4.1 学習
+```
 python -m selex_rbm.cli.train --config config/toy_test.toml
 ```
-Key configuration sections:
-- `[data]` : dataset directory and split parameters.
-- `[pretrain]` : E/G pretraining schedule.
-- `[main]` : multi-β training epochs, learning rates, and sampling options.
+- `[data]` セクション: データディレクトリと split の指定。
+- `[pretrain]` セクション: E/G 事前学習の有無やエポック数。
+- `[main]` セクション: multi-β 学習のエポック、学習率、サンプリング方式など。
+- 既定の正則化は「非負制約 (`use_non_negative = True`)」と「L1 ペナルティ (`l1_lambda = 1e-4`)」。活性スパース化は `activation_sparsity_lambda` を正に設定した場合のみ有効になります。β に対する L2 正則化 (`beta_reg_lambda`) はデフォルト無効です。
 
-### 5.2 Evaluation
-```bash
+### 4.2 評価
+```
 python -m selex_rbm.cli.eval --config config/eval_toy.toml
 ```
-The TOML schema (see `selex_rbm/eval/config.py`) supports overrides for sampling density, AIS hyperparameters, hidden-unit factors, and output directories while automatically copying the resolved configuration alongside results.
+TOML 内のパラメータでサンプリング密度や AIS ハイパーパラメータを制御できます。実際の評価エンジンは Phase 2.1 でより細分化される予定です。
 
-### 5.3 QUBO Generation and Submission
-```bash
+### 4.3 QUBO 生成
+```
 export AMPLIFY_TOKEN_SQBM=SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF
 python -m selex_rbm.cli.qubo --config config/qubo_toy.toml
 ```
-`num_solves` defaults to 10 for rapid iteration. The runner writes the resolved config and Amplify results under the checkpoint directory.
+結果はチェックポイントディレクトリ配下に保存されます。トークンが未設定の場合は実行時にエラーを返します。
 
-### 5.4 Smoke-test the full pipeline
-```bash
+### 4.4 スモークテスト
+```
 python tests/run_smoke_suite.py
 ```
-This command executes:
-1. Smoke-scale training (`config/toy_smoke.toml`).
-2. Evaluation with reduced sampling.
-3. QUBO conversion (5 solves, configurable via environment token).
-4. Legacy analyses: RBM sampling, contribution analysis, energy/enrichment plotting, QUBO metrics, hidden-unit inspection, and diversity visualisation.
+`toy_data_10` を用いて以下を一気通貫で実行します。
+1. スモールスケール学習 (`config/toy_smoke.toml`)
+2. 評価
+3. QUBO 生成
+4. 旧来解析 (サンプリング、貢献度解析、エネルギー vs エンリッチメント、QUBO 指標、隠れユニット解析、多様性可視化)
 
-Successful completion confirms that every major script remains functional against `toy_data_10`.
+## 5. ソフトウェアアーキテクチャ
 
-## 6. Software Architecture
+- **`selex_rbm/training/engine.py`**: `Trainer` クラスが事前学習と multi-β 学習、軽量/重量評価、チェックポイント保存を調整します。ファイル出力はすべて `ArtifactManager` 経由で行います。
+- **`selex_rbm/training/config.py`**: TOML の読み込み・検証・CLI からの上書きを一元管理します。
+- **`selex_rbm/training/artifacts.py`**: ランディレクトリ配下のサブフォルダ・ファイルパスを管理するためのユーティリティ。
+- **ヘルパーモジュール** (`metrics.py`, `plots.py`, `reporting.py`, `sampling.py` など): テスト容易性を重視し、小さな関数群として分割。
+- **CLI** (`selex_rbm/cli/*.py`): 最小限の引数解釈とエンジン呼び出しのみを担当。
 
-### 6.1 Modular training stack
+## 6. テスト
 
-- **`selex_rbm/training/engine.py`** — home of the `Trainer` class orchestrating pretraining and multi-β epochs. All filesystem interactions route through the artifact manager and helper modules, keeping the engine focused on high-level control flow.
-- **`selex_rbm/training/config.py`** — dataclasses, validation, and CLI override helpers. `resolve_training_config` normalises defaults (e.g. `lr_beta`, split paths) so downstream code never has to patch configs on the fly.
-- **`selex_rbm/training/artifacts.py`** — `ArtifactManager` wrapper around run directories. Pretrain outputs, debug dumps, and heavy-eval artefacts are all generated via this class to maintain a predictable layout.
-- **Helper modules** (`metrics.py`, `plots.py`, `reporting.py`, `sampling.py`) expose focused, testable functions. Unit tests live under `tests/` and can be executed with `python -m unittest discover tests`.
-- **CLI layer** (`selex_rbm/cli/*.py`) parses arguments, applies runtime overrides, and instantiates the relevant engine/config objects.
+| コマンド | 内容 |
+|----------|------|
+| `python -m unittest discover tests` | ユニットテスト。メトリクス・アーティファクト管理・プロットのスモーク確認を実施。 |
+| `python tests/run_smoke_suite.py` | 端末からの再現性確認。学習→評価→QUBO→解析の一連を実行。 |
 
-### 6.2 Testing cadence
+コミット前には上記 2 種類のテストを必ず実行し、成功後すぐに `git commit`/`git push` してください。
 
-1. Run unit tests: `python -m unittest discover tests`.
-2. Run the smoke suite: `python tests/run_smoke_suite.py`.
-3. Stage, commit, and push once both pass (see `docs/refactoring_plan.md` for the living roadmap and git cadence expectations).
+## 7. 拡張手順
 
-## 7. Legacy Scripts
+1. 変更内容を `docs/refactoring_plan.md` と照らし合わせ、必要なら計画書も更新します。
+2. 新機能は既存のパッケージ構成に合わせて実装し、公開する API は `__init__.py` にエクスポートします。
+3. 可能な限り軽量なユニットテストを追加し、必要に応じてスモークテストの検査項目も拡張します。
+4. `docs/README.md` や `docs/developer_guide.md` を更新し、利用者・開発者双方が迷わないよう情報を残します。
 
-The original standalone utilities now live in `selex_rbm/legacy/`. They are still accessible through the wrappers in `scripts/` but the recommended path is to call them programmatically (as demonstrated in the smoke suite) so configuration can be set without editing globals.
+## 8. 参考資料
 
-The `selex_rbm.analysis` package provides thin dataclass-based adapters around the legacy entry points:
-- `run_sample_rbm`, `run_qubo_contribution`, and `run_qubo_metrics` cover sampling, contribution analysis, and QUBO reporting.
-- `run_energy_vs_enrichment`, `run_hidden_unit_plots`, and `run_sequence_diversity` bridge the plotting utilities.
+- 数式・理論的背景: `/home/uno/Work/AIST-RNA-annealer/250717_doc/main.tex`
+- 旧来スクリプト: `/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM`
+- 長期的なリファクタリング計画: `docs/refactoring_plan.md`
 
-Each helper normalises paths, avoids reliance on hard-coded directories from the original scripts, and can load TOML payloads when you prefer configuration files over imperative setup.
-
-## 8. Extending the Toolkit
-
-1. **New datasets** – place raw FASTQ/CSV files under `data/<dataset>/raw/` following the established layout and provide `metadata/split_info.json` if train/test splits are fixed.
-2. **Custom training recipes** – copy `config/toy_test.toml` and adjust `[pretrain]` / `[main]` parameters (e.g. hidden-unit factors, learning rates).
-3. **Evaluation & QUBO** – clone and edit the sample TOML files for new checkpoints.
-4. **Advanced analysis** – the legacy modules may be invoked directly for bespoke visualisations; the smoke suite serves as a usage reference.
-
-## 9. Further Reading
-
-The theoretical derivations, extended benchmarking, and biological case studies are documented in `/home/uno/Work/AIST-RNA-annealer/250717_doc/main.tex`. The conceptual highlights embedded here are:
-- Interpreting SELEX enrichment as annealing over an RBM-based fitness landscape.
-- Decomposing round-specific abundance into fitness and background energies.
-- Mapping RBM energies to QUBO objectives solvable by quantum annealers / digital annealers.
-- Extracting design motifs from hidden-unit statistics to rationalise aptamer activity.
-
-Researchers familiar with bioinformatics and statistical physics should find enough context in this document to reproduce and extend the computational pipeline.
+以上をベースに、Phase 2 以降で評価・サンプリング・QUBO モジュールを順次モダナイズしていきます。

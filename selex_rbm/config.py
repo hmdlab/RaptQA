@@ -1,0 +1,165 @@
+"""Configuration utilities for SELEX RBM workflows."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, fields
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+import tomllib
+
+
+def _filter_field_payload(cls, payload: Dict[str, Any]) -> Dict[str, Any]:
+    allowed = {f.name for f in fields(cls)}
+    return {k: v for k, v in payload.items() if k in allowed}
+
+
+@dataclass
+class RuntimeConfig:
+    seed: int = 12345678
+    device: Optional[str] = None
+    resume: bool = False
+    config_path: Optional[str] = None
+    save_config_copy: bool = True
+
+
+@dataclass
+class DataConfig:
+    data_dir: str = "./CDga7"
+    split_file: Optional[str] = None
+    test_fraction: float = 0.1
+    split_seed: int = 1234
+
+
+@dataclass
+class PretrainConfig:
+    enable_E: bool = True
+    enable_G: bool = False
+    epochs_E: int = 100000
+    epochs_G: int = 10000
+    lr_E: float = 1.0e-3
+    lr_G: float = 1.0e-4
+    cd_k: int = 2
+    top_k: int = 100000000000
+    samples: int = 10000
+    hidden_factor_E: int = 8
+    hidden_factor_G: int = 4
+    light_interval: int = 1000
+    heavy_interval: int = 10000
+
+
+@dataclass
+class MainTrainingConfig:
+    epochs: int = 100000
+    cd_steps: int = 2
+    lr_main: float = 1.0e-3
+    lr_beta: Optional[float] = None
+    batch_size: int = 1024 * 64
+    use_pcd: bool = True
+    reg_lambda: float = 0.0
+    beta_reg_lambda: float = 0.0
+    l1_lambda: float = 1.0e-4
+    activation_sparsity_lambda: float = 0.0
+    target_active_units: int = 0
+    diversity_lambda: float = 0.0
+    use_non_negative: bool = True
+    samples_per_round: int = 10000
+    samples_for_distribution: int = 10000
+    light_interval: int = 1000
+    heavy_interval: int = 10000
+    pct_start: float = 0.1
+    div_factor: float = 10.0
+    final_div_factor: float = 1.0e2
+    three_phase: bool = False
+    use_gpu_sampling: bool = True
+
+
+@dataclass
+class TrainingConfig:
+    runtime: RuntimeConfig = field(default_factory=RuntimeConfig)
+    data: DataConfig = field(default_factory=DataConfig)
+    pretrain: PretrainConfig = field(default_factory=PretrainConfig)
+    main: MainTrainingConfig = field(default_factory=MainTrainingConfig)
+
+    @staticmethod
+    def from_dict(payload: Dict[str, Any]) -> "TrainingConfig":
+        runtime_section = _filter_field_payload(RuntimeConfig, payload.get("runtime", {}))
+        data_section = _filter_field_payload(DataConfig, payload.get("data", {}))
+        pretrain_section = _filter_field_payload(PretrainConfig, payload.get("pretrain", {}))
+        main_section = _filter_field_payload(MainTrainingConfig, payload.get("main", {}))
+        return TrainingConfig(
+            runtime=RuntimeConfig(**runtime_section),
+            data=DataConfig(**data_section),
+            pretrain=PretrainConfig(**pretrain_section),
+            main=MainTrainingConfig(**main_section),
+        )
+
+
+def load_training_config(path: Optional[str]) -> TrainingConfig:
+    if path is None:
+        return TrainingConfig()
+    with open(path, "rb") as fp:
+        payload = tomllib.load(fp)
+    cfg = TrainingConfig.from_dict(payload)
+    cfg.runtime.config_path = str(Path(path).resolve())
+    return cfg
+
+
+def _format_toml_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, str):
+        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+        return f'"{escaped}"'
+    if isinstance(value, list):
+        inner = ", ".join(_format_toml_value(v) for v in value)
+        return f"[{inner}]"
+    if value is None:
+        return "null"
+    raise TypeError(f"Unsupported TOML value type: {type(value)!r}")
+
+
+def _write_toml_section(fp, data: Dict[str, Any], section: str) -> None:
+    scalars = []
+    nested = []
+    for key, value in data.items():
+        if isinstance(value, dict):
+            nested.append((key, value))
+        elif value is None:
+            continue
+        else:
+            scalars.append((key, value))
+
+    fp.write(f"[{section}]\n")
+    for key, value in scalars:
+        fp.write(f"{key} = {_format_toml_value(value)}\n")
+    if scalars and nested:
+        fp.write("\n")
+    for idx, (key, value) in enumerate(nested):
+        if idx > 0 or scalars:
+            fp.write("\n")
+        _write_toml_section(fp, value, f"{section}.{key}")
+
+
+def write_toml_config(data: Dict[str, Any], path: Path) -> None:
+    scalars = []
+    nested = []
+    for key, value in data.items():
+        if isinstance(value, dict):
+            nested.append((key, value))
+        elif value is None:
+            continue
+        else:
+            scalars.append((key, value))
+
+    with open(path, "w", encoding="utf-8") as fp:
+        for key, value in scalars:
+            fp.write(f"{key} = {_format_toml_value(value)}\n")
+        if scalars and nested:
+            fp.write("\n")
+        for idx, (key, value) in enumerate(nested):
+            if idx > 0 or scalars:
+                fp.write("\n")
+            _write_toml_section(fp, value, key)

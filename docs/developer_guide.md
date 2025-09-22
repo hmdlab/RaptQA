@@ -1,68 +1,49 @@
-# Developer Guide
+# 開発者向けガイド
 
-This document captures day-to-day guidance for extending the SELEX RBM code base.
+このドキュメントは、SELEX RBM ツールキットを継続的に改良する際の作業手順と注意事項をまとめたものです。
 
-## 1. Core Principles
+## 1. 基本方針
 
-1. **Modular boundaries first.** New functionality should slot into the existing package
-   structure (`selex_rbm/training`, `selex_rbm/eval`, `selex_rbm/analysis`, …). Avoid
-   reintroducing monolith-style modules.
-2. **Strict configuration flow.** Use the dataclasses in `selex_rbm/training.config`
-   (and analogous modules for other workflows) to validate inputs. CLIs should only
-   mutate configuration via the provided helper functions.
-3. **Artifact determinism.** Write files exclusively through `ArtifactManager` (training)
-   or future equivalents in other workflows so downstream tooling can rely on a stable
-   directory layout.
-4. **Testing before commits.** Run `python -m unittest discover tests` and
-   `python tests/run_smoke_suite.py` prior to staging changes. The smoke suite verifies
-   that training, evaluation, QUBO generation, and analytics still compose correctly on the
-   toy dataset.
-5. **Small, frequent commits.** Follow the cadence noted in
-   `docs/refactoring_plan.md`: commit and push as soon as you finish a cohesive subtask with
-   green tests.
+1. **モジュール境界を守る** — 新しい機能は既存のパッケージ構成 (`selex_rbm/training`, `selex_rbm/eval` など) に沿って実装し、巨大な単一ファイルへ逆戻りしないようにします。
+2. **設定は必ずデータクラス経由で処理** — `selex_rbm/training.config` や今後追加する各モジュールの設定ヘルパーを利用し、CLI からの上書きも専用関数 (`apply_runtime_overrides` など) に集約します。
+3. **アーティファクトの一貫性** — ファイル出力は `ArtifactManager` (あるいは将来用意する類似クラス) を通じて行い、結果ディレクトリの構造を一定に保ちます。
+4. **テストを最優先** — 変更点をステージする前に `python -m unittest discover tests` と `python tests/run_smoke_suite.py` を必ず実行し、両方が成功してからコミットします。
+5. **小さく頻繁なコミット** — フェーズごとの完了や明確なサブタスク単位でコミットし、即座に `git push` します。進捗は `docs/refactoring_plan.md` に反映させてください。
 
-## 2. Adding Features
+## 2. 機能追加の手順
 
-1. Sketch the change against the roadmap in `docs/refactoring_plan.md`. If scope shifts,
-   update the document before coding so future sessions stay aligned.
-2. Implement the feature inside the appropriate package. Export new public APIs through
-   `__init__.py` files when they are intended for external use.
-3. Write or update unit tests under `tests/`. Prefer small deterministic fixtures
-   (`tempfile`, synthetic tensors) over the real datasets whenever possible.
-4. Run the smoke suite to confirm end-to-end compatibility.
-5. Update documentation (`docs/README.md`, this guide, or dedicated module docs) to reflect
-   the new behaviour.
-6. Stage only the files relevant to the subtask and commit with a descriptive message
-   (e.g. `feat: add eval engine config validation`). Push immediately after successful tests.
+1. **計画確認** — 作業前に `docs/refactoring_plan.md` を確認し、必要ならタスクやスコープを更新します。
+2. **実装** — 新規コードは該当パッケージに追加し、公開 API は `__init__.py` でエクスポートします。既存の命名規則や型アノテーションを踏襲してください。
+3. **テスト** — 軽量なユニットテストを `tests/` 以下に追加し、必要ならスモークテストにもチェックポイントを増やします。
+4. **ドキュメント更新** — 利用手順や開発メモが変わった場合は `docs/README.md` やこのガイドを更新します。
+5. **コミット** — テスト成功後に該当ファイルのみを `git add` し、分かりやすいメッセージでコミット→プッシュします。
 
-## 3. Testing Reference
+## 3. テストコマンドの一覧
 
-| Command | Purpose |
-|---------|---------|
-| `python -m unittest discover tests` | Runs unit tests (metrics, artifacts, plots). |
-| `python tests/run_smoke_suite.py` | Executes training → evaluation → QUBO → analytics on `toy_data_10`. |
+| コマンド | 目的 |
+|----------|------|
+| `python -m unittest discover tests` | ユニットテスト一式。メトリクス・アーティファクト・プロットの基本動作確認。 |
+| `python tests/run_smoke_suite.py` | `toy_data_10` を用いたエンドツーエンドの回帰テスト。 |
 
-Optional heavy checks (to be introduced later): solver simulations, AIS spot checks, and
-plot comparison harnesses.
+大型機能の際は、アニーラを用いた実走テストや AIS のスポットチェックなども追加で検討してください。
 
-## 4. Coding Style Notes
+## 4. コーディングスタイル
 
-- Python 3.11, type annotations encouraged. Keep modules formatted with `black` defaults and
-  lint with `ruff` once the tooling is enabled (planned for Phase 3).
-- Prefer explicit imports from sibling modules (e.g. `from selex_rbm.training.samples import …`).
-- When adding external dependencies, update `pyproject.toml` and document usage in
-  `docs/README.md`.
-- Maintain ASCII-only source unless the existing file already uses Unicode (e.g. formulas in
-  documentation).
+- Python 3.11 / 型アノテーション推奨。
+- 将来的に `ruff` / `black` / `isort` / `mypy` を導入予定。導入後は自動整形を徹底してください。
+- 文字コードは原則 ASCII。数式や図表で必要な場合のみ Unicode を使用します。
+- 外部依存を追加する際は `pyproject.toml` とドキュメントに必ず追記します。
 
-## 5. Useful Paths
+## 5. 参考パス
 
-- Legacy scripts: `/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM`
-- Historical documentation: `/home/uno/Work/AIST-RNA-annealer/250717_doc`
-- Smoke dataset: `data/toy_data_10`
+- 旧リポジトリ (参照用): `/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM`
+- 論文原稿・図表: `/home/uno/Work/AIST-RNA-annealer/250717_doc`
+- スモークデータ: `data/toy_data_10`
 
-## 6. Contact & Ownership
+## 6. 連携フロー
 
-The refactoring plan identifies high-level milestones. If a phase needs to be reprioritised or
-scope adjusted, record the rationale in `docs/refactoring_plan.md` so the next session can pick
-up seamlessly.
+- 作業の区切りごとに `docs/refactoring_plan.md` の進捗欄を更新
+- ユニットテスト → スモークテスト → コミット → プッシュの順で進める
+- 次フェーズに着手する前に未完了タスクがないか再確認
+
+以上を守ることで、長期的なリファクタリングを安全かつ透明に進められます。
