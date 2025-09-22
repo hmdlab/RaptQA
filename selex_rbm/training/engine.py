@@ -117,6 +117,8 @@ class Trainer:
 
         data_dir = data_cfg.data_dir
         split_file = data_cfg.split_file
+        if split_file is None:
+            split_file = str(Path(data_dir) / "split_info.json")
 
         device_str = runtime_cfg.device or pick_free_gpu()
         runtime_cfg.device = device_str
@@ -142,7 +144,7 @@ class Trainer:
         epochs_main = main_cfg.epochs
         cd_steps_main = main_cfg.cd_steps
         lr_main = main_cfg.lr_main
-        lr_beta = main_cfg.lr_beta
+        lr_beta = main_cfg.lr_beta if main_cfg.lr_beta is not None else lr_main
         use_pcd = main_cfg.use_pcd
         l1_square_lambda = main_cfg.l1_square_lambda
         beta_reg_lambda = main_cfg.beta_reg_lambda
@@ -220,6 +222,23 @@ class Trainer:
         test_weights = sampling.test_weights
         train_loader = sampling.train_loader
         test_loader = sampling.test_loader
+
+        train_loader_eval = train_loader or create_weighted_subset_loader(
+            dataset,
+            indices=train_indices,
+            batch_size=batch_size,
+            sample_multiplier=5,
+            num_workers=0,
+            pin_memory=False,
+        )
+        test_loader_eval = test_loader or create_weighted_subset_loader(
+            dataset,
+            indices=test_indices,
+            batch_size=batch_size,
+            sample_multiplier=5,
+            num_workers=0,
+            pin_memory=False,
+        )
 
         if sampling.gpu is not None:
             # When GPU caching is enabled we reuse the tensor views throughout
@@ -325,6 +344,8 @@ class Trainer:
                 dataset,
                 final_top_indices_train,
                 batch_size=batch_size,
+                num_workers=0,
+                pin_memory=False,
             )
 
             # --- (B) Mirror the selection for the test split so diagnostics can
@@ -357,6 +378,8 @@ class Trainer:
                 dataset,
                 final_top_indices_test,
                 batch_size=batch_size,
+                num_workers=0,
+                pin_memory=False,
             )
 
         # --- (C) Gather first-round top sequences for `G` pretrain ---
@@ -385,6 +408,8 @@ class Trainer:
                 dataset,
                 first_top_indices_train,
                 batch_size=batch_size,
+                num_workers=0,
+                pin_memory=False,
             )
 
             # --- (D) Repeat the selection for the test split ---
@@ -409,6 +434,8 @@ class Trainer:
                 dataset,
                 first_top_indices_test,
                 batch_size=batch_size,
+                num_workers=0,
+                pin_memory=False,
             )
 
         # -----------------------------
@@ -424,7 +451,7 @@ class Trainer:
             round_list: List[int],
             data_counts_map_all: torch.Tensor,
             dataset: RnaSeqBetaDataset,
-            out_dir: str,
+            out_dir: Path,
             device: torch.device,
             top_n: int = 100,
             num_samples: int = 1000,
@@ -441,7 +468,6 @@ class Trainer:
               3. Text summaries mirroring the legacy distribution comparison
                  helpers, written to disk for side-by-side evaluation.
             """
-            out_dir = Path(out_dir)
             out_dir.mkdir(parents=True, exist_ok=True)
 
             # Free-energy histograms for train/test/random baselines.
@@ -574,7 +600,7 @@ class Trainer:
                     sum_recon_ += r_err * B_
 
                     pl_val = (
-                        compute_pseudo_likelihood_incr_single(rbm, v_batch, True)
+                        compute_pseudo_likelihood_incr_single(rbm, v_batch, single_random_site=True)
                         .detach()
                         .cpu()
                         .item()
@@ -858,13 +884,15 @@ class Trainer:
                     batch_idx = train_idx_tensor_E[sel]  # (batch_size,)
 
                     v_batch = onehot_all[batch_idx]  # GPU Tensor (B, D*Q)
-                    bidx = torch.full(
+                    bidx_tensor = torch.full(
                         (v_batch.size(0),), idx_final, device=device, dtype=torch.long
                     )
 
                     optimizer_pre_E.zero_grad()
-                    vneg, _ = pretrain_model_E(v_batch, bidx)
-                    loss_val, _, _ = compute_loss(pretrain_model_E, v_batch, bidx, vneg, bidx)
+                    vneg, _ = pretrain_model_E(v_batch, bidx_tensor)
+                    loss_val, _, _ = compute_loss(
+                        pretrain_model_E, v_batch, bidx_tensor, vneg, bidx_tensor
+                    )
                     loss_val.backward()
                     optimizer_pre_E.step()
 
@@ -1011,9 +1039,9 @@ class Trainer:
                 beta_max = betas[-1].item()
 
                 # Align E parameters with the legacy scaling convention.
-                pretrain_model_E.W *= beta_max
-                pretrain_model_E.b_v *= beta_max
-                pretrain_model_E.b_h *= beta_max
+                pretrain_model_E.W.mul_(beta_max)
+                pretrain_model_E.b_v.mul_(beta_max)
+                pretrain_model_E.b_h.mul_(beta_max)
 
                 # Freeze the higher-order beta schedule entries (legacy shim
                 # assumes only the first two entries vary during pretrain).
@@ -1082,13 +1110,13 @@ class Trainer:
         steps_per_epoch = (len(train_indices) // batch_size) + 1
         total_steps_main = steps_per_epoch * epochs_main
         if rbm.beta_schedule.K > 2:
-            max_lr_list = [lr_main, lr_main, lr_beta]
+            max_lr_value: float | List[float] = [lr_main, lr_main, lr_beta]
         else:
-            max_lr_list = lr_main
+            max_lr_value = lr_main
 
         scheduler = OneCycleLR(
             optimizer,
-            max_lr=max_lr_list,
+            max_lr=max_lr_value,
             total_steps=total_steps_main,
             pct_start=pct_start,
             anneal_strategy="cos",
@@ -1183,7 +1211,7 @@ class Trainer:
             #     directly on the device without host interaction.
             if not use_gpu_sampling:
                 # CPU-backed path: move each batch onto the device on demand.
-                for v_batch_cpu, bidx_batch_cpu in train_loader:
+                for v_batch_cpu, bidx_batch_cpu in train_loader_eval:
                     step_start = time.time()
                     B_ = v_batch_cpu.size(0)
                     count_train_ep += B_
@@ -1229,10 +1257,11 @@ class Trainer:
                             total_batch_loss += loss_val_sub * float(size_sub)
 
                         # Activation sparsity loss (applied only on the final round).
-                        if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                            # Obtain activation probabilities for the forward pass.
-                            (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                    if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
+                        # Obtain activation probabilities for the forward pass.
+                        (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
 
+                        if p_h_E_positive is not None:
                             final_round_mask = bidx_batch == idx_final
                             if final_round_mask.any():
                                 p_h_final_round = p_h_E_positive[final_round_mask]
@@ -1262,13 +1291,14 @@ class Trainer:
                     if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
                         (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
 
-                        final_round_mask = bidx_batch == idx_final
-                        if final_round_mask.any():
-                            p_h_final_round = p_h_E_positive[final_round_mask]
-                            sparsity_loss = compute_activation_sparsity_loss(
-                                p_h_final_round, target_sparsity_p
-                            )
-                            loss_val += activation_sparsity_lambda * sparsity_loss
+                        if p_h_E_positive is not None:
+                            final_round_mask = bidx_batch == idx_final
+                            if final_round_mask.any():
+                                p_h_final_round = p_h_E_positive[final_round_mask]
+                                sparsity_loss = compute_activation_sparsity_loss(
+                                    p_h_final_round, target_sparsity_p
+                                )
+                                loss_val += activation_sparsity_lambda * sparsity_loss
 
                         loss_val.backward()
                         optimizer.step()
@@ -1287,6 +1317,9 @@ class Trainer:
             else:
                 # GPU-backed path: sample directly from the cached tensors using
                 # the alias-table style cumulative weights.
+                assert train_idx_tensor is not None
+                assert all_onehot is not None
+                assert all_bidx is not None
                 N_train = train_idx_tensor.size(0)
                 cumw = train_weights.cumsum(dim=0)  # (N_train,)
                 total_w = cumw[-1]
@@ -1338,13 +1371,14 @@ class Trainer:
                         if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
                             (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
 
-                            final_round_mask = bidx_batch == idx_final
-                            if final_round_mask.any():
-                                p_h_final_round = p_h_E_positive[final_round_mask]
-                                sparsity_loss = compute_activation_sparsity_loss(
-                                    p_h_final_round, target_sparsity_p
-                                )
-                                total_batch_loss += activation_sparsity_lambda * sparsity_loss
+                            if p_h_E_positive is not None:
+                                final_round_mask = bidx_batch == idx_final
+                                if final_round_mask.any():
+                                    p_h_final_round = p_h_E_positive[final_round_mask]
+                                    sparsity_loss = compute_activation_sparsity_loss(
+                                        p_h_final_round, target_sparsity_p
+                                    )
+                                    total_batch_loss += activation_sparsity_lambda * sparsity_loss
 
                         total_batch_loss = total_batch_loss / float(batch_size)
                         total_batch_loss.backward()
@@ -1355,8 +1389,12 @@ class Trainer:
 
                             # Free-energy histograms by β.
                             if not use_gpu_sampling:
-                                train_loader_for_fe = train_loader
-                                test_loader_for_fe = test_loader
+                                train_loader_for_fe = (
+                                    train_loader if train_loader is not None else train_loader_eval
+                                )
+                                test_loader_for_fe = (
+                                    test_loader if test_loader is not None else test_loader_eval
+                                )
                             else:
                                 train_loader_for_fe = DataLoader(ds_train, batch_size=batch_size)
                                 test_loader_for_fe = DataLoader(ds_test, batch_size=batch_size)
@@ -1438,9 +1476,10 @@ class Trainer:
                             vneg, _ = rbm(vneg, bidx_batch)
                         loss_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
                         # Activation sparsity loss (applied only on the final round).
-                        if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                            (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                    if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
+                        (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
 
+                        if p_h_E_positive is not None:
                             final_round_mask = bidx_batch == idx_final
                             if final_round_mask.any():
                                 p_h_final_round = p_h_E_positive[final_round_mask]
@@ -1490,7 +1529,7 @@ class Trainer:
                 sum_test_count_ = 0
 
                 if not use_gpu_sampling:
-                    for v_batch_cpu, bidx_batch_cpu in test_loader:
+                    for v_batch_cpu, bidx_batch_cpu in test_loader_eval:
                         Bv_ = v_batch_cpu.size(0)
                         v_batch = v_batch_cpu.to(device)
                         bidx_batch = bidx_batch_cpu.to(device)
@@ -1501,6 +1540,9 @@ class Trainer:
                         l_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
                         sum_test_loss_ += l_val.item() * Bv_
                 else:
+                    assert test_idx_tensor is not None
+                    assert all_onehot is not None
+                    assert all_bidx is not None
                     N_test = test_idx_tensor.size(0)
                     cumw_test = test_weights.cumsum(dim=0)
                     total_w_test = cumw_test[-1]
@@ -1524,15 +1566,17 @@ class Trainer:
                 if not use_gpu_sampling:
                     sum_recon_train = 0.0
                     cnt_recon_train = 0
-                    for v_batch_cpu, bidx_batch_cpu in train_loader:
-                        Btr = v_batch_cpu.size(0)
+                    for v_batch_cpu, bidx_batch_cpu in train_loader_eval:
+                        batch_size_train = v_batch_cpu.size(0)
                         v_batch = v_batch_cpu.to(device)
                         bidx_batch = bidx_batch_cpu.to(device)
                         err_ = reconstruction_error(rbm, v_batch, bidx_batch)
-                        sum_recon_train += err_ * Btr
-                        cnt_recon_train += Btr
+                        sum_recon_train += err_ * batch_size_train
+                        cnt_recon_train += batch_size_train
                     avg_recon_train = sum_recon_train / max(cnt_recon_train, 1e-12)
                 else:
+                    assert train_onehot_tensor is not None
+                    assert train_bidx_tensor is not None
                     recon_dict_train, _ = compute_round_wise_recon_and_pl(
                         rbm,
                         train_onehot_tensor,
@@ -1555,15 +1599,17 @@ class Trainer:
                 if not use_gpu_sampling:
                     sum_recon_test = 0.0
                     cnt_recon_test = 0
-                    for v_batch_cpu, bidx_batch_cpu in test_loader:
-                        Bv_ = v_batch_cpu.size(0)
+                    for v_batch_cpu, bidx_batch_cpu in test_loader_eval:
+                        batch_size_test = v_batch_cpu.size(0)
                         v_batch = v_batch_cpu.to(device)
                         bidx_batch = bidx_batch_cpu.to(device)
                         err_ = reconstruction_error(rbm, v_batch, bidx_batch)
-                        sum_recon_test += err_ * Bv_
-                        cnt_recon_test += Bv_
+                        sum_recon_test += err_ * batch_size_test
+                        cnt_recon_test += batch_size_test
                     avg_recon_test = sum_recon_test / max(cnt_recon_test, 1e-12)
                 else:
+                    assert test_onehot_tensor is not None
+                    assert test_bidx_tensor is not None
                     recon_dict_test, _ = compute_round_wise_recon_and_pl(
                         rbm,
                         test_onehot_tensor,
@@ -1584,10 +1630,25 @@ class Trainer:
                     avg_recon_test = numerator / max(denom, 1e-12)
 
                 # 3) Round-wise reconstruction error & pseudo-likelihood.
+                if use_gpu_sampling:
+                    assert train_onehot_tensor is not None
+                    assert train_bidx_tensor is not None
+                    assert test_onehot_tensor is not None
+                    assert test_bidx_tensor is not None
+                    train_onehot_eval = train_onehot_tensor
+                    train_bidx_eval = train_bidx_tensor
+                    test_onehot_eval = test_onehot_tensor
+                    test_bidx_eval = test_bidx_tensor
+                else:
+                    train_onehot_eval = dataset.onehot_cpu.to(device)
+                    train_bidx_eval = dataset.bidx_cpu.to(device)
+                    test_onehot_eval = dataset.onehot_cpu.to(device)
+                    test_bidx_eval = dataset.bidx_cpu.to(device)
+
                 recon_dict_tr, pl_dict_tr = compute_round_wise_recon_and_pl(
                     rbm,
-                    (train_onehot_tensor if use_gpu_sampling else dataset.onehot_cpu.to(device)),
-                    train_bidx_tensor if use_gpu_sampling else dataset.bidx_cpu.to(device),
+                    train_onehot_eval,
+                    train_bidx_eval,
                     device,
                     num_betas,
                     cd_steps=cd_steps_main,
@@ -1596,8 +1657,8 @@ class Trainer:
                 )
                 recon_dict_te, pl_dict_te = compute_round_wise_recon_and_pl(
                     rbm,
-                    (test_onehot_tensor if use_gpu_sampling else dataset.onehot_cpu.to(device)),
-                    test_bidx_tensor if use_gpu_sampling else dataset.bidx_cpu.to(device),
+                    test_onehot_eval,
+                    test_bidx_eval,
                     device,
                     num_betas,
                     cd_steps=cd_steps_main,
@@ -1745,8 +1806,12 @@ class Trainer:
 
                 # 6) Free-energy histograms by β.
                 if not use_gpu_sampling:
-                    train_loader_for_fe = train_loader
-                    test_loader_for_fe = test_loader
+                    train_loader_for_fe = (
+                        train_loader if train_loader is not None else train_loader_eval
+                    )
+                    test_loader_for_fe = (
+                        test_loader if test_loader is not None else test_loader_eval
+                    )
                 else:
                     train_loader_for_fe = DataLoader(ds_train, batch_size=batch_size)
                     test_loader_for_fe = DataLoader(ds_test, batch_size=batch_size)

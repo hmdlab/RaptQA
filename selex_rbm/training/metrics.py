@@ -241,7 +241,7 @@ def compute_round_wise_recon_and_pl(
     cd_steps: int = 1,
     single_random_site: bool = True,
     batch_size: int = 1_024,
-) -> Tuple[Dict[int, Optional[float]], Dict[int, Optional[float]]]:
+) -> Tuple[Dict[int, float], Dict[int, float]]:
     """Return reconstruction error and pseudo-likelihood per β index."""
 
     rbm.eval()
@@ -274,18 +274,14 @@ def compute_round_wise_recon_and_pl(
             sum_pl[beta_index] += per_seq_pl[mask].sum()
             cnt_pl[beta_index] += mask.sum()
 
-    recon_dict: Dict[int, Optional[float]] = {}
-    pl_dict: Dict[int, Optional[float]] = {}
+    recon_dict: Dict[int, float] = {}
+    pl_dict: Dict[int, float] = {}
     for beta_index in range(num_betas):
         if cnt_recon[beta_index] > 0:
             recon_dict[beta_index] = (sum_recon[beta_index] / cnt_recon[beta_index]).item()
-        else:
-            recon_dict[beta_index] = None
 
         if cnt_pl[beta_index] > 0:
             pl_dict[beta_index] = (sum_pl[beta_index] / cnt_pl[beta_index]).item()
-        else:
-            pl_dict[beta_index] = None
 
     return recon_dict, pl_dict
 

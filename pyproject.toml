@@ -109,8 +109,5 @@ files = [
   "selex_rbm/analysis/energy_vs_enrichment.py",
   "selex_rbm/analysis/hidden_units.py",
   "selex_rbm/analysis/qubo_metrics.py",
+  "selex_rbm/training/engine.py",
 ]
-
-[[tool.mypy.overrides]]
-module = "selex_rbm.training.engine"
-ignore_errors = true

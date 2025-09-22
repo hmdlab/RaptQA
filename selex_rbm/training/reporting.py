@@ -104,7 +104,7 @@ def print_distribution_comparison_singleBeta(
     top_n: int,
     epoch: int,
     id_to_seq: Optional[List[str]] = None,
-) -> None:
+) -> List[Dict[str, float]]:
     """Compare empirical vs model distributions for SingleBetaRBM runs."""
 
     with open(output_file, "w") as fp:
@@ -156,6 +156,7 @@ def print_distribution_comparison_singleBeta(
             figure_title=fig_title,
             out_png_path=hist_path,
         )
+    return [metrics for metrics in metrics_by_round if metrics is not None]
 
 
 def print_distribution_comparison(

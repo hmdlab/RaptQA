@@ -9,7 +9,7 @@ import argparse
 from typing import Optional
 
 from selex_rbm.config import TrainingConfig, load_training_config
-from selex_rbm.training.engine import run_training
+from selex_rbm.training import run_training
 
 
 def main(config: Optional[TrainingConfig] = None) -> None:

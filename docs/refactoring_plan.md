@@ -133,7 +133,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### 3.3 Package API Cleanup (**In Progress 2025-09-22**)
 - ✅ Pruned and documented the package surface (`selex_rbm/__init__` exports, logging namespace).
 - ✅ Generated API surface snapshot (`docs/api_surface.txt`) to track public symbols.
-- 🔜 Add lightweight typing coverage (Phase 3.4 pre-work) and ensure downstream notebooks import from public modules only.
+- ✅ Added lightweight typing coverage for `selex_rbm.training.engine`, removed the mypy override, hardened CPU fallback DataLoaders for smoke runs, and updated shims/notebooks to rely on the public `selex_rbm.training` surface (Phase 3.4 pre-work).
 
 ### 3.4 Tooling & Static Analysis (**In Progress 2025-09-22**)
 - ✅ Added `ruff`, `black`, and `isort` configuration under `pyproject.toml`; repo reformatted and the trio now run in check mode during validation.
@@ -173,6 +173,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-22:** Enforced mypy on `selex_rbm.training.engine`, introduced CPU-safe evaluation loaders (num_workers=0 / pin_memory=False), made SingleBeta reporting return typed metrics, and updated `selex_rbm_core.py` to import via the public training API.
+  `ruff`, `python -m black --check`, `mypy`, `python -m unittest`, and `python tests/run_smoke_suite.py` (toy_data_10) all pass (Phase 3.3 & 3.4).
 - **2025-09-22:** Integrated repository-wide lint/type tooling (ruff/black/isort/mypy) with initial enforcement scope; unit + smoke suites green post-format (Phase 3.4).
 - **2025-09-22:** Tightened typing for `selex_rbm.training.sampling`, enabling mypy enforcement on sampler helpers without overrides; full unit + GPU smoke suites remain green (Phase 3.4).
 - **2025-09-22:** Added type annotations to `selex_rbm.training.metrics`, aligning DataLoader generics and optional outputs so mypy enforces training metric helpers (Phase 3.4).
