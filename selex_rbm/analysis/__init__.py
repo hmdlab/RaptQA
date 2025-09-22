@@ -5,36 +5,38 @@ from __future__ import annotations
 from .contribution import (
     QuboContributionConfig,
     load_contribution_config,
-    run_from_config as run_qubo_contribution,
 )
+from .contribution import run_from_config as run_qubo_contribution
 from .diversity import (
     SequenceDiversityConfig,
     load_diversity_config,
-    run_from_config as run_sequence_diversity,
     run_diversity_analysis,
 )
+from .diversity import run_from_config as run_sequence_diversity
 from .energy_vs_enrichment import (
     EnergyVsEnrichmentConfig,
     load_energy_config,
-    run_from_config as run_energy_vs_enrichment,
 )
+from .energy_vs_enrichment import run_from_config as run_energy_vs_enrichment
 from .hidden_units import (
     HiddenUnitDiagnostics,
     HiddenUnitPlotConfig,
     load_hidden_unit_config,
-    run_from_config as run_hidden_unit_diagnostics,
+)
+from .hidden_units import run_from_config as run_hidden_unit_diagnostics
+from .hidden_units import (
     run_hidden_unit_plots,
 )
 from .qubo_metrics import (
     QuboMetricsConfig,
     load_qubo_metrics_config,
-    run_from_config as run_qubo_metrics,
 )
+from .qubo_metrics import run_from_config as run_qubo_metrics
 from .sample import (
     SampleRbmConfig,
     load_sample_config,
-    run_from_config as run_sample_rbm,
 )
+from .sample import run_from_config as run_sample_rbm
 
 __all__ = [
     "SampleRbmConfig",

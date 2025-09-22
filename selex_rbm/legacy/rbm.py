@@ -1,7 +1,6 @@
 from typing import Dict, List, Tuple
 
 import matplotlib.pyplot as plt
-import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -115,9 +114,7 @@ class TestDataPottsRBM:
         return torch.stack(out, dim=1)  # (B,D,Q)
 
     @torch.no_grad()
-    def gibbs_sampling(
-        self, v_init: torch.Tensor, beta: float, steps=1
-    ) -> torch.Tensor:
+    def gibbs_sampling(self, v_init: torch.Tensor, beta: float, steps=1) -> torch.Tensor:
         v = v_init.clone()
         for _ in range(steps):
             h = self.sample_h(v, beta)
@@ -125,9 +122,7 @@ class TestDataPottsRBM:
         return v
 
     @torch.no_grad()
-    def generate_samples(
-        self, beta: float, num_samples: int, burn_in=100
-    ) -> torch.Tensor:
+    def generate_samples(self, beta: float, num_samples: int, burn_in=100) -> torch.Tensor:
         """
         返: shape=(num_samples, D,Q) one-hot
         """
@@ -188,9 +183,7 @@ class GeneratedBetaDataset(Dataset):
             # flatten
             v_samps = v_samps_3d.view(each_samples, D * Q)
             data_list.append(v_samps)
-            bidx_list.append(
-                torch.full((each_samples,), i, dtype=torch.long, device=device)
-            )
+            bidx_list.append(torch.full((each_samples,), i, dtype=torch.long, device=device))
 
         self.data = torch.cat(data_list, dim=0)  # (N, D*Q)
         self.beta_indices = torch.cat(bidx_list, dim=0)  # (N,)
@@ -244,9 +237,7 @@ class BetaPottsRBM(nn.Module):
     - L^2_1 正則化 => sum_j( sum_{i,k} |W[i,k,j]| )^2
     """
 
-    def __init__(
-        self, D: int, Q: int, hidden_units: int, num_betas: int, reg_lambda=0.0
-    ):
+    def __init__(self, D: int, Q: int, hidden_units: int, num_betas: int, reg_lambda=0.0):
         super().__init__()
         self.D = D
         self.Q = Q
@@ -415,9 +406,7 @@ def main():
     betas_list = [1.0, 1.5, 2.0]
     each_samples = 20000
 
-    dataset = GeneratedBetaDataset(
-        D, Q, hidden_units_test, betas_list, each_samples, device=device
-    )
+    dataset = GeneratedBetaDataset(D, Q, hidden_units_test, betas_list, each_samples, device=device)
     data_full, bidx_full = dataset.get_raw_data()
     print("Dataset size =", len(dataset))
 
@@ -431,9 +420,9 @@ def main():
     # (B) 学習モデル
     # --------------------------
     hidden_units_learn = 80
-    rbm = BetaPottsRBM(
-        D, Q, hidden_units_learn, num_betas=len(betas_list), reg_lambda=1e-2
-    ).to(device)
+    rbm = BetaPottsRBM(D, Q, hidden_units_learn, num_betas=len(betas_list), reg_lambda=1e-2).to(
+        device
+    )
 
     # --------------------------
     # (C) DataLoader作成 (Train / Val)
@@ -467,12 +456,8 @@ def main():
             ds_all, [train_i, val_i], generator=torch.Generator().manual_seed(42)
         )
 
-        ld_train_i = DataLoader(
-            ds_train_i, batch_size=batch_size, shuffle=True, drop_last=True
-        )
-        ld_val_i = DataLoader(
-            ds_val_i, batch_size=batch_size, shuffle=False, drop_last=False
-        )
+        ld_train_i = DataLoader(ds_train_i, batch_size=batch_size, shuffle=True, drop_last=True)
+        ld_val_i = DataLoader(ds_val_i, batch_size=batch_size, shuffle=False, drop_last=False)
 
         train_loaders.append(ld_train_i)
         val_loaders.append(ld_val_i)
@@ -480,9 +465,7 @@ def main():
     # (1) PCD用 => βごとにチェーンバッファを持つ
     chain_count = batch_size
     if use_pcd:
-        persistent_buffer = torch.zeros(
-            len(betas_list), chain_count, D * Q, device=device
-        )
+        persistent_buffer = torch.zeros(len(betas_list), chain_count, D * Q, device=device)
         # ランダム初期化
         for i in range(len(betas_list)):
             for c in range(chain_count):
@@ -547,15 +530,11 @@ def main():
                     B = v_batch.size(0)
                     total_val_samples += B
                     v_batch = v_batch.to(device)
-                    bidx_batch = torch.full(
-                        (B,), beta_idx, dtype=torch.long, device=device
-                    )
+                    bidx_batch = torch.full((B,), beta_idx, dtype=torch.long, device=device)
 
                     # ValidationのCD-k => パラメータ更新はしない
                     vk_val = cd_k_sampling(rbm, v_batch, bidx_batch, cd_steps)
-                    val_loss, _, _ = compute_loss(
-                        rbm, v_batch, bidx_batch, vk_val, bidx_batch
-                    )
+                    val_loss, _, _ = compute_loss(rbm, v_batch, bidx_batch, vk_val, bidx_batch)
                     total_loss_val_sum += val_loss.item() * B
 
         avg_val_loss = total_loss_val_sum / total_val_samples
@@ -570,9 +549,7 @@ def main():
                     B = v_batch.size(0)
                     total_train_samp2 += B
                     v_batch = v_batch.to(device)
-                    bidx_batch = torch.full(
-                        (B,), beta_idx, dtype=torch.long, device=device
-                    )
+                    bidx_batch = torch.full((B,), beta_idx, dtype=torch.long, device=device)
                     err_rate = reconstruction_error(rbm, v_batch, bidx_batch)
                     total_recon_train += err_rate * B
         avg_train_recon = total_recon_train / total_train_samp2
@@ -586,9 +563,7 @@ def main():
                     B = v_batch.size(0)
                     total_val_samp2 += B
                     v_batch = v_batch.to(device)
-                    bidx_batch = torch.full(
-                        (B,), beta_idx, dtype=torch.long, device=device
-                    )
+                    bidx_batch = torch.full((B,), beta_idx, dtype=torch.long, device=device)
                     err_rate = reconstruction_error(rbm, v_batch, bidx_batch)
                     total_recon_val += err_rate * B
         avg_val_recon = total_recon_val / total_val_samp2

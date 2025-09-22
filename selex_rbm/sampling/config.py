@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+import tomllib
 from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any, Dict, Optional
-
-import tomllib
 
 
 @dataclass
@@ -54,9 +53,7 @@ def load_sample_config(path: str | Path) -> SampleRunConfig:
 
     missing = {"data_dir", "checkpoint_dir", "epoch"} - init_kwargs.keys()
     if missing:
-        raise ValueError(
-            "Missing required sampling config keys: " + ", ".join(sorted(missing))
-        )
+        raise ValueError("Missing required sampling config keys: " + ", ".join(sorted(missing)))
 
     init_kwargs.setdefault("config_path", cfg_path)
     return SampleRunConfig(**init_kwargs)

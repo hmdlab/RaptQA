@@ -1,4 +1,3 @@
-
 """Sampling helpers used by the SELEX RBM training pipeline."""
 
 from __future__ import annotations

@@ -11,7 +11,6 @@ import torch
 from selex_rbm.analysis.qubo_metrics import (
     QuboMetricsConfig,
     QuboMetricsOutput,
-    load_qubo_metrics_config,
     run_from_config,
     run_qubo_metrics_analysis,
 )
@@ -27,9 +26,6 @@ class QuboMetricsPipelineTests(unittest.TestCase):
         self.data_dir = self.base / "counts"
         self.data_dir.mkdir()
         csv_path = self.data_dir / "toy_1R.csv"
-        rows = [
-            ("sequence", "Aptamer_sequence"),
-        ]
         with csv_path.open("w", newline="", encoding="utf-8") as fh:
             writer = csv.writer(fh)
             writer.writerow(["Aptamer_sequence", "read_counts"])

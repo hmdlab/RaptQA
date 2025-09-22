@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field, fields
+import tomllib
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any, Dict, Optional
-
-import tomllib
 
 
 @dataclass
@@ -130,9 +129,7 @@ def load_eval_config(path: Optional[str | Path]) -> EvalRunConfig:
 
     missing = {"data_dir", "checkpoint_dir", "epoch"} - init_kwargs.keys()
     if missing:
-        raise ValueError(
-            "Missing required evaluation config keys: " + ", ".join(sorted(missing))
-        )
+        raise ValueError("Missing required evaluation config keys: " + ", ".join(sorted(missing)))
 
     init_kwargs.setdefault("config_path", cfg_path)
     cfg = EvalRunConfig(**init_kwargs)
@@ -157,9 +154,7 @@ def discover_single_checkpoint(checkpoint_dir: Path) -> Path:
     )
 
 
-def extract_hidden_factor(
-    checkpoint_dir: Path, pattern: str, fallback: Optional[int]
-) -> int:
+def extract_hidden_factor(checkpoint_dir: Path, pattern: str, fallback: Optional[int]) -> int:
     """Infer hidden-unit scaling factors from checkpoint naming conventions."""
 
     if fallback is not None:

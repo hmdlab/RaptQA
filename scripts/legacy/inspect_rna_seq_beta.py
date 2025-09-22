@@ -12,6 +12,5 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from selex_rbm.legacy.inspect_rna_seq_beta import main
 
-
 if __name__ == "__main__":  # pragma: no cover
     sys.exit(main())

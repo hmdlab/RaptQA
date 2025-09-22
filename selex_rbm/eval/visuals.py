@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Iterable, Optional, Sequence, Tuple
+from typing import Optional, Sequence, Tuple
 
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
+import matplotlib.pyplot as plt
 import numpy as np
 
 
@@ -39,11 +39,7 @@ def scatter_plot_metrics_vs_rc(
     if not existing_metrics:
         return base_output_filename
 
-    x_values = (
-        read_counts_for_x
-        if is_rc_log_transformed_input
-        else np.log10(read_counts_for_x + 1)
-    )
+    x_values = read_counts_for_x if is_rc_log_transformed_input else np.log10(read_counts_for_x + 1)
     x_label = "RC (log10-transformed)" if is_rc_log_transformed_input else "log10(RC+1)"
 
     fig, axes = plt.subplots(len(existing_metrics), 1, figsize=(8, 4 * len(existing_metrics)))
@@ -129,7 +125,11 @@ def plot_model_scatter(
     marker_size: int = 60,
 ) -> Path:
     fig, ax = plt.subplots(figsize=(5, 5), dpi=150)
-    colors = raw_read_counts_for_color if raw_read_counts_for_color is not None else np.ones_like(metric_single)
+    colors = (
+        raw_read_counts_for_color
+        if raw_read_counts_for_color is not None
+        else np.ones_like(metric_single)
+    )
     if raw_read_counts_for_color is not None and not np.allclose(colors, 0):
         norm = mcolors.LogNorm(vmin=max(colors.min(), 1e-3), vmax=colors.max())
     else:
@@ -154,7 +154,14 @@ def plot_model_scatter(
         ax.set_yscale("log")
         min_val = min(ax.get_xlim()[0], ax.get_ylim()[0])
         max_val = max(ax.get_xlim()[1], ax.get_ylim()[1])
-        ax.plot([min_val, max_val], [min_val, max_val], "#CC3311", linestyle="--", linewidth=1.5, alpha=0.9)
+        ax.plot(
+            [min_val, max_val],
+            [min_val, max_val],
+            "#CC3311",
+            linestyle="--",
+            linewidth=1.5,
+            alpha=0.9,
+        )
     else:
         lims = [
             np.min([ax.get_xlim(), ax.get_ylim()]),

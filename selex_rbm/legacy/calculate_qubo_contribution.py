@@ -9,7 +9,7 @@ from __future__ import annotations
 import sys
 import traceback
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
+from typing import List, Tuple
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -825,9 +825,7 @@ def load_rbm_params(
 
 
 # ───────────────────────── 貢献度計算 ─────────────────────────
-def calculate_contributions(
-    sequences: List[str], W: np.ndarray, b_h: np.ndarray
-) -> List[dict]:
+def calculate_contributions(sequences: List[str], W: np.ndarray, b_h: np.ndarray) -> List[dict]:
     """与えられた配列リストに対して、各隠れ層ユニットの貢献度を計算する。"""
     D, Q, H = W.shape
     base_map = {"A": 0, "C": 1, "G": 2, "U": 3}
@@ -1014,7 +1012,7 @@ def main() -> None:
         # 3. ロゴグラフのプロット
         plot_dir = OUT_DIR / "logo_plots"
         plot_dir.mkdir(exist_ok=True)
-        print(f"[INFO] Plotting logo graphs for contributing units...")
+        print("[INFO] Plotting logo graphs for contributing units...")
 
         for seq_idx, res in enumerate(results):
             sequence = res["sequence"]
@@ -1033,9 +1031,7 @@ def main() -> None:
                     )
                     plot_count += 1
 
-            print(
-                f"  - Sequence {seq_idx+1} ('{sequence[:10]}...'): Plotted {plot_count} units."
-            )
+            print(f"  - Sequence {seq_idx+1} ('{sequence[:10]}...'): Plotted {plot_count} units.")
         print(f"[INFO] Logo plots saved in -> {plot_dir.resolve()}")
 
         # 4. 結果をCSVに保存

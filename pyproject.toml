@@ -63,3 +63,49 @@ scripts = [
   "scripts/sample_rbm.py",
   "scripts/visualize_sequence_diversity.py",
 ]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["selex_rbm"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["selex_rbm/legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**/*.py" = ["E402", "I001"]
+"tests/run_smoke_suite.py" = ["E402", "I001"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "silent"
+warn_unused_configs = true
+exclude = ["^selex_rbm/legacy", "^scripts", "^tests"]
+files = [
+  "selex_rbm/config.py",
+  "selex_rbm/utils.py",
+  "selex_rbm/training/config.py",
+  "selex_rbm/training/checkpointing.py",
+  "selex_rbm/training/logging.py",
+  "selex_rbm/training/metadata.py",
+  "selex_rbm/training/artifacts.py",
+]
+
+[[tool.mypy.overrides]]
+module = "selex_rbm.training.engine"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = "selex_rbm.training.sampling"
+ignore_errors = true

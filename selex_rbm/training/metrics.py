@@ -37,9 +37,7 @@ def compute_beta_metrics(
     with torch.no_grad():
         for v_batch, _, _, _ in loader_subset:
             v_batch = v_batch.to(device)
-            bidx_batch = torch.full(
-                (v_batch.size(0),), beta_idx, dtype=torch.long, device=device
-            )
+            bidx_batch = torch.full((v_batch.size(0),), beta_idx, dtype=torch.long, device=device)
 
             v_neg = v_batch.clone()
             for _ in range(cd_k):
@@ -216,9 +214,7 @@ def compute_activation_sparsity_loss(
     one_minus_target = 1.0 - target
 
     kl_div = target * torch.log(target / (avg_activations + eps))
-    kl_div += one_minus_target * torch.log(
-        one_minus_target / (1.0 - avg_activations + eps)
-    )
+    kl_div += one_minus_target * torch.log(one_minus_target / (1.0 - avg_activations + eps))
 
     return kl_div.sum()
 
@@ -259,9 +255,7 @@ def compute_round_wise_recon_and_pl(
         v_batch = onehot_tensor[start:end]
         bidx_batch = bidx_tensor[start:end]
 
-        per_seq_recon = reconstruction_error(
-            rbm, v_batch, bidx_batch, reduction="none"
-        )
+        per_seq_recon = reconstruction_error(rbm, v_batch, bidx_batch, reduction="none")
         per_seq_pl = compute_pseudo_likelihood_incr(
             rbm,
             v_batch,

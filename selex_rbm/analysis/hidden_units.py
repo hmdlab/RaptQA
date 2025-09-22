@@ -4,21 +4,22 @@ from __future__ import annotations
 
 import json
 import logging
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
-import warnings
+from typing import Dict, List, Optional, Tuple
 
 import matplotlib
 
 matplotlib.use("Agg", force=True)
+import tomllib
+
 import matplotlib.pyplot as plt
 import numpy as np
-import tomllib
+import pandas as pd
 import torch
 from logomaker import Logo
 from scipy.special import expit
-import pandas as pd
 
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.models import BetaPottsRBM, SingleBetaRBM
@@ -93,6 +94,7 @@ class HiddenUnitDiagnostics:
 # Configuration loading
 # ---------------------------------------------------------------------------
 
+
 def load_hidden_unit_config(path: str | Path) -> HiddenUnitPlotConfig:
     with Path(path).open("rb") as fh:
         payload = tomllib.load(fh)
@@ -121,6 +123,7 @@ def load_hidden_unit_config(path: str | Path) -> HiddenUnitPlotConfig:
 # Internal helpers
 # ---------------------------------------------------------------------------
 
+
 def _resolve_output_dir(cfg: HiddenUnitPlotConfig) -> Path:
     if cfg.output_dir is not None:
         base = Path(cfg.output_dir)
@@ -148,7 +151,6 @@ def _load_scaled_parameters(
 
     weight_param = next(v for k, v in state.items() if k.endswith("W"))
     D, Q, hidden_e = weight_param.shape
-    bias_param = next(v for k, v in state.items() if k.endswith("b_h"))
 
     schedule_keys = [k for k in state if k.startswith("beta_schedule")]
     if schedule_keys:
@@ -206,7 +208,7 @@ def _draw_unit_figure(
     ax_text.axis("off")
 
     seq_len = w_unit.shape[0]
-    logo = Logo(
+    Logo(
         pd.DataFrame(w_unit, columns=list("ACGU")),
         ax=ax_logo,
         color_scheme={"A": "#1f77b4", "C": "#ff7f0e", "G": "#2ca02c", "U": "#d62728"},
@@ -270,6 +272,7 @@ def _compute_stats_for_unit(
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def run_from_config(cfg: HiddenUnitPlotConfig) -> HiddenUnitDiagnostics:
     ckpt_path = Path(cfg.checkpoint_dir) / f"checkpoint_epoch_{cfg.epoch}.pth"

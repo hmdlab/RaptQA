@@ -13,10 +13,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
-import numpy as np
 import pandas as pd
 import torch
 from torch.utils.data import Dataset, Subset
+
 
 class RnaSeqBetaDataset(Dataset):
     """Dataset wrapping multiple SELEX rounds with one-hot representations."""
@@ -46,9 +46,7 @@ class RnaSeqBetaDataset(Dataset):
             if not {"Aptamer_sequence", "read_counts"}.issubset(df.columns):
                 raise ValueError(f"CSV {fname} missing required columns.")
 
-            seqs = (
-                df["Aptamer_sequence"].str.upper().str.strip().str.replace("T", "U", regex=False)
-            )
+            seqs = df["Aptamer_sequence"].str.upper().str.strip().str.replace("T", "U", regex=False)
             rcs = df["read_counts"].values
             for seq_, rc_ in zip(seqs, rcs):
                 length_counter[len(seq_)] += rc_
@@ -287,19 +285,19 @@ def prepare_train_test_split(
 
     print("[INFO] No split file found. Creating a new split...")
     random.seed(random_seed)
-    all_sequences = set()
+    all_sequences: Set[str] = set()
     for i in range(len(dataset)):
         _, _, _, seq_id = dataset.get_full_record(i)
         seq_str = dataset.id_to_sequence(seq_id)
         all_sequences.add(seq_str)
 
-    all_sequences = list(all_sequences)
-    random.shuffle(all_sequences)
+    all_sequences_list = list(all_sequences)
+    random.shuffle(all_sequences_list)
 
-    n_total = len(all_sequences)
+    n_total = len(all_sequences_list)
     n_test = int(n_total * test_fraction)
-    test_seqs = set(all_sequences[:n_test])
-    train_seqs = set(all_sequences[n_test:])
+    test_seqs = set(all_sequences_list[:n_test])
+    train_seqs = set(all_sequences_list[n_test:])
 
     metadata = SplitMetadata(
         seed=random_seed,
@@ -311,9 +309,7 @@ def prepare_train_test_split(
         split_fraction=test_fraction,
     )
     manager.save(train_seqs, test_seqs, metadata)
-    print(
-        f"[INFO] New split created: train_size={len(train_seqs)}, test_size={len(test_seqs)}"
-    )
+    print(f"[INFO] New split created: train_size={len(train_seqs)}, test_size={len(test_seqs)}")
     print(f"[INFO] Saved to {split_file}")
 
     return train_seqs, test_seqs, metadata

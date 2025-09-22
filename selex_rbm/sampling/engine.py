@@ -9,9 +9,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, List, Sequence, Tuple
 
-import numpy as np
 import pandas as pd
 import torch
 from rapidfuzz.distance import Levenshtein
@@ -121,9 +120,7 @@ def _load_mode_length_sequences(csv_path: Path, target_len: int) -> Dict[str, fl
 def _build_rank_map(seq_counts: Dict[str, float]) -> Dict[str, int]:
     return {
         seq: rank + 1
-        for rank, (seq, _) in enumerate(
-            sorted(seq_counts.items(), key=lambda kv: (-kv[1], kv[0]))
-        )
+        for rank, (seq, _) in enumerate(sorted(seq_counts.items(), key=lambda kv: (-kv[1], kv[0])))
     }
 
 
@@ -198,7 +195,11 @@ class SamplingEngine:
     def _resolve_config(self) -> SampleRunConfig:
         cfg = self.config
         checkpoint_path = _checkpoint_path(cfg)
-        output_dir = Path(cfg.output_dir) if cfg.output_dir else _default_output_dir(checkpoint_path, cfg.ignore_g)
+        output_dir = (
+            Path(cfg.output_dir)
+            if cfg.output_dir
+            else _default_output_dir(checkpoint_path, cfg.ignore_g)
+        )
         resolved = cfg.with_updates(output_dir=output_dir)
         self.config = resolved
         return resolved

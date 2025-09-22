@@ -23,16 +23,21 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-import numpy as np
 import pandas as pd
 import torch
 from rapidfuzz.distance import Levenshtein
 from rapidfuzz.process import cdist
 
-from .eval_selex_rbm import collapse_potts_to_single
-from selex_rbm.models import (BetaPottsRBM, SingleBetaRBM, onehot_to_rna_seq,
-                              sample_from_rbm, sample_from_single_rbm)
+from selex_rbm.models import (
+    BetaPottsRBM,
+    SingleBetaRBM,
+    onehot_to_rna_seq,
+    sample_from_rbm,
+    sample_from_single_rbm,
+)
 from selex_rbm.utils import pick_free_gpu
+
+from .eval_selex_rbm import collapse_potts_to_single
 
 # ----------------------------------------------------------------------
 # ★ ハードコード設定 ★
@@ -147,9 +152,7 @@ def load_rbm(ckpt_path: Path, device: torch.device) -> Tuple[str, torch.nn.Modul
 def list_round_files(data_dir: Path) -> List[Tuple[int, Path]]:
     patt = re.compile(r"(\d+)R", re.IGNORECASE)
     files = [
-        (int(m.group(1)), f)
-        for f in sorted(data_dir.glob("*.csv"))
-        if (m := patt.search(f.name))
+        (int(m.group(1)), f) for f in sorted(data_dir.glob("*.csv")) if (m := patt.search(f.name))
     ]
     if not files:
         raise FileNotFoundError(f"No *R*.csv in {data_dir}")
@@ -163,9 +166,7 @@ def pick_round_file(data_dir: Path, cyclic_idx: int) -> Tuple[int, Path, int]:
 
 
 # ──────────────────────────── 3. CSV → mode-length dict ────────────────────────────
-def load_mode_length_sequences(
-    csv_path: Path, target_len: int | None = None
-) -> Dict[str, float]:
+def load_mode_length_sequences(csv_path: Path, target_len: int | None = None) -> Dict[str, float]:
     df = pd.read_csv(csv_path)
     if not {"Aptamer_sequence", "read_counts"}.issubset(df.columns):
         raise ValueError(f"{csv_path.name}: columns missing")
@@ -201,9 +202,7 @@ def gibbs_generate(
 def build_rank_map(seq_cnt: Dict[str, float]) -> Dict[str, int]:
     return {
         seq: r + 1
-        for r, (seq, _) in enumerate(
-            sorted(seq_cnt.items(), key=lambda kv: (-kv[1], kv[0]))
-        )
+        for r, (seq, _) in enumerate(sorted(seq_cnt.items(), key=lambda kv: (-kv[1], kv[0])))
     }
 
 
@@ -276,13 +275,9 @@ def main() -> None:
 
         # ----------------- (Option) G を無視して SingleRBM へ畳み込み -----------------
         if IGNORE_G and mdl_type == "BetaPottsRBM":
-            rbm = collapse_potts_to_single(
-                rbm, beta_idx=beta_idx, device=device, include_g=False
-            )
+            rbm = collapse_potts_to_single(rbm, beta_idx=beta_idx, device=device, include_g=False)
             mdl_type = "SingleBetaRBM"
-            print(
-                f"[INFO] IGNORE_G=True → Collapsed to SingleBetaRBM (β_idx={beta_idx})"
-            )
+            print(f"[INFO] IGNORE_G=True → Collapsed to SingleBetaRBM (β_idx={beta_idx})")
 
         orig_cnt = load_mode_length_sequences(csv_round, D)
         rank_map = build_rank_map(orig_cnt)
@@ -291,9 +286,7 @@ def main() -> None:
         gen_seqs = gibbs_generate(mdl_type, rbm, beta_idx, N_SAMPLES, BURN_IN, device)
         top_samples = Counter(gen_seqs).most_common(TOP_X)
 
-        nearest = nearest_map(
-            [s for s, _ in top_samples], orig_list, orig_cnt, rank_map, TOP_Y
-        )
+        nearest = nearest_map([s for s, _ in top_samples], orig_list, orig_cnt, rank_map, TOP_Y)
 
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         csv_out = OUT_DIR / f"rbm_samples_{ts}.csv"

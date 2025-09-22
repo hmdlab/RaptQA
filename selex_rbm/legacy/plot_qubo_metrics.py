@@ -73,14 +73,10 @@ class FitnessRBM(nn.Module):
         return -v_b - hidden_term
 
 
-def load_rbm_model(
-    ckpt_path: Path, n_vis: int, n_hid: int, device: torch.device
-) -> FitnessRBM:
+def load_rbm_model(ckpt_path: Path, n_vis: int, n_hid: int, device: torch.device) -> FitnessRBM:
     print(f"モデルのチェックポイントを読み込み中: {ckpt_path}")
     if not ckpt_path.exists():
-        raise FileNotFoundError(
-            f"チェックポイントファイルが見つかりません: {ckpt_path}"
-        )
+        raise FileNotFoundError(f"チェックポイントファイルが見つかりません: {ckpt_path}")
     model = FitnessRBM(n_vis, n_hid).to(device)
     checkpoint = torch.load(ckpt_path, map_location=device)
     state_dict = checkpoint.get("model_state_dict", checkpoint)
@@ -102,9 +98,7 @@ def seq_to_onehot(seq: str) -> torch.Tensor:
     return one_hot
 
 
-def calculate_energies(
-    sequences: List[str], model: FitnessRBM, device: torch.device
-) -> np.ndarray:
+def calculate_energies(sequences: List[str], model: FitnessRBM, device: torch.device) -> np.ndarray:
     if not sequences:
         return np.array([])
     print(f"{len(sequences)} 件の配列についてエネルギーを計算中...")
@@ -195,9 +189,7 @@ def plot_energy_log_histogram(
     )
     ax.set_yscale("log")
     ax.set_xlabel("Energy (E(s))", fontsize=12)
-    ax.set_ylabel(
-        "Frequency (Log Scale)", fontsize=12
-    )  # <<< 修正: ラベル & タイトル削除
+    ax.set_ylabel("Frequency (Log Scale)", fontsize=12)  # <<< 修正: ラベル & タイトル削除
     handles, labels = ax.get_legend_handles_labels()
     from matplotlib.lines import Line2D
 
@@ -254,9 +246,7 @@ def plot_energy_ridgelines(data_df: pd.DataFrame, output_path: Path) -> None:
     )
     data_df.sort_values("Category", inplace=True)
     pal = sns.cubehelix_palette(len(category_order), rot=-0.25, light=0.7)
-    g = sns.FacetGrid(
-        data_df, row="Category", hue="Category", aspect=9, height=1.5, palette=pal
-    )
+    g = sns.FacetGrid(data_df, row="Category", hue="Category", aspect=9, height=1.5, palette=pal)
     g.map(
         sns.kdeplot,
         "Energy",
@@ -295,9 +285,7 @@ def plot_energy_ridgelines(data_df: pd.DataFrame, output_path: Path) -> None:
 def plot_energy_vs_novelty_2dhist(df: pd.DataFrame, output_path: Path) -> None:
     print(f"📊 2Dヒストグラムを生成中: {output_path.name}")
     fig, ax = plt.subplots(figsize=(8, 6.5))
-    h = ax.hist2d(
-        df["Novelty"], df["Energy"], bins=(20, 30), cmap="plasma", norm=LogNorm()
-    )
+    h = ax.hist2d(df["Novelty"], df["Energy"], bins=(20, 30), cmap="plasma", norm=LogNorm())
     fig.colorbar(h[3], ax=ax, label="Count (Log Scale)")
     # <<< 修正: ラベル変更 & タイトル削除 >>>
     ax.set_xlabel("Levenshtein Distance to Nearest Training Sequence", fontsize=12)
@@ -336,9 +324,7 @@ def plot_energy_vs_novelty_hexbin(df: pd.DataFrame, output_path: Path) -> None:
     print(f"💠 Hexbinプロットを生成中: {output_path.name}")
     plt.style.use("seaborn-v0_8-whitegrid")
     fig, ax = plt.subplots(figsize=(8, 6.5))
-    hb = ax.hexbin(
-        df["Novelty"], df["Energy"], gridsize=25, cmap="inferno", norm=LogNorm()
-    )
+    hb = ax.hexbin(df["Novelty"], df["Energy"], gridsize=25, cmap="inferno", norm=LogNorm())
     fig.colorbar(hb, ax=ax, label="Count (Log Scale)")
     # <<< 修正: ラベル変更 & タイトル削除 >>>
     ax.set_xlabel("Levenshtein Distance to Nearest Training Sequence", fontsize=12)
@@ -383,12 +369,10 @@ def _df_to_latex_file(df: pd.DataFrame, output_path: Path, caption: str) -> None
     if "Sequence" in df_to_render.columns:
         df_to_render["Sequence"] = df_to_render["Sequence"].map(_mono_seq)
     if "Energy" in df_to_render.columns:
-        df_to_render["Energy"] = pd.to_numeric(
-            df_to_render["Energy"], errors="coerce"
-        ).map(lambda x: f"{x:.4f}" if pd.notnull(x) else "NA")
-    df_to_render = df_to_render.reset_index(drop=False).rename(
-        columns={"index": "Energy Rank"}
-    )
+        df_to_render["Energy"] = pd.to_numeric(df_to_render["Energy"], errors="coerce").map(
+            lambda x: f"{x:.4f}" if pd.notnull(x) else "NA"
+        )
+    df_to_render = df_to_render.reset_index(drop=False).rename(columns={"index": "Energy Rank"})
     tex_str = df_to_render.to_latex(
         index=False,
         escape=False,
@@ -458,21 +442,15 @@ def main() -> None:
         if not initial_round_seqs or not final_round_seqs:
             raise ValueError("指定されたラウンドの配列データが見つかりませんでした。")
         random_seqs = [
-            "".join(
-                random.choices(list(ALPHABET_MAP.keys()), k=PLOT_CONFIG["seq_length"])
-            )
+            "".join(random.choices(list(ALPHABET_MAP.keys()), k=PLOT_CONFIG["seq_length"]))
             for _ in range(PLOT_CONFIG["num_random_seqs"])
         ]
         final_round_energies = calculate_energies(final_round_seqs, model, device)
         initial_round_energies = calculate_energies(initial_round_seqs, model, device)
         random_energies = calculate_energies(random_seqs, model, device)
-        best_known_energy = (
-            np.min(final_round_energies) if final_round_energies.size > 0 else 0
-        )
+        best_known_energy = np.min(final_round_energies) if final_round_energies.size > 0 else 0
         df_list = [
-            pd.DataFrame(
-                {"Energy": generated_energies, "Category": "RaptQA-generated"}
-            ),
+            pd.DataFrame({"Energy": generated_energies, "Category": "RaptQA-generated"}),
             pd.DataFrame(
                 {
                     "Energy": final_round_energies,
@@ -494,12 +472,8 @@ def main() -> None:
             best_known_energy,
             stem.parent / f"{stem.name}_energy_histogram_log.png",
         )
-        plot_energy_violins(
-            data_df_dist, stem.parent / f"{stem.name}_energy_violins.png"
-        )
-        plot_energy_ridgelines(
-            data_df_dist, stem.parent / f"{stem.name}_energy_ridgelines.png"
-        )
+        plot_energy_violins(data_df_dist, stem.parent / f"{stem.name}_energy_violins.png")
+        plot_energy_ridgelines(data_df_dist, stem.parent / f"{stem.name}_energy_ridgelines.png")
     except Exception as e:
         import traceback
 

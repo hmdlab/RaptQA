@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, List, Sequence
+from typing import Dict, Sequence
 
 import pandas as pd
 from rapidfuzz.distance import Levenshtein
@@ -48,9 +48,7 @@ def load_sequence_filter_config(path: str | Path) -> SequenceFilterConfig:
         additional_info_rows=extras,
         initial_sequence_index=int(payload.get("initial_sequence_index", 1)),
         distance_threshold=int(payload.get("distance_threshold", 4)),
-        output_filename=str(
-            payload.get("output_filename", "filtered_sequences_with_details.csv")
-        ),
+        output_filename=str(payload.get("output_filename", "filtered_sequences_with_details.csv")),
         output_dir=(Path(payload["output_dir"]) if payload.get("output_dir") else None),
     )
 
@@ -96,8 +94,8 @@ def filter_sequences(config: SequenceFilterConfig) -> Path:
     init_col = sequences.index[idx0]
     init_seq = sequences.iloc[idx0]
 
-    def _collect(col_name: str, seq_value: str) -> dict:
-        info = {
+    def _collect(col_name: str, seq_value: str) -> Dict[str, str | None]:
+        info: Dict[str, str | None] = {
             "original_col_name": col_name,
             "sequence": seq_value,
         }

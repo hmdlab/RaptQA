@@ -38,8 +38,9 @@ class QuboEngine:
 
     def _resolve_config(self) -> QuboRunConfig:
         cfg = self.config
-        if cfg.output_dir is None:
-            cfg.output_dir = default_output_dir(
+        output_dir = cfg.output_dir
+        if output_dir is None:
+            output_dir = default_output_dir(
                 cfg.checkpoint_dir,
                 epoch=cfg.epoch,
                 top_k=cfg.top_k,
@@ -50,7 +51,10 @@ class QuboEngine:
                 solver_mode=cfg.solver.mode,
             )
         else:
-            Path(cfg.output_dir).mkdir(parents=True, exist_ok=True)
+            output_dir = Path(output_dir)
+            output_dir.mkdir(parents=True, exist_ok=True)
+
+        cfg.output_dir = output_dir
         if cfg.solver.mode.lower() == "sqbm" and not cfg.solver.token:
             raise ValueError("Solver token is required for sqbm mode.")
         self.config = cfg
@@ -58,7 +62,8 @@ class QuboEngine:
 
     def run(self) -> QuboResult:
         cfg = self._resolve_config()
-        output_dir = Path(cfg.output_dir)
+        output_dir = cfg.output_dir
+        assert output_dir is not None
 
         summary_path = output_dir / "qubo_summary.txt"
         logger = SummaryLogger(summary_path)
@@ -97,9 +102,7 @@ class QuboEngine:
             beta_index=cfg.beta_index,
         )
         annotate_nearest_neighbours(solutions, reference, cfg.near_k)
-        logger.log(
-            f"[INFO] Annotated nearest neighbours using round index {cfg.beta_index}."
-        )
+        logger.log(f"[INFO] Annotated nearest neighbours using round index {cfg.beta_index}.")
 
         csv_path = write_solutions_csv(
             output_dir,

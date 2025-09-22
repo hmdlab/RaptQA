@@ -17,10 +17,9 @@ the engine apart.
 
 from __future__ import annotations
 
-import os
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 import matplotlib
 
@@ -30,53 +29,38 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 import torch.optim as optim
-from torch.optim.lr_scheduler import OneCycleLR, ReduceLROnPlateau
+from torch.optim.lr_scheduler import OneCycleLR
 from torch.utils.data import DataLoader
 
 from selex_rbm.config import (
-    DataConfig,
-    MainTrainingConfig,
-    PretrainConfig,
-    RuntimeConfig,
     TrainingConfig,
 )
 from selex_rbm.data import (
     RnaSeqBetaDataset,
-    SeqSubset,
-    prepare_train_test_split,
     build_data_counts_map_gpu,
-)
-from selex_rbm.training.config import resolve_training_config
-from selex_rbm.training.artifacts import ArtifactManager
-from selex_rbm.training.checkpointing import CheckpointManager
-from selex_rbm.training.logging import ExperimentLogger
-from selex_rbm.training.metadata import persist_run_metadata
-from selex_rbm.training.sampling import (
-    create_weighted_subset_loader,
-    prepare_sampling_resources,
+    prepare_train_test_split,
 )
 from selex_rbm.models import (
     BetaPottsRBM,
     SingleBetaRBM,
     compute_loss,
-    compute_pseudo_likelihood_incr,
     compute_pseudo_likelihood_incr_single,
-    onehot_to_rna_seq,
     reconstruction_error,
     reconstruction_error_single,
-    sample_from_rbm,
-    sample_from_single_rbm,
     single_beta_cd_loss,
 )
+from selex_rbm.training.artifacts import ArtifactManager
+from selex_rbm.training.checkpointing import CheckpointManager
+from selex_rbm.training.config import resolve_training_config
+from selex_rbm.training.logging import ExperimentLogger
+from selex_rbm.training.metadata import persist_run_metadata
 from selex_rbm.training.metrics import (
-    compute_beta_metrics,
     compute_activation_sparsity_loss,
-    compute_distribution_metrics,
+    compute_beta_metrics,
     compute_free_energy_for_loader_by_beta_subset,
     compute_free_energy_for_loader_singleRBM,
     compute_free_energy_for_random_data_by_beta,
     compute_free_energy_for_random_data_singleRBM,
-    compute_nucleotide_marginal_weighted,
     compute_round_wise_recon_and_pl,
     compute_timing_memory,
 )
@@ -85,7 +69,6 @@ from selex_rbm.training.plots import (
     plot_distribution_metrics_history,
     plot_free_energy_histogram_by_beta,
     plot_free_energy_histogram_singleBeta,
-    plot_marginal_distribution_comparison,
     plot_marginal_distribution_comparison_by_round,
     plot_rbm_params_stats,
     plot_round_wise_metrics_history,
@@ -95,7 +78,12 @@ from selex_rbm.training.reporting import (
     print_distribution_comparison,
     print_distribution_comparison_singleBeta,
 )
+from selex_rbm.training.sampling import (
+    create_weighted_subset_loader,
+    prepare_sampling_resources,
+)
 from selex_rbm.utils import init_seed, pick_free_gpu
+
 
 class Trainer:
     """High level coordinator for the SELEX RBM training workflow."""
@@ -283,12 +271,8 @@ class Trainer:
         # The following tensors track read-count distributions for the
         # train/test subsets separately; the shape matches `data_counts_map_all`
         # so callers can freely compare them without additional reshaping.
-        train_data_counts_map = torch.zeros(
-            (num_betas, M_all), device=device, dtype=torch.float32
-        )
-        test_data_counts_map = torch.zeros(
-            (num_betas, M_all), device=device, dtype=torch.float32
-        )
+        train_data_counts_map = torch.zeros((num_betas, M_all), device=device, dtype=torch.float32)
+        test_data_counts_map = torch.zeros((num_betas, M_all), device=device, dtype=torch.float32)
         for i in train_indices:
             _, bidx, rc, seq_id = dataset.get_full_record(i)
             train_data_counts_map[bidx, seq_id] += rc
@@ -491,15 +475,9 @@ class Trainer:
                     if t[idx].item() > 0
                 }
 
-            data_dicts = [
-                tensor_to_dict(data_counts_map_all[dataset.round_to_idx[rounds[0]]])
-            ]
-            train_dicts = [
-                tensor_to_dict(train_data_counts_map[dataset.round_to_idx[rounds[0]]])
-            ]
-            test_dicts = [
-                tensor_to_dict(test_data_counts_map[dataset.round_to_idx[rounds[0]]])
-            ]
+            data_dicts = [tensor_to_dict(data_counts_map_all[dataset.round_to_idx[rounds[0]]])]
+            train_dicts = [tensor_to_dict(train_data_counts_map[dataset.round_to_idx[rounds[0]]])]
+            test_dicts = [tensor_to_dict(test_data_counts_map[dataset.round_to_idx[rounds[0]]])]
 
             # 3) Define target artefact paths (mirrors the legacy naming).
             suffix = "E" if flag_E_or_G == "E" else "G"
@@ -529,7 +507,7 @@ class Trainer:
         # historical naming scheme so that regression comparisons remain valid.
         param_str = (
             f"lrMain{lr_main}_lrBeta{lr_beta}"
-        f"_l1sq{l1_square_lambda}_betaReg{beta_reg_lambda}"
+            f"_l1sq{l1_square_lambda}_betaReg{beta_reg_lambda}"
             # f"_div{diversity_lambda}_nonNeg{use_non_negative}"
             # f"_actSparse{activation_sparsity_lambda}_actTarget{target_active_units}"
         )
@@ -632,9 +610,6 @@ class Trainer:
                 device=device,
             )  # Directly reuse read_counts as sampling weights.
 
-            test_idx_tensor_G = torch.tensor(
-                first_top_indices_test, dtype=torch.long, device=device
-            )
             print("\n=== [Pre-training SingleBetaRBM for G (First Round)] ===")
             pretrainG_dir = artifact_mgr.subdir("pretrainG")
 
@@ -660,9 +635,7 @@ class Trainer:
                 step_cnt = (N_train_G + batch_size - 1) // batch_size
                 for _ in range(step_cnt):
                     # Sample indices proportionally to read counts (alias method equivalent).
-                    idx_in_subset = torch.multinomial(
-                        sample_probs_G, batch_size, replacement=True
-                    )
+                    idx_in_subset = torch.multinomial(sample_probs_G, batch_size, replacement=True)
                     batch_idx = train_idx_tensor_G[idx_in_subset]
 
                     v_batch = onehot_all[batch_idx]  # Already on the target device.
@@ -772,9 +745,7 @@ class Trainer:
                         distribution_metrics_history=dist_metrics_history_G,
                         round_list=[r_first],  # G pretrain analyses focus on first round
                         out_path=str(
-                            artifact_mgr.path(
-                                "pretrainG", f"dist_metrics_history_G_epoch_{ep}.png"
-                            )
+                            artifact_mgr.path("pretrainG", f"dist_metrics_history_G_epoch_{ep}.png")
                         ),
                     )
                     for metric_entry in metrics_G or []:
@@ -786,9 +757,7 @@ class Trainer:
                         )
 
                 else:
-                    print(
-                        f"[Pretrain-G Ep={ep}/{epochs_pre_G}] lossTrain={avg_loss_train:.4f}"
-                    )
+                    print(f"[Pretrain-G Ep={ep}/{epochs_pre_G}] lossTrain={avg_loss_train:.4f}")
                     experiment_logger.log(
                         phase="pretrain_g",
                         epoch=ep,
@@ -812,9 +781,7 @@ class Trainer:
             train_indices_E = [
                 i for i in train_indices if dataset.get_full_record(i)[1] == idx_final
             ]
-            train_idx_tensor_E = torch.tensor(
-                train_indices_E, dtype=torch.long, device=device
-            )
+            train_idx_tensor_E = torch.tensor(train_indices_E, dtype=torch.long, device=device)
             train_weights_E = torch.tensor(
                 [dataset.get_full_record(i)[2] for i in train_indices_E],
                 dtype=torch.float32,
@@ -897,9 +864,7 @@ class Trainer:
 
                     optimizer_pre_E.zero_grad()
                     vneg, _ = pretrain_model_E(v_batch, bidx)
-                    loss_val, _, _ = compute_loss(
-                        pretrain_model_E, v_batch, bidx, vneg, bidx
-                    )
+                    loss_val, _, _ = compute_loss(pretrain_model_E, v_batch, bidx, vneg, bidx)
                     loss_val.backward()
                     optimizer_pre_E.step()
 
@@ -982,9 +947,7 @@ class Trainer:
                         data_counts_map=data_counts_map_all,
                         round_list=[r_final],
                         output_file=str(
-                            artifact_mgr.path(
-                                "pretrainE", f"dist_comp_E_epoch_{ep}.txt"
-                            )
+                            artifact_mgr.path("pretrainE", f"dist_comp_E_epoch_{ep}.txt")
                         ),
                         samples_per_round=samples_for_pretrain,
                         device=device,
@@ -1017,7 +980,6 @@ class Trainer:
                         beta_index=idx_final,
                         device=device,
                     )
-                    fe_rand_dict = {idx_final: fe_rand}
                     plot_free_energy_histogram_by_beta(
                         energies_train_by_beta=fe_train,
                         energies_test_by_beta=fe_test,
@@ -1031,9 +993,7 @@ class Trainer:
                         distribution_metrics_history=dist_metrics_history_E,
                         round_list=[r_final],
                         out_path=str(
-                            artifact_mgr.path(
-                                "pretrainE", f"dist_metrics_history_E_epoch_{ep}.png"
-                            )
+                            artifact_mgr.path("pretrainE", f"dist_metrics_history_E_epoch_{ep}.png")
                         ),
                     )
                     for metric_entry in dist_metrics or []:
@@ -1254,21 +1214,15 @@ class Trainer:
                             for _ in range(cd_steps_main):
                                 buf_sub, _ = rbm(
                                     buf_sub,
-                                    torch.full(
-                                        (size_sub,), b_, device=device, dtype=torch.long
-                                    ),
+                                    torch.full((size_sub,), b_, device=device, dtype=torch.long),
                                 )
                             persistent_buffers[b_][:size_sub] = buf_sub
                             neg_samples = buf_sub
-                            neg_bidx = torch.full(
-                                (size_sub,), b_, device=device, dtype=torch.long
-                            )
+                            neg_bidx = torch.full((size_sub,), b_, device=device, dtype=torch.long)
                             loss_val_sub, _, _ = compute_loss(
                                 rbm,
                                 v_sub,
-                                torch.full(
-                                    (size_sub,), b_, device=device, dtype=torch.long
-                                ),
+                                torch.full((size_sub,), b_, device=device, dtype=torch.long),
                                 neg_samples,
                                 neg_bidx,
                             )
@@ -1285,9 +1239,7 @@ class Trainer:
                                 sparsity_loss = compute_activation_sparsity_loss(
                                     p_h_final_round, target_sparsity_p
                                 )
-                                total_batch_loss += (
-                                    activation_sparsity_lambda * sparsity_loss
-                                )
+                                total_batch_loss += activation_sparsity_lambda * sparsity_loss
 
                         total_batch_loss = total_batch_loss / float(B_)
                         total_batch_loss.backward()
@@ -1304,9 +1256,7 @@ class Trainer:
                         vneg = v_batch.clone()
                         for _ in range(cd_steps_main):
                             vneg, _ = rbm(vneg, bidx_batch)
-                        loss_val, _, _ = compute_loss(
-                            rbm, v_batch, bidx_batch, vneg, bidx_batch
-                        )
+                        loss_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
 
                     # Activation sparsity loss (applied only on the final round).
                     if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
@@ -1371,21 +1321,15 @@ class Trainer:
                             for _ in range(cd_steps_main):
                                 buf_sub, _ = rbm(
                                     buf_sub,
-                                    torch.full(
-                                        (size_sub,), b_, device=device, dtype=torch.long
-                                    ),
+                                    torch.full((size_sub,), b_, device=device, dtype=torch.long),
                                 )
                             persistent_buffers[b_][:size_sub] = buf_sub
                             neg_samples = buf_sub
-                            neg_bidx = torch.full(
-                                (size_sub,), b_, device=device, dtype=torch.long
-                            )
+                            neg_bidx = torch.full((size_sub,), b_, device=device, dtype=torch.long)
                             loss_val_sub, _, _ = compute_loss(
                                 rbm,
                                 v_sub,
-                                torch.full(
-                                    (size_sub,), b_, device=device, dtype=torch.long
-                                ),
+                                torch.full((size_sub,), b_, device=device, dtype=torch.long),
                                 neg_samples,
                                 neg_bidx,
                             )
@@ -1400,9 +1344,7 @@ class Trainer:
                                 sparsity_loss = compute_activation_sparsity_loss(
                                     p_h_final_round, target_sparsity_p
                                 )
-                                total_batch_loss += (
-                                    activation_sparsity_lambda * sparsity_loss
-                                )
+                                total_batch_loss += activation_sparsity_lambda * sparsity_loss
 
                         total_batch_loss = total_batch_loss / float(batch_size)
                         total_batch_loss.backward()
@@ -1416,28 +1358,20 @@ class Trainer:
                                 train_loader_for_fe = train_loader
                                 test_loader_for_fe = test_loader
                             else:
-                                train_loader_for_fe = DataLoader(
-                                    ds_train, batch_size=batch_size
-                                )
-                                test_loader_for_fe = DataLoader(
-                                    ds_test, batch_size=batch_size
-                                )
+                                train_loader_for_fe = DataLoader(ds_train, batch_size=batch_size)
+                                test_loader_for_fe = DataLoader(ds_test, batch_size=batch_size)
 
-                            train_energies_by_beta = (
-                                compute_free_energy_for_loader_by_beta_subset(
-                                    rbm,
-                                    train_loader_for_fe,
-                                    device,
-                                    max_samples_per_beta=samples_for_distribution_main,
-                                )
+                            train_energies_by_beta = compute_free_energy_for_loader_by_beta_subset(
+                                rbm,
+                                train_loader_for_fe,
+                                device,
+                                max_samples_per_beta=samples_for_distribution_main,
                             )
-                            test_energies_by_beta = (
-                                compute_free_energy_for_loader_by_beta_subset(
-                                    rbm,
-                                    test_loader_for_fe,
-                                    device,
-                                    max_samples_per_beta=samples_for_distribution_main,
-                                )
+                            test_energies_by_beta = compute_free_energy_for_loader_by_beta_subset(
+                                rbm,
+                                test_loader_for_fe,
+                                device,
+                                max_samples_per_beta=samples_for_distribution_main,
                             )
                             random_energies_by_beta = {}
                             for bidx_ in range(num_betas):
@@ -1502,9 +1436,7 @@ class Trainer:
                         vneg = v_batch.clone()
                         for _ in range(cd_steps_main):
                             vneg, _ = rbm(vneg, bidx_batch)
-                        loss_val, _, _ = compute_loss(
-                            rbm, v_batch, bidx_batch, vneg, bidx_batch
-                        )
+                        loss_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
                         # Activation sparsity loss (applied only on the final round).
                         if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
                             (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
@@ -1566,9 +1498,7 @@ class Trainer:
                         vneg = v_batch.clone()
                         for _ in range(cd_steps_main):
                             vneg, _ = rbm(vneg, bidx_batch)
-                        l_val, _, _ = compute_loss(
-                            rbm, v_batch, bidx_batch, vneg, bidx_batch
-                        )
+                        l_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
                         sum_test_loss_ += l_val.item() * Bv_
                 else:
                     N_test = test_idx_tensor.size(0)
@@ -1586,9 +1516,7 @@ class Trainer:
                         vneg = v_batch.clone()
                         for _ in range(cd_steps_main):
                             vneg, _ = rbm(vneg, bidx_batch)
-                        l_val, _, _ = compute_loss(
-                            rbm, v_batch, bidx_batch, vneg, bidx_batch
-                        )
+                        l_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
                         sum_test_loss_ += l_val.item() * Bv_
                         step_idx_test += 1
 
@@ -1658,11 +1586,7 @@ class Trainer:
                 # 3) Round-wise reconstruction error & pseudo-likelihood.
                 recon_dict_tr, pl_dict_tr = compute_round_wise_recon_and_pl(
                     rbm,
-                    (
-                        train_onehot_tensor
-                        if use_gpu_sampling
-                        else dataset.onehot_cpu.to(device)
-                    ),
+                    (train_onehot_tensor if use_gpu_sampling else dataset.onehot_cpu.to(device)),
                     train_bidx_tensor if use_gpu_sampling else dataset.bidx_cpu.to(device),
                     device,
                     num_betas,
@@ -1672,11 +1596,7 @@ class Trainer:
                 )
                 recon_dict_te, pl_dict_te = compute_round_wise_recon_and_pl(
                     rbm,
-                    (
-                        test_onehot_tensor
-                        if use_gpu_sampling
-                        else dataset.onehot_cpu.to(device)
-                    ),
+                    (test_onehot_tensor if use_gpu_sampling else dataset.onehot_cpu.to(device)),
                     test_bidx_tensor if use_gpu_sampling else dataset.bidx_cpu.to(device),
                     device,
                     num_betas,
@@ -1736,7 +1656,7 @@ class Trainer:
                 )
 
                 epoch_list_for_plot.append(ep)
-                ckpt_path = checkpoint_mgr.save(
+                checkpoint_mgr.save(
                     epoch=ep,
                     model_state=rbm.state_dict(),
                     optimizer_state=optimizer.state_dict(),
@@ -1778,9 +1698,7 @@ class Trainer:
                 plot_rbm_params_stats(params_history, str(output_dir), ep)
 
                 # 11) Round-wise metric history plots.
-                round_metrics_fig = artifact_mgr.path(
-                    f"round_wise_metrics_history_epoch_{ep}.png"
-                )
+                round_metrics_fig = artifact_mgr.path(f"round_wise_metrics_history_epoch_{ep}.png")
                 plot_round_wise_metrics_history(
                     round_list,
                     round_recon_history_train,
@@ -1793,9 +1711,7 @@ class Trainer:
                 # Training history / parameter stats / beta schedule history continue here.
             else:
                 avg_train_loss = sum_loss_ep / max(count_train_ep, 1e-12)
-                print(
-                    f"(epoch={ep}) train_loss={avg_train_loss:.4f} [no test evaluation now]"
-                )
+                print(f"(epoch={ep}) train_loss={avg_train_loss:.4f} [no test evaluation now]")
                 experiment_logger.log(
                     phase="main",
                     epoch=ep,
@@ -1811,9 +1727,7 @@ class Trainer:
                 print(f"[INFO] Start heavy eval at Epoch {ep}")
 
                 # 5) Persist distribution comparisons and metrics snapshots.
-                dist_comp_file = artifact_mgr.path(
-                    f"distribution_comparison_epoch_{ep}.txt"
-                )
+                dist_comp_file = artifact_mgr.path(f"distribution_comparison_epoch_{ep}.txt")
                 metrics_by_round = print_distribution_comparison(
                     rbm=rbm,
                     data_counts_map=data_counts_map_all,
@@ -1851,10 +1765,8 @@ class Trainer:
                 )
                 random_energies_by_beta = {}
                 for bidx_ in range(num_betas):
-                    random_energies_by_beta[bidx_] = (
-                        compute_free_energy_for_random_data_by_beta(
-                            rbm, samples_for_distribution_main, D, Q, bidx_, device
-                        )
+                    random_energies_by_beta[bidx_] = compute_free_energy_for_random_data_by_beta(
+                        rbm, samples_for_distribution_main, D, Q, bidx_, device
                     )
                 plot_free_energy_histogram_by_beta(
                     train_energies_by_beta,
@@ -1877,9 +1789,7 @@ class Trainer:
                     file_prefix="main_rbm_",
                 )
                 distribution_metrics_history[ep] = metrics_by_round
-                dist_metrics_fig = artifact_mgr.path(
-                    f"distribution_metrics_history_epoch_{ep}.png"
-                )
+                dist_metrics_fig = artifact_mgr.path(f"distribution_metrics_history_epoch_{ep}.png")
                 plot_distribution_metrics_history(
                     distribution_metrics_history, round_list, str(dist_metrics_fig)
                 )
@@ -1903,7 +1813,6 @@ class Trainer:
 
         experiment_logger.close()
         print("[Done]")
-
 
     # =====================================================================================
     # 8. Entry point helper for legacy scripts.

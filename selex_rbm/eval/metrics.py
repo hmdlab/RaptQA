@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Optional, Tuple
 
 import numpy as np
 import torch
@@ -19,7 +19,6 @@ from selex_rbm.models import (
     reconstruction_error,
     reconstruction_error_single,
 )
-
 
 LogFn = Callable[[str], None]
 
@@ -81,10 +80,7 @@ def compute_single_metrics(
     """Compute reconstruction error and pseudo-likelihood for a single-β RBM."""
 
     recon = (
-        reconstruction_error_single(model, sequences, reduction=reduction)
-        .detach()
-        .cpu()
-        .numpy()
+        reconstruction_error_single(model, sequences, reduction=reduction).detach().cpu().numpy()
     )
     pseudo = (
         compute_pseudo_likelihood_incr_single(
@@ -199,15 +195,13 @@ def weighted_paired_ttest(
     sum_weights_sq = (weights_normalized**2).sum()
     if np.isclose(sum_weights_sq, 1.0):
         return np.nan, np.nan, 0.0
-    variance_weighted = (
-        weights_normalized * (diff_array - mean_diff_weighted) ** 2
-    ).sum() / (1 - sum_weights_sq)
+    variance_weighted = (weights_normalized * (diff_array - mean_diff_weighted) ** 2).sum() / (
+        1 - sum_weights_sq
+    )
     effective_sample_size = 1.0 / sum_weights_sq
     if variance_weighted <= 1e-12 or effective_sample_size <= 1:
         return np.nan, np.nan, max(0.0, effective_sample_size - 1.0)
-    t_statistic = mean_diff_weighted / np.sqrt(
-        variance_weighted / effective_sample_size
-    )
+    t_statistic = mean_diff_weighted / np.sqrt(variance_weighted / effective_sample_size)
     df_effective = effective_sample_size - 1.0
     p_value_ttest = 2 * t.sf(abs(t_statistic), df=df_effective)
     return t_statistic, p_value_ttest, df_effective
@@ -221,14 +215,10 @@ def weighted_cohens_d(diff_array: np.ndarray, weights_raw: np.ndarray) -> float:
     sum_weights_sq = (weights_normalized**2).sum()
     if np.isclose(sum_weights_sq, 1.0):
         return np.nan
-    variance_weighted = (
-        weights_normalized * (diff_array - mean_diff_weighted) ** 2
-    ).sum() / (1 - sum_weights_sq)
-    return (
-        mean_diff_weighted / np.sqrt(variance_weighted)
-        if variance_weighted > 1e-12
-        else np.nan
+    variance_weighted = (weights_normalized * (diff_array - mean_diff_weighted) ** 2).sum() / (
+        1 - sum_weights_sq
     )
+    return mean_diff_weighted / np.sqrt(variance_weighted) if variance_weighted > 1e-12 else np.nan
 
 
 def weighted_wilcoxon_signedrank_test(
@@ -278,9 +268,7 @@ def calculate_overlap_ratio(set1: set[str], set2: set[str]) -> float:
 def recommend_statistical_test(p_value_normality: float, metric_description: str) -> str:
     if np.isnan(p_value_normality):
         return f"{metric_description}: Normality test failed or data insufficient."
-    test_to_recommend = (
-        "Wilcoxon signed-rank test" if p_value_normality < 0.05 else "Paired t-test"
-    )
+    test_to_recommend = "Wilcoxon signed-rank test" if p_value_normality < 0.05 else "Paired t-test"
     return f"{metric_description}: Recommend {test_to_recommend}."
 
 
@@ -313,13 +301,10 @@ def _rbm_free_energy_for_beta_scaled_model(
     current_beta_scaling: float,
 ) -> torch.Tensor:
     with torch.no_grad():
-        lin_E = (
-            vis_flat_batch @ base_energy_params.W_flat
-        ) + base_energy_params.hbias.unsqueeze(0)
+        lin_E = (vis_flat_batch @ base_energy_params.W_flat) + base_energy_params.hbias.unsqueeze(0)
 
         lin_G = (
-            (vis_flat_batch @ base_energy_params.U_flat)
-            + base_energy_params.bht.unsqueeze(0)
+            (vis_flat_batch @ base_energy_params.U_flat) + base_energy_params.bht.unsqueeze(0)
             if base_energy_params.U_flat is not None
             else None
         )
@@ -377,15 +362,11 @@ def _estimate_log_Z_ais_tempering(
         )
 
         log_importance_ratios_sum = torch.zeros(num_ais_chains, device=device)
-        cat_idx_vis_init = torch.randint(
-            0, Q_alpha, (num_ais_chains, D_len), device=device
+        cat_idx_vis_init = torch.randint(0, Q_alpha, (num_ais_chains, D_len), device=device)
+        current_vis_chains_one_hot = F.one_hot(cat_idx_vis_init, num_classes=Q_alpha).to(
+            torch.float32
         )
-        current_vis_chains_one_hot = F.one_hot(
-            cat_idx_vis_init, num_classes=Q_alpha
-        ).to(torch.float32)
-        current_vis_chains_flat = current_vis_chains_one_hot.view(
-            num_ais_chains, vis_dim_flat
-        )
+        current_vis_chains_flat = current_vis_chains_one_hot.view(num_ais_chains, vis_dim_flat)
         current_hid_chains = torch.randint(
             0, 2, (num_ais_chains, H_total), device=device, dtype=torch.float32
         )
@@ -395,9 +376,7 @@ def _estimate_log_Z_ais_tempering(
         for k_schedule_idx in range(1, num_intermediate_betas_K + 1):
             beta_ais_prev = ais_beta_schedule_values[k_schedule_idx - 1]
             beta_ais_curr = ais_beta_schedule_values[k_schedule_idx]
-            log_importance_ratios_sum += (
-                -(beta_ais_curr - beta_ais_prev) * energy_total_prev
-            )
+            log_importance_ratios_sum += -(beta_ais_curr - beta_ais_prev) * energy_total_prev
 
             for _ in range(num_gibbs_steps_S):
                 h_E_field = (
@@ -430,20 +409,14 @@ def _estimate_log_Z_ais_tempering(
                     ).unsqueeze(0)
 
                 vis_logits_flat = beta_ais_curr * (vis_logits_E + vis_logits_G)
-                vis_logits_structured = vis_logits_flat.view(
-                    num_ais_chains, D_len, Q_alpha
-                )
+                vis_logits_structured = vis_logits_flat.view(num_ais_chains, D_len, Q_alpha)
                 vis_probs_structured = F.softmax(vis_logits_structured, dim=-1)
                 vis_probs_reshaped = vis_probs_structured.reshape(-1, Q_alpha)
-                sampled_indices_vis = torch.multinomial(
-                    vis_probs_reshaped, num_samples=1
+                sampled_indices_vis = torch.multinomial(vis_probs_reshaped, num_samples=1)
+                vis_one_hot_flat_new = torch.zeros_like(vis_probs_reshaped, device=device).scatter_(
+                    1, sampled_indices_vis, 1.0
                 )
-                vis_one_hot_flat_new = torch.zeros_like(
-                    vis_probs_reshaped, device=device
-                ).scatter_(1, sampled_indices_vis, 1.0)
-                current_vis_chains_flat = vis_one_hot_flat_new.view(
-                    num_ais_chains, vis_dim_flat
-                )
+                current_vis_chains_flat = vis_one_hot_flat_new.view(num_ais_chains, vis_dim_flat)
             energy_total_prev = _rbm_joint_energy(
                 current_vis_chains_flat, current_hid_chains, base_energy_params
             )
@@ -535,9 +508,7 @@ def compute_ais_log_likelihood_temperature_annealing(
     potts_beta_idx_for_data: Optional[int] = None
     if isinstance(rbm_model_instance, BetaPottsRBM):
         if b_data_batch_for_potts_model is None:
-            raise ValueError(
-                "b_data_batch_for_potts_model is required for BetaPottsRBM."
-            )
+            raise ValueError("b_data_batch_for_potts_model is required for BetaPottsRBM.")
         if not (b_data_batch_for_potts_model[0] == b_data_batch_for_potts_model).all():
             log(
                 "[WARN] AIS called with varying beta indices; using first sample's beta_idx for all."

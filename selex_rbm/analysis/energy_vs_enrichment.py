@@ -14,10 +14,11 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 import matplotlib
 
 matplotlib.use("Agg", force=True)
+import tomllib
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import tomllib
 import torch
 from scipy.stats import pearsonr, spearmanr
 
@@ -91,6 +92,7 @@ class EnergyVsEnrichmentConfig:
 # Configuration loading helpers
 # ---------------------------------------------------------------------------
 
+
 def load_energy_config(path: str | Path) -> EnergyVsEnrichmentConfig:
     with Path(path).open("rb") as fh:
         payload = tomllib.load(fh)
@@ -125,6 +127,7 @@ def load_energy_config(path: str | Path) -> EnergyVsEnrichmentConfig:
 # ---------------------------------------------------------------------------
 # I/O helpers
 # ---------------------------------------------------------------------------
+
 
 def _discover_split_json(cfg: EnergyVsEnrichmentConfig) -> Path:
     candidates = [
@@ -213,13 +216,19 @@ def _collect_round_counts(
             trimmed = _trim_sequence(raw_seq, forward, reverse, seq_length)
             if trimmed is not None:
                 counts[trimmed] += 1
-    LOGGER.info("Round %d yielded %d unique sequences (total reads=%d)", round_num, len(counts), sum(counts.values()))
+    LOGGER.info(
+        "Round %d yielded %d unique sequences (total reads=%d)",
+        round_num,
+        len(counts),
+        sum(counts.values()),
+    )
     return counts
 
 
 # ---------------------------------------------------------------------------
 # Core analytics helpers
 # ---------------------------------------------------------------------------
+
 
 def _filter_sequences(
     counts_prev: Counter,
@@ -235,7 +244,7 @@ def _filter_sequences(
         raise ValueError("One of the rounds has zero total read counts.")
 
     rows = []
-    for seq in (set(counts_prev) & set(counts_final)):
+    for seq in set(counts_prev) & set(counts_final):
         prev_rc = counts_prev[seq]
         final_rc = counts_final[seq]
         if prev_rc < min_prev or final_rc < min_final:
@@ -264,7 +273,9 @@ def _encode_sequences(sequences: Sequence[str], seq_length: int) -> torch.Tensor
     data = torch.zeros(len(sequences), seq_length * len(ALPHABET), dtype=torch.float32)
     for row, seq in enumerate(sequences):
         if len(seq) != seq_length:
-            raise ValueError(f"Sequence length mismatch: expected {seq_length}, got {len(seq)} for '{seq}'.")
+            raise ValueError(
+                f"Sequence length mismatch: expected {seq_length}, got {len(seq)} for '{seq}'."
+            )
         for pos, base in enumerate(seq):
             idx = BASE_TO_INDEX.get(base)
             if idx is not None:
@@ -432,6 +443,7 @@ def _plot_correlation(
 # Public API
 # ---------------------------------------------------------------------------
 
+
 def run_from_config(cfg: EnergyVsEnrichmentConfig) -> EnergyVsEnrichmentResult:
     LOGGER.info("Starting energy vs enrichment analysis for epoch %d", cfg.epoch)
     checkpoint_path = Path(cfg.checkpoint_dir) / f"checkpoint_epoch_{cfg.epoch}.pth"
@@ -481,7 +493,11 @@ def run_from_config(cfg: EnergyVsEnrichmentConfig) -> EnergyVsEnrichmentResult:
     merged = _prepare_dataframe(cfg, sequences, energies, experimental_df)
     stats = _compute_correlation_stats(merged)
 
-    out_dir = Path(cfg.output_dir) if cfg.output_dir is not None else Path(cfg.checkpoint_dir) / "plots_energy"
+    out_dir = (
+        Path(cfg.output_dir)
+        if cfg.output_dir is not None
+        else Path(cfg.checkpoint_dir) / "plots_energy"
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
 
     tag = f"R{cfg.prev_round}-R{cfg.final_round}_minPrev{cfg.min_read_count_prev}_minFinal{cfg.min_read_count_final}"

@@ -62,9 +62,7 @@ def create_clustered_heatmap(distance_matrix, labels, output_path):
     try:
         df_dist = pd.DataFrame(distance_matrix, index=labels, columns=labels)
         g = sns.clustermap(df_dist, cmap="coolwarm", figsize=(12, 12))
-        g.fig.suptitle(
-            "Clustered Heatmap of Edit Distances (Sorted by Similarity)", y=1.02
-        )
+        g.fig.suptitle("Clustered Heatmap of Edit Distances (Sorted by Similarity)", y=1.02)
         g.ax_heatmap.set_xticks([])
         g.ax_heatmap.set_yticks([])
         g.ax_heatmap.set_xlabel("Sequences (clustered)")
@@ -73,9 +71,7 @@ def create_clustered_heatmap(distance_matrix, labels, output_path):
         plt.close()
         print(f"      -> 保存しました: {output_path}")
     except Exception as e:
-        print(
-            f"ERROR: クラスタリング付きヒートマップの作成中にエラーが発生しました: {e}"
-        )
+        print(f"ERROR: クラスタリング付きヒートマップの作成中にエラーが発生しました: {e}")
 
 
 def create_original_order_heatmap(distance_matrix, labels, output_path):
@@ -207,9 +203,7 @@ def main():
         print(f"INFO: {len(sequences)}個のシーケンスを読み込みました。")
 
         try:
-            objective_series = df.loc[OBJECTIVE_ROW_NAME][
-                rna_sequences_series.index
-            ].astype(float)
+            objective_series = df.loc[OBJECTIVE_ROW_NAME][rna_sequences_series.index].astype(float)
             objective_values = objective_series.tolist()
             print(f"INFO: {len(objective_values)}個のobjective値を読み込みました。")
         except KeyError:
@@ -228,9 +222,7 @@ def main():
             output_directory = "."
 
         print("INFO: 全ての配列ペア間の編集距離を計算中...")
-        distance_matrix = cdist(
-            sequences, sequences, scorer=Levenshtein.distance, workers=-1
-        )
+        distance_matrix = cdist(sequences, sequences, scorer=Levenshtein.distance, workers=-1)
 
         # --- 各グラフの生成 ---
         create_sequence_logo(
@@ -240,16 +232,12 @@ def main():
         create_clustered_heatmap(
             distance_matrix,
             labels,
-            os.path.join(
-                output_directory, f"{OUTPUT_FILE_PREFIX}_2_heatmap_clustered.png"
-            ),
+            os.path.join(output_directory, f"{OUTPUT_FILE_PREFIX}_2_heatmap_clustered.png"),
         )
         create_original_order_heatmap(
             distance_matrix,
             labels,
-            os.path.join(
-                output_directory, f"{OUTPUT_FILE_PREFIX}_3_heatmap_original_order.png"
-            ),
+            os.path.join(output_directory, f"{OUTPUT_FILE_PREFIX}_3_heatmap_original_order.png"),
         )
         create_histogram(
             distance_matrix,
@@ -261,9 +249,7 @@ def main():
                 distance_matrix,
                 labels,
                 objective_values,
-                os.path.join(
-                    output_directory, f"{OUTPUT_FILE_PREFIX}_5_tsne_plot_colored.png"
-                ),
+                os.path.join(output_directory, f"{OUTPUT_FILE_PREFIX}_5_tsne_plot_colored.png"),
             )
         else:
             print(
@@ -273,9 +259,7 @@ def main():
         print("\n--- 全ての処理が完了しました ---")
 
     except FileNotFoundError:
-        print(
-            f"エラー: ファイル '{INPUT_CSV_PATH}' が見つかりません。パスを確認してください。"
-        )
+        print(f"エラー: ファイル '{INPUT_CSV_PATH}' が見つかりません。パスを確認してください。")
     except KeyError as e:
         print(
             f"エラー: CSVファイルに必要な行が見つかりません: {e}。'{TARGET_ROW_NAME}'を確認してください。"

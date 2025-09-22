@@ -272,12 +272,18 @@ def print_distribution_comparison(
             for key, value in metrics.items():
                 fp.write(f"  {key} = {value:.6f}\n")
 
-            nonzero_train = torch.nonzero(train_data_counts_map[beta_idx], as_tuple=True)[0].cpu().tolist()
-            nonzero_test = torch.nonzero(test_data_counts_map[beta_idx], as_tuple=True)[0].cpu().tolist()
+            nonzero_train = (
+                torch.nonzero(train_data_counts_map[beta_idx], as_tuple=True)[0].cpu().tolist()
+            )
+            nonzero_test = (
+                torch.nonzero(test_data_counts_map[beta_idx], as_tuple=True)[0].cpu().tolist()
+            )
             train_set = {dataset.id_to_seq[idx] for idx in nonzero_train}
             test_set = {dataset.id_to_seq[idx] for idx in nonzero_test}
 
-            figure_title = f"Round {round_id} (beta_idx={beta_idx}) - Top {top_n} patterns (Epoch={epoch})"
+            figure_title = (
+                f"Round {round_id} (beta_idx={beta_idx}) - Top {top_n} patterns (Epoch={epoch})"
+            )
             hist_path = os.path.join(
                 out_dir,
                 f"hist_top_{top_n}_round_{round_id}_beta_{beta_idx}_epoch_{epoch}.png",

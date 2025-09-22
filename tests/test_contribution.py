@@ -44,7 +44,9 @@ class ContributionAnalysisTests(unittest.TestCase):
             self.checkpoint_path,
         )
 
-    def _base_config(self, sequences: list[str], output_dir: Path | None = None) -> QuboContributionConfig:
+    def _base_config(
+        self, sequences: list[str], output_dir: Path | None = None
+    ) -> QuboContributionConfig:
         return QuboContributionConfig(
             data_dir=self.base_path,
             checkpoint_dir=self.ckpt_dir,

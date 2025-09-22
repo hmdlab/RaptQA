@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import json
 import random
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Sequence, Tuple
 
 import numpy as np
 import torch
-from scipy.stats import pearsonr, spearmanr, shapiro, ttest_rel, wilcoxon
+from scipy.stats import pearsonr, shapiro, spearmanr, ttest_rel, wilcoxon
 
 from selex_rbm.config import write_toml_config
 from selex_rbm.data import RnaSeqBetaDataset
@@ -110,10 +109,7 @@ def _get_top_n_sequences_from_indices(
         seq_str = onehot_to_rna_seq(onehot_vis)
         candidates.append((original_idx, float(read_count), seq_str))
     candidates.sort(key=lambda item: item[1], reverse=True)
-    return [
-        (idx, seq, rc)
-        for idx, rc, seq in candidates[:n_top_sequences]
-    ]
+    return [(idx, seq, rc) for idx, rc, seq in candidates[:n_top_sequences]]
 
 
 def _get_tensors_from_indices(
@@ -143,9 +139,7 @@ def _copy_config_if_needed(cfg: EvalRunConfig, output_dir: Path) -> None:
 def _ais_suffix(cfg: EvalRunConfig) -> str:
     if not cfg.compute_ais:
         return ""
-    return (
-        f"_AIS_K{cfg.ais_intermediates}_M{cfg.ais_chains}_S{cfg.ais_gibbs_steps}_alpha{cfg.ais_alpha}"
-    )
+    return f"_AIS_K{cfg.ais_intermediates}_M{cfg.ais_chains}_S{cfg.ais_gibbs_steps}_alpha{cfg.ais_alpha}"
 
 
 class EvaluationEngine:
@@ -215,7 +209,9 @@ class EvaluationEngine:
         dataset = RnaSeqBetaDataset(str(cfg.data_dir))
         D_len = dataset.get_mode_length()
         num_betas = dataset.get_num_betas()
-        reporter.log(f"[INFO] Loaded dataset with {len(dataset)} samples; rounds={dataset.get_rounds_sorted()}")
+        reporter.log(
+            f"[INFO] Loaded dataset with {len(dataset)} samples; rounds={dataset.get_rounds_sorted()}"
+        )
 
         H_E_units = D_len * cfg.fac_hidden_unit_e
         H_G_units = D_len * cfg.fac_hidden_unit_g
@@ -257,7 +253,9 @@ class EvaluationEngine:
         reporter.log(f"[INFO] Loaded single-β RBM from {cfg.single_checkpoint}")
 
         potts_rbm = BetaPottsRBM(D_len, 4, H_E_units, num_betas, H_G_units).to(device)
-        potts_state = torch.load(Path(cfg.checkpoint_dir) / f"checkpoint_epoch_{cfg.epoch}.pth", map_location=device)
+        potts_state = torch.load(
+            Path(cfg.checkpoint_dir) / f"checkpoint_epoch_{cfg.epoch}.pth", map_location=device
+        )
         potts_rbm.load_state_dict(potts_state["model_state_dict"])
         potts_rbm.eval()
         reporter.log(f"[INFO] Loaded multi-β RBM epoch {cfg.epoch}")
@@ -342,25 +340,35 @@ class EvaluationEngine:
             recon_error_unweighted=float(np.nanmean(metric_samples_single.reconstruction)),
             recon_error_weighted=weighted_mean(metric_samples_single.reconstruction, rc_weights),
             pseudo_neglog_unweighted=float(np.nanmean(metric_samples_single.pseudo_neg_loglik)),
-            pseudo_neglog_weighted=weighted_mean(metric_samples_single.pseudo_neg_loglik, rc_weights),
-            ais_neglog_unweighted=float(np.nanmean(metric_samples_single.ais_neg_loglik))
-            if metric_samples_single.ais_neg_loglik is not None
-            else None,
-            ais_neglog_weighted=ais_neg_single_weighted
-            if metric_samples_single.ais_neg_loglik is not None
-            else None,
+            pseudo_neglog_weighted=weighted_mean(
+                metric_samples_single.pseudo_neg_loglik, rc_weights
+            ),
+            ais_neglog_unweighted=(
+                float(np.nanmean(metric_samples_single.ais_neg_loglik))
+                if metric_samples_single.ais_neg_loglik is not None
+                else None
+            ),
+            ais_neglog_weighted=(
+                ais_neg_single_weighted
+                if metric_samples_single.ais_neg_loglik is not None
+                else None
+            ),
         )
         agg_potts = AggregatedMetrics(
             recon_error_unweighted=float(np.nanmean(metric_samples_potts.reconstruction)),
             recon_error_weighted=weighted_mean(metric_samples_potts.reconstruction, rc_weights),
             pseudo_neglog_unweighted=float(np.nanmean(metric_samples_potts.pseudo_neg_loglik)),
-            pseudo_neglog_weighted=weighted_mean(metric_samples_potts.pseudo_neg_loglik, rc_weights),
-            ais_neglog_unweighted=float(np.nanmean(metric_samples_potts.ais_neg_loglik))
-            if metric_samples_potts.ais_neg_loglik is not None
-            else None,
-            ais_neglog_weighted=ais_neg_potts_weighted
-            if metric_samples_potts.ais_neg_loglik is not None
-            else None,
+            pseudo_neglog_weighted=weighted_mean(
+                metric_samples_potts.pseudo_neg_loglik, rc_weights
+            ),
+            ais_neglog_unweighted=(
+                float(np.nanmean(metric_samples_potts.ais_neg_loglik))
+                if metric_samples_potts.ais_neg_loglik is not None
+                else None
+            ),
+            ais_neglog_weighted=(
+                ais_neg_potts_weighted if metric_samples_potts.ais_neg_loglik is not None else None
+            ),
         )
 
         reporter.log("")
@@ -382,12 +390,16 @@ class EvaluationEngine:
                     f"{agg_single.recon_error_weighted:.4f}",
                     f"{agg_single.pseudo_neglog_unweighted:.4f}",
                     f"{agg_single.pseudo_neglog_weighted:.4f}",
-                    f"{agg_single.ais_neglog_unweighted:.4f} ± {ais_sem_single:.4f}"
-                    if agg_single.ais_neglog_unweighted is not None
-                    else "N/A",
-                    f"{agg_single.ais_neglog_weighted:.4f}"
-                    if agg_single.ais_neglog_weighted is not None
-                    else "N/A",
+                    (
+                        f"{agg_single.ais_neglog_unweighted:.4f} ± {ais_sem_single:.4f}"
+                        if agg_single.ais_neglog_unweighted is not None
+                        else "N/A"
+                    ),
+                    (
+                        f"{agg_single.ais_neglog_weighted:.4f}"
+                        if agg_single.ais_neglog_weighted is not None
+                        else "N/A"
+                    ),
                 ],
                 [
                     "Multi-β",
@@ -395,21 +407,21 @@ class EvaluationEngine:
                     f"{agg_potts.recon_error_weighted:.4f}",
                     f"{agg_potts.pseudo_neglog_unweighted:.4f}",
                     f"{agg_potts.pseudo_neglog_weighted:.4f}",
-                    f"{agg_potts.ais_neglog_unweighted:.4f} ± {ais_sem_potts:.4f}"
-                    if agg_potts.ais_neglog_unweighted is not None
-                    else "N/A",
-                    f"{agg_potts.ais_neglog_weighted:.4f}"
-                    if agg_potts.ais_neglog_weighted is not None
-                    else "N/A",
+                    (
+                        f"{agg_potts.ais_neglog_unweighted:.4f} ± {ais_sem_potts:.4f}"
+                        if agg_potts.ais_neglog_unweighted is not None
+                        else "N/A"
+                    ),
+                    (
+                        f"{agg_potts.ais_neglog_weighted:.4f}"
+                        if agg_potts.ais_neglog_weighted is not None
+                        else "N/A"
+                    ),
                 ],
             ],
         )
 
-        log_rc_for_corr = (
-            rc_weights
-            if cfg.frequency_already_log
-            else np.log10(rc_weights + 1)
-        )
+        log_rc_for_corr = rc_weights if cfg.frequency_already_log else np.log10(rc_weights + 1)
         correlation_rows: List[List[str]] = []
         metrics_for_corr = [
             (metric_samples_single.reconstruction, "Single ReconErr"),
@@ -466,7 +478,10 @@ class EvaluationEngine:
         diff_re = metric_samples_potts.reconstruction - metric_samples_single.reconstruction
         diff_pl = metric_samples_potts.pseudo_neg_loglik - metric_samples_single.pseudo_neg_loglik
         diff_ais = None
-        if metric_samples_single.ais_neg_loglik is not None and metric_samples_potts.ais_neg_loglik is not None:
+        if (
+            metric_samples_single.ais_neg_loglik is not None
+            and metric_samples_potts.ais_neg_loglik is not None
+        ):
             diff_ais = metric_samples_potts.ais_neg_loglik - metric_samples_single.ais_neg_loglik
 
         _, p_shapiro_re = shapiro(diff_re) if len(diff_re) >= 3 else (np.nan, np.nan)
@@ -517,12 +532,27 @@ class EvaluationEngine:
         tests_weighted_t: List[List[str]] = []
         tests_weighted_w: List[List[str]] = []
         metric_pairs = [
-            ("Recon Error", diff_re, metric_samples_single.reconstruction, metric_samples_potts.reconstruction),
-            ("Pseudo neg-logPL", diff_pl, metric_samples_single.pseudo_neg_loglik, metric_samples_potts.pseudo_neg_loglik),
+            (
+                "Recon Error",
+                diff_re,
+                metric_samples_single.reconstruction,
+                metric_samples_potts.reconstruction,
+            ),
+            (
+                "Pseudo neg-logPL",
+                diff_pl,
+                metric_samples_single.pseudo_neg_loglik,
+                metric_samples_potts.pseudo_neg_loglik,
+            ),
         ]
         if diff_ais is not None:
             metric_pairs.append(
-                ("AIS neg-logLL", diff_ais, metric_samples_single.ais_neg_loglik, metric_samples_potts.ais_neg_loglik)
+                (
+                    "AIS neg-logLL",
+                    diff_ais,
+                    metric_samples_single.ais_neg_loglik,
+                    metric_samples_potts.ais_neg_loglik,
+                )
             )
 
         for name, diff, single_vals, potts_vals in metric_pairs:
@@ -532,7 +562,13 @@ class EvaluationEngine:
                 t_stat, p_val = ttest_rel(potts_vals, single_vals, nan_policy="omit")
                 d_val = d_cohen_z(diff)
                 tests_unweighted_t.append(
-                    [name, f"{t_stat:+.3f}", format_p_value(p_val), f"{d_val:+.3f}", get_magnitude_description(d_val, "d")]
+                    [
+                        name,
+                        f"{t_stat:+.3f}",
+                        format_p_value(p_val),
+                        f"{d_val:+.3f}",
+                        get_magnitude_description(d_val, "d"),
+                    ]
                 )
             try:
                 w_stat, p_w = wilcoxon(diff, nan_policy="propagate", zero_method="wilcox")
@@ -540,7 +576,13 @@ class EvaluationEngine:
                 w_stat, p_w = np.nan, np.nan
             rb = rank_biserial(diff)
             tests_unweighted_w.append(
-                [name, f"{w_stat:.1f}" if not np.isnan(w_stat) else "N/A", format_p_value(p_w), f"{rb:+.3f}", get_magnitude_description(rb, "r")]
+                [
+                    name,
+                    f"{w_stat:.1f}" if not np.isnan(w_stat) else "N/A",
+                    format_p_value(p_w),
+                    f"{rb:+.3f}",
+                    get_magnitude_description(rb, "r"),
+                ]
             )
             if cfg.weighted_stats:
                 t_stat_w, p_val_w, df_eff = weighted_paired_ttest(diff, rc_weights)
@@ -592,11 +634,7 @@ class EvaluationEngine:
                 tests_weighted_w,
             )
 
-        raw_counts = (
-            np.power(10, rc_weights)
-            if cfg.frequency_already_log
-            else rc_weights
-        )
+        raw_counts = np.power(10, rc_weights) if cfg.frequency_already_log else rc_weights
         plot_difference_histogram(
             diff_re,
             metric_name="Reconstruction Error",
@@ -650,16 +688,26 @@ class EvaluationEngine:
 
         reporter.log("\n[INFO] Starting sequence generation and overlap analysis...")
         samples_single = sample_from_single_rbm(single_rbm, cfg.num_samples, cfg.burn_in, device)
-        generated_single = [onehot_to_rna_seq(samples_single[i].cpu()) for i in range(samples_single.size(0))]
+        generated_single = [
+            onehot_to_rna_seq(samples_single[i].cpu()) for i in range(samples_single.size(0))
+        ]
         novel_single = [seq for seq in generated_single if seq not in train_seq_set]
 
         generated_potts: List[str] = []
         if num_betas > 0:
-            samples_per_beta = cfg.num_samples // num_betas + (1 if cfg.num_samples % num_betas else 0)
+            samples_per_beta = cfg.num_samples // num_betas + (
+                1 if cfg.num_samples % num_betas else 0
+            )
             for beta_idx in range(num_betas):
-                sample_tensor = sample_from_rbm(potts_rbm, beta_idx, samples_per_beta, cfg.burn_in, device)
-                generated_potts.extend(onehot_to_rna_seq(sample_tensor[i].cpu()) for i in range(sample_tensor.size(0)))
-        novel_potts = [seq for seq in generated_potts[: cfg.num_samples] if seq not in train_seq_set]
+                sample_tensor = sample_from_rbm(
+                    potts_rbm, beta_idx, samples_per_beta, cfg.burn_in, device
+                )
+                generated_potts.extend(
+                    onehot_to_rna_seq(sample_tensor[i].cpu()) for i in range(sample_tensor.size(0))
+                )
+        novel_potts = [
+            seq for seq in generated_potts[: cfg.num_samples] if seq not in train_seq_set
+        ]
 
         def _unique_stats(seq_list: Sequence[str]) -> Tuple[int, float, int]:
             if not seq_list:
@@ -686,7 +734,12 @@ class EvaluationEngine:
             seq = onehot_to_rna_seq(onehot_vis)
             final_round_counter[seq] = final_round_counter.get(seq, 0.0) + float(rc_val)
 
-        reference_top_sequences = [seq for seq, _ in sorted(final_round_counter.items(), key=lambda item: item[1], reverse=True)[: cfg.overlap_max_n]]
+        reference_top_sequences = [
+            seq
+            for seq, _ in sorted(
+                final_round_counter.items(), key=lambda item: item[1], reverse=True
+            )[: cfg.overlap_max_n]
+        ]
         counts_single = {seq: novel_single.count(seq) for seq in set(novel_single)}
         counts_potts = {seq: novel_potts.count(seq) for seq in set(novel_potts)}
 
@@ -695,8 +748,18 @@ class EvaluationEngine:
         n_values = list(range(1, cfg.overlap_max_n + 1))
         for n in n_values:
             ref_set = set(reference_top_sequences[:n])
-            top_single = {seq for seq, _ in sorted(counts_single.items(), key=lambda item: item[1], reverse=True)[:n]}
-            top_potts = {seq for seq, _ in sorted(counts_potts.items(), key=lambda item: item[1], reverse=True)[:n]}
+            top_single = {
+                seq
+                for seq, _ in sorted(counts_single.items(), key=lambda item: item[1], reverse=True)[
+                    :n
+                ]
+            }
+            top_potts = {
+                seq
+                for seq, _ in sorted(counts_potts.items(), key=lambda item: item[1], reverse=True)[
+                    :n
+                ]
+            }
             overlap_single.append(calculate_overlap_ratio(ref_set, top_single))
             overlap_potts.append(calculate_overlap_ratio(ref_set, top_potts))
 

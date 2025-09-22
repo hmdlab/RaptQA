@@ -23,16 +23,19 @@ from selex_rbm.analysis import (
     QuboMetricsConfig,
     SampleRbmConfig,
     SequenceDiversityConfig,
-    run_energy_vs_enrichment as run_energy_analysis,
-    run_hidden_unit_plots as run_hidden_analysis,
-    run_qubo_contribution as run_contribution_analysis,
-    run_qubo_metrics as run_qubo_metrics_analysis,
-    run_sample_rbm as run_sample_analysis,
-    run_sequence_diversity as run_diversity_analysis,
 )
-from selex_rbm.eval import EvalRunConfig, run_from_config as run_eval_from_config
-from selex_rbm.qubo import QuboRunConfig, run_from_config as run_qubo_from_config
+from selex_rbm.analysis import run_energy_vs_enrichment as run_energy_analysis
+from selex_rbm.analysis import run_hidden_unit_plots as run_hidden_analysis
+from selex_rbm.analysis import run_qubo_contribution as run_contribution_analysis
+from selex_rbm.analysis import run_qubo_metrics as run_qubo_metrics_analysis
+from selex_rbm.analysis import run_sample_rbm as run_sample_analysis
+from selex_rbm.analysis import run_sequence_diversity as run_diversity_analysis
+from selex_rbm.eval import EvalRunConfig
+from selex_rbm.eval import run_from_config as run_eval_from_config
+from selex_rbm.qubo import QuboRunConfig
+from selex_rbm.qubo import run_from_config as run_qubo_from_config
 from selex_rbm.utils import init_seed
+
 TOY_DIR = ROOT / "data/toy_data_10"
 TOY_COUNTS_DIR = TOY_DIR / "processed/counts"
 FASTQ_DIR = TOY_DIR / "raw/fastq"
@@ -66,14 +69,16 @@ def latest_epoch(run_dir: Path) -> int:
 
 def ensure_training() -> Path:
     print("[SMOKE] Ensuring training artefacts exist")
-    run_cmd([
-        sys.executable,
-        "-m",
-        "selex_rbm.cli.train",
-        "--config",
-        str(TRAIN_CONFIG),
-        "--no-config-copy",
-    ])
+    run_cmd(
+        [
+            sys.executable,
+            "-m",
+            "selex_rbm.cli.train",
+            "--config",
+            str(TRAIN_CONFIG),
+            "--no-config-copy",
+        ]
+    )
     return find_latest_result()
 
 
@@ -120,6 +125,7 @@ def run_qubo(run_dir: Path, epoch: int) -> Path:
         num_solves=5,
         output_dir=out_dir,
     )
+    cfg.solver.token = token
     cfg.solver.mode = "simulated"
     cfg.solver.simulation_samples = 200
     return run_qubo_from_config(cfg)

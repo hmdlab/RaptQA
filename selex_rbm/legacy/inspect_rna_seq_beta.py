@@ -26,7 +26,6 @@ SELEX 多ラウンド CSV を RnaSeqBetaDataset で読み込み，
 from __future__ import annotations
 
 import csv
-import math
 from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -110,9 +109,7 @@ def summarize_round(seq_info: List[Tuple[str, float]], top_n: int = 10) -> Dict:
 # --------------------------------------------------------------------
 #  プロット関数
 # --------------------------------------------------------------------
-def barplot_top_seqs(
-    round_label: str, top_items: List[Tuple[str, float]], out_dir: Path
-) -> None:
+def barplot_top_seqs(round_label: str, top_items: List[Tuple[str, float]], out_dir: Path) -> None:
     """read_counts 上位配列の棒グラフを保存。"""
     if not top_items:
         return
@@ -158,9 +155,7 @@ def hist_reads(reads: List[float], round_label: str, out_dir: Path) -> None:
     ax.set_title(f"Read-count distribution – {round_label}")
 
     tick_vals = [10**n for n in range(min_exp, max_exp + 1)]
-    tick_labels = [
-        f"{int(v):d}" if abs(v - round(v)) < 1e-9 else f"{v:g}" for v in tick_vals
-    ]
+    tick_labels = [f"{int(v):d}" if abs(v - round(v)) < 1e-9 else f"{v:g}" for v in tick_vals]
     ax.set_xticks(tick_vals)
     ax.set_xticklabels(tick_labels)
 
@@ -260,9 +255,7 @@ def main() -> None:
     round_map: Dict[int, List[Tuple[str, float]]] = defaultdict(list)
     for _, bidx, rc, seq_or_id in (ds.get_full_record(i) for i in range(len(ds))):
         seq = (
-            ds.id_to_seq[seq_or_id]  # seq_id → 文字列
-            if isinstance(seq_or_id, int)
-            else seq_or_id
+            ds.id_to_seq[seq_or_id] if isinstance(seq_or_id, int) else seq_or_id  # seq_id → 文字列
         )
         round_num = rounds[bidx]
         round_map[round_num].append((seq, rc))
@@ -280,9 +273,7 @@ def main() -> None:
     # ② カラースケール決定
     # ----------------------------------------
     #   最小値は理論上 0，最大値は全 PWM の最大値を取る
-    pwm_matrices = [s["pwm"] for s in stats_round.values() if s["pwm"].size] + [
-        stats_all["pwm"]
-    ]
+    pwm_matrices = [s["pwm"] for s in stats_round.values() if s["pwm"].size] + [stats_all["pwm"]]
     global_vmax = max(pwm.max() for pwm in pwm_matrices) if pwm_matrices else 1.0
 
     # 最小値は「本当に 0 が存在するか」をチェックして決定

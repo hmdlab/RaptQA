@@ -21,4 +21,3 @@ def main(config_path: str) -> None:
 
     cfg = load_sequence_filter_config(config_path)
     filter_sequences(cfg)
-

@@ -531,7 +531,9 @@ def plot_marginal_distribution_comparison_by_round(
         totals[totals == 0] = 1e-12
         model_marginal = model_count_mat / totals
 
-        out_path = os.path.join(out_dir, f"{file_prefix}marginal_round_{round_id}_epoch_{epoch}.png")
+        out_path = os.path.join(
+            out_dir, f"{file_prefix}marginal_round_{round_id}_epoch_{epoch}.png"
+        )
         plot_marginal_distribution_comparison(
             data_dist=data_marginal,
             model_dist=model_marginal,

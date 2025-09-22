@@ -14,36 +14,37 @@ Annealed Importance Sampling (AIS) を用いた対数尤度の近似値（標準
 """
 from __future__ import annotations
 
-import argparse
 import json
 import random
 import re
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from textwrap import dedent
-from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 import matplotlib
 import matplotlib.colors as mcolors
 import numpy as np
 import torch
 import torch.nn.functional as F
-from scipy.stats import (norm, pearsonr, probplot, shapiro, spearmanr, t,
-                         ttest_rel, wilcoxon)
+from scipy.stats import norm, pearsonr, shapiro, spearmanr, t, ttest_rel, wilcoxon
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import matplotlib.ticker as mticker  # noqa: E402
 
 from selex_rbm import RnaSeqBetaDataset
-from selex_rbm.models import (BetaPottsRBM, SingleBetaRBM,
-                              compute_pseudo_likelihood_incr,
-                              compute_pseudo_likelihood_incr_single,
-                              onehot_to_rna_seq, reconstruction_error,
-                              reconstruction_error_single, sample_from_rbm,
-                              sample_from_single_rbm)
+from selex_rbm.models import (
+    BetaPottsRBM,
+    SingleBetaRBM,
+    compute_pseudo_likelihood_incr_single,
+    onehot_to_rna_seq,
+    reconstruction_error_single,
+    sample_from_rbm,
+    sample_from_single_rbm,
+)
 from selex_rbm.utils import pick_free_gpu
 
 # IGNORE_G: bool = True
@@ -563,13 +564,10 @@ def _bootstrap_default_paths() -> None:
         else ""
     )
 
-    RESULT_DIR_SUFFIX = (
-        (RESULT_DIR_SUFFIX_BASE + "_Eonly") if IGNORE_G else RESULT_DIR_SUFFIX_BASE
-    )
+    RESULT_DIR_SUFFIX = (RESULT_DIR_SUFFIX_BASE + "_Eonly") if IGNORE_G else RESULT_DIR_SUFFIX_BASE
 
     RESULT_DIR = (
-        CKPT_DIR
-        / f"eval_epoch_{EPOCH}_topN_{TOP_N}_samples_{NUM_SAMPLES}{RESULT_DIR_SUFFIX}"
+        CKPT_DIR / f"eval_epoch_{EPOCH}_topN_{TOP_N}_samples_{NUM_SAMPLES}{RESULT_DIR_SUFFIX}"
     )
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
     SUMMARY_TXT = RESULT_DIR / "evaluation_summary.txt"
@@ -579,14 +577,11 @@ def _bootstrap_default_paths() -> None:
         "BetaPottsRBM Ckpt": POTTS_CKPT,
         "Split JSON": SPLIT_JSON,
     }
-    missing_files = [
-        name for name, path in REQUIRED_FILES_DICT.items() if not path.is_file()
-    ]
+    missing_files = [name for name, path in REQUIRED_FILES_DICT.items() if not path.is_file()]
     if missing_files:
         error_message = "[ERROR] Missing files:\n"
         [
-            error_message := error_message
-            + f"  - {name}: '{REQUIRED_FILES_DICT[name]}'\n"
+            error_message := error_message + f"  - {name}: '{REQUIRED_FILES_DICT[name]}'\n"
             for name in missing_files
         ]
         sys.stderr.write(error_message)
@@ -601,9 +596,7 @@ def _prepare_runtime() -> None:
     log_message(f"Results dir: {RESULT_DIR}")
     for name, path in REQUIRED_FILES_DICT.items():
         log_message(f"[INFO] Using - {name}: {path}")
-    log_message(
-        f"[INFO] RC already log-transformed (FREQ_ALREADY_LOG): {FREQ_ALREADY_LOG}"
-    )
+    log_message(f"[INFO] RC already log-transformed (FREQ_ALREADY_LOG): {FREQ_ALREADY_LOG}")
     torch.manual_seed(SEED)
     np.random.seed(SEED)
     random.seed(SEED)
@@ -691,20 +684,14 @@ def format_p_value(p_value: float) -> str:
     return f"{p_value:.2e}" if p_value < 0.001 else f"{p_value:.3f}"
 
 
-def log_table(
-    table_title: str, column_headers: list[str], table_rows_data: list[list[str]]
-):
+def log_table(table_title: str, column_headers: list[str], table_rows_data: list[list[str]]):
     log_message("")
     log_message(table_title)
     log_message("-" * len(table_title))
     col_widths = [
         max(
             len(h),
-            *(
-                len(str(row_data[i]))
-                for row_data in table_rows_data
-                if i < len(row_data)
-            ),
+            *(len(str(row_data[i])) for row_data in table_rows_data if i < len(row_data)),
         )
         for i, h in enumerate(column_headers)
     ]
@@ -725,9 +712,7 @@ def log_table(
                 )
             )
         except IndexError:
-            log_message(
-                f"[ERROR] Table formatting IndexError at row {r_idx}, data: {r_content}"
-            )
+            log_message(f"[ERROR] Table formatting IndexError at row {r_idx}, data: {r_content}")
             continue
     log_message("")
 
@@ -742,15 +727,13 @@ def weighted_paired_ttest(
     sum_weights_sq = (weights_normalized**2).sum()
     if np.isclose(sum_weights_sq, 1.0):
         return np.nan, np.nan, 0.0
-    variance_weighted = (
-        weights_normalized * (diff_array - mean_diff_weighted) ** 2
-    ).sum() / (1 - sum_weights_sq)
+    variance_weighted = (weights_normalized * (diff_array - mean_diff_weighted) ** 2).sum() / (
+        1 - sum_weights_sq
+    )
     effective_sample_size = 1.0 / sum_weights_sq
     if variance_weighted <= 1e-12 or effective_sample_size <= 1:
         return np.nan, np.nan, max(0.0, effective_sample_size - 1.0)
-    t_statistic = mean_diff_weighted / np.sqrt(
-        variance_weighted / effective_sample_size
-    )
+    t_statistic = mean_diff_weighted / np.sqrt(variance_weighted / effective_sample_size)
     df_effective = effective_sample_size - 1.0
     p_value_ttest = 2 * t.sf(abs(t_statistic), df=df_effective)
     return t_statistic, p_value_ttest, df_effective
@@ -764,14 +747,10 @@ def weighted_cohens_d(diff_array: np.ndarray, weights_raw: np.ndarray) -> float:
     sum_weights_sq = (weights_normalized**2).sum()
     if np.isclose(sum_weights_sq, 1.0):
         return np.nan
-    variance_weighted = (
-        weights_normalized * (diff_array - mean_diff_weighted) ** 2
-    ).sum() / (1 - sum_weights_sq)
-    return (
-        mean_diff_weighted / np.sqrt(variance_weighted)
-        if variance_weighted > 1e-12
-        else np.nan
+    variance_weighted = (weights_normalized * (diff_array - mean_diff_weighted) ** 2).sum() / (
+        1 - sum_weights_sq
     )
+    return mean_diff_weighted / np.sqrt(variance_weighted) if variance_weighted > 1e-12 else np.nan
 
 
 def weighted_wilcoxon_signedrank_test(
@@ -830,9 +809,7 @@ def scatter_plot_metrics_vs_rc(
 ) -> None:
     base_out_path = Path(base_output_filename)
     x_axis_rc_data = (
-        read_counts_for_x
-        if is_rc_log_transformed_input
-        else np.log1p(read_counts_for_x)
+        read_counts_for_x if is_rc_log_transformed_input else np.log1p(read_counts_for_x)
     )
     x_axis_label = (
         "log10(Read Count+1)"
@@ -848,9 +825,7 @@ def scatter_plot_metrics_vs_rc(
     else:
         sum_rc_val_for_baseline = total_rc_for_baseline
     safe_freq_rc = (
-        read_counts_for_x
-        if not is_rc_log_transformed_input
-        else np.power(10, read_counts_for_x)
+        read_counts_for_x if not is_rc_log_transformed_input else np.power(10, read_counts_for_x)
     ) + 1e-12
     safe_total_rc_baseline = sum_rc_val_for_baseline + 1e-12
     rc_baseline_neg_logp_per_site = np.zeros_like(read_counts_for_x)
@@ -895,9 +870,7 @@ def scatter_plot_metrics_vs_rc(
                 linewidths=0.5,
             )
         if y_ais_s is not None:
-            y_ais_s_per_site = (
-                y_ais_s / seq_len_for_norm if seq_len_for_norm > 0 else y_ais_s
-            )
+            y_ais_s_per_site = y_ais_s / seq_len_for_norm if seq_len_for_norm > 0 else y_ais_s
             ax.scatter(
                 x_data,
                 y_ais_s_per_site,
@@ -910,9 +883,7 @@ def scatter_plot_metrics_vs_rc(
                 linewidths=0.5,
             )
         if y_ais_p is not None:
-            y_ais_p_per_site = (
-                y_ais_p / seq_len_for_norm if seq_len_for_norm > 0 else y_ais_p
-            )
+            y_ais_p_per_site = y_ais_p / seq_len_for_norm if seq_len_for_norm > 0 else y_ais_p
             ax.scatter(
                 x_data,
                 y_ais_p_per_site,
@@ -1025,10 +996,7 @@ def get_top_n_sequences_from_indices(
         candidate_sequences_list.append((original_idx, read_count_val, sequence_str))
 
     candidate_sequences_list.sort(key=lambda item_tuple: item_tuple[1], reverse=True)
-    return [
-        (idx, seq, rc_val)
-        for idx, rc_val, seq in candidate_sequences_list[:n_top_sequences]
-    ]
+    return [(idx, seq, rc_val) for idx, rc_val, seq in candidate_sequences_list[:n_top_sequences]]
 
 
 def get_tensors_from_indices(
@@ -1040,9 +1008,7 @@ def get_tensors_from_indices(
         visible_tensors_list.append(onehot_visible_tensor.unsqueeze(0))
         beta_indices_list.append(beta_idx_val)
     v_batch_tensor = torch.cat(visible_tensors_list).to(target_device)
-    b_batch_tensor = torch.tensor(
-        beta_indices_list, device=target_device, dtype=torch.long
-    )
+    b_batch_tensor = torch.tensor(beta_indices_list, device=target_device, dtype=torch.long)
     return v_batch_tensor, b_batch_tensor
 
 
@@ -1058,14 +1024,10 @@ def calculate_overlap_ratio(set1: Set, set2: Set) -> float:
     return len(set1 & set2) / float(len(set1))
 
 
-def recommend_statistical_test(
-    p_value_normality: float, metric_description: str
-) -> str:
+def recommend_statistical_test(p_value_normality: float, metric_description: str) -> str:
     if np.isnan(p_value_normality):
         return f"{metric_description}: Normality test failed or data insufficient."
-    test_to_recommend = (
-        "Wilcoxon signed-rank test" if p_value_normality < 0.05 else "Paired t-test"
-    )
+    test_to_recommend = "Wilcoxon signed-rank test" if p_value_normality < 0.05 else "Paired t-test"
     weighting_applied = " (weighted)" if DO_W else " (unweighted)"
     return f"{metric_description}: Recommend {test_to_recommend}{weighting_applied}."
 
@@ -1133,15 +1095,12 @@ def _rbm_free_energy_for_beta_scaled_model(
     current_beta_scaling: float,
 ) -> torch.Tensor:
     with torch.no_grad():
-        lin_E = (
-            vis_flat_batch @ base_energy_params.W_flat
-        ) + base_energy_params.hbias.unsqueeze(
+        lin_E = (vis_flat_batch @ base_energy_params.W_flat) + base_energy_params.hbias.unsqueeze(
             0
         )  # (B,H_E)
 
         lin_G = (
-            (vis_flat_batch @ base_energy_params.U_flat)
-            + base_energy_params.bht.unsqueeze(0)
+            (vis_flat_batch @ base_energy_params.U_flat) + base_energy_params.bht.unsqueeze(0)
             if base_energy_params.U_flat is not None
             else None
         )
@@ -1201,15 +1160,11 @@ def _estimate_log_Z_ais_tempering(
         ais_beta_schedule_values = _power_betas_0_to_1  # range 0 … 1
 
         log_importance_ratios_sum = torch.zeros(num_ais_chains, device=device)
-        cat_idx_vis_init = torch.randint(
-            0, Q_alpha, (num_ais_chains, D_len), device=device
+        cat_idx_vis_init = torch.randint(0, Q_alpha, (num_ais_chains, D_len), device=device)
+        current_vis_chains_one_hot = F.one_hot(cat_idx_vis_init, num_classes=Q_alpha).to(
+            torch.float32
         )
-        current_vis_chains_one_hot = F.one_hot(
-            cat_idx_vis_init, num_classes=Q_alpha
-        ).to(torch.float32)
-        current_vis_chains_flat = current_vis_chains_one_hot.view(
-            num_ais_chains, vis_dim_flat
-        )
+        current_vis_chains_flat = current_vis_chains_one_hot.view(num_ais_chains, vis_dim_flat)
         current_hid_chains = torch.randint(
             0, 2, (num_ais_chains, H_total), device=device, dtype=torch.float32
         )
@@ -1222,9 +1177,7 @@ def _estimate_log_Z_ais_tempering(
         for k_schedule_idx in range(1, num_intermediate_betas_K + 1):
             beta_ais_prev = ais_beta_schedule_values[k_schedule_idx - 1]
             beta_ais_curr = ais_beta_schedule_values[k_schedule_idx]
-            log_importance_ratios_sum += (
-                -(beta_ais_curr - beta_ais_prev) * energy_total_prev
-            )
+            log_importance_ratios_sum += -(beta_ais_curr - beta_ais_prev) * energy_total_prev
 
             for _ in range(num_gibbs_steps_S):
 
@@ -1275,17 +1228,13 @@ def _estimate_log_Z_ais_tempering(
                 vis_logits_structured_unscaled_at_h = vis_logits_flat.view(
                     num_ais_chains, D_len, Q_alpha
                 )
-                vis_probs_structured = F.softmax(
-                    vis_logits_structured_unscaled_at_h, dim=-1
-                )
+                vis_probs_structured = F.softmax(vis_logits_structured_unscaled_at_h, dim=-1)
                 N_chains_local, _, Q_choices_local = vis_probs_structured.shape
                 vis_probs_reshaped = vis_probs_structured.reshape(-1, Q_choices_local)
-                sampled_indices_vis = torch.multinomial(
-                    vis_probs_reshaped, num_samples=1
+                sampled_indices_vis = torch.multinomial(vis_probs_reshaped, num_samples=1)
+                vis_one_hot_flat_new = torch.zeros_like(vis_probs_reshaped, device=device).scatter_(
+                    1, sampled_indices_vis, 1.0
                 )
-                vis_one_hot_flat_new = torch.zeros_like(
-                    vis_probs_reshaped, device=device
-                ).scatter_(1, sampled_indices_vis, 1.0)
                 current_vis_chains_flat = vis_one_hot_flat_new.view(N_chains_local, -1)
             energy_total_prev = _rbm_joint_energy(
                 current_vis_chains_flat, current_hid_chains, base_energy_params
@@ -1310,9 +1259,7 @@ def _estimate_log_Z_ais_tempering(
         else:
             std_err_log_ratio = torch.tensor(float("nan"), device=device)
         if num_ais_chains == 1:
-            log_message(
-                "[WARNING] AIS SEM_logZ cannot be reliably computed with M=1 chain."
-            )
+            log_message("[WARNING] AIS SEM_logZ cannot be reliably computed with M=1 chain.")
 
         return log_ZK_final_estimated, std_err_log_ratio
 
@@ -1385,9 +1332,7 @@ def compute_ais_log_likelihood_temperature_annealing(
     potts_beta_idx_for_data = None
     if isinstance(rbm_model_instance, BetaPottsRBM):
         if b_data_batch_for_potts_model is None:
-            raise ValueError(
-                "b_data_batch_for_potts_model is required for BetaPottsRBM."
-            )
+            raise ValueError("b_data_batch_for_potts_model is required for BetaPottsRBM.")
         if not (b_data_batch_for_potts_model[0] == b_data_batch_for_potts_model).all():
             log_message(
                 "[WARN] AIS for multi-β RBM (TempAnneal) called with varying beta_idx in batch. Using first sample's beta_idx for all."
@@ -1434,9 +1379,7 @@ def main():
         _, beta_idx, rc_val, _ = ds.get_full_record(i)
         if beta_idx == num_betas - 1:
             rc_sum_final_round += (
-                np.power(10, rc_val)
-                if FREQ_ALREADY_LOG and rc_val > -np.inf
-                else rc_val
+                np.power(10, rc_val) if FREQ_ALREADY_LOG and rc_val > -np.inf else rc_val
             )
             count_final_round += 1
     log_message(
@@ -1453,14 +1396,10 @@ def main():
     # どのキーを無視したかログ出力
     ignored = sorted(set(sd_full) - set(sd_filtered))
     if ignored:
-        log_message(
-            f"[INFO] Ignoring unexpected keys in single-β RBM checkpoint: {ignored}"
-        )
+        log_message(f"[INFO] Ignoring unexpected keys in single-β RBM checkpoint: {ignored}")
     missing = sorted(set(sd_model) - set(sd_filtered))
     if missing:
-        log_message(
-            f"[WARNING] Missing keys in filtered single-β RBM state_dict: {missing}"
-        )
+        log_message(f"[WARNING] Missing keys in filtered single-β RBM state_dict: {missing}")
     # strict=False で余計なキーを許容しつつロード
     s_rbm.load_state_dict(sd_filtered, strict=False)
     s_rbm.eval()
@@ -1485,29 +1424,18 @@ def main():
             sys.exit(1)
         log_message("[INFO] multi-β RBM structure appears compatible with AIS v3.x.")
 
-    final_round_test_indices = [
-        i for i in te_idx if ds.get_full_record(i)[1] == num_betas - 1
-    ]
+    final_round_test_indices = [i for i in te_idx if ds.get_full_record(i)[1] == num_betas - 1]
     if not final_round_test_indices:
         log_message("[ERROR] No test data for final round.")
         sys.exit(1)
-    topN_test_data_tuples = get_top_n_sequences_from_indices(
-        ds, final_round_test_indices, TOP_N
-    )
+    topN_test_data_tuples = get_top_n_sequences_from_indices(ds, final_round_test_indices, TOP_N)
     if not topN_test_data_tuples:
         log_message(f"[ERROR] No Top-{TOP_N} data.")
         sys.exit(1)
     topN_original_indices = [t[0] for t in topN_test_data_tuples]
-    v_batch_test, b_batch_test = get_tensors_from_indices(
-        ds, topN_original_indices, dev
-    )
+    v_batch_test, b_batch_test = get_tensors_from_indices(ds, topN_original_indices, dev)
     log_message("\n[INFO] Calculating Reconstruction Error and Pseudo-LogLikelihood...")
-    re_s = (
-        reconstruction_error_single(s_rbm, v_batch_test, reduction="none")
-        .cpu()
-        .detach()
-        .numpy()
-    )
+    re_s = reconstruction_error_single(s_rbm, v_batch_test, reduction="none").cpu().detach().numpy()
     pl_s = (
         compute_pseudo_likelihood_incr_single(
             s_rbm, v_batch_test, single_random_site=False, reduction="none"
@@ -1547,17 +1475,15 @@ def main():
         np.random.seed(SEED)
         random.seed(SEED)
 
-        ais_ll_s_raw, std_err_logZ_s_raw = (
-            compute_ais_log_likelihood_temperature_annealing(
-                s_rbm,
-                v_batch_test,
-                None,
-                N_AIS_CHAINS,
-                K_AIS_INTERMEDIATE_DISTRIBUTIONS,
-                S_AIS_GIBBS_STEPS,
-                AIS_BETA_SCHEDULE_ALPHA,
-                dev,
-            )
+        ais_ll_s_raw, std_err_logZ_s_raw = compute_ais_log_likelihood_temperature_annealing(
+            s_rbm,
+            v_batch_test,
+            None,
+            N_AIS_CHAINS,
+            K_AIS_INTERMEDIATE_DISTRIBUTIONS,
+            S_AIS_GIBBS_STEPS,
+            AIS_BETA_SCHEDULE_ALPHA,
+            dev,
         )
         ais_ll_s_all_samples = ais_ll_s_raw.cpu().numpy()
         ais_neg_ll_s_mean = -ais_ll_s_all_samples.mean() / D_len
@@ -1574,17 +1500,15 @@ def main():
                 include_g=not IGNORE_G,
             )
             collapsed_p_rbm.eval()
-            ais_ll_p_raw, std_err_logZ_p_raw = (
-                compute_ais_log_likelihood_temperature_annealing(
-                    collapsed_p_rbm,
-                    v_batch_test,
-                    None,
-                    N_AIS_CHAINS,
-                    K_AIS_INTERMEDIATE_DISTRIBUTIONS,
-                    S_AIS_GIBBS_STEPS,
-                    AIS_BETA_SCHEDULE_ALPHA,
-                    dev,
-                )
+            ais_ll_p_raw, std_err_logZ_p_raw = compute_ais_log_likelihood_temperature_annealing(
+                collapsed_p_rbm,
+                v_batch_test,
+                None,
+                N_AIS_CHAINS,
+                K_AIS_INTERMEDIATE_DISTRIBUTIONS,
+                S_AIS_GIBBS_STEPS,
+                AIS_BETA_SCHEDULE_ALPHA,
+                dev,
             )
 
             ais_ll_p_all_samples = ais_ll_p_raw.cpu().numpy()
@@ -1634,15 +1558,9 @@ def main():
                 if not np.isnan(ais_neg_ll_p_mean)
                 else "N/A(Failed?)"
             )
-            s_ais_w_str = (
-                f"{ais_neg_ll_s_wmean:.4f}"
-                if not np.isnan(ais_neg_ll_s_wmean)
-                else "N/A"
-            )
+            s_ais_w_str = f"{ais_neg_ll_s_wmean:.4f}" if not np.isnan(ais_neg_ll_s_wmean) else "N/A"
             p_ais_w_str = (
-                f"{ais_neg_ll_p_wmean:.4f}"
-                if not np.isnan(ais_neg_ll_p_wmean)
-                else "N/A(Failed?)"
+                f"{ais_neg_ll_p_wmean:.4f}" if not np.isnan(ais_neg_ll_p_wmean) else "N/A(Failed?)"
             )
             table_rows_main[0].append(s_ais_unw_str)
             table_rows_main[1].append(p_ais_unw_str)
@@ -1662,13 +1580,9 @@ def main():
         (pl_p, "Potts PseudoNegLogPL"),
     ]
     if COMPUTE_AIS and ais_ll_s_all_samples is not None:
-        metrics_for_correlation_list.append(
-            (-ais_ll_s_all_samples / D_len, "Single AIS neg-logLL")
-        )
+        metrics_for_correlation_list.append((-ais_ll_s_all_samples / D_len, "Single AIS neg-logLL"))
     if COMPUTE_AIS and ais_ll_p_all_samples is not None:
-        metrics_for_correlation_list.append(
-            (-ais_ll_p_all_samples / D_len, "Potts AIS neg-logLL")
-        )
+        metrics_for_correlation_list.append((-ais_ll_p_all_samples / D_len, "Potts AIS neg-logLL"))
     for y_metric_values, metric_tag_corr in metrics_for_correlation_list:
         if y_metric_values is None:
             continue
@@ -1696,23 +1610,17 @@ def main():
                 format_p_value(spearman_p_val),
             ]
         )
-    x_axis_label_for_corr = (
-        "log10(RC+1)" if not FREQ_ALREADY_LOG else "RC (log10-transformed)"
-    )
+    x_axis_label_for_corr = "log10(RC+1)" if not FREQ_ALREADY_LOG else "RC (log10-transformed)"
     log_table(
         f"Correlation: Metrics vs. Read Count ({x_axis_label_for_corr})",
         ["Metric", "Pearson r", "p-value", "Spearman ρ", "p-value"],
         correlation_rows_data,
     )
     scatter_ais_neg_ll_s_data = (
-        -ais_ll_s_all_samples
-        if COMPUTE_AIS and ais_ll_s_all_samples is not None
-        else None
+        -ais_ll_s_all_samples if COMPUTE_AIS and ais_ll_s_all_samples is not None else None
     )
     scatter_ais_neg_ll_p_data = (
-        -ais_ll_p_all_samples
-        if COMPUTE_AIS and ais_ll_p_all_samples is not None
-        else None
+        -ais_ll_p_all_samples if COMPUTE_AIS and ais_ll_p_all_samples is not None else None
     )
     scatter_plot_metrics_vs_rc(
         read_counts_for_x=rc_weights,
@@ -1730,15 +1638,9 @@ def main():
     )
     diff_re_values = re_p - re_s
     diff_pl_values = pl_p - pl_s
-    _, p_shapiro_re_diff = (
-        shapiro(diff_re_values) if len(diff_re_values) >= 3 else (np.nan, np.nan)
-    )
-    _, p_shapiro_pl_diff = (
-        shapiro(diff_pl_values) if len(diff_pl_values) >= 3 else (np.nan, np.nan)
-    )
-    log_message(
-        "\n=== Shapiro-Wilk Test for Normality of Differences (Potts - Single) ==="
-    )
+    _, p_shapiro_re_diff = shapiro(diff_re_values) if len(diff_re_values) >= 3 else (np.nan, np.nan)
+    _, p_shapiro_pl_diff = shapiro(diff_pl_values) if len(diff_pl_values) >= 3 else (np.nan, np.nan)
+    log_message("\n=== Shapiro-Wilk Test for Normality of Differences (Potts - Single) ===")
     log_message(
         f" Recon Error diff: p={format_p_value(p_shapiro_re_diff)}  => "
         + (
@@ -1757,18 +1659,9 @@ def main():
     )
     p_shapiro_ais_neg_ll_diff = np.nan
     diff_ais_neg_ll_metric_values = None
-    if (
-        COMPUTE_AIS
-        and ais_ll_s_all_samples is not None
-        and ais_ll_p_all_samples is not None
-    ):
-        diff_ais_neg_ll_metric_values = (
-            -ais_ll_p_all_samples + ais_ll_s_all_samples
-        ) / D_len
-    if (
-        diff_ais_neg_ll_metric_values is not None
-        and len(diff_ais_neg_ll_metric_values) >= 3
-    ):
+    if COMPUTE_AIS and ais_ll_s_all_samples is not None and ais_ll_p_all_samples is not None:
+        diff_ais_neg_ll_metric_values = (-ais_ll_p_all_samples + ais_ll_s_all_samples) / D_len
+    if diff_ais_neg_ll_metric_values is not None and len(diff_ais_neg_ll_metric_values) >= 3:
         _, p_shapiro_ais_neg_ll_diff = shapiro(diff_ais_neg_ll_metric_values)
     log_message(
         f" AIS neg-logLL diff: p={format_p_value(p_shapiro_ais_neg_ll_diff)} => "
@@ -1779,25 +1672,14 @@ def main():
         )
     )
     log_message("")
+    log_message("=== Recommended Statistical Test (based on normality of differences) ===")
     log_message(
-        "=== Recommended Statistical Test (based on normality of differences) ==="
+        " " + recommend_statistical_test(p_shapiro_re_diff, "Reconstruction Error difference")
     )
-    log_message(
-        " "
-        + recommend_statistical_test(
-            p_shapiro_re_diff, "Reconstruction Error difference"
-        )
-    )
-    log_message(
-        " "
-        + recommend_statistical_test(p_shapiro_pl_diff, "Pseudo neg-logPL difference")
-    )
+    log_message(" " + recommend_statistical_test(p_shapiro_pl_diff, "Pseudo neg-logPL difference"))
     if COMPUTE_AIS and diff_ais_neg_ll_metric_values is not None:
         log_message(
-            " "
-            + recommend_statistical_test(
-                p_shapiro_ais_neg_ll_diff, "AIS neg-logLL difference"
-            )
+            " " + recommend_statistical_test(p_shapiro_ais_neg_ll_diff, "AIS neg-logLL difference")
         )
     log_message("")
     test_rows_unweighted_t_data, test_rows_unweighted_wilcoxon_data = [], []
@@ -1824,9 +1706,7 @@ def main():
         if diff_values_test is None or len(diff_values_test) < 2:
             continue
         if DO_UW:
-            _t_stat_uw_val, _p_t_uw_val = ttest_rel(
-                y_values_test, x_values_test, nan_policy="omit"
-            )
+            _t_stat_uw_val, _p_t_uw_val = ttest_rel(y_values_test, x_values_test, nan_policy="omit")
             _d_z_uw_val = d_cohen_z(diff_values_test)
             test_rows_unweighted_t_data.append(
                 [
@@ -1919,9 +1799,7 @@ def main():
     ):
         """差分データのヒストグラムをプロット"""
         if diff_data is None or len(diff_data) < 3:
-            log_message(
-                f"[INFO] Skipping histogram for {metric_name} due to insufficient data."
-            )
+            log_message(f"[INFO] Skipping histogram for {metric_name} due to insufficient data.")
             return
 
         fig, ax = plt.subplots(figsize=(7, 5), dpi=150, constrained_layout=True)
@@ -1935,18 +1813,14 @@ def main():
             weights=np.ones_like(diff_data) / len(diff_data),
         )
         ax.axvline(0, color="#CC3311", linestyle="--", linewidth=1.5, alpha=0.9)
-        ax.set_xlabel(
-            f"Difference in {metric_name} {unit}\n(multi-β RBM − single-β RBM)"
-        )
+        ax.set_xlabel(f"Difference in {metric_name} {unit}\n(multi-β RBM − single-β RBM)")
         ax.set_ylabel("Frequency")
         ax.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=1.0))
         ax.grid(True, which="major", linestyle=":", linewidth="0.5", color="grey")
 
         plt.savefig(RESULT_DIR / output_filename)
         plt.close(fig)
-        log_message(
-            f"[INFO] Saved difference histogram to {RESULT_DIR / output_filename}"
-        )
+        log_message(f"[INFO] Saved difference histogram to {RESULT_DIR / output_filename}")
 
     def plot_model_scatter(
         x_data: np.ndarray,
@@ -2031,9 +1905,7 @@ def main():
 
         plt.savefig(RESULT_DIR / output_filename)
         plt.close(fig)
-        log_message(
-            f"[INFO] Saved model scatter plot to {RESULT_DIR / output_filename}"
-        )
+        log_message(f"[INFO] Saved model scatter plot to {RESULT_DIR / output_filename}")
 
     # --- Call the new plotting functions ---
     plot_difference_histogram(
@@ -2099,22 +1971,15 @@ def main():
             log_scale=True,
         )
 
-    log_message(
-        "\n[INFO] Starting sequence generation and overlap analysis (novelty)..."
-    )
+    log_message("\n[INFO] Starting sequence generation and overlap analysis (novelty)...")
     v_samples_s_rbm_gen = sample_from_single_rbm(s_rbm, NUM_SAMPLES, BURN_IN, dev)
     generated_seqs_s_list = [
-        onehot_to_rna_seq(v_samples_s_rbm_gen[i].cpu())
-        for i in range(v_samples_s_rbm_gen.size(0))
+        onehot_to_rna_seq(v_samples_s_rbm_gen[i].cpu()) for i in range(v_samples_s_rbm_gen.size(0))
     ]
-    novel_generated_seqs_s_list = [
-        s for s in generated_seqs_s_list if s not in train_seqs_set
-    ]
+    novel_generated_seqs_s_list = [s for s in generated_seqs_s_list if s not in train_seqs_set]
     generated_seqs_p_combined_list: List[str] = []
     if num_betas > 0:
-        samples_per_beta_val = NUM_SAMPLES // num_betas + (
-            1 if NUM_SAMPLES % num_betas > 0 else 0
-        )
+        samples_per_beta_val = NUM_SAMPLES // num_betas + (1 if NUM_SAMPLES % num_betas > 0 else 0)
         for b_idx_gen in range(num_betas):
             v_samples_p_tmp_gen = sample_from_rbm(
                 p_rbm, b_idx_gen, samples_per_beta_val, BURN_IN, dev
@@ -2124,14 +1989,10 @@ def main():
                 for i in range(v_samples_p_tmp_gen.size(0))
             )
         novel_generated_seqs_p_list = [
-            s
-            for s in generated_seqs_p_combined_list[:NUM_SAMPLES]
-            if s not in train_seqs_set
+            s for s in generated_seqs_p_combined_list[:NUM_SAMPLES] if s not in train_seqs_set
         ]
     else:
-        log_message(
-            "[WARN] Num_betas not positive. Skipping Potts sampling for novelty."
-        )
+        log_message("[WARN] Num_betas not positive. Skipping Potts sampling for novelty.")
         novel_generated_seqs_p_list = []
 
     def get_uniqueness_statistics(sequence_list: List[str]) -> Tuple[int, float, int]:
@@ -2172,15 +2033,9 @@ def main():
     overlap_s_at_N_values, overlap_p_at_N_values = [], []
     n_values_for_overlap_plot = list(range(1, MAX_N + 1))
     for n_overlap_val in n_values_for_overlap_plot:
-        gen_s_top_n_set = set(
-            s for s, _ in freq_counter_s_novel_gen.most_common(n_overlap_val)
-        )
-        gen_p_top_n_set = set(
-            s for s, _ in freq_counter_p_novel_gen.most_common(n_overlap_val)
-        )
-        ref_test_current_n_set = set(
-            reference_top_N_test_sequences_list[:n_overlap_val]
-        )
+        gen_s_top_n_set = set(s for s, _ in freq_counter_s_novel_gen.most_common(n_overlap_val))
+        gen_p_top_n_set = set(s for s, _ in freq_counter_p_novel_gen.most_common(n_overlap_val))
+        ref_test_current_n_set = set(reference_top_N_test_sequences_list[:n_overlap_val])
         overlap_s_at_N_values.append(
             calculate_overlap_ratio(ref_test_current_n_set, gen_s_top_n_set)
             if n_overlap_val > 0
@@ -2219,9 +2074,7 @@ def main():
     plt.tight_layout()
     plt.savefig(RESULT_DIR / "overlap_at_N_novel.png")
     plt.close()
-    log_message(
-        f"[INFO] Saved Overlap@N plot to {RESULT_DIR / 'overlap_at_N_novel.png'}"
-    )
+    log_message(f"[INFO] Saved Overlap@N plot to {RESULT_DIR / 'overlap_at_N_novel.png'}")
 
     SUMMARY_TXT.write_text("\n".join(_summary_messages), encoding="utf-8")
     log_message(f"\n[INFO] Evaluation summary written to {SUMMARY_TXT}")
@@ -2241,21 +2094,15 @@ if __name__ == "__main__":
             if "log_message" in globals() and callable(log_message)
             else lambda msg: print(msg, file=sys.stderr)
         )
-        error_logger(f"\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+        error_logger("\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         error_logger(f"[FATAL ERROR in main execution] {type(e).__name__}: {e}")
-        error_logger(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n")
+        error_logger("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n")
         tb_str = traceback.format_exc()
         error_logger(f"Full Traceback:\n{tb_str}")
-        if (
-            "SUMMARY_TXT" in globals()
-            and "log_message" in globals()
-            and callable(log_message)
-        ):
+        if "SUMMARY_TXT" in globals() and "log_message" in globals() and callable(log_message):
             try:
                 summary_file_path = (
-                    Path(SUMMARY_TXT)
-                    if not isinstance(SUMMARY_TXT, Path)
-                    else SUMMARY_TXT
+                    Path(SUMMARY_TXT) if not isinstance(SUMMARY_TXT, Path) else SUMMARY_TXT
                 )
                 summary_file_path.parent.mkdir(parents=True, exist_ok=True)
                 with summary_file_path.open("a", encoding="utf-8") as f_summary:

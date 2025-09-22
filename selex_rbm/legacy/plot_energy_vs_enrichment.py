@@ -18,7 +18,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 from typing import Counter as CounterType
-from typing import Dict, List, Set, Tuple
+from typing import List, Set, Tuple
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -75,9 +75,7 @@ class FitnessRBM(nn.Module):
         return -v_b - hidden_term
 
 
-def load_rbm_model(
-    ckpt_path: Path, n_vis: int, n_hid: int, device: torch.device
-) -> FitnessRBM:
+def load_rbm_model(ckpt_path: Path, n_vis: int, n_hid: int, device: torch.device) -> FitnessRBM:
     print(f"モデルのチェックポイントを読み込み中: {ckpt_path}")
     if not ckpt_path.exists():
         raise FileNotFoundError(f"{ckpt_path}")
@@ -102,12 +100,10 @@ def calculate_energies(
     print(f"{len(sequences)} 件の配列についてエネルギーを計算中...")
     energies_relu = []
     with torch.no_grad():
-        for i in tqdm(
-            range(0, len(sequences), BATCH_SIZE), desc="  - エネルギー計算中"
-        ):
-            v_batch = torch.stack(
-                [seq_to_onehot(s) for s in sequences[i : i + BATCH_SIZE]]
-            ).to(device)
+        for i in tqdm(range(0, len(sequences), BATCH_SIZE), desc="  - エネルギー計算中"):
+            v_batch = torch.stack([seq_to_onehot(s) for s in sequences[i : i + BATCH_SIZE]]).to(
+                device
+            )
             energies_relu.extend(model.energy(v_batch).cpu().numpy())
     return pd.DataFrame({"sequence": sequences, "energy": energies_relu})
 
@@ -128,9 +124,7 @@ def load_split_info(split_json_path: Path) -> Tuple[Set[str], Set[str]]:
     train_seqs, test_seqs = set(split_data.get("train_seqs", [])), set(
         split_data.get("test_seqs", [])
     )
-    print(
-        f"[INFO] Loaded split info: {len(train_seqs)} train, {len(test_seqs)} test sequences."
-    )
+    print(f"[INFO] Loaded split info: {len(train_seqs)} train, {len(test_seqs)} test sequences.")
     return train_seqs, test_seqs
 
 
@@ -157,9 +151,7 @@ def calculate_experimental_data(
         print(f"  - Round {r} を処理中...")
         for fq_path in tqdm(files, desc=f"    - Parsing R{r}"):
             with (
-                gzip.open(fq_path, "rt")
-                if str(fq_path).endswith(".gz")
-                else open(fq_path, "rt")
+                gzip.open(fq_path, "rt") if str(fq_path).endswith(".gz") else open(fq_path, "rt")
             ) as fh:
                 for i, line in enumerate(fh):
                     if i % 4 == 1:
@@ -172,9 +164,7 @@ def calculate_experimental_data(
                                 r_counts[seq[start:e_idx]] += 1
         return r_counts
 
-    counts_prev, counts_final = parse_round_data(prev_round), parse_round_data(
-        final_round
-    )
+    counts_prev, counts_final = parse_round_data(prev_round), parse_round_data(final_round)
     total_prev, total_final = sum(counts_prev.values()), sum(counts_final.values())
     if total_prev == 0 or total_final == 0:
         raise ValueError("リードカウントが0のラウンドがあります。")
@@ -213,9 +203,7 @@ def plot_correlation(
     print(f"相関プロットを作成中: {output_path.name}")
     df_plot = df_merged.dropna(subset=[energy_col, exp_data_col]).copy()
     df_plot[exp_data_col] = np.log10(df_plot[exp_data_col].clip(lower=1e-9))
-    df_plot = df_plot[
-        np.isfinite(df_plot[energy_col]) & np.isfinite(df_plot[exp_data_col])
-    ]
+    df_plot = df_plot[np.isfinite(df_plot[energy_col]) & np.isfinite(df_plot[exp_data_col])]
     if df_plot.empty:
         print(f"警告: {output_path.name} のプロット対象データがありません。")
         return

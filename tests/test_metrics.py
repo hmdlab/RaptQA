@@ -15,12 +15,8 @@ class MetricsTestCase(unittest.TestCase):
 
         self.assertTrue(math.isclose(metrics["L1"], 1.0, rel_tol=1e-6))
         self.assertTrue(math.isclose(metrics["L2"], math.sqrt(0.5), rel_tol=1e-6))
-        self.assertTrue(
-            math.isclose(metrics["KL"], math.log(2.0), rel_tol=1e-6)
-        )
-        self.assertTrue(
-            math.isclose(metrics["JS"], 0.2157615543, rel_tol=1e-6)
-        )
+        self.assertTrue(math.isclose(metrics["KL"], math.log(2.0), rel_tol=1e-6))
+        self.assertTrue(math.isclose(metrics["JS"], 0.2157615543, rel_tol=1e-6))
 
     def test_compute_timing_memory_cpu_returns_zero(self) -> None:
         allocated, reserved = compute_timing_memory(torch.device("cpu"))

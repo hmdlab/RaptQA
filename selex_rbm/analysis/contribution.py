@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, List, Optional, Sequence
@@ -10,7 +11,6 @@ from typing import Iterable, List, Optional, Sequence
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import tomllib
 from logomaker import Logo
 
 from selex_rbm.qubo.builder import load_rbm_parameters
@@ -261,7 +261,9 @@ class ContributionAnalyzer:
                 score = float(record.motif_scores[unit_idx])
                 weight_matrix = weights[:, :, unit_idx]
                 out_path = logo_dir / f"seq{seq_idx}_unit{unit_idx:03d}.png"
-                self._render_logo(weight_matrix, record.sequence, unit_idx, contrib, score, out_path)
+                self._render_logo(
+                    weight_matrix, record.sequence, unit_idx, contrib, score, out_path
+                )
         LOGGER.info("Logo plots written under %s", logo_dir)
         return logo_dir
 

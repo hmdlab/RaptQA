@@ -26,18 +26,32 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--epoch", type=int, help="Epoch number of the checkpoint to use.")
     parser.add_argument("--token", type=str, help="Amplify access token (sqbm mode).")
 
-    parser.add_argument("--weight-constraint", type=float, help="Weight constraint used in QUBO construction.")
+    parser.add_argument(
+        "--weight-constraint", type=float, help="Weight constraint used in QUBO construction."
+    )
     parser.add_argument("--top-k", type=int, help="Number of QUBO solutions to retain.")
-    parser.add_argument("--near-k", type=int, help="Number of nearest neighbours to annotate per solution.")
+    parser.add_argument(
+        "--near-k", type=int, help="Number of nearest neighbours to annotate per solution."
+    )
     parser.add_argument("--timeout-ms", type=int, help="Amplify solver timeout in milliseconds.")
-    parser.add_argument("--max-hiddens", type=int, help="Maximum active hidden units during sampling.")
+    parser.add_argument(
+        "--max-hiddens", type=int, help="Maximum active hidden units during sampling."
+    )
     parser.add_argument("--num-solves", type=int, help="Number of solver iterations to perform.")
-    parser.add_argument("--output-dir", type=str, help="Optional override for the output directory.")
+    parser.add_argument(
+        "--output-dir", type=str, help="Optional override for the output directory."
+    )
     parser.add_argument("--solver-mode", type=str, help="Solver backend ('sqbm' or 'simulated').")
-    parser.add_argument("--simulation-samples", type=int, help="Number of samples for simulated solver.")
-    parser.add_argument("--beta-index", type=int, help="Round index (cyclic) used for reference sequences.")
+    parser.add_argument(
+        "--simulation-samples", type=int, help="Number of samples for simulated solver."
+    )
+    parser.add_argument(
+        "--beta-index", type=int, help="Round index (cyclic) used for reference sequences."
+    )
     parser.add_argument("--seed", type=int, help="Random seed used by local sampling.")
-    parser.add_argument("--csv-encoding", type=str, help="Encoding for the generated CSV (default utf-8-sig).")
+    parser.add_argument(
+        "--csv-encoding", type=str, help="Encoding for the generated CSV (default utf-8-sig)."
+    )
 
     return parser
 

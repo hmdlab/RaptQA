@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Iterable, List, Sequence
+from typing import Dict, List, Sequence
 
 import numpy as np
 import pandas as pd
@@ -48,7 +48,9 @@ def load_reference_sequences(
 def _iter_sequences_for_round(dataset: RnaSeqBetaDataset, round_number: int):
     bidx_to_round = dataset.get_rounds_sorted()
     target_indices = [
-        idx for idx in range(len(dataset)) if bidx_to_round[dataset.get_full_record(idx)[1]] == round_number
+        idx
+        for idx in range(len(dataset))
+        if bidx_to_round[dataset.get_full_record(idx)[1]] == round_number
     ]
     for idx in target_indices:
         one_hot, _, rc, seq_id = dataset.get_full_record(idx)

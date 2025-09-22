@@ -21,8 +21,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Convert FASTQ files into CSV summaries of random regions.",
     )
     fastq_parser.add_argument("input_dir", type=str, help="Directory containing FASTQ files.")
-    fastq_parser.add_argument("prefix", type=str, help="Prefix sequence preceding the random region.")
-    fastq_parser.add_argument("suffix", type=str, help="Suffix sequence following the random region.")
+    fastq_parser.add_argument(
+        "prefix", type=str, help="Prefix sequence preceding the random region."
+    )
+    fastq_parser.add_argument(
+        "suffix", type=str, help="Suffix sequence following the random region."
+    )
     fastq_parser.add_argument(
         "--output-dir",
         type=str,

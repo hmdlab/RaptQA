@@ -34,7 +34,7 @@ import pandas as pd
 import torch
 from logomaker import Logo
 from matplotlib import gridspec
-from scipy.special import expit, logit
+from scipy.special import expit
 
 from selex_rbm import RnaSeqBetaDataset
 from selex_rbm.models import BetaPottsRBM, SingleBetaRBM
@@ -374,9 +374,7 @@ def draw_unit(fig, w: np.ndarray, X: np.ndarray, b: float, stats: dict) -> None:
     seq_len = w.shape[0]  # モチーフの長さを取得
     for i in range(5, seq_len, 5):
         # 5番目、10番目... の文字の右側に線を引く (x座標は0から始まるため i - 0.5)
-        ax_logo.axvline(
-            x=i - 0.5, color="gray", linestyle="--", linewidth=0.7, alpha=0.8
-        )
+        ax_logo.axvline(x=i - 0.5, color="gray", linestyle="--", linewidth=0.7, alpha=0.8)
     # モチーフの長さを取得
     seq_len = w.shape[0]
 
@@ -392,9 +390,7 @@ def draw_unit(fig, w: np.ndarray, X: np.ndarray, b: float, stats: dict) -> None:
 
     # 2) 入力ヒスト & sigmoid
     I = (X * w).sum(axis=(1, 2))
-    ax_hist.hist(
-        I, bins=BIN_HIST, density=True, color="lightgray", alpha=0.6, edgecolor="k"
-    )
+    ax_hist.hist(I, bins=BIN_HIST, density=True, color="lightgray", alpha=0.6, edgecolor="k")
     xs = np.linspace(I.min(), I.max(), 300)
     ax_sig = ax_hist.twinx()
     ax_sig.plot(xs, expit(xs + b), "r-", lw=1.4)
@@ -406,8 +402,7 @@ def draw_unit(fig, w: np.ndarray, X: np.ndarray, b: float, stats: dict) -> None:
 
     # 3) テキスト
     txt = "\n".join(
-        f"{k:6s}: {v:8.2f}" if isinstance(v, float) else f"{k:6s}: {v}"
-        for k, v in stats.items()
+        f"{k:6s}: {v:8.2f}" if isinstance(v, float) else f"{k:6s}: {v}" for k, v in stats.items()
     )
     ax_txt.axis("off")
     ax_txt.text(0, 1, txt, va="top", fontsize=9)
@@ -446,9 +441,7 @@ def main() -> None:
         mean_h = p_h.mean()
 
         log_term = np.log1p(np.exp(logits))
-        delta_E = (
-            log_term[p_h > 0.5].mean() - log_term.mean() if (p_h > 0.5).any() else 0.0
-        )
+        delta_E = log_term[p_h > 0.5].mean() - log_term.mean() if (p_h > 0.5).any() else 0.0
         ic_val = information_content(w_u)
 
         stats = {
@@ -474,9 +467,7 @@ def main() -> None:
         plt.close(fig)
         print(f"[INFO] saved {out_img.name}")
 
-        rows.append(
-            {k: round(v, 4) if isinstance(v, float) else v for k, v in stats.items()}
-        )
+        rows.append({k: round(v, 4) if isinstance(v, float) else v for k, v in stats.items()})
 
     # -------- CSV --------
     df = pd.DataFrame(rows)

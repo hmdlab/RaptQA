@@ -13,13 +13,14 @@ from typing import Dict, List, Optional, Sequence
 import matplotlib
 
 matplotlib.use("Agg", force=True)
+import tomllib
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import tomllib
+from logomaker import Logo
 from rapidfuzz.distance import Levenshtein
 from sklearn.manifold import TSNE
-from logomaker import Logo
 
 LOGGER = logging.getLogger(__name__)
 
@@ -58,6 +59,7 @@ class SequenceDiversityResult:
 # Configuration loading
 # ---------------------------------------------------------------------------
 
+
 def load_diversity_config(path: str | Path) -> SequenceDiversityConfig:
     with Path(path).open("rb") as fh:
         payload = tomllib.load(fh)
@@ -82,6 +84,7 @@ def load_diversity_config(path: str | Path) -> SequenceDiversityConfig:
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _resolve_output_dir(cfg: SequenceDiversityConfig) -> Path:
     if cfg.output_dir is not None:
@@ -166,7 +169,9 @@ def _plot_sequence_logo(sequences: Sequence[str], output_path: Path) -> None:
     plt.close()
 
 
-def _plot_heatmap(distances: np.ndarray, labels: Sequence[str], output_path: Path, *, clustered: bool) -> None:
+def _plot_heatmap(
+    distances: np.ndarray, labels: Sequence[str], output_path: Path, *, clustered: bool
+) -> None:
     if distances.size == 0:
         LOGGER.warning("Skipping heatmap (distance matrix empty).")
         return
@@ -242,6 +247,7 @@ def _plot_tsne(
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def run_from_config(cfg: SequenceDiversityConfig) -> SequenceDiversityResult:
     output_dir = _resolve_output_dir(cfg)

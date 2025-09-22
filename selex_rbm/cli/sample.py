@@ -21,12 +21,24 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--checkpoint-dir", type=Path, help="Directory containing RBM checkpoints.")
     parser.add_argument("--epoch", type=int, help="Checkpoint epoch to sample from.")
 
-    parser.add_argument("--beta-index", type=int, help="Cyclic beta index selecting the round (default -1).")
-    parser.add_argument("--num-samples", type=int, help="Number of Gibbs samples to draw (default 1e6).")
+    parser.add_argument(
+        "--beta-index", type=int, help="Cyclic beta index selecting the round (default -1)."
+    )
+    parser.add_argument(
+        "--num-samples", type=int, help="Number of Gibbs samples to draw (default 1e6)."
+    )
     parser.add_argument("--top-x", type=int, help="Number of top sequences to keep (default 1000).")
-    parser.add_argument("--top-y", type=int, help="Nearest neighbours per top sequence (default 10).")
-    parser.add_argument("--burn-in", type=int, help="Burn-in iterations before collecting samples (default 50).")
-    parser.add_argument("--csv-encoding", type=str, help="Encoding used when writing the CSV output (default utf-8-sig).")
+    parser.add_argument(
+        "--top-y", type=int, help="Nearest neighbours per top sequence (default 10)."
+    )
+    parser.add_argument(
+        "--burn-in", type=int, help="Burn-in iterations before collecting samples (default 50)."
+    )
+    parser.add_argument(
+        "--csv-encoding",
+        type=str,
+        help="Encoding used when writing the CSV output (default utf-8-sig).",
+    )
     parser.add_argument("--output-dir", type=Path, help="Output directory override.")
 
     parser.add_argument(

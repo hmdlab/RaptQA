@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
-from typing import Iterable, Iterator, List, Optional
+from typing import List, Optional
 
 import pandas as pd
 
@@ -64,7 +64,9 @@ def fastq_to_csv(
             "read_counts": count,
             "Freq": count / sum(counts.values()),
         }
-        for idx, (seq, count) in enumerate(sorted(counts.items(), key=lambda x: x[1], reverse=True), start=1)
+        for idx, (seq, count) in enumerate(
+            sorted(counts.items(), key=lambda x: x[1], reverse=True), start=1
+        )
     ]
     df = pd.DataFrame(rows)
     df.to_csv(output_path, index=False)
@@ -92,4 +94,3 @@ def batch_fastq_to_csv(
         out_path = output_root / fastq_path.with_suffix(".csv").name
         written.append(fastq_to_csv(fastq_path, prefix=prefix, suffix=suffix, output_path=out_path))
     return written
-

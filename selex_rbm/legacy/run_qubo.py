@@ -16,8 +16,7 @@ from typing import Dict, List, Tuple
 import numpy as np
 import pandas as pd
 import torch
-from amplify import (AmplifyClient, Poly, ToshibaSQBM2Client,
-                     VariableGenerator, one_hot, solve)
+from amplify import AmplifyClient, Poly, ToshibaSQBM2Client, VariableGenerator, one_hot, solve
 from rapidfuzz.distance import Levenshtein
 from rapidfuzz.process import cdist
 
@@ -468,9 +467,7 @@ def load_original_sequences(
                 seq_cnt[seq] = seq_cnt.get(seq, 0.0) + float(rc)
 
     if not seq_cnt:
-        raise RuntimeError(
-            f"No sequences of length {target_len} found in round {target_round}."
-        )
+        raise RuntimeError(f"No sequences of length {target_len} found in round {target_round}.")
 
     ranked = sorted(seq_cnt.items(), key=lambda kv: (-kv[1], kv[0]))
     rank_map = {s: i + 1 for i, (s, _) in enumerate(ranked)}

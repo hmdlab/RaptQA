@@ -23,9 +23,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     # Common overrides
     parser.add_argument("--data-dir", type=Path, help="Directory containing SELEX round CSVs.")
-    parser.add_argument(
-        "--checkpoint-dir", type=Path, help="Directory containing RBM checkpoints."
-    )
+    parser.add_argument("--checkpoint-dir", type=Path, help="Directory containing RBM checkpoints.")
     parser.add_argument("--epoch", type=int, help="Checkpoint epoch to evaluate.")
     parser.add_argument(
         "--single-checkpoint",
@@ -34,9 +32,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--split-json", type=Path, help="Path to split_info.json.")
     parser.add_argument("--output-dir", type=Path, help="Output directory override.")
-    parser.add_argument("--summary-path", type=Path, help="Output path for evaluation summary text.")
+    parser.add_argument(
+        "--summary-path", type=Path, help="Output path for evaluation summary text."
+    )
 
-    parser.add_argument("--top-n", type=int, help="Number of top sequences to analyse (default 50).")
+    parser.add_argument(
+        "--top-n", type=int, help="Number of top sequences to analyse (default 50)."
+    )
     parser.add_argument(
         "--overlap-max-n",
         type=int,
@@ -47,7 +49,9 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Number of samples to draw from the models (default 1000).",
     )
-    parser.add_argument("--burn-in", type=int, help="Gibbs sampling burn-in iterations (default 50).")
+    parser.add_argument(
+        "--burn-in", type=int, help="Gibbs sampling burn-in iterations (default 50)."
+    )
     parser.add_argument("--seed", type=int, help="Random seed controlling evaluation sampling.")
 
     parser.add_argument(

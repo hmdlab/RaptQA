@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-import json
+import logging
 import random
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence
-
-import logging
+from typing import Dict, List, Optional, Sequence
 
 import matplotlib
 
 matplotlib.use("Agg", force=True)
+import tomllib
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import tomllib
 import torch
 from rapidfuzz.distance import Levenshtein
 
@@ -71,6 +70,7 @@ class QuboMetricsOutput:
 # Configuration loading
 # ---------------------------------------------------------------------------
 
+
 def load_qubo_metrics_config(path: str | Path) -> QuboMetricsConfig:
     with Path(path).open("rb") as fh:
         payload = tomllib.load(fh)
@@ -101,6 +101,7 @@ def load_qubo_metrics_config(path: str | Path) -> QuboMetricsConfig:
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _resolve_output_dir(cfg: QuboMetricsConfig) -> Path:
     if cfg.output_dir is not None:
@@ -244,6 +245,7 @@ def _novelty_scores(
 # Plot helpers
 # ---------------------------------------------------------------------------
 
+
 def _plot_energy_histogram(df: pd.DataFrame, output_path: Path) -> None:
     plt.figure(figsize=(8, 5))
     categories = df["category"].unique()
@@ -331,6 +333,7 @@ def _plot_energy_vs_novelty(df: pd.DataFrame, output_path: Path) -> None:
 # Public API
 # ---------------------------------------------------------------------------
 
+
 def run_from_config(cfg: QuboMetricsConfig) -> QuboMetricsOutput:
     rng = random.Random(cfg.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -345,7 +348,6 @@ def run_from_config(cfg: QuboMetricsConfig) -> QuboMetricsOutput:
     if cfg.initial_round not in round_to_idx or cfg.final_round not in round_to_idx:
         raise ValueError("Initial or final round not present in dataset.")
 
-    initial_idx = round_to_idx[cfg.initial_round]
     final_idx = round_to_idx[cfg.final_round]
 
     sequences_by_round: Dict[int, List[str]] = {r: [] for r in rounds}
@@ -361,8 +363,7 @@ def run_from_config(cfg: QuboMetricsConfig) -> QuboMetricsOutput:
         sequences_by_round[cfg.final_round], cfg.max_dataset_sequences, rng
     )
     random_sequences = [
-        "".join(rng.choices(cfg.alphabet, k=cfg.seq_length))
-        for _ in range(cfg.num_random_seqs)
+        "".join(rng.choices(cfg.alphabet, k=cfg.seq_length)) for _ in range(cfg.num_random_seqs)
     ]
 
     model = _load_single_model(cfg.checkpoint_path, beta_idx=final_idx, device=device)
@@ -370,9 +371,7 @@ def run_from_config(cfg: QuboMetricsConfig) -> QuboMetricsOutput:
     energies_generated = _compute_energies(
         model, generated_sequences, cfg.alphabet, device, cfg.batch_size
     )
-    energies_final = _compute_energies(
-        model, final_sequences, cfg.alphabet, device, cfg.batch_size
-    )
+    energies_final = _compute_energies(model, final_sequences, cfg.alphabet, device, cfg.batch_size)
     energies_initial = _compute_energies(
         model, initial_sequences, cfg.alphabet, device, cfg.batch_size
     )
@@ -384,14 +383,21 @@ def run_from_config(cfg: QuboMetricsConfig) -> QuboMetricsOutput:
 
     records: List[Dict[str, object]] = []
 
-    def _extend(series_sequences: Sequence[str], energies: np.ndarray, label: str, novelty: Optional[List[int]] = None) -> None:
+    def _extend(
+        series_sequences: Sequence[str],
+        energies: np.ndarray,
+        label: str,
+        novelty: Optional[List[int]] = None,
+    ) -> None:
         for idx, seq in enumerate(series_sequences):
             energy_val = float(energies[idx]) if idx < len(energies) else float("nan")
             record = {
                 "sequence": seq,
                 "energy": energy_val,
                 "category": label,
-                "novelty": int(novelty[idx]) if novelty is not None and idx < len(novelty) else None,
+                "novelty": (
+                    int(novelty[idx]) if novelty is not None and idx < len(novelty) else None
+                ),
             }
             records.append(record)
 

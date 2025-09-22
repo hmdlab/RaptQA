@@ -49,7 +49,9 @@ def load_toy_dataset_config(path: str | Path) -> ToyDatasetConfig:
     )
 
 
-def _generate_one_hot_init(batch_size: int, D: int, Q: int, *, device: torch.device) -> torch.Tensor:
+def _generate_one_hot_init(
+    batch_size: int, D: int, Q: int, *, device: torch.device
+) -> torch.Tensor:
     cats_2d = torch.randint(0, Q, (batch_size, D), device=device)
     return F.one_hot(cats_2d, num_classes=Q).float().view(batch_size, D * Q)
 

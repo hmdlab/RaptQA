@@ -18,4 +18,3 @@ __all__ = [
 def main(config_path: str) -> None:
     cfg = load_toy_dataset_config(config_path)
     generate_toy_dataset(cfg)
-

@@ -85,9 +85,7 @@ def open_maybe_gzip(path: Path):
     return open(path, "rt")
 
 
-def extract_random_region(
-    seq: str, fwd: str, rev: str
-) -> Optional[Tuple[str, Tuple[int, int]]]:
+def extract_random_region(seq: str, fwd: str, rev: str) -> Optional[Tuple[str, Tuple[int, int]]]:
     """
     PREFIX(fwd) と SUFFIX(rev) に挟まれた random region を返す。
     返り値: (random_seq, (start, end))  start/endはrandomのインデックス範囲 [start, end)
@@ -128,9 +126,7 @@ def detect_round_from_name(path: Path) -> Optional[int]:
 # ────────────────────────────────────────────────────────────────────
 # FASTQ パース＆集計
 # ────────────────────────────────────────────────────────────────────
-def parse_fastq_and_count(
-    path: Path, fwd: str, rev: str, min_len: int, max_len: int
-) -> dict:
+def parse_fastq_and_count(path: Path, fwd: str, rev: str, min_len: int, max_len: int) -> dict:
     """
     1本のFASTQから、raw/filtered/unique、fail理由別件数、seqカウント等を集計。
     戻り値 dict には以下が入る：
@@ -459,9 +455,7 @@ def write_filtering_parameters_tex(out_dir: Path):
         {"parameter": "reverse primer", "value": _mono_seq(REVERSE_PRIMER)},
     ]
     if MIN_LEN == MAX_LEN:
-        rows.append(
-            {"parameter": "random region length (fixed)", "value": f"{MIN_LEN} nt"}
-        )
+        rows.append({"parameter": "random region length (fixed)", "value": f"{MIN_LEN} nt"})
     else:
         rows.extend(
             [
@@ -537,9 +531,7 @@ def main() -> None:
         q_filt_vals: List[float] = []
 
         for fq in round_files[r]:
-            res = parse_fastq_and_count(
-                fq, FORWARD_PRIMER, REVERSE_PRIMER, MIN_LEN, MAX_LEN
-            )
+            res = parse_fastq_and_count(fq, FORWARD_PRIMER, REVERSE_PRIMER, MIN_LEN, MAX_LEN)
             raw += res["raw_reads"]
             filt += res["filtered_reads"]
             cnt.update(res["counts"])
@@ -564,9 +556,7 @@ def main() -> None:
         round_gc_mean[r] = float(np.mean(gc_vals)) if gc_vals else float("nan")
         round_len_mean[r] = float(np.mean(len_vals)) if len_vals else float("nan")
         round_q_raw[r] = float(np.mean(q_raw_vals)) if q_raw_vals else float("nan")
-        round_q_filtered[r] = (
-            float(np.mean(q_filt_vals)) if q_filt_vals else float("nan")
-        )
+        round_q_filtered[r] = float(np.mean(q_filt_vals)) if q_filt_vals else float("nan")
 
     # ── ラウンドサマリ表 ─────────────────────────────────────
     rows = []
@@ -602,9 +592,9 @@ def main() -> None:
             unique_over_filtered=lambda d: (d["unique_over_filtered"] * 100),
         )
         # 要望：len(mean) と total reads for frequency を LaTeX から削除（CSVは維持）
-        .drop(
-            columns=["len_mean", "total_reads_for_frequency"], errors="ignore"
-        ).rename(columns=ROUND_COL_MAP)
+        .drop(columns=["len_mean", "total_reads_for_frequency"], errors="ignore").rename(
+            columns=ROUND_COL_MAP
+        )
     )
 
     # 2 桁固定のフォーマッタ

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 from selex_rbm.preprocess.htselex import (
     HtSelexExtractorConfig,
     extract_htselex_dataset,

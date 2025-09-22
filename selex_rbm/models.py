@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Tuple
+from typing import Optional, Tuple, cast
 
-import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -37,7 +36,6 @@ class SingleBetaRBM(nn.Module):
         self.b_h = nn.Parameter(-torch.ones(hidden_units))
 
     def sample_h(self, v: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-        B = v.size(0)
         W2d = self.W.view(self.D * self.Q, self.hidden_units)
         lin = v @ W2d + self.b_h
         p_h = torch.sigmoid(lin)
@@ -85,9 +83,7 @@ class SingleBetaRBM(nn.Module):
         return self.l1_square_regularization() + self.l1_regularization()
 
 
-def single_beta_cd_loss(
-    rbm: SingleBetaRBM, v0: torch.Tensor, cd_k: int = 1
-) -> torch.Tensor:
+def single_beta_cd_loss(rbm: SingleBetaRBM, v0: torch.Tensor, cd_k: int = 1) -> torch.Tensor:
     F0 = rbm.free_energy(v0).mean()
     vk = v0.clone()
     for _ in range(cd_k):
@@ -172,10 +168,10 @@ class BetaSchedule(nn.Module):
 
     def forward(self) -> torch.Tensor:
         if self.K <= 2:
-            return self.fixed_betas
+            return cast(torch.Tensor, self.fixed_betas)
         diffs = F.softplus(self.diff_params)
         tail = 1.0 + torch.cumsum(diffs, dim=0)
-        head = self.head.to(tail.device)
+        head = cast(torch.Tensor, self.head).to(tail.device)
         betas = torch.cat([head, tail], dim=0)
         return betas
 
@@ -227,8 +223,9 @@ class BetaPottsRBM(nn.Module):
 
     def sample_h(
         self, v: torch.Tensor, beta_idx: torch.Tensor
-    ) -> Tuple[Tuple[Optional[torch.Tensor], torch.Tensor], Tuple[Optional[torch.Tensor], torch.Tensor]]:
-        B = v.size(0)
+    ) -> Tuple[
+        Tuple[Optional[torch.Tensor], torch.Tensor], Tuple[Optional[torch.Tensor], torch.Tensor]
+    ]:
         device = v.device
         v_flat = v
 
@@ -279,9 +276,7 @@ class BetaPottsRBM(nn.Module):
         v_out = oh.view(B, self.D * self.Q)
         return v_out, probs.view(B, self.D * self.Q)
 
-    def forward(
-        self, v: torch.Tensor, beta_idx: torch.Tensor
-    ) -> Tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, v: torch.Tensor, beta_idx: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         beta_idx = beta_idx.long().to(v.device)
         (h_E, h_G), _ = self.sample_h(v, beta_idx)
         v_recon, p_v = self.sample_v((h_E, h_G), beta_idx)
@@ -325,16 +320,11 @@ class BetaPottsRBM(nn.Module):
             return torch.tensor(0.0, device=self.W.device)
         W_flat = self.W.view(self.D * self.Q, self.hidden_units)
         gram = W_flat.t() @ W_flat
-        I = torch.eye(self.hidden_units, device=gram.device)
         diff = gram - torch.diag(torch.diagonal(gram))
         return self.diversity_lambda * diff.abs().sum()
 
     def regularization_loss(self) -> torch.Tensor:
-        return (
-            self.l1_square_regularization()
-            + self.l1_regularization()
-            + self.diversity_loss()
-        )
+        return self.l1_square_regularization() + self.l1_regularization() + self.diversity_loss()
 
 
 def sample_from_rbm(
@@ -421,9 +411,7 @@ def compute_pseudo_likelihood_incr(
             v_flipped = v.clone()
             v_flipped[batch_indices, sites, :] = 0
             v_flipped[batch_indices, sites, q] = 1
-            logits[:, q] = -rbm.free_energy(
-                v_flipped.view(v.size(0), D * Q), beta_idx
-            )
+            logits[:, q] = -rbm.free_energy(v_flipped.view(v.size(0), D * Q), beta_idx)
         logprob = logits.log_softmax(dim=1)
         target = v[batch_indices, sites, :]
         values = (target * logprob).sum(dim=1)
@@ -435,9 +423,7 @@ def compute_pseudo_likelihood_incr(
                 v_flipped = v.clone()
                 v_flipped[:, i, :] = 0
                 v_flipped[:, i, q] = 1
-                logits[:, q] = -rbm.free_energy(
-                    v_flipped.view(v.size(0), D * Q), beta_idx
-                )
+                logits[:, q] = -rbm.free_energy(v_flipped.view(v.size(0), D * Q), beta_idx)
             logprob = logits.log_softmax(dim=1)
             target = v[:, i, :]
             values += (target * logprob).sum(dim=1)

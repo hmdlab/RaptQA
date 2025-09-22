@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
-from typing import Iterable, List, Optional
+from typing import List, Optional
 
 import numpy as np
 import torch
@@ -88,6 +87,8 @@ class SQBMSolver(BaseSolver):
         if not token:
             raise ValueError("Amplify token is required for SQBM solver mode.")
 
+        from datetime import timedelta
+
         from amplify import (
             AmplifyClient,
             Poly,
@@ -96,7 +97,6 @@ class SQBMSolver(BaseSolver):
             one_hot,
             solve,
         )
-        from datetime import timedelta
 
         params = problem.rbm
         D, Q, H = params.weights.shape
@@ -105,9 +105,7 @@ class SQBMSolver(BaseSolver):
         v_var = gen.array("Binary", shape=(D, Q))
         h_var = gen.array("Binary", shape=(H,))
 
-        objective: Poly = (-params.visible_bias * v_var).sum() + (
-            -params.hidden_bias * h_var
-        ).sum()
+        objective: Poly = (-params.visible_bias * v_var).sum() + (-params.hidden_bias * h_var).sum()
         for i in range(D):
             for k in range(Q):
                 for j in range(H):
@@ -147,7 +145,6 @@ class SQBMSolver(BaseSolver):
             if seq in seen:
                 continue
 
-            hidden_linear = _compute_hidden_activation(params, v_matrix)
             h_bits = h_var.decode(solution.values).astype(int)
             weight_term = -(params.weights.reshape(D * Q, H).T @ v_matrix.reshape(D * Q))
             bias_term = -params.hidden_bias

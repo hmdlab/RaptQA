@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Dict, Optional
-
-import tomllib
 
 
 def _filter_field_payload(cls, payload: Dict[str, Any]) -> Dict[str, Any]:
