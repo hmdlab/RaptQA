@@ -38,5 +38,4 @@ def test_extract_htselex_dataset(tmp_path, monkeypatch):
 
     outputs = extract_htselex_dataset(config)
     assert outputs, "Expected at least one artefact to be generated"
-    round_stats = data_dir / "round_stats.csv"
-    assert round_stats.exists()
+    assert any(path.name == "round_stats.csv" for path in outputs)

@@ -128,6 +128,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Archived the remaining legacy-only helpers under `scripts/legacy/` with a README explaining the compatibility layer.
 - ✅ Added migration guidance for `selex_rbm_core.py` users to `docs/README.md`, clarifying how to adopt the modular CLI/API surfaces.
 - ✅ Planned the staged refactor of remaining legacy helpers (HT-SELEX extractor, filters, etc.) and outlined the legacy deprecation schedule.
+- ✅ Completed Stage A (preprocess) and Stage B (notebook helpers) tasks; next actions focus on Stage C (ops helpers).
 
 ### 3.3 Package API Cleanup (**Queued**)
 - Update `__all__`, module docstrings, and type hints to reflect the new package layout.
@@ -161,6 +162,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-22:** Modular preprocess pipeline now exposes HT-SELEX extractor bridge and notebook-friendly interfaces (Stage 3.2 Stage B).
 - **2025-09-22:** Ported `filter_rna_sequences` and `make_testdata` into the modular preprocessing package with new CLIs and tests (Phase 3.2 Stage A).
 - **2025-09-22:** Planned staged refactor milestones for legacy preprocess utilities and documented the deprecation schedule (Phase 3.2).
 - **2025-09-22:** Documented migration guidance for `selex_rbm_core.py` users and updated Phase 3.2 status.

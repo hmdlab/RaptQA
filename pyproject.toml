@@ -44,6 +44,7 @@ py-modules = ["selex_rbm_core"]
 scripts = [
   "scripts/calculate_qubo_contribution.py",
   "scripts/eval_rbm.py",
+  "scripts/fastq_htselex_dataset_extractor.py",
   "scripts/legacy/fastq_htselex_dataset_extractor.py",
   "scripts/fastq_to_csv.py",
   "scripts/filter_rna_sequences.py",
