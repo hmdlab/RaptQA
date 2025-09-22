@@ -142,6 +142,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Typed `selex_rbm.training.metrics`, including calibrated DataLoader generics and optional per-β metric outputs; the mypy allowlist now enforces both sampling + metrics helpers.
 - ✅ Typed `selex_rbm.eval.metrics`, guarding optional β/G components so AIS helpers and evaluation statistics run clean under mypy.
 - ✅ Typed `selex_rbm.eval.engine`, asserting resolved config invariants and massaging optional arrays so statistical plots/tests satisfy mypy.
+- ✅ Typed `selex_rbm.analysis.contribution`, reconciling plotting helpers with typing (`tick` axes, rect tuples) to keep CLI + smoke runs untouched while satisfying mypy.
 - 🔜 Incrementally widen typing coverage (evaluation engine/metrics, analysis packages) and retire the remaining overrides once annotations land.
 
 ### 3.5 Documentation & Release Readiness (**Queued**)

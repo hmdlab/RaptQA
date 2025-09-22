@@ -295,13 +295,13 @@ class ContributionAnalyzer:
 
         seq_len = weight_matrix.shape[0]
         tick_positions = [i - 0.5 for i in range(5, seq_len + 1, 5)]
-        for pos in tick_positions:
-            ax.axvline(x=pos, color="gray", linestyle="--", linewidth=0.7, alpha=0.8)
+        for tick_pos in tick_positions:
+            ax.axvline(x=tick_pos, color="gray", linestyle="--", linewidth=0.7, alpha=0.8)
 
         ax.set_xticks(tick_positions)
         ax.set_xticklabels([str(i) for i in range(5, seq_len + 1, 5)])
 
-        plt.tight_layout(rect=[0, 0, 1, 0.9])
+        plt.tight_layout(rect=(0.0, 0.0, 1.0, 0.9))
         fig.savefig(output_path, dpi=self.config.plot_dpi)
         plt.close(fig)
 
