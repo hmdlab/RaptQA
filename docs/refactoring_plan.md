@@ -102,9 +102,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2.5d Sequence Diversity Suite** (**Done 2025-09-22**): Implemented native diversity analytics (`selex_rbm/analysis/diversity.py`) with structured outputs (summary JSON, pairwise CSV, plots) and regression coverage (`tests/test_diversity.py`).
 - Ensure each module accepts config objects rather than mutating globals, and align CLI wrappers in `scripts/` with the new implementations.
 
-### 2.6 Testing
-- Extend pytest suite with scenario-based tests (mock solver, sample dataset).
-- Ensure `tests/run_smoke_suite.py` uses only new modules (no `selex_rbm.legacy` imports).
+### 2.6 Testing (**Done 2025-09-22**)
+- ✅ Added scenario-driven unit tests for refactored analytics (`tests/test_hidden_units.py`, `tests/test_qubo_metrics.py`, `tests/test_diversity.py`) plus a guard ensuring `tests/run_smoke_suite.py` no longer imports `selex_rbm.legacy`.
+- ✅ Regression cadence: `python -m unittest discover tests` + `python tests/run_smoke_suite.py` (toy_data_10) remains green.
 
 ---
 ## Phase 3: Cleanup, Hardening & Documentation
@@ -151,4 +151,5 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Completed Phase 2.5b hidden-unit diagnostics refactor (`selex_rbm/analysis/hidden_units.py` + CLI); structured outputs, new unit test, smoke suite updated.
 - **2025-09-22:** Completed Phase 2.5c QUBO metrics dashboard refactor (`selex_rbm/analysis/qubo_metrics.py` + CLI); structured analytics, plots, regression coverage, smoke updated.
 - **2025-09-22:** Completed Phase 2.5d sequence diversity refactor (`selex_rbm/analysis/diversity.py` + CLI); structured outputs, unit test, smoke suite updated.
+- **2025-09-22:** Completed Phase 2.6 testing expansion; added scenario tests for analytics modules and ensured smoke suite avoids legacy imports.
 - (add new entries here as progress continues)
