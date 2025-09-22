@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -13,5 +14,21 @@ if str(_PROJECT_ROOT) not in sys.path:
 from selex_rbm.legacy.make_testdata import main
 
 
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Legacy wrapper around the synthetic dataset generator.",
+    )
+    parser.add_argument(
+        "config",
+        type=Path,
+        nargs="?",
+        default=Path("config/make_testdata.toml"),
+        help="Path to a TOML configuration file (default: config/make_testdata.toml).",
+    )
+    return parser
+
+
 if __name__ == "__main__":  # pragma: no cover
-    sys.exit(main())
+    parser = _build_parser()
+    args = parser.parse_args()
+    sys.exit(main(str(args.config)))
