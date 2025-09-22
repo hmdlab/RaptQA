@@ -11,6 +11,7 @@ from .diversity import (
     SequenceDiversityConfig,
     load_diversity_config,
     run_from_config as run_sequence_diversity,
+    run_diversity_analysis,
 )
 from .energy_vs_enrichment import (
     EnergyVsEnrichmentConfig,
@@ -56,4 +57,5 @@ __all__ = [
     "SequenceDiversityConfig",
     "load_diversity_config",
     "run_sequence_diversity",
+    "run_diversity_analysis",
 ]
