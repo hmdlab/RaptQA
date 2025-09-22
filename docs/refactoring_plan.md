@@ -72,15 +72,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Phase 2: Workflow Modules (Eval / Sampling / QUBO / Analysis)
 **Objective:** Replace legacy wrappers that still shell into `selex_rbm.legacy.*` with first-class modules under `selex_rbm`.
 
-### 2.1 Evaluation (`selex_rbm/eval`)
-- Split `runner.py` into:
-  - `eval/config.py`: dataclasses + validation.
-  - `eval/metrics.py`: reconstruction error, pseudo-likelihood, AIS.
-  - `eval/reporting.py`: summary text, CSV outputs.
-  - `eval/visuals.py`: evaluation plots.
-  - `eval/engine.py`: orchestrator similar to training `Trainer`.
-- Provide CLI entry (`selex_rbm.cli.eval`) that mirrors training pattern.
-- Regression: rerun evaluation portion of smoke suite, add targeted unit tests.
+### 2.1 Evaluation (`selex_rbm/eval`) (**Done 2025-09-26**)
+- ✅ Replaced the legacy shim with an `EvaluationEngine` that reconstructs the end-to-end pipeline (`metrics`, `reporting`, `visuals`, `engine`).
+- ✅ Introduced statistical helpers (weighted tests, AIS estimators) under `eval/metrics.py` and visual outputs under `eval/visuals.py` to mirror legacy artefacts.
+- ✅ Updated CLI overrides (including `--overlap-max-n`) and kept `run_from_config` compatibility via the new engine.
+- ✅ Regression: `python -m unittest discover tests` + `python tests/run_smoke_suite.py` on `toy_data_10` passed.
 
 ### 2.2 Sampling (`selex_rbm/sampling`)
 - Port `legacy.sample_rbm` to structured module supporting:
@@ -146,4 +142,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-21:** Phase 1.5 configuration resolver added to `training/config.py`; CLI + Trainer now share validated config flows; toy smoke suite green.
 - **2025-09-21:** Phase 1.6 artifact manager introduced; training outputs now flow through `training/artifacts.py`; toy smoke suite green.
 - **2025-09-21:** Phase 1.7 testing pass and documentation refresh (JP README / developer guide); renamed `reg_lambda` → `l1_square_lambda` to align with L1\(^2\) 正則化。
+- **2025-09-22:** Restored `beta_reg_lambda` default (1e-6) across configs/models per legacy baseline; smoke suite rerun to confirm no regressions.
+- **2025-09-22:** Digested `/home/uno/Work/AIST-RNA-annealer/250717_doc` Methods section and expanded `docs/README.md` with the multi-β RBM theory, equations, and AIS/QUBO notes to keep documentation aligned with the scientific spec.
+- **2025-09-26:** Completed Phase 2.1 evaluation refactor (`selex_rbm/eval/*` modules + CLI); smoke suite + unit tests green.
 - (add new entries here as progress continues)

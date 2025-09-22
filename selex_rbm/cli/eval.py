@@ -38,6 +38,11 @@ def _build_parser() -> argparse.ArgumentParser:
 
     parser.add_argument("--top-n", type=int, help="Number of top sequences to analyse (default 50).")
     parser.add_argument(
+        "--overlap-max-n",
+        type=int,
+        help="Maximum N for overlap@N analysis against held-out sequences (default 100).",
+    )
+    parser.add_argument(
         "--num-samples",
         type=int,
         help="Number of samples to draw from the models (default 1000).",
@@ -130,6 +135,8 @@ def _apply_overrides(cfg: EvalRunConfig, args: argparse.Namespace) -> EvalRunCon
         updates["summary_path"] = args.summary_path
     if args.top_n is not None:
         updates["top_n"] = args.top_n
+    if args.overlap_max_n is not None:
+        updates["overlap_max_n"] = args.overlap_max_n
     if args.num_samples is not None:
         updates["num_samples"] = args.num_samples
     if args.burn_in is not None:

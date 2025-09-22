@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -30,6 +31,7 @@ class EvalRunConfig:
 
     # Sampling / evaluation parameters
     top_n: int = 50
+    overlap_max_n: int = 100
     num_samples: int = 1000
     burn_in: int = 50
     seed: int = 1234
@@ -138,3 +140,96 @@ def load_eval_config(path: Optional[str | Path]) -> EvalRunConfig:
 
 
 __all__ = ["EvalRunConfig", "load_eval_config"]
+
+
+def discover_single_checkpoint(checkpoint_dir: Path) -> Path:
+    """Locate the pretrained single-β checkpoint under ``checkpoint_dir``."""
+
+    candidate = checkpoint_dir / "pretrainE" / "pretrained_E_in_BetaPottsRBM.pth"
+    if candidate.is_file():
+        return candidate
+    matches = list(checkpoint_dir.glob("**/pretrained_E_in_BetaPottsRBM.pth"))
+    if matches:
+        return matches[0]
+    raise FileNotFoundError(
+        "Could not locate 'pretrained_E_in_BetaPottsRBM.pth' under "
+        f"{checkpoint_dir}. Please specify 'single_checkpoint' explicitly."
+    )
+
+
+def extract_hidden_factor(
+    checkpoint_dir: Path, pattern: str, fallback: Optional[int]
+) -> int:
+    """Infer hidden-unit scaling factors from checkpoint naming conventions."""
+
+    if fallback is not None:
+        return fallback
+    match = re.search(pattern, str(checkpoint_dir))
+    if match:
+        return int(match.group(1))
+    raise ValueError(
+        "Unable to infer hidden-unit factor from checkpoint path; "
+        "please set 'fac_hidden_unit_e' and 'fac_hidden_unit_g' explicitly."
+    )
+
+
+def serialise_eval_config(cfg: EvalRunConfig) -> Dict[str, Dict[str, object]]:
+    """Return a TOML-friendly dictionary representing ``cfg``."""
+
+    resolved = {f.name: getattr(cfg, f.name) for f in fields(EvalRunConfig)}
+
+    def _maybe_str(value: object) -> object:
+        if isinstance(value, Path):
+            return str(value)
+        return value
+
+    return {
+        "paths": {
+            key: _maybe_str(resolved[key])
+            for key in (
+                "data_dir",
+                "checkpoint_dir",
+                "single_checkpoint",
+                "split_json",
+                "output_dir",
+                "summary_path",
+            )
+            if resolved.get(key) is not None
+        },
+        "evaluation": {
+            key: resolved.get(key)
+            for key in (
+                "epoch",
+                "ignore_g",
+                "weighted_stats",
+                "unweighted_stats",
+                "top_n",
+                "overlap_max_n",
+                "num_samples",
+                "burn_in",
+                "seed",
+                "fac_hidden_unit_e",
+                "fac_hidden_unit_g",
+                "frequency_already_log",
+            )
+            if resolved.get(key) is not None
+        },
+        "ais": {
+            "compute": resolved.get("compute_ais"),
+            "chains": resolved.get("ais_chains"),
+            "intermediates": resolved.get("ais_intermediates"),
+            "gibbs_steps": resolved.get("ais_gibbs_steps"),
+            "alpha": resolved.get("ais_alpha"),
+        },
+        "runtime": {
+            "config_path": _maybe_str(resolved.get("config_path")),
+            "save_config_copy": resolved.get("save_config_copy"),
+        },
+    }
+
+
+__all__ += [
+    "discover_single_checkpoint",
+    "extract_hidden_factor",
+    "serialise_eval_config",
+]
