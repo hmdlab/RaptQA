@@ -174,7 +174,8 @@ def run_energy_vs_enrichment(run_dir: Path, epoch: int) -> Path:
         min_read_count_final=1,
         output_dir=run_dir / "plots_energy",
     )
-    return run_energy_analysis(cfg)
+    result = run_energy_analysis(cfg)
+    return result.output_dir
 
 
 def run_qubo_metrics(run_dir: Path, qubo_dir: Path, epoch: int) -> Path:

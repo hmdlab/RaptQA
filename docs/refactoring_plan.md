@@ -97,9 +97,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Regression: `CUDA_VISIBLE_DEVICES=0 python -m unittest discover tests` + `python tests/run_smoke_suite.py` (`toy_data_10`) green.
 
 ### 2.5 Visual Analytics (`selex_rbm/analysis/*`)
-- Consolidate energy/enrichment, hidden units, QUBO metrics, diversity plots to leverage shared plotting utilities introduced in Phase 1.
-- Ensure each module accepts config objects rather than mutating globals.
-- Update CLI wrappers in `scripts/` to call new modules, keeping command line flags identical.
+- **2.5a Energy vs Enrichment** (**Done 2025-09-22**): Detached from `legacy.plot_energy_vs_enrichment`, introduced `EnergyVsEnrichmentResult` with CSV + plot exports, GPU-aware energy calculation via reusable helpers, and a dedicated unit test (`tests/test_energy_vs_enrichment.py`).
+- **2.5b Hidden Units Diagnostics:** Port hidden-unit visualisations onto modular helpers (per-unit histograms, heatmaps) backed by `training/plots.py` and analysis utilities.
+- **2.5c QUBO Metrics Dashboard:** Replace `legacy.plot_qubo_metrics` with a pipeline that consumes modern QUBO outputs and emits comparative plots + summary tables.
+- **2.5d Sequence Diversity Suite:** Refresh diversity visualisations to operate on generated samples via unified plotting theme and metadata exports.
+- Ensure each module accepts config objects rather than mutating globals, and align CLI wrappers in `scripts/` with the new implementations.
 
 ### 2.6 Testing
 - Extend pytest suite with scenario-based tests (mock solver, sample dataset).
@@ -146,4 +148,5 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Completed Phase 2.2 sampling refactor (`selex_rbm/sampling/*` + CLI); unit + smoke tests (GPU) green.
 - **2025-09-22:** Completed Phase 2.3 QUBO pipeline refactor (`selex_rbm/qubo/*`, simulation mode, CLI); unit + smoke tests (GPU) green.
 - **2025-09-22:** Completed Phase 2.4 contribution analysis refactor (`selex_rbm/analysis/contribution.py`); new tests + GPU smoke suite green.
+- **2025-09-22:** Completed Phase 2.5a energy vs enrichment analytics refactor (`selex_rbm/analysis/energy_vs_enrichment.py` + CLI); added regression unit test and updated smoke suite to consume the structured result.
 - (add new entries here as progress continues)
