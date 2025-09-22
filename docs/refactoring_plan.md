@@ -98,7 +98,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 - **2.5a Energy vs Enrichment** (**Done 2025-09-22**): Detached from `legacy.plot_energy_vs_enrichment`, introduced `EnergyVsEnrichmentResult` with CSV + plot exports, GPU-aware energy calculation via reusable helpers, and a dedicated unit test (`tests/test_energy_vs_enrichment.py`).
 - **2.5b Hidden Units Diagnostics** (**Done 2025-09-22**): Replaced `legacy.plot_rbm_hidden` with a native diagnostics pipeline that emits per-unit figures, CSV summaries, and structured results (`HiddenUnitDiagnostics`), plus regression coverage (`tests/test_hidden_units.py`).
-- **2.5c QUBO Metrics Dashboard:** Replace `legacy.plot_qubo_metrics` with a pipeline that consumes modern QUBO outputs and emits comparative plots + summary tables.
+- **2.5c QUBO Metrics Dashboard** (**Done 2025-09-22**): Replaced `legacy.plot_qubo_metrics` with a native analytics pipeline that generates structured metrics, summary plots (histogram/violin/ridgeline/novelty hexbin), and regression tests (`tests/test_qubo_metrics.py`).
 - **2.5d Sequence Diversity Suite:** Refresh diversity visualisations to operate on generated samples via unified plotting theme and metadata exports.
 - Ensure each module accepts config objects rather than mutating globals, and align CLI wrappers in `scripts/` with the new implementations.
 
@@ -149,4 +149,5 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Completed Phase 2.4 contribution analysis refactor (`selex_rbm/analysis/contribution.py`); new tests + GPU smoke suite green.
 - **2025-09-22:** Completed Phase 2.5a energy vs enrichment analytics refactor (`selex_rbm/analysis/energy_vs_enrichment.py` + CLI); added regression unit test and updated smoke suite to consume the structured result.
 - **2025-09-22:** Completed Phase 2.5b hidden-unit diagnostics refactor (`selex_rbm/analysis/hidden_units.py` + CLI); structured outputs, new unit test, smoke suite updated.
+- **2025-09-22:** Completed Phase 2.5c QUBO metrics dashboard refactor (`selex_rbm/analysis/qubo_metrics.py` + CLI); structured analytics, plots, regression coverage, smoke updated.
 - (add new entries here as progress continues)
