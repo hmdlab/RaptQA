@@ -32,8 +32,8 @@ class _RBMEnergyParams:
     hbias: torch.Tensor
     D_len: int
     Q_alpha: int
-    H_E_units: int
-    H_G_units: Optional[int]
+    hidden_e_units: int
+    hidden_g_units: int
     device: torch.device
     U_flat: Optional[torch.Tensor] = None
     cv_flat: Optional[torch.Tensor] = None
@@ -45,9 +45,7 @@ class _RBMEnergyParams:
 
     @property
     def H_total(self) -> int:
-        if self.H_G_units is None:
-            return self.H_E_units
-        return self.H_E_units + self.H_G_units
+        return self.hidden_e_units + self.hidden_g_units
 
 
 @dataclass
@@ -279,14 +277,19 @@ def _rbm_joint_energy(
 ) -> torch.Tensor:
     """Calculate E(v,h) = -v^T b_v - h^T b_h - v^T W h."""
 
-    h_E = hid_batch[:, : energy_params.H_E_units]
+    h_E = hid_batch[:, : energy_params.hidden_e_units]
     term_E_vWh = -(vis_flat_batch @ energy_params.W_flat * h_E).sum(dim=1)
     term_E_hb = -(h_E @ energy_params.hbias)
     term_E_vb = -(vis_flat_batch @ energy_params.vbias_flat)
     energy = term_E_vWh + term_E_hb + term_E_vb
 
-    if energy_params.U_flat is not None:
-        h_G = hid_batch[:, energy_params.H_E_units :]
+    if (
+        energy_params.hidden_g_units > 0
+        and energy_params.U_flat is not None
+        and energy_params.bht is not None
+        and energy_params.cv_flat is not None
+    ):
+        h_G = hid_batch[:, energy_params.hidden_e_units :]
         term_G_vUh = -(vis_flat_batch @ energy_params.U_flat * h_G).sum(dim=1)
         term_G_hb = -(h_G @ energy_params.bht)
         term_G_vb = -(vis_flat_batch @ energy_params.cv_flat)
@@ -303,16 +306,20 @@ def _rbm_free_energy_for_beta_scaled_model(
     with torch.no_grad():
         lin_E = (vis_flat_batch @ base_energy_params.W_flat) + base_energy_params.hbias.unsqueeze(0)
 
-        lin_G = (
-            (vis_flat_batch @ base_energy_params.U_flat) + base_energy_params.bht.unsqueeze(0)
-            if base_energy_params.U_flat is not None
-            else None
-        )
+        lin_G = None
+        if (
+            base_energy_params.hidden_g_units > 0
+            and base_energy_params.U_flat is not None
+            and base_energy_params.bht is not None
+        ):
+            lin_G = (vis_flat_batch @ base_energy_params.U_flat) + base_energy_params.bht.unsqueeze(
+                0
+            )
 
         energy_bias = -current_beta_scaling * torch.matmul(
             vis_flat_batch, base_energy_params.vbias_flat
         )
-        if base_energy_params.U_flat is not None:
+        if base_energy_params.hidden_g_units > 0 and base_energy_params.cv_flat is not None:
             energy_bias = energy_bias - current_beta_scaling * torch.matmul(
                 vis_flat_batch, base_energy_params.cv_flat
             )
@@ -349,8 +356,8 @@ def _estimate_log_Z_ais_tempering(
     with torch.no_grad():
         D_len = base_energy_params.D_len
         Q_alpha = base_energy_params.Q_alpha
-        H_E_units = base_energy_params.H_E_units
-        H_G_units = base_energy_params.H_G_units or 0
+        H_E_units = base_energy_params.hidden_e_units
+        H_G_units = base_energy_params.hidden_g_units
         H_total = H_E_units + H_G_units
 
         vis_dim_flat = D_len * Q_alpha
@@ -385,7 +392,11 @@ def _estimate_log_Z_ais_tempering(
                 prob_h_E = torch.sigmoid(beta_ais_curr * h_E_field)
                 h_E = torch.bernoulli(prob_h_E)
 
-                if H_G_units > 0:
+                if (
+                    H_G_units > 0
+                    and base_energy_params.U_flat is not None
+                    and base_energy_params.bht is not None
+                ):
                     h_G_field = (
                         current_vis_chains_flat @ base_energy_params.U_flat
                     ) + base_energy_params.bht.unsqueeze(0)
@@ -399,14 +410,16 @@ def _estimate_log_Z_ais_tempering(
                     h_E @ base_energy_params.W_flat.T
                 ) + base_energy_params.vbias_flat.unsqueeze(0)
 
-                if H_G_units > 0:
+                if (
+                    H_G_units > 0
+                    and base_energy_params.U_flat is not None
+                    and base_energy_params.cv_flat is not None
+                ):
                     vis_logits_G = (
                         current_hid_chains[:, H_E_units:] @ base_energy_params.U_flat.T
                     ) + base_energy_params.cv_flat.unsqueeze(0)
                 else:
-                    vis_logits_G = torch.zeros_like(
-                        base_energy_params.vbias_flat, device=device
-                    ).unsqueeze(0)
+                    vis_logits_G = torch.zeros_like(vis_logits_E)
 
                 vis_logits_flat = beta_ais_curr * (vis_logits_E + vis_logits_G)
                 vis_logits_structured = vis_logits_flat.view(num_ais_chains, D_len, Q_alpha)
@@ -449,22 +462,29 @@ def _get_rbm_base_params_and_final_beta(
 ) -> Tuple[_RBMEnergyParams, float]:
     D_len, Q_alpha = rbm_model_instance.D, rbm_model_instance.Q
     if isinstance(rbm_model_instance, SingleBetaRBM):
-        H_E_units = rbm_model_instance.hidden_units
-        H_G_units = None
+        hidden_e_units = rbm_model_instance.hidden_units
+        hidden_g_units = 0
     else:
-        H_E_units = rbm_model_instance.hidden_units
-        H_G_units = rbm_model_instance.hidden_units_g
+        hidden_e_units = rbm_model_instance.hidden_units
+        hidden_g_units = int(rbm_model_instance.hidden_units_g or 0)
 
     vis_dim_flat = D_len * Q_alpha
-    W_base_flat = rbm_model_instance.W.view(vis_dim_flat, H_E_units)
+    W_base_flat = rbm_model_instance.W.view(vis_dim_flat, hidden_e_units)
     vbias_flat = rbm_model_instance.b_v.view(vis_dim_flat)
     hbias = rbm_model_instance.b_h
 
     if isinstance(rbm_model_instance, BetaPottsRBM):
-        U_flat = rbm_model_instance.U.view(vis_dim_flat, H_G_units)
-        cv_flat = rbm_model_instance.c_v.view(vis_dim_flat)
-        bht = rbm_model_instance.b_ht
+        if hidden_g_units > 0:
+            U_flat = rbm_model_instance.U.view(vis_dim_flat, hidden_g_units)
+            cv_flat = rbm_model_instance.c_v.view(vis_dim_flat)
+            bht = rbm_model_instance.b_ht
+        else:
+            U_flat = None
+            cv_flat = None
+            bht = None
         beta_schedule_all_values = rbm_model_instance.beta_schedule()
+        if beta_idx_for_potts_model is None:
+            raise ValueError("beta_idx_for_potts_model must be provided for BetaPottsRBM")
         beta_E_final = beta_schedule_all_values[beta_idx_for_potts_model].item()
         W_base_flat = W_base_flat * beta_E_final
         vbias_flat = vbias_flat * beta_E_final
@@ -482,8 +502,8 @@ def _get_rbm_base_params_and_final_beta(
         hbias=hbias,
         D_len=D_len,
         Q_alpha=Q_alpha,
-        H_E_units=H_E_units,
-        H_G_units=H_G_units,
+        hidden_e_units=hidden_e_units,
+        hidden_g_units=hidden_g_units,
         device=target_device,
         U_flat=U_flat,
         cv_flat=cv_flat,

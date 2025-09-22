@@ -140,6 +140,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Introduced a `mypy` baseline focused on the config/logging/training infrastructure modules so `mypy` (no args) passes.
 - ✅ Extended typing coverage to `selex_rbm.training.sampling`; removed the module-level `ignore_errors`, clarified sampler generics, and ensured weighted loaders satisfy Torch type hints.
 - ✅ Typed `selex_rbm.training.metrics`, including calibrated DataLoader generics and optional per-β metric outputs; the mypy allowlist now enforces both sampling + metrics helpers.
+- ✅ Typed `selex_rbm.eval.metrics`, guarding optional β/G components so AIS helpers and evaluation statistics run clean under mypy.
 - 🔜 Incrementally widen typing coverage (evaluation engine/metrics, analysis packages) and retire the remaining overrides once annotations land.
 
 ### 3.5 Documentation & Release Readiness (**Queued**)
@@ -169,6 +170,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Integrated repository-wide lint/type tooling (ruff/black/isort/mypy) with initial enforcement scope; unit + smoke suites green post-format (Phase 3.4).
 - **2025-09-22:** Tightened typing for `selex_rbm.training.sampling`, enabling mypy enforcement on sampler helpers without overrides; full unit + GPU smoke suites remain green (Phase 3.4).
 - **2025-09-22:** Added type annotations to `selex_rbm.training.metrics`, aligning DataLoader generics and optional outputs so mypy enforces training metric helpers (Phase 3.4).
+- **2025-09-22:** Hardened `selex_rbm.eval.metrics` typing, covering AIS energy helpers and weighted statistics while keeping GPU smoke + unit suites green (Phase 3.4).
 - **2025-09-22:** Curated the exported package surface (`selex_rbm/__init__`), added legacy deprecation warnings with versioning, and captured the API snapshot (Phase 3.3).
 - **2025-09-22:** Added deprecation warnings for `selex_rbm.legacy`, updated docs, and scheduled removal timeline (Phase 3.2 Stage D).
 - **2025-09-22:** Integrated checkpoint discovery API/CLI (`selex_rbm.logging`) and updated legacy shim (Phase 3.2 Stage C).
