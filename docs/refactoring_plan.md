@@ -145,4 +145,5 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-21:** Phase 1.4 sampling helpers extracted to `training/sampling.py`; engine rewired; toy smoke suite green.
 - **2025-09-21:** Phase 1.5 configuration resolver added to `training/config.py`; CLI + Trainer now share validated config flows; toy smoke suite green.
 - **2025-09-21:** Phase 1.6 artifact manager introduced; training outputs now flow through `training/artifacts.py`; toy smoke suite green.
+- **2025-09-21:** Phase 1.7 testing pass and documentation refresh (JP README / developer guide); renamed `reg_lambda` → `l1_square_lambda` to align with L1\(^2\) 正則化。
 - (add new entries here as progress continues)

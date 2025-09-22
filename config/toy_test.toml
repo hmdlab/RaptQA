@@ -1,0 +1,49 @@
+[runtime]
+seed = 123456
+resume = false
+save_config_copy = true
+
+[data]
+data_dir = "./data/toy_data_10/processed/counts"
+split_file = "./data/toy_data_10/metadata/split_info.json"
+test_fraction = 0.2
+split_seed = 4321
+
+[pretrain]
+enable_E = true
+enable_G = false
+epochs_E = 5
+epochs_G = 5
+lr_E = 0.001
+lr_G = 0.0001
+cd_k = 1
+top_k = 100
+samples = 1000
+hidden_factor_E = 2
+hidden_factor_G = 2
+light_interval = 2
+heavy_interval = 5
+
+[main]
+epochs = 20
+cd_steps = 1
+lr_main = 0.001
+lr_beta = 0.0001
+batch_size = 512
+use_pcd = true
+l1_square_lambda = 0.001
+beta_reg_lambda = 0.0
+l1_lambda = 0.0
+activation_sparsity_lambda = 0.0
+target_active_units = 0
+diversity_lambda = 0.0
+use_non_negative = true
+samples_per_round = 200
+samples_for_distribution = 200
+light_interval = 5
+heavy_interval = 10
+pct_start = 0.1
+div_factor = 10.0
+final_div_factor = 100.0
+three_phase = false
+use_gpu_sampling = true

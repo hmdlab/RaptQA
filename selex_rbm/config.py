@@ -56,9 +56,9 @@ class MainTrainingConfig:
     lr_beta: Optional[float] = None
     batch_size: int = 1024 * 64
     use_pcd: bool = True
-    reg_lambda: float = 0.0
+    l1_square_lambda: float = 1.0e-3
     beta_reg_lambda: float = 0.0
-    l1_lambda: float = 1.0e-4
+    l1_lambda: float = 0.0
     activation_sparsity_lambda: float = 0.0
     target_active_units: int = 0
     diversity_lambda: float = 0.0
@@ -86,7 +86,11 @@ class TrainingConfig:
         runtime_section = _filter_field_payload(RuntimeConfig, payload.get("runtime", {}))
         data_section = _filter_field_payload(DataConfig, payload.get("data", {}))
         pretrain_section = _filter_field_payload(PretrainConfig, payload.get("pretrain", {}))
-        main_section = _filter_field_payload(MainTrainingConfig, payload.get("main", {}))
+        main_payload = payload.get("main", {})
+        main_section = _filter_field_payload(MainTrainingConfig, main_payload)
+        # Backward compatibility: accept legacy `reg_lambda` key.
+        if "l1_square_lambda" not in main_section and "reg_lambda" in main_payload:
+            main_section["l1_square_lambda"] = main_payload["reg_lambda"]
         return TrainingConfig(
             runtime=RuntimeConfig(**runtime_section),
             data=DataConfig(**data_section),

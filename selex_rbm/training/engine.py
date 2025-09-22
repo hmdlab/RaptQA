@@ -135,7 +135,7 @@ class Trainer:
         lr_main = main_cfg.lr_main
         lr_beta = main_cfg.lr_beta
         use_pcd = main_cfg.use_pcd
-        reg_lambda = main_cfg.reg_lambda
+        l1_square_lambda = main_cfg.l1_square_lambda
         beta_reg_lambda = main_cfg.beta_reg_lambda
         l1_lambda = main_cfg.l1_lambda
         activation_sparsity_lambda = main_cfg.activation_sparsity_lambda
@@ -480,8 +480,7 @@ class Trainer:
         # ---------------------------------------------------------------
         param_str = (
             f"lrMain{lr_main}_lrBeta{lr_beta}"
-            f"_reg{reg_lambda}_betaReg{beta_reg_lambda}"
-            # f"_reg{reg_lambda}_l1_{l1_lambda}_betaReg{beta_reg_lambda}"
+        f"_l1sq{l1_square_lambda}_betaReg{beta_reg_lambda}"
             # f"_div{diversity_lambda}_nonNeg{use_non_negative}"
             # f"_actSparse{activation_sparsity_lambda}_actTarget{target_active_units}"
         )
@@ -510,7 +509,7 @@ class Trainer:
                 D,
                 Q,
                 int(D * hidden_units_factor_G),
-                reg_lambda=reg_lambda,
+                l1_square_lambda=l1_square_lambda,
                 l1_lambda=l1_lambda,
             ).to(device)
             optimizer_pre_G = optim.AdamW(single_rbm_G.parameters(), lr=lr_preG)
@@ -769,7 +768,7 @@ class Trainer:
                 hidden_units=int(D * hidden_units_factor_E),
                 num_betas=num_betas,
                 hidden_units_g=int(D * hidden_units_factor_G),
-                reg_lambda=reg_lambda,
+                l1_square_lambda=l1_square_lambda,
                 beta_reg_lambda=0.0,
                 l1_lambda=l1_lambda,
                 diversity_lambda=diversity_lambda,
@@ -1013,7 +1012,7 @@ class Trainer:
             hidden_units=int(D * hidden_units_factor_E),  # E 用ユニット数
             num_betas=num_betas,
             hidden_units_g=int(D * hidden_units_factor_G),  # G 用ユニット数
-            reg_lambda=reg_lambda,
+            l1_square_lambda=l1_square_lambda,
             beta_reg_lambda=beta_reg_lambda,
             l1_lambda=l1_lambda,
             diversity_lambda=diversity_lambda,
