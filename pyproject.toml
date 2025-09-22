@@ -100,12 +100,9 @@ files = [
   "selex_rbm/training/logging.py",
   "selex_rbm/training/metadata.py",
   "selex_rbm/training/artifacts.py",
+  "selex_rbm/training/sampling.py",
 ]
 
 [[tool.mypy.overrides]]
 module = "selex_rbm.training.engine"
-ignore_errors = true
-
-[[tool.mypy.overrides]]
-module = "selex_rbm.training.sampling"
 ignore_errors = true

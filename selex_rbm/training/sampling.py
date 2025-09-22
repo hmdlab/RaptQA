@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import Any, Optional, Sequence
 
 import torch
 from torch.utils.data import DataLoader, Dataset, Subset, WeightedRandomSampler
@@ -33,13 +33,13 @@ class SamplingResources:
     test_subset: SeqSubset
     train_weights: torch.Tensor
     test_weights: torch.Tensor
-    train_loader: Optional[DataLoader]
-    test_loader: Optional[DataLoader]
+    train_loader: Optional[DataLoader[Any]]
+    test_loader: Optional[DataLoader[Any]]
     gpu: Optional[GpuSamplingTensors]
 
 
 def _create_weighted_loader(
-    dataset: Dataset,
+    dataset: Dataset[Any],
     weights: Sequence[float],
     batch_size: int,
     *,
@@ -48,30 +48,38 @@ def _create_weighted_loader(
     pin_memory: bool = True,
     persistent_workers: bool = True,
     prefetch_factor: int = 4,
-) -> DataLoader:
+) -> DataLoader[Any]:
     if sample_count <= 0:
         raise ValueError("sample_count must be positive")
-    weight_tensor = torch.as_tensor(weights, dtype=torch.double)
+    weight_list = [float(w) for w in weights]
     sampler = WeightedRandomSampler(
-        weights=weight_tensor,
+        weights=weight_list,
         num_samples=sample_count,
         replacement=True,
     )
-    loader_kwargs = dict(
+    if num_workers > 0:
+        return DataLoader(
+            dataset,
+            batch_size=batch_size,
+            sampler=sampler,
+            drop_last=False,
+            num_workers=num_workers,
+            pin_memory=pin_memory,
+            persistent_workers=persistent_workers,
+            prefetch_factor=prefetch_factor,
+        )
+    return DataLoader(
+        dataset,
         batch_size=batch_size,
         sampler=sampler,
         drop_last=False,
-        num_workers=num_workers,
+        num_workers=0,
         pin_memory=pin_memory,
     )
-    if num_workers > 0:
-        loader_kwargs["persistent_workers"] = persistent_workers
-        loader_kwargs["prefetch_factor"] = prefetch_factor
-    return DataLoader(dataset, **loader_kwargs)
 
 
 def create_weighted_subset_loader(
-    dataset: Dataset,
+    dataset: RnaSeqBetaDataset,
     indices: Sequence[int],
     batch_size: int,
     *,
@@ -80,10 +88,10 @@ def create_weighted_subset_loader(
     pin_memory: bool = True,
     persistent_workers: bool = True,
     prefetch_factor: int = 4,
-) -> DataLoader:
+) -> DataLoader[Any]:
     """Create a DataLoader that samples a subset proportionally to read counts."""
 
-    subset = Subset(dataset, list(indices))
+    subset: Subset[RnaSeqBetaDataset] = Subset(dataset, list(indices))
     weights = [dataset.get_full_record(i)[2] for i in indices]
     sample_count = len(weights) * sample_multiplier or batch_size
     return _create_weighted_loader(
