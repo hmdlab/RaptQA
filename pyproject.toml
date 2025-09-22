@@ -105,6 +105,7 @@ files = [
   "selex_rbm/eval/metrics.py",
   "selex_rbm/eval/engine.py",
   "selex_rbm/analysis/contribution.py",
+  "selex_rbm/analysis/diversity.py",
 ]
 
 [[tool.mypy.overrides]]

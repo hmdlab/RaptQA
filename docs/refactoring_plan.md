@@ -143,6 +143,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Typed `selex_rbm.eval.metrics`, guarding optional β/G components so AIS helpers and evaluation statistics run clean under mypy.
 - ✅ Typed `selex_rbm.eval.engine`, asserting resolved config invariants and massaging optional arrays so statistical plots/tests satisfy mypy.
 - ✅ Typed `selex_rbm.analysis.contribution`, reconciling plotting helpers with typing (`tick` axes, rect tuples) to keep CLI + smoke runs untouched while satisfying mypy.
+- ✅ Typed `selex_rbm.analysis.diversity`, bringing sequence-distance plots and TSNE helpers under the mypy allowlist without altering outputs.
 - 🔜 Incrementally widen typing coverage (evaluation engine/metrics, analysis packages) and retire the remaining overrides once annotations land.
 
 ### 3.5 Documentation & Release Readiness (**Queued**)
@@ -174,6 +175,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Added type annotations to `selex_rbm.training.metrics`, aligning DataLoader generics and optional outputs so mypy enforces training metric helpers (Phase 3.4).
 - **2025-09-22:** Hardened `selex_rbm.eval.metrics` typing, covering AIS energy helpers and weighted statistics while keeping GPU smoke + unit suites green (Phase 3.4).
 - **2025-09-22:** Added mypy enforcement for `selex_rbm.eval.engine`, tightening config/path handling and optional AIS pathways without altering evaluation behaviour (Phase 3.4).
+- **2025-09-22:** Typed `selex_rbm.analysis.contribution`, aligning plotting helpers with the typing guardrails while keeping CLI behaviour unchanged (Phase 3.4).
+- **2025-09-22:** Enforced mypy on `selex_rbm.analysis.diversity`, covering logo/heatmap routines so diversity analytics remain type-safe (Phase 3.4).
 - **2025-09-22:** Curated the exported package surface (`selex_rbm/__init__`), added legacy deprecation warnings with versioning, and captured the API snapshot (Phase 3.3).
 - **2025-09-22:** Added deprecation warnings for `selex_rbm.legacy`, updated docs, and scheduled removal timeline (Phase 3.2 Stage D).
 - **2025-09-22:** Integrated checkpoint discovery API/CLI (`selex_rbm.logging`) and updated legacy shim (Phase 3.2 Stage C).
