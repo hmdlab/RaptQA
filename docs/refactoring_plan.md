@@ -130,9 +130,10 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Planned the staged refactor of remaining legacy helpers (HT-SELEX extractor, filters, etc.) and outlined the legacy deprecation schedule.
 - ✅ Completed Stage A/B/C tasks; Stage D deprecation warnings and communication in place.
 
-### 3.3 Package API Cleanup (**Queued**)
-- Update `__all__`, module docstrings, and type hints to reflect the new package layout.
-- Ensure downstream imports resolve to public modules only (no reliance on private helpers).
+### 3.3 Package API Cleanup (**In Progress 2025-09-22**)
+- ✅ Pruned and documented the package surface (`selex_rbm/__init__` exports, logging namespace).
+- ✅ Generated API surface snapshot (`docs/api_surface.txt`) to track public symbols.
+- 🔜 Add lightweight typing coverage (Phase 3.4 pre-work) and ensure downstream notebooks import from public modules only.
 
 ### 3.4 Tooling & Static Analysis (**Queued**)
 - Integrate `ruff`, `black`, and `isort` configuration and run them in check mode.
@@ -162,6 +163,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-22:** Curated the exported package surface (`selex_rbm/__init__`), added legacy deprecation warnings with versioning, and captured the API snapshot (Phase 3.3).
 - **2025-09-22:** Added deprecation warnings for `selex_rbm.legacy`, updated docs, and scheduled removal timeline (Phase 3.2 Stage D).
 - **2025-09-22:** Integrated checkpoint discovery API/CLI (`selex_rbm.logging`) and updated legacy shim (Phase 3.2 Stage C).
 - **2025-09-22:** Modular preprocess pipeline now exposes HT-SELEX extractor bridge and notebook-friendly interfaces (Stage 3.2 Stage B).

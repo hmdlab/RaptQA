@@ -1,0 +1,522 @@
+selex_rbm.__init__
+
+selex_rbm.__main__
+
+selex_rbm.analysis.__init__
+
+selex_rbm.analysis.contribution
+  - ContributionAnalyzer
+  - ContributionRecord
+  - ContributionResult
+  - LOGGER
+  - QuboContributionConfig
+  - load_contribution_config
+  - run_from_config
+
+selex_rbm.analysis.diversity
+  - LOGGER
+  - SequenceDiversityConfig
+  - SequenceDiversityResult
+  - load_diversity_config
+  - run_diversity_analysis
+  - run_from_config
+
+selex_rbm.analysis.energy_vs_enrichment
+  - ALPHABET
+  - BASE_TO_INDEX
+  - CorrelationStats
+  - DEFAULT_FORWARD
+  - DEFAULT_REVERSE
+  - EnergyVsEnrichmentConfig
+  - EnergyVsEnrichmentResult
+  - LOGGER
+  - ROUND_PATTERN
+  - load_energy_config
+  - run_energy_vs_enrichment
+  - run_from_config
+
+selex_rbm.analysis.hidden_units
+  - HiddenUnitDiagnostics
+  - HiddenUnitPlotConfig
+  - HiddenUnitStats
+  - LOGGER
+  - load_hidden_unit_config
+  - run_from_config
+  - run_hidden_unit_plots
+
+selex_rbm.analysis.qubo_metrics
+  - LOGGER
+  - QuboMetricsConfig
+  - QuboMetricsOutput
+  - load_qubo_metrics_config
+  - run_from_config
+  - run_qubo_metrics_analysis
+
+selex_rbm.analysis.sample
+  - SampleRbmConfig
+
+selex_rbm.cli.__init__
+
+selex_rbm.cli.eval
+  - main
+
+selex_rbm.cli.preprocess
+  - main
+
+selex_rbm.cli.qubo
+  - main
+
+selex_rbm.cli.sample
+  - main
+
+selex_rbm.cli.train
+  - main
+
+selex_rbm.config
+  - DataConfig
+  - MainTrainingConfig
+  - PretrainConfig
+  - RuntimeConfig
+  - TrainingConfig
+  - load_training_config
+  - write_toml_config
+
+selex_rbm.data
+  - RnaSeqBetaDataset
+  - SeqSubset
+  - SplitManager
+  - SplitMetadata
+  - build_data_counts_map_gpu
+  - prepare_train_test_split
+
+selex_rbm.eval.__init__
+  - run_from_config
+
+selex_rbm.eval.config
+  - EvalRunConfig
+  - discover_single_checkpoint
+  - extract_hidden_factor
+  - load_eval_config
+  - serialise_eval_config
+
+selex_rbm.eval.engine
+  - EvaluationEngine
+  - EvaluationResult
+
+selex_rbm.eval.metrics
+  - AggregatedMetrics
+  - LogFn
+  - MetricSamples
+  - calculate_overlap_ratio
+  - collapse_potts_to_single
+  - compute_ais_log_likelihood_temperature_annealing
+  - compute_beta_metrics
+  - compute_single_metrics
+  - compute_weighted_and_unweighted_means
+  - d_cohen_z
+  - format_p_value
+  - get_magnitude_description
+  - rank_biserial
+  - recommend_statistical_test
+  - weighted_cohens_d
+  - weighted_mean
+  - weighted_paired_ttest
+  - weighted_wilcoxon_signedrank_test
+
+selex_rbm.eval.reporting
+  - EvalReporter
+
+selex_rbm.eval.visuals
+  - plot_difference_histogram
+  - plot_model_scatter
+  - plot_overlap_curve
+  - scatter_plot_metrics_vs_rc
+
+selex_rbm.legacy.__init__
+
+selex_rbm.legacy.calculate_qubo_contribution
+  - CKPT_DIR
+  - CKPT_PATH
+  - CSV_ENCODING
+  - DATA_DIR
+  - OUT_DIR
+  - PLOT_DPI
+  - build_out_dir
+  - calculate_contributions
+  - load_rbm_params
+  - main
+  - plot_logo_for_unit
+  - save_results_csv
+
+selex_rbm.legacy.eval_selex_rbm
+  - AIS_BETA_SCHEDULE_ALPHA
+  - CKPT_DIR
+  - CKPT_DIR
+  - CKPT_DIR_SINGLE
+  - CKPT_DIR_SINGLE
+  - COMPUTE_AIS
+  - DATA_DIR
+  - DATA_DIR
+  - DO_UW
+  - DO_W
+  - K_AIS_INTERMEDIATE_DISTRIBUTIONS
+  - N_AIS_CHAINS
+  - S_AIS_GIBBS_STEPS
+  - calculate_overlap_ratio
+  - collapse_potts_to_single
+  - compute_ais_log_likelihood_temperature_annealing
+  - d_cohen_z
+  - format_p_value
+  - get_magnitude_description
+  - get_tensors_from_indices
+  - get_top_n_sequences_from_indices
+  - load_split_indices_and_seqs
+  - log_message
+  - log_table
+  - main
+  - rank_biserial
+  - recommend_statistical_test
+  - scatter_plot_metrics_vs_rc
+  - weighted_cohens_d
+  - weighted_mean
+  - weighted_paired_ttest
+  - weighted_wilcoxon_signedrank_test
+
+selex_rbm.legacy.fastq_htselex_dataset_extractor
+  - DATA_DIR
+  - DPI
+  - FAIL_COL_MAP
+  - FORWARD_PRIMER
+  - MAX_LEN
+  - MIN_LEN
+  - REVERSE_PRIMER
+  - ROUND_COL_MAP
+  - ROUND_REGEX
+  - SAVE_PDF
+  - TOP_N
+  - compute_frequency_enrichment
+  - detect_round_from_name
+  - extract_random_region
+  - gc_content
+  - main
+  - open_maybe_gzip
+  - parse_fastq_and_count
+  - plot_bar_top
+  - plot_hist_reads
+  - plot_line
+  - save_both
+  - write_filtering_parameters_tex
+  - write_latex_table
+
+selex_rbm.legacy.filter_rna_sequences
+  - main
+
+selex_rbm.legacy.find_checkpoints
+  - main
+
+selex_rbm.legacy.inspect_rna_seq_beta
+  - DATA_DIR
+  - NUCS
+  - TOP_N
+  - barplot_top_seqs
+  - heatmap_pwm
+  - hist_reads
+  - main
+  - plot_total_reads
+  - pwm_weighted
+  - save_round_csv
+  - summarize_round
+
+selex_rbm.legacy.make_testdata
+  - main
+
+selex_rbm.legacy.plot_energy_vs_enrichment
+  - ALPHABET_MAP
+  - BATCH_SIZE
+  - CKPT_DIR
+  - CKPT_PATH
+  - DATA_DIR
+  - EPOCH
+  - FASTQ_DATA_DIR
+  - FORWARD_PRIMER
+  - FitnessRBM
+  - MIN_READ_COUNT_FINAL
+  - MIN_READ_COUNT_PREV
+  - OUTPUT_DIR
+  - REVERSE_PRIMER
+  - ROUND_REGEX
+  - SPLIT_JSON
+  - VISIBLE_UNITS
+  - calculate_energies
+  - calculate_experimental_data
+  - load_rbm_model
+  - load_split_info
+  - main
+  - plot_correlation
+  - seq_to_onehot
+
+selex_rbm.legacy.plot_qubo_metrics
+  - ALPHABET_MAP
+  - CHECKPOINT_DIR
+  - FitnessRBM
+  - PLOT_CONFIG
+  - VISIBLE_UNITS
+  - calculate_energies
+  - create_latex_tables
+  - load_rbm_model
+  - main
+  - plot_energy_log_histogram
+  - plot_energy_ridgelines
+  - plot_energy_violins
+  - plot_energy_vs_novelty_2dhist
+  - plot_energy_vs_novelty_hexbin
+  - plot_energy_vs_novelty_kde
+  - read_metrics
+  - scatter_series
+  - seq_to_onehot
+
+selex_rbm.legacy.plot_rbm_hidden
+  - BETA_IDX
+  - BIN_HIST
+  - CKPT_DIR
+  - CKPT_PATH
+  - CSV_ENCODING
+  - DATA_DIR
+  - OUT_DIR
+  - OUT_DPI
+  - draw_unit
+  - get_out_dir
+  - information_content
+  - load_rbm
+  - load_sequences
+  - main
+
+selex_rbm.legacy.rbm
+  - BetaPottsRBM
+  - BetaSchedule
+  - GeneratedBetaDataset
+  - TestDataPottsRBM
+  - cd_k_sampling
+  - compute_loss
+  - main
+  - one_hot_encoding
+  - onehot_to_potts
+  - potts_to_onehot
+  - reconstruction_error
+
+selex_rbm.legacy.run_qubo
+  - AMPLIFY_TOKEN
+  - CKPT_DIR
+  - CKPT_PATH
+  - CSV_ENCODING
+  - DATA_DIR
+  - MAX_HIDDENS
+  - NEAR_K
+  - NUM_SOLVES
+  - OUT_DIR
+  - TIMEOUT_MS
+  - TOP_K_SOL
+  - WEIGHT_CONSTRAINT
+  - add_nearest_info
+  - build_model
+  - build_out_dir
+  - load_original_sequences
+  - load_rbm_params
+  - main
+  - save_csv
+  - solve_model
+
+selex_rbm.legacy.sample_rbm
+  - BURN_IN
+  - CKPT_DIR
+  - CKPT_PATH
+  - CSV_ENCODING
+  - DATA_DIR
+  - IGNORE_G
+  - N_SAMPLES
+  - OUT_DIR
+  - TOP_X
+  - TOP_Y
+  - build_rank_map
+  - get_out_dir
+  - gibbs_generate
+  - list_round_files
+  - load_mode_length_sequences
+  - load_rbm
+  - main
+  - nearest_map
+  - pick_round_file
+  - write_csv
+
+selex_rbm.legacy.visualize_sequence_diversity
+  - INPUT_CSV_PATH
+  - OBJECTIVE_ROW_NAME
+  - OUTPUT_FILE_PREFIX
+  - TARGET_ROW_NAME
+  - create_clustered_heatmap
+  - create_histogram
+  - create_original_order_heatmap
+  - create_sequence_logo
+  - create_tsne_plot
+  - main
+
+selex_rbm.logging.__init__
+
+selex_rbm.logging.checkpoints
+  - CheckpointInfo
+  - CheckpointQueryConfig
+  - find_latest_checkpoints
+
+selex_rbm.models
+  - BetaPottsRBM
+  - BetaSchedule
+  - SingleBetaRBM
+  - collapse_beta_potts_to_single
+  - compute_loss
+  - compute_pseudo_likelihood_incr
+  - compute_pseudo_likelihood_incr_single
+  - onehot_to_rna_seq
+  - reconstruction_error
+  - reconstruction_error_single
+  - sample_from_rbm
+  - sample_from_single_rbm
+  - single_beta_cd_loss
+
+selex_rbm.preprocess.__init__
+
+selex_rbm.preprocess.fastq
+  - batch_fastq_to_csv
+  - extract_random_region
+  - fastq_to_csv
+  - parse_fastq
+
+selex_rbm.preprocess.filtering
+  - SequenceFilterConfig
+  - filter_sequences
+  - load_sequence_filter_config
+
+selex_rbm.preprocess.htselex
+  - HtSelexExtractorConfig
+  - extract_htselex_dataset
+  - load_extractor_config
+
+selex_rbm.preprocess.log_transform
+  - log_transform_read_counts
+
+selex_rbm.preprocess.synthetic
+  - ToyDatasetConfig
+  - generate_toy_dataset
+  - load_toy_dataset_config
+
+selex_rbm.qubo.__init__
+  - run_from_config
+
+selex_rbm.qubo.builder
+  - QuboProblem
+  - RbmParameters
+  - build_qubo_problem
+  - default_output_dir
+  - initialise_single_rbm
+  - load_rbm_parameters
+
+selex_rbm.qubo.config
+  - QuboRunConfig
+  - SolverConfig
+  - load_qubo_config
+  - serialise_qubo_config
+
+selex_rbm.qubo.engine
+  - QuboEngine
+  - QuboResult
+
+selex_rbm.qubo.postprocess
+  - ReferenceSequences
+  - annotate_nearest_neighbours
+  - load_reference_sequences
+  - write_solutions_csv
+
+selex_rbm.qubo.reporting
+  - SummaryLogger
+  - write_metadata
+
+selex_rbm.qubo.solvers
+  - BaseSolver
+  - QuboSolution
+  - SQBMSolver
+  - SimulatedSolver
+  - get_solver
+
+selex_rbm.sampling.__init__
+  - run_from_config
+
+selex_rbm.sampling.config
+  - SampleRunConfig
+  - load_sample_config
+  - serialise_sample_config
+
+selex_rbm.sampling.engine
+  - SamplingEngine
+  - SamplingResult
+
+selex_rbm.training.__init__
+
+selex_rbm.training.artifacts
+  - ArtifactManager
+  - PathLike
+
+selex_rbm.training.checkpointing
+  - CheckpointManager
+
+selex_rbm.training.config
+  - apply_runtime_overrides
+  - resolve_training_config
+
+selex_rbm.training.engine
+  - Trainer
+  - run_training
+
+selex_rbm.training.logging
+  - ExperimentLogger
+
+selex_rbm.training.metadata
+  - persist_run_metadata
+
+selex_rbm.training.metrics
+  - compute_activation_sparsity_loss
+  - compute_beta_metrics
+  - compute_distribution_metrics
+  - compute_free_energy_for_loader_by_beta_subset
+  - compute_free_energy_for_loader_singleRBM
+  - compute_free_energy_for_random_data_by_beta
+  - compute_free_energy_for_random_data_singleRBM
+  - compute_nucleotide_marginal_weighted
+  - compute_round_wise_recon_and_pl
+  - compute_timing_memory
+
+selex_rbm.training.plots
+  - plot_beta_history
+  - plot_distribution_metrics_history
+  - plot_free_energy_histogram_by_beta
+  - plot_free_energy_histogram_singleBeta
+  - plot_marginal_distribution_comparison
+  - plot_marginal_distribution_comparison_by_round
+  - plot_rbm_params_stats
+  - plot_round_wise_metrics_history
+  - plot_top_n_patterns_bar_chart
+  - plot_training_history
+
+selex_rbm.training.reporting
+  - print_distribution_comparison
+  - print_distribution_comparison_singleBeta
+  - print_top_n_patterns
+  - print_top_n_patterns_by_model
+
+selex_rbm.training.sampling
+  - GpuSamplingTensors
+  - SamplingResources
+  - create_weighted_subset_loader
+  - prepare_sampling_resources
+
+selex_rbm.utils
+  - init_seed
+  - pick_free_gpu
