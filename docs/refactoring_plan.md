@@ -116,10 +116,18 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Confirmed resume/path toggles via `CUDA_VISIBLE_DEVICES=0 python -m unittest discover tests` and `CUDA_VISIBLE_DEVICES=0 python tests/run_smoke_suite.py`.
 
 ### 3.2 Legacy Surface Audit (**In Progress 2025-09-22**)
+
+#### Legacy Refactor Roadmap
+- **Stage A (Preprocess & Data IO)**: Port `fastq_htselex_dataset_extractor.py`, `filter_rna_sequences.py`, `make_testdata.py` into `selex_rbm.preprocess` with dataclass-based configs and tests.
+- **Stage B (Notebook Utilities)**: Replace `inspect_rna_seq_beta.py` with analysis utilities under `selex_rbm.analysis` and add Jupyter-ready helpers.
+- **Stage C (Ops Helpers)**: Integrate `find_checkpoints.py` into `selex_rbm.logging` as programmatic APIs + CLI options.
+- **Stage D (Deprecation)**: Once the above stages ship, mark `selex_rbm.legacy` modules as deprecated and schedule removal after two release cycles; update docs/README accordingly.
+
+
 - ✅ Rewired modern CLI wrappers (`scripts/rbm.py`, `scripts/sample_rbm.py`, `scripts/run_qubo.py`) plus analytics utilities to target the modular `selex_rbm.cli` / `selex_rbm.analysis` entry points.
 - ✅ Archived the remaining legacy-only helpers under `scripts/legacy/` with a README explaining the compatibility layer.
 - ✅ Added migration guidance for `selex_rbm_core.py` users to `docs/README.md`, clarifying how to adopt the modular CLI/API surfaces.
-- 🔜 Plan the staged refactor of remaining legacy helpers (HT-SELEX extractor, filters, etc.) and outline the legacy deprecation schedule.
+- ✅ Planned the staged refactor of remaining legacy helpers (HT-SELEX extractor, filters, etc.) and outlined the legacy deprecation schedule.
 
 ### 3.3 Package API Cleanup (**Queued**)
 - Update `__all__`, module docstrings, and type hints to reflect the new package layout.
@@ -153,6 +161,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-22:** Planned staged refactor milestones for legacy preprocess utilities and documented the deprecation schedule (Phase 3.2).
 - **2025-09-22:** Documented migration guidance for `selex_rbm_core.py` users and updated Phase 3.2 status.
 - **2025-09-22:** Rewired CLI wrappers to modular entry points and archived outstanding legacy scripts under `scripts/legacy/` (Phase 3.2).
 - **2025-09-22:** Restored SingleBeta pre-train helpers, clarified training engine documentation, and aligned roadmap statuses; Phase 3 polish now in flight.
