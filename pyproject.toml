@@ -53,6 +53,7 @@ scripts = [
   "scripts/legacy/inspect_rna_seq_beta.py",
   "scripts/log_transform_counts.py",
   "scripts/make_testdata.py",
+  "scripts/find_checkpoints.py",
   "scripts/legacy/make_testdata.py",
   "scripts/plot_energy_vs_enrichment.py",
   "scripts/plot_qubo_metrics.py",
