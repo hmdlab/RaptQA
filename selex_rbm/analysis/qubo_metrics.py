@@ -6,7 +6,7 @@ import logging
 import random
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, cast
 
 import matplotlib
 
@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
+from matplotlib.collections import PolyCollection
 from rapidfuzz.distance import Levenshtein
 
 from selex_rbm.data import RnaSeqBetaDataset
@@ -160,7 +161,7 @@ def _load_single_model(
         u_param = next((v for k, v in state.items() if k.endswith("U")), None)
         hidden_g = u_param.shape[2] if u_param is not None else hidden_e
         num_betas = _infer_num_betas(state)
-        model = BetaPottsRBM(
+        potts_model = BetaPottsRBM(
             D,
             Q,
             hidden_units=hidden_e,
@@ -172,17 +173,16 @@ def _load_single_model(
             diversity_lambda=0.0,
             use_non_negative=False,
         ).to(device)
-        model.load_state_dict(state, strict=False)
-        single = collapse_beta_potts_to_single(
-            model, beta_idx=beta_idx % num_betas, include_g=True, device=device
+        potts_model.load_state_dict(state, strict=False)
+        single_model = collapse_beta_potts_to_single(
+            potts_model, beta_idx=beta_idx % num_betas, include_g=True, device=device
         )
-        single.eval()
-        return single
-
-    model = SingleBetaRBM(D, Q, hidden_e).to(device)
-    model.load_state_dict(state, strict=False)
-    model.eval()
-    return model
+        single_model.eval()
+        return single_model
+    single_model = SingleBetaRBM(D, Q, hidden_e).to(device)
+    single_model.load_state_dict(state, strict=False)
+    single_model.eval()
+    return single_model
 
 
 def _infer_num_betas(state_dict: Dict[str, torch.Tensor]) -> int:
@@ -249,7 +249,8 @@ def _novelty_scores(
 def _plot_energy_histogram(df: pd.DataFrame, output_path: Path) -> None:
     plt.figure(figsize=(8, 5))
     categories = df["category"].unique()
-    colors = plt.cm.tab10(np.linspace(0, 1, len(categories)))
+    cmap = plt.get_cmap("tab10")
+    colors = cmap(np.linspace(0, 1, len(categories)))
     for color, cat in zip(colors, categories):
         subset = df[df["category"] == cat]
         plt.hist(
@@ -274,9 +275,11 @@ def _plot_energy_violin(df: pd.DataFrame, output_path: Path) -> None:
     data = [df[df["category"] == cat]["energy"].values for cat in categories]
     plt.figure(figsize=(8, 5))
     parts = plt.violinplot(data, showmeans=True, showextrema=False)
-    for pc in parts["bodies"]:
-        pc.set_alpha(0.6)
-    plt.xticks(range(1, len(categories) + 1), categories, rotation=15, ha="right")
+    bodies = cast(Sequence[PolyCollection], parts.get("bodies", []))
+    for poly in bodies:
+        poly.set_alpha(0.6)
+    if categories.size > 0:
+        plt.xticks(range(1, len(categories) + 1), categories, rotation=15, ha="right")
     plt.xlabel("Sequence category")
     plt.ylabel("Energy (E(s))")
     plt.tight_layout()
