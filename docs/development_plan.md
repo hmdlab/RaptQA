@@ -234,6 +234,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Digested `/home/uno/Work/AIST-RNA-annealer/250717_doc` Methods section and expanded `docs/README.md` with the multi-β RBM theory, equations, and AIS/QUBO notes to keep documentation aligned with the scientific spec.
 - **2025-09-22:** Restored `beta_reg_lambda` default (1e-6) across configs/models per legacy baseline; smoke suite rerun to confirm no regressions.
 - **2025-09-22:** Kicked off Phase 3.5 by scoping the release-readiness work (RAPT3 production config/runbook + documentation refresh roadmap).
+- **2025-09-23:** Catalogued the legacy RAPT3 pretrain/main hyper-parameters, documented the pretrain checkpoint path, refreshed the runbook for the 1000-epoch throughput comparison, and revalidated with `python -m unittest discover tests` + `python tests/run_smoke_suite.py` (toy_data_10).
 - **2025-09-22:** Consolidated the planning documents into `docs/development_plan.md` (former `refactoring_plan.md` now redirects here).
 - **2025-09-22:** Re-ran `ruff check`, `python -m black --check --fast`, `mypy`, unit tests, and `tests/run_smoke_suite.py` after the RAPT3 updates; all green.
 - **2025-09-22:** Authored `config/rapt3_prod.toml` and `docs/rapt3_production_validation.md` so the RAPT3 legacy training run can be reproduced under the refactored pipeline.

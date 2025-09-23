@@ -21,6 +21,17 @@ plan and should be kept in sync with the release readiness checklist.
   - Hidden units: `hidden_factor_E=4`, `hidden_factor_G=4`
 - Output directory will be created under `data/RAPT3/processed/counts/Result_*` to preserve the legacy naming scheme embedded in downstream tooling.
 
+## Legacy Hyper-Parameter Map
+| Component | Legacy Source | Notes |
+|-----------|---------------|-------|
+| Dataset | `/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM/RAPT3` | Uses `split_info.json` with `test_fraction=0.1`, seed 1234 (`prepare_train_test_split`). |
+| Pretrain (E) | `Result_lrMain0.001_lrBeta0.0001_reg0.001_l1_0.0_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE100000_epG_100000_cdPre2_epMain0_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/` | `pretrained_E_in_BetaPottsRBM.pth` is loaded by the production run; parameters: epochs=100000, `lr_E=1e-3`, `cd_k=2`, hidden factor 4, N_top effectively unlimited. |
+| Pretrain (G) | Disabled | No checkpoints for G are referenced in the production logs. |
+| Main training | `Result_lrMain0.001_lrBeta0.0001_reg0.0005_l1_0.0_betaReg1e-06_div0.0_nonNegTrue_actSparse0.0_actTarget0_epMain200000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/` | Epochs=200000, `lr_main=1e-3`, `lr_beta=1e-4`, `l1_square_lambda≈5e-4`, `beta_reg_lambda=1e-6`, `batch_size=65536`, CD steps=2, PCD sampling with GPU tensors, non-negative weights enforced, `pct_start=0.1`, `div_factor=10`, `final_div_factor=100`, `three_phase=False`. |
+| Logging cadence | Inferred from PNG timestamps within the legacy run | Light interval 1000 epochs, heavy interval 10000 epochs; diagnostics include beta schedule, round-wise metrics, and distribution snapshots. |
+
+When benchmarking the refactored trainer against the legacy implementation, load the `pretrained_E_in_BetaPottsRBM.pth` checkpoint above (or generate an equivalent one via the refactored pretrain routine) before starting the main-phase-only 1000-epoch timing run.
+
 ## Dry-Run Sanity Check (GPU or CPU)
 1. Copy the production config: `cp config/rapt3_prod.toml config/rapt3_prod_dryrun.toml`
 2. Edit the copy to reduce workload (e.g. `main.epochs=200`, optionally `batch_size=8192`).
