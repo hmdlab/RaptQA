@@ -16,7 +16,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **2. Workflow Modules (Eval / Sampling / QUBO / Analysis)** | Port the remaining high-level scripts onto structured modules with shared utilities. | Delivered across dedicated packages (`selex_rbm/eval`, `sampling`, `qubo`, `analysis`) | ✅ Completed (2025‑09‑22) |
 | **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, document package. | Covers final verification & release prep | 🟡 In progress |
 
-## Current Focus (2025-09-22)
+## Current Focus (2025-09-23)
 - RAPT3 本番相当ジョブの速度と挙動を検証するための Phase 3.5 作業を継続。
 - プラン文書を一本化し、進捗ログとロードマップをこのファイルで管理。
 - toy_data_10 などのスモーク／単体テストを維持しつつ、本番データ向けの検証を準備。
@@ -169,7 +169,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Added import-time deprecation warnings across legacy modules/CLIs (`selex_rbm.legacy.*`, `scripts/legacy/*`, `selex_rbm_core.py`) so users are nudged toward the modular entry points.
 - 🔜 Refresh documentation to highlight the legacy removal timeline (Phase 3.5 prep) and line up the remaining release readiness tasks.
 
-### 3.5 Documentation & Release Readiness (**In Progress 2025-09-22**)
+### 3.5 Documentation & Release Readiness (**In Progress 2025-09-23**)
 - Refresh API/CLI docs and developer guide with the modular structure.
 - Capture a runbook + config for RAPT3 production-scale validation so we can exercise the modern CLI against the historical hyper-parameters.
 - Schedule GPU-backed smoke/regression suites on real datasets (CDga7, RAPT3, etc.) with Amplify tokens once the config is landed.
@@ -195,6 +195,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-23:** Investigated the legacy RAPT3 production artefacts and confirmed the main run loads E-pretrain weights from `RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.001_l1_0.0_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE100000_epG_100000_cdPre2_epMain0_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse`. Documented the plan to reuse this checkpoint (or an equivalent refactored pretrain) and benchmark the first 1000 main epochs to compare throughput and loss against the legacy logs.
 - **2025-09-22:** Enforced mypy on `selex_rbm.training.engine`, introduced CPU-safe evaluation loaders (num_workers=0 / pin_memory=False), made SingleBeta reporting return typed metrics, and updated `selex_rbm_core.py` to import via the public training API.
   `ruff`, `python -m black --check`, `mypy`, `python -m unittest`, and `python tests/run_smoke_suite.py` (toy_data_10) all pass (Phase 3.3 & 3.4).
 - **2025-09-22:** Expanded mypy coverage to the QUBO pipeline (`selex_rbm.qubo.*`), refactored solver helpers for typed numpy/Torch interop, and preserved Amplify integration behaviour while satisfying the stricter type contract.
