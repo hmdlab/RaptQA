@@ -28,6 +28,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 3. 同条件で旧実装を再現またはログを解析し、1 エポック当たりの処理時間を比較。（✅ 2025-09-23 / legacy PNG mtime ≈0.15 s/epoch vs refactored 200-ep sample ≈1.02 s/epoch）
 4. 乱数固定（seed）の確認と、主要指標（loss・free energy 等）の比較結果を記録。（✅ 2025-09-23 / 50-epoch paired runs一致〈タイムスタンプ除く〉、legacy lossは符号が逆で平均差≈2.7）
 5. `ruff` / `black --check` / `mypy` / 単体テスト / スモークテストでレグレッションが無いことを確認してから変更を反映。
+6. GPU 実装の性能差（legacy ≈0.15 s/epoch vs 現状 ≈1.0–1.5 s/epoch）の原因を特定し、少なくとも数十％以内に収束させるまで次フェーズへ進まない（診断処理・サンプラー・カーネル利用を徹底解析）。
 
 
 ---
