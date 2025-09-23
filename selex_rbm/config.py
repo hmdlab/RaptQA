@@ -45,6 +45,8 @@ class PretrainConfig:
     hidden_factor_G: int = 4
     light_interval: int = 1000
     heavy_interval: int = 10000
+    load_E_from: Optional[str] = None
+    load_G_from: Optional[str] = None
 
 
 @dataclass

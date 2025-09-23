@@ -113,6 +113,10 @@ def resolve_training_config(config: Optional[TrainingConfig]) -> TrainingConfig:
 
     # Validate pretraining schedule settings.
     _validate_pretrain(cfg.pretrain)
+    if cfg.pretrain.load_E_from:
+        cfg.pretrain.load_E_from = str(Path(cfg.pretrain.load_E_from).expanduser().resolve())
+    if cfg.pretrain.load_G_from:
+        cfg.pretrain.load_G_from = str(Path(cfg.pretrain.load_G_from).expanduser().resolve())
 
     # Ensure runtime metadata retains absolute config paths when provided.
     runtime = cfg.runtime

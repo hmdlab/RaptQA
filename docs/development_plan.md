@@ -23,8 +23,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 
 ## Work Breakdown
-1. 旧 RAPT3 ディレクトリからハイパーパラメータを精査し、設定の差異を洗い出す。
-2. 1000 エポック規模の速度計測用ジョブを準備し（必要に応じてログ出力を抑制）、新実装の処理時間を記録。
+1. 旧 RAPT3 ディレクトリからハイパーパラメータを精査し、設定の差異を洗い出す。（✅ 2025-09-23）
+2. 1000 エポック規模の速度計測用ジョブを準備し（必要に応じてログ出力を抑制）、新実装の処理時間を記録。（✅ 2025-09-23）
 3. 同条件で旧実装を再現またはログを解析し、1 エポック当たりの処理時間を比較。
 4. 乱数固定（seed）の確認と、主要指標（loss・free energy 等）の比較結果を記録。
 5. `ruff` / `black --check` / `mypy` / 単体テスト / スモークテストでレグレッションが無いことを確認してから変更を反映。
@@ -195,6 +195,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-23:** Ran the 1000-epoch main-phase benchmark (`config/rapt3_main_1000.toml`), captured metrics-based throughput (≈1.55 s/epoch after warm-up, total 29m35s on CUDA:0), and compared against legacy file modification timestamps (≈0.15 s/epoch for epochs 0→1000). Recorded the methodology/run directory in `docs/rapt3_production_validation.md` for follow-up profiling.
 - **2025-09-23:** Investigated the legacy RAPT3 production artefacts and confirmed the main run loads E-pretrain weights from `RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.001_l1_0.0_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE100000_epG_100000_cdPre2_epMain0_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse`. Documented the plan to reuse this checkpoint (or an equivalent refactored pretrain) and benchmark the first 1000 main epochs to compare throughput and loss against the legacy logs.
 - **2025-09-22:** Enforced mypy on `selex_rbm.training.engine`, introduced CPU-safe evaluation loaders (num_workers=0 / pin_memory=False), made SingleBeta reporting return typed metrics, and updated `selex_rbm_core.py` to import via the public training API.
   `ruff`, `python -m black --check`, `mypy`, `python -m unittest`, and `python tests/run_smoke_suite.py` (toy_data_10) all pass (Phase 3.3 & 3.4).

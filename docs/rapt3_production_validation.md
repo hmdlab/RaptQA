@@ -32,6 +32,13 @@ plan and should be kept in sync with the release readiness checklist.
 
 When benchmarking the refactored trainer against the legacy implementation, load the `pretrained_E_in_BetaPottsRBM.pth` checkpoint above (or generate an equivalent one via the refactored pretrain routine) before starting the main-phase-only 1000-epoch timing run.
 
+## Main-Phase Benchmark (1000 epochs)
+- Config: `config/rapt3_main_1000.toml` (reuses the legacy E-pretrain checkpoint, disables further pretrain epochs, and mirrors the main-phase hyper-parameters).
+- Command: `python -m selex_rbm.cli.train --config config/rapt3_main_1000.toml --device cuda:0`
+- Result (2025-09-23, RTX-class GPU): 29m35s wall-clock, average `≈1.55 s/epoch` after warm-up (derived from `metrics.jsonl` train entries).
+- Legacy baseline (file modification timestamps for `training_curves_epoch_0.png` → `_1000.png` in the 200k run directory): `≈0.15 s/epoch` during the first 1000 epochs.
+- The refactored run currently shows ~10× slower per-epoch throughput. Follow-up tasks should profile the main loop (e.g., PyTorch autograd profiling) and align logging cadence (`light_interval`, heavy diagnostics) before declaring regression.
+
 ## Dry-Run Sanity Check (GPU or CPU)
 1. Copy the production config: `cp config/rapt3_prod.toml config/rapt3_prod_dryrun.toml`
 2. Edit the copy to reduce workload (e.g. `main.epochs=200`, optionally `batch_size=8192`).

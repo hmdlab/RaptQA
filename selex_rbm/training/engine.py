@@ -17,6 +17,7 @@ the engine apart.
 
 from __future__ import annotations
 
+import shutil
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
@@ -140,6 +141,11 @@ class Trainer:
         heavy_interval_preE = pre_cfg.heavy_interval
         light_interval_preG = pre_cfg.light_interval
         heavy_interval_preG = pre_cfg.heavy_interval
+        load_pretrain_E_from = pre_cfg.load_E_from
+        load_pretrain_G_from = pre_cfg.load_G_from
+
+        should_train_preG = pretrain_G and load_pretrain_G_from is None and epochs_pre_G > 0
+        should_train_preE = pretrain_E and load_pretrain_E_from is None and epochs_pre_E > 0
 
         epochs_main = main_cfg.epochs
         cd_steps_main = main_cfg.cd_steps
@@ -621,180 +627,177 @@ class Trainer:
         onehot_all, bidx_all, seqid_all = dataset.to_gpu_tensors(device)
 
         if pretrain_G:
-            # Cache the high-read-count indices + weights on the GPU so the CD
-            # loop can sample proportionally to read counts without touching the
-            # CPU again each iteration.
-            # (Note: we intentionally keep the tensors on the target training
-            # device to avoid device mismatch when the loop runs under CUDA.)
             train_idx_tensor_G = torch.tensor(
                 first_top_indices_train, dtype=torch.long, device=device
             )
-
             train_weights_G = torch.tensor(
                 [dataset.get_full_record(i)[2] for i in first_top_indices_train],
                 dtype=torch.float32,
                 device=device,
-            )  # Directly reuse read_counts as sampling weights.
+            )
 
             print("\n=== [Pre-training SingleBetaRBM for G (First Round)] ===")
             pretrainG_dir = artifact_mgr.subdir("pretrainG")
 
-            ep_list_preG = []
-            tr_loss_list_preG = []
-            te_loss_list_preG = []
-            tr_recon_list_preG = []
-            te_recon_list_preG = []
-            tr_pl_list_preG = []
-            te_pl_list_preG = []
+            ep_list_preG: List[int] = []
+            tr_loss_list_preG: List[float] = []
+            te_loss_list_preG: List[float] = []
+            tr_recon_list_preG: List[float] = []
+            te_recon_list_preG: List[float] = []
+            tr_pl_list_preG: List[float] = []
+            te_pl_list_preG: List[float] = []
             dist_metrics_history_G: Dict[int, List[Dict[str, float]]] = {}
 
             N_train_G = train_idx_tensor_G.size(0)
-            # Multinomial sampling uses read-count proportions as importance
-            # weights; matches the behaviour of the original alias-method
-            # sampler.
             sample_probs_G = train_weights_G / train_weights_G.sum()
 
-            for ep in range(epochs_pre_G):
-                single_rbm_G.train()
-                sum_loss = 0.0
-                # Split into pseudo mini-batches so we can reuse the GPU cache.
-                step_cnt = (N_train_G + batch_size - 1) // batch_size
-                for _ in range(step_cnt):
-                    # Sample indices proportionally to read counts (alias method equivalent).
-                    idx_in_subset = torch.multinomial(sample_probs_G, batch_size, replacement=True)
-                    batch_idx = train_idx_tensor_G[idx_in_subset]
+            if should_train_preG:
+                for ep in range(epochs_pre_G):
+                    single_rbm_G.train()
+                    sum_loss = 0.0
+                    step_cnt = (N_train_G + batch_size - 1) // batch_size
+                    for _ in range(step_cnt):
+                        idx_in_subset = torch.multinomial(
+                            sample_probs_G, batch_size, replacement=True
+                        )
+                        batch_idx = train_idx_tensor_G[idx_in_subset]
 
-                    v_batch = onehot_all[batch_idx]  # Already on the target device.
+                        v_batch = onehot_all[batch_idx]
 
-                    optimizer_pre_G.zero_grad()
-                    loss_ = single_beta_cd_loss(single_rbm_G, v_batch, cd_k=cd_k_pre)
-                    loss_.backward()
-                    optimizer_pre_G.step()
+                        optimizer_pre_G.zero_grad()
+                        loss_ = single_beta_cd_loss(single_rbm_G, v_batch, cd_k=cd_k_pre)
+                        loss_.backward()
+                        optimizer_pre_G.step()
 
-                    B_cur = v_batch.size(0)  # ＝ batch_idx.numel()
-                    sum_loss += loss_.item() * B_cur
+                        B_cur = v_batch.size(0)
+                        sum_loss += loss_.item() * B_cur
 
-                # Track how many training samples contributed to this epoch.
-                cnt_data = N_train_G
+                    cnt_data = N_train_G
+                    avg_loss_train = sum_loss / cnt_data if cnt_data > 0 else 0.0
 
-                avg_loss_train = sum_loss / cnt_data if cnt_data > 0 else 0.0
-
-                # Light diagnostics: cheap metrics every few epochs to track
-                # loss/recon/pl without the heavier sampling steps.
-                if (ep % light_interval_preG == 0) or (ep == epochs_pre_G - 1):
-                    # Fast evaluation path leveraging the GPU cached tensors.
-                    tr_loss, tr_recon, tr_pl = compute_single_rbm_metrics(
-                        single_rbm_G, loader_first_top_train_G, device, cd_k_pre
-                    )
-                    te_loss, te_recon, te_pl = compute_single_rbm_metrics(
-                        single_rbm_G, loader_first_top_test_G, device, cd_k_pre
-                    )
-                    print(
-                        f"[Pretrain-G Ep={ep}/{epochs_pre_G}] "
-                        f"lossTrain={tr_loss:.4f}, lossTest={te_loss:.4f}, "
-                        f"reconTrain={tr_recon:.4f}, reconTest={te_recon:.4f}, "
-                        f"plTrain={tr_pl:.4f}, plTest={te_pl:.4f}"
-                    )
-
-                    experiment_logger.log(
-                        phase="pretrain_g",
-                        epoch=ep,
-                        split="train",
-                        metrics={
-                            "loss_epoch": avg_loss_train,
-                            "loss_eval": tr_loss,
-                            "recon": tr_recon,
-                            "pseudo_likelihood": tr_pl,
-                        },
-                    )
-                    experiment_logger.log(
-                        phase="pretrain_g",
-                        epoch=ep,
-                        split="test",
-                        metrics={
-                            "loss_eval": te_loss,
-                            "recon": te_recon,
-                            "pseudo_likelihood": te_pl,
-                        },
-                    )
-
-                    ep_list_preG.append(ep)
-                    tr_loss_list_preG.append(tr_loss)
-                    te_loss_list_preG.append(te_loss)
-                    tr_recon_list_preG.append(tr_recon)
-                    te_recon_list_preG.append(te_recon)
-                    tr_pl_list_preG.append(tr_pl)
-                    te_pl_list_preG.append(te_pl)
-                    pretrain_history_path_G = artifact_mgr.path(
-                        "pretrainG", f"pretrainG_history_epoch_{ep}.png"
-                    )
-                    plot_training_history(
-                        epoch_list=ep_list_preG,
-                        train_loss_list=tr_loss_list_preG,
-                        test_loss_list=te_loss_list_preG,
-                        train_recon_list=tr_recon_list_preG,
-                        test_recon_list=te_recon_list_preG,
-                        train_pl_list=tr_pl_list_preG,
-                        test_pl_list=te_pl_list_preG,
-                        out_path=str(pretrain_history_path_G),
-                    )
-
-                # Heavy diagnostics: run the expensive distribution comparisons
-                # (plots + text summaries). These mirror the legacy cadence.
-                if (ep % heavy_interval_preG == 0) or (ep == epochs_pre_G - 1):
-                    metrics_G = pretrain_evaluation_singleRBM(
-                        rbm=single_rbm_G,
-                        epoch=ep,
-                        train_loader_full=DataLoader(
-                            ds_train, batch_size=batch_size, shuffle=False, drop_last=False
-                        ),
-                        test_loader_full=DataLoader(
-                            ds_test, batch_size=batch_size, shuffle=False, drop_last=False
-                        ),
-                        train_data_counts_map=train_data_counts_map,
-                        test_data_counts_map=test_data_counts_map,
-                        round_list=round_list,
-                        data_counts_map_all=data_counts_map_all,
-                        dataset=dataset,
-                        out_dir=pretrainG_dir,
-                        device=device,
-                        top_n=100,
-                        num_samples=samples_for_pretrain,
-                        flag_E_or_G="G",
-                        train_seqs=train_seqs,
-                        test_seqs=test_seqs,
-                    )
-                    dist_metrics_history_G[ep] = metrics_G
-
-                    # Persist distribution-metric plots for the G pretrain run.
-                    plot_distribution_metrics_history(
-                        distribution_metrics_history=dist_metrics_history_G,
-                        round_list=[r_first],  # G pretrain analyses focus on first round
-                        out_path=str(
-                            artifact_mgr.path("pretrainG", f"dist_metrics_history_G_epoch_{ep}.png")
-                        ),
-                    )
-                    for metric_entry in metrics_G or []:
-                        experiment_logger.log(
-                            phase="pretrain_g_distribution",
-                            epoch=ep,
-                            split=f"round_{r_first}",
-                            metrics=metric_entry,
+                    if (ep % light_interval_preG == 0) or (ep == epochs_pre_G - 1):
+                        tr_loss, tr_recon, tr_pl = compute_single_rbm_metrics(
+                            single_rbm_G, loader_first_top_train_G, device, cd_k_pre
+                        )
+                        te_loss, te_recon, te_pl = compute_single_rbm_metrics(
+                            single_rbm_G, loader_first_top_test_G, device, cd_k_pre
+                        )
+                        print(
+                            f"[Pretrain-G Ep={ep}/{epochs_pre_G}] "
+                            f"lossTrain={tr_loss:.4f}, lossTest={te_loss:.4f}, "
+                            f"reconTrain={tr_recon:.4f}, reconTest={te_recon:.4f}, "
+                            f"plTrain={tr_pl:.4f}, plTest={te_pl:.4f}"
                         )
 
-                else:
-                    print(f"[Pretrain-G Ep={ep}/{epochs_pre_G}] lossTrain={avg_loss_train:.4f}")
-                    experiment_logger.log(
-                        phase="pretrain_g",
-                        epoch=ep,
-                        split="train",
-                        metrics={"loss_epoch": avg_loss_train},
-                    )
+                        experiment_logger.log(
+                            phase="pretrain_g",
+                            epoch=ep,
+                            split="train",
+                            metrics={
+                                "loss_epoch": avg_loss_train,
+                                "loss_eval": tr_loss,
+                                "recon": tr_recon,
+                                "pseudo_likelihood": tr_pl,
+                            },
+                        )
+                        experiment_logger.log(
+                            phase="pretrain_g",
+                            epoch=ep,
+                            split="test",
+                            metrics={
+                                "loss_eval": te_loss,
+                                "recon": te_recon,
+                                "pseudo_likelihood": te_pl,
+                            },
+                        )
 
-            # Persist the pretrained SingleBetaRBM used for the G component.
+                        ep_list_preG.append(ep)
+                        tr_loss_list_preG.append(tr_loss)
+                        te_loss_list_preG.append(te_loss)
+                        tr_recon_list_preG.append(tr_recon)
+                        te_recon_list_preG.append(te_recon)
+                        tr_pl_list_preG.append(tr_pl)
+                        te_pl_list_preG.append(te_pl)
+                        pretrain_history_path_G = artifact_mgr.path(
+                            "pretrainG", f"pretrainG_history_epoch_{ep}.png"
+                        )
+                        plot_training_history(
+                            epoch_list=ep_list_preG,
+                            train_loss_list=tr_loss_list_preG,
+                            test_loss_list=te_loss_list_preG,
+                            train_recon_list=tr_recon_list_preG,
+                            test_recon_list=te_recon_list_preG,
+                            train_pl_list=tr_pl_list_preG,
+                            test_pl_list=te_pl_list_preG,
+                            out_path=str(pretrain_history_path_G),
+                        )
+
+                    if (ep % heavy_interval_preG == 0) or (ep == epochs_pre_G - 1):
+                        metrics_G = pretrain_evaluation_singleRBM(
+                            rbm=single_rbm_G,
+                            epoch=ep,
+                            train_loader_full=DataLoader(
+                                ds_train, batch_size=batch_size, shuffle=False, drop_last=False
+                            ),
+                            test_loader_full=DataLoader(
+                                ds_test, batch_size=batch_size, shuffle=False, drop_last=False
+                            ),
+                            train_data_counts_map=train_data_counts_map,
+                            test_data_counts_map=test_data_counts_map,
+                            round_list=round_list,
+                            data_counts_map_all=data_counts_map_all,
+                            dataset=dataset,
+                            out_dir=pretrainG_dir,
+                            device=device,
+                            top_n=100,
+                            num_samples=samples_for_pretrain,
+                            flag_E_or_G="G",
+                            train_seqs=train_seqs,
+                            test_seqs=test_seqs,
+                        )
+                        dist_metrics_history_G[ep] = metrics_G
+
+                        plot_distribution_metrics_history(
+                            distribution_metrics_history=dist_metrics_history_G,
+                            round_list=[r_first],
+                            out_path=str(
+                                artifact_mgr.path(
+                                    "pretrainG", f"dist_metrics_history_G_epoch_{ep}.png"
+                                )
+                            ),
+                        )
+                        for metric_entry in metrics_G or []:
+                            experiment_logger.log(
+                                phase="pretrain_g_distribution",
+                                epoch=ep,
+                                split=f"round_{r_first}",
+                                metrics=metric_entry,
+                            )
+
+                    else:
+                        print(f"[Pretrain-G Ep={ep}/{epochs_pre_G}] lossTrain={avg_loss_train:.4f}")
+                        experiment_logger.log(
+                            phase="pretrain_g",
+                            epoch=ep,
+                            split="train",
+                            metrics={"loss_epoch": avg_loss_train},
+                        )
+            else:
+                if load_pretrain_G_from:
+                    checkpoint_G = torch.load(load_pretrain_G_from, map_location=device)
+                    state_dict_G = checkpoint_G.get("model_state_dict", checkpoint_G)
+                    single_rbm_G.load_state_dict(state_dict_G)
+                    print(f"[INFO] Loaded single_rbm_G from {load_pretrain_G_from}")
+                else:
+                    print("[INFO] Skipping G pretrain (epochs_G <= 0)")
+
             pretrainG_path = artifact_mgr.path("pretrainG", "pretrained_single_rbm_G.pth")
-            torch.save({"model_state_dict": single_rbm_G.state_dict()}, str(pretrainG_path))
-            print(f"[INFO] saved single_rbm_G => {pretrainG_path}")
+            if load_pretrain_G_from:
+                if Path(load_pretrain_G_from).resolve() != pretrainG_path.resolve():
+                    shutil.copy2(load_pretrain_G_from, pretrainG_path)
+            else:
+                torch.save({"model_state_dict": single_rbm_G.state_dict()}, str(pretrainG_path))
+                print(f"[INFO] saved single_rbm_G => {pretrainG_path}")
 
         if pretrain_E:
             print("\n=== [Pre-training E in BetaPottsRBM with frozen G (Final Round)] ===")
@@ -853,6 +856,12 @@ class Trainer:
             for p in (pretrain_model_E.U, pretrain_model_E.c_v, pretrain_model_E.b_ht):
                 p.requires_grad = False
 
+            if load_pretrain_E_from:
+                checkpoint_E_loaded = torch.load(load_pretrain_E_from, map_location=device)
+                state_dict_E = checkpoint_E_loaded.get("model_state_dict", checkpoint_E_loaded)
+                pretrain_model_E.load_state_dict(state_dict_E)
+                print(f"[INFO] Loaded E pretrain weights from {load_pretrain_E_from}")
+
             # Optimise the E-specific parameters only.
             optimizer_pre_E = optim.AdamW(
                 [pretrain_model_E.W, pretrain_model_E.b_v, pretrain_model_E.b_h],
@@ -861,197 +870,194 @@ class Trainer:
 
             # (2) Contrastive divergence updates on the final-round subset. Only
             # the E-specific parameters are trainable at this stage.
-            ep_list_preE = []
-            tr_loss_list_preE = []
-            te_loss_list_preE = []
-            tr_recon_list_preE = []
-            te_recon_list_preE = []
-            tr_pl_list_preE = []
-            te_pl_list_preE = []
-            dist_metrics_history_E = {}
+            ep_list_preE: List[int] = []
+            tr_loss_list_preE: List[float] = []
+            te_loss_list_preE: List[float] = []
+            tr_recon_list_preE: List[float] = []
+            te_recon_list_preE: List[float] = []
+            tr_pl_list_preE: List[float] = []
+            te_pl_list_preE: List[float] = []
+            dist_metrics_history_E: Dict[int, List[Dict[str, float]]] = {}
 
-            for ep in range(epochs_pre_E):
-                pretrain_model_E.train()
-                sum_loss = 0.0
-                cnt = 0
+            if should_train_preE:
+                for ep in range(epochs_pre_E):
+                    pretrain_model_E.train()
+                    sum_loss = 0.0
+                    cnt = 0
 
-                # Sample batches using the alias-method style cumulative weights.
-                N_train_E = train_idx_tensor_E.size(0)
-                steps_per_ep = (N_train_E + batch_size - 1) // batch_size
-                for _ in range(steps_per_ep):
-                    rand_vals = torch.rand(batch_size, device=device) * total_w_E
-                    sel = torch.searchsorted(cumw_E, rand_vals)
-                    batch_idx = train_idx_tensor_E[sel]  # (batch_size,)
+                    N_train_E = train_idx_tensor_E.size(0)
+                    steps_per_ep = (N_train_E + batch_size - 1) // batch_size
+                    for _ in range(steps_per_ep):
+                        rand_vals = torch.rand(batch_size, device=device) * total_w_E
+                        sel = torch.searchsorted(cumw_E, rand_vals)
+                        batch_idx = train_idx_tensor_E[sel]
 
-                    v_batch = onehot_all[batch_idx]  # GPU Tensor (B, D*Q)
-                    bidx_tensor = torch.full(
-                        (v_batch.size(0),), idx_final, device=device, dtype=torch.long
-                    )
+                        v_batch = onehot_all[batch_idx]
+                        bidx_tensor = torch.full(
+                            (v_batch.size(0),), idx_final, device=device, dtype=torch.long
+                        )
 
-                    optimizer_pre_E.zero_grad()
-                    vneg, _ = pretrain_model_E(v_batch, bidx_tensor)
-                    loss_val, _, _ = compute_loss(
-                        pretrain_model_E, v_batch, bidx_tensor, vneg, bidx_tensor
-                    )
-                    loss_val.backward()
-                    optimizer_pre_E.step()
+                        optimizer_pre_E.zero_grad()
+                        vneg, _ = pretrain_model_E(v_batch, bidx_tensor)
+                        loss_val, _, _ = compute_loss(
+                            pretrain_model_E, v_batch, bidx_tensor, vneg, bidx_tensor
+                        )
+                        loss_val.backward()
+                        optimizer_pre_E.step()
 
-                    sum_loss += loss_val.item() * v_batch.size(0)
-                    cnt += v_batch.size(0)
+                        sum_loss += loss_val.item() * v_batch.size(0)
+                        cnt += v_batch.size(0)
 
-                avg_loss = sum_loss / max(cnt, 1)
+                    avg_loss = sum_loss / max(cnt, 1)
 
-                print(f"[Pretrain-E Ep={ep}/{epochs_pre_E}] avg_loss={avg_loss:.4f}")
-                experiment_logger.log(
-                    phase="pretrain_e",
-                    epoch=ep,
-                    split="train",
-                    metrics={"loss_epoch": avg_loss},
-                )
-                # Light interval: log CD loss / recon error / pseudo-likelihood and update plots.
-                if (ep % light_interval_preE == 0) or (ep == epochs_pre_E - 1):
-                    # Log train/test metrics for the current epoch.
-                    tr_loss, tr_recon, tr_pl = compute_beta_metrics(
-                        pretrain_model_E,
-                        loader_final_top_train_E,
-                        device,
-                        idx_final,
-                        cd_k_pre,
-                    )
-                    te_loss, te_recon, te_pl = compute_beta_metrics(
-                        pretrain_model_E,
-                        loader_final_top_test_E,
-                        device,
-                        idx_final,
-                        cd_k_pre,
-                    )
-                    ep_list_preE.append(ep)
-                    tr_loss_list_preE.append(tr_loss)
-                    te_loss_list_preE.append(te_loss)
-                    tr_recon_list_preE.append(tr_recon)
-                    te_recon_list_preE.append(te_recon)
-                    tr_pl_list_preE.append(tr_pl)
-                    te_pl_list_preE.append(te_pl)
-                    # Update training-curve plots.
-                    history_path_e = artifact_mgr.path(
-                        "pretrainE", f"pretrainE_history_epoch_{ep}.png"
-                    )
-                    plot_training_history(
-                        epoch_list=ep_list_preE,
-                        train_loss_list=tr_loss_list_preE,
-                        test_loss_list=te_loss_list_preE,
-                        train_recon_list=tr_recon_list_preE,
-                        test_recon_list=te_recon_list_preE,
-                        train_pl_list=tr_pl_list_preE,
-                        test_pl_list=te_pl_list_preE,
-                        out_path=str(history_path_e),
-                    )
+                    print(f"[Pretrain-E Ep={ep}/{epochs_pre_E}] avg_loss={avg_loss:.4f}")
                     experiment_logger.log(
                         phase="pretrain_e",
                         epoch=ep,
                         split="train",
-                        metrics={
-                            "loss_eval": tr_loss,
-                            "recon": tr_recon,
-                            "pseudo_likelihood": tr_pl,
-                        },
+                        metrics={"loss_epoch": avg_loss},
                     )
-                    experiment_logger.log(
-                        phase="pretrain_e",
-                        epoch=ep,
-                        split="test",
-                        metrics={
-                            "loss_eval": te_loss,
-                            "recon": te_recon,
-                            "pseudo_likelihood": te_pl,
-                        },
-                    )
-                # Heavy diagnostics: match the legacy routine (distribution
-                # comparisons + free-energy histograms + metrics history).
-                if (ep % heavy_interval_preE == 0) or (ep == epochs_pre_E - 1):
-                    # Distribution comparison for the final round.
-                    dist_metrics = print_distribution_comparison(
-                        rbm=pretrain_model_E,
-                        data_counts_map=data_counts_map_all,
-                        round_list=[r_final],
-                        output_file=str(
-                            artifact_mgr.path("pretrainE", f"dist_comp_E_epoch_{ep}.txt")
-                        ),
-                        samples_per_round=samples_for_pretrain,
-                        device=device,
-                        top_n=100,
-                        epoch=ep,
-                        train_data_counts_map=train_data_counts_map,
-                        test_data_counts_map=test_data_counts_map,
-                        id_to_seq=dataset.id_to_seq,
-                        dataset=dataset,
-                    )
-                    dist_metrics_history_E[ep] = dist_metrics
-                    # Plot free-energy histograms for the current snapshot.
-                    fe_train = compute_free_energy_for_loader_by_beta_subset(
-                        pretrain_model_E,
-                        loader_final_top_train_E,
-                        device,
-                        max_samples_per_beta=samples_for_pretrain,
-                    )
-                    fe_test = compute_free_energy_for_loader_by_beta_subset(
-                        pretrain_model_E,
-                        loader_final_top_test_E,
-                        device,
-                        max_samples_per_beta=samples_for_pretrain,
-                    )
-                    fe_rand = compute_free_energy_for_random_data_by_beta(
-                        pretrain_model_E,
-                        num_samples=samples_for_pretrain,
-                        D=D,
-                        Q=Q,
-                        beta_index=idx_final,
-                        device=device,
-                    )
-                    plot_free_energy_histogram_by_beta(
-                        energies_train_by_beta=fe_train,
-                        energies_test_by_beta=fe_test,
-                        energies_rand_by_beta={idx_final: fe_rand},
-                        epoch=ep,
-                        out_dir=str(pretrainE_dir),
-                        bins=50,
-                    )
-                    # Plot historical distribution metrics for inspection.
-                    plot_distribution_metrics_history(
-                        distribution_metrics_history=dist_metrics_history_E,
-                        round_list=[r_final],
-                        out_path=str(
-                            artifact_mgr.path("pretrainE", f"dist_metrics_history_E_epoch_{ep}.png")
-                        ),
-                    )
-                    for metric_entry in dist_metrics or []:
-                        experiment_logger.log(
-                            phase="pretrain_e_distribution",
-                            epoch=ep,
-                            split=f"round_{r_final}",
-                            metrics=metric_entry,
+                    if (ep % light_interval_preE == 0) or (ep == epochs_pre_E - 1):
+                        tr_loss, tr_recon, tr_pl = compute_beta_metrics(
+                            pretrain_model_E,
+                            loader_final_top_train_E,
+                            device,
+                            idx_final,
+                            cd_k_pre,
                         )
+                        te_loss, te_recon, te_pl = compute_beta_metrics(
+                            pretrain_model_E,
+                            loader_final_top_test_E,
+                            device,
+                            idx_final,
+                            cd_k_pre,
+                        )
+                        ep_list_preE.append(ep)
+                        tr_loss_list_preE.append(tr_loss)
+                        te_loss_list_preE.append(te_loss)
+                        tr_recon_list_preE.append(tr_recon)
+                        te_recon_list_preE.append(te_recon)
+                        tr_pl_list_preE.append(tr_pl)
+                        te_pl_list_preE.append(te_pl)
+                        history_path_e = artifact_mgr.path(
+                            "pretrainE", f"pretrainE_history_epoch_{ep}.png"
+                        )
+                        plot_training_history(
+                            epoch_list=ep_list_preE,
+                            train_loss_list=tr_loss_list_preE,
+                            test_loss_list=te_loss_list_preE,
+                            train_recon_list=tr_recon_list_preE,
+                            test_recon_list=te_recon_list_preE,
+                            train_pl_list=tr_pl_list_preE,
+                            test_pl_list=te_pl_list_preE,
+                            out_path=str(history_path_e),
+                        )
+                        experiment_logger.log(
+                            phase="pretrain_e",
+                            epoch=ep,
+                            split="train",
+                            metrics={
+                                "loss_eval": tr_loss,
+                                "recon": tr_recon,
+                                "pseudo_likelihood": tr_pl,
+                            },
+                        )
+                        experiment_logger.log(
+                            phase="pretrain_e",
+                            epoch=ep,
+                            split="test",
+                            metrics={
+                                "loss_eval": te_loss,
+                                "recon": te_recon,
+                                "pseudo_likelihood": te_pl,
+                            },
+                        )
+                    if (ep % heavy_interval_preE == 0) or (ep == epochs_pre_E - 1):
+                        dist_metrics = print_distribution_comparison(
+                            rbm=pretrain_model_E,
+                            data_counts_map=data_counts_map_all,
+                            round_list=[r_final],
+                            output_file=str(
+                                artifact_mgr.path("pretrainE", f"dist_comp_E_epoch_{ep}.txt")
+                            ),
+                            samples_per_round=samples_for_pretrain,
+                            device=device,
+                            top_n=100,
+                            epoch=ep,
+                            train_data_counts_map=train_data_counts_map,
+                            test_data_counts_map=test_data_counts_map,
+                            id_to_seq=dataset.id_to_seq,
+                            dataset=dataset,
+                        )
+                        dist_metrics_history_E[ep] = dist_metrics
+                        fe_train = compute_free_energy_for_loader_by_beta_subset(
+                            pretrain_model_E,
+                            loader_final_top_train_E,
+                            device,
+                            max_samples_per_beta=samples_for_pretrain,
+                        )
+                        fe_test = compute_free_energy_for_loader_by_beta_subset(
+                            pretrain_model_E,
+                            loader_final_top_test_E,
+                            device,
+                            max_samples_per_beta=samples_for_pretrain,
+                        )
+                        fe_rand = compute_free_energy_for_random_data_by_beta(
+                            pretrain_model_E,
+                            num_samples=samples_for_pretrain,
+                            D=D,
+                            Q=Q,
+                            beta_index=idx_final,
+                            device=device,
+                        )
+                        plot_free_energy_histogram_by_beta(
+                            energies_train_by_beta=fe_train,
+                            energies_test_by_beta=fe_test,
+                            energies_rand_by_beta={idx_final: fe_rand},
+                            epoch=ep,
+                            out_dir=str(pretrainE_dir),
+                            bins=50,
+                        )
+                        plot_distribution_metrics_history(
+                            distribution_metrics_history=dist_metrics_history_E,
+                            round_list=[r_final],
+                            out_path=str(
+                                artifact_mgr.path(
+                                    "pretrainE", f"dist_metrics_history_E_epoch_{ep}.png"
+                                )
+                            ),
+                        )
+                        for metric_entry in dist_metrics or []:
+                            experiment_logger.log(
+                                phase="pretrain_e_distribution",
+                                epoch=ep,
+                                split=f"round_{r_final}",
+                                metrics=metric_entry,
+                            )
+            elif load_pretrain_E_from:
+                print("[INFO] Skipping E pretrain updates; using provided checkpoint")
+            else:
+                print("[INFO] Skipping E pretrain (epochs_E <= 0)")
 
-            with torch.no_grad():
-                # Snapshot the beta schedule so we can rescale the parameters to
-                # match the legacy export which stored them at beta_max.
-                betas = pretrain_model_E.beta_schedule().detach()
-                beta_max = betas[-1].item()
-
-                # Align E parameters with the legacy scaling convention.
-                pretrain_model_E.W.mul_(beta_max)
-                pretrain_model_E.b_v.mul_(beta_max)
-                pretrain_model_E.b_h.mul_(beta_max)
-
-                # Freeze the higher-order beta schedule entries (legacy shim
-                # assumes only the first two entries vary during pretrain).
-                if pretrain_model_E.beta_schedule.K > 2:
-                    # Force diff_params close to zero so softplus(diff) ≈ 0.
-                    pretrain_model_E.beta_schedule.diff_params.data.fill_(-50.0)
-            # Persist the E pretrain checkpoint for reuse during main training.
             pretrainE_path = artifact_mgr.path("pretrainE", "pretrained_E_in_BetaPottsRBM.pth")
-            torch.save({"model_state_dict": pretrain_model_E.state_dict()}, str(pretrainE_path))
-            print(f"[INFO] saved E-in-BetaPottsRBM => {pretrainE_path}")
+            if should_train_preE:
+                with torch.no_grad():
+                    betas = pretrain_model_E.beta_schedule().detach()
+                    beta_max = betas[-1].item()
+
+                    pretrain_model_E.W.mul_(beta_max)
+                    pretrain_model_E.b_v.mul_(beta_max)
+                    pretrain_model_E.b_h.mul_(beta_max)
+
+                    if pretrain_model_E.beta_schedule.K > 2:
+                        pretrain_model_E.beta_schedule.diff_params.data.fill_(-50.0)
+                torch.save({"model_state_dict": pretrain_model_E.state_dict()}, str(pretrainE_path))
+                print(f"[INFO] saved E-in-BetaPottsRBM => {pretrainE_path}")
+            elif load_pretrain_E_from:
+                if Path(load_pretrain_E_from).resolve() != pretrainE_path.resolve():
+                    shutil.copy2(load_pretrain_E_from, pretrainE_path)
+            else:
+                torch.save({"model_state_dict": pretrain_model_E.state_dict()}, str(pretrainE_path))
         # -----------------------------
         # 6) Instantiate the main BetaPottsRBM and load pretrain weights
         # -----------------------------
