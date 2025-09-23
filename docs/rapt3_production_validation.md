@@ -45,6 +45,10 @@ When benchmarking the refactored trainer against the legacy implementation, load
 - After gating pseudo-likelihood metrics to evaluation-only (`return_metrics=True` callers), runtime dropped from 305 s → 232 s (≈23% faster). Plotting/reporting remains the dominant hotspot (≈42–53 s per heavy evaluation).
 - 200-epoch sample with aligned logging intervals (`light_interval=1000`, `heavy_interval=10000`) recorded 3m24s wall-clock; metrics-only timestamps under-report time because heavy diagnostics run outside the training-log loop.
 
+### Determinism & Metric Parity (2025-09-23)
+- Seed determinism: two independent 50-epoch runs (`config/rapt3_main_profile.toml`) produced identical `metrics.jsonl` contents apart from timestamps, confirming reproducibility under `runtime.seed=12345678` with the legacy E-pretrain checkpoint.
+- Legacy comparison: parsing `nohup.out` from the historical run (epochs 0–48) shows positive `train_loss` values (≈0.4–0.9), whereas the refactored pipeline reports negative CD loss (≈−1.2) because the modern `compute_loss` returns signed contrastive divergence. Averaged magnitude differs by ≈2.7 across the first 49 epochs. Subsequent parity checks should focus on invariant quantities (free-energy histograms, enrichment trends) rather than raw loss sign.
+
 ## Dry-Run Sanity Check (GPU or CPU)
 1. Copy the production config: `cp config/rapt3_prod.toml config/rapt3_prod_dryrun.toml`
 2. Edit the copy to reduce workload (e.g. `main.epochs=200`, optionally `batch_size=8192`).
