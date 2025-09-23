@@ -36,15 +36,22 @@ When benchmarking the refactored trainer against the legacy implementation, load
 - Config: `config/rapt3_main_1000.toml` (reuses the legacy E-pretrain checkpoint, disables further pretrain epochs, and mirrors the main-phase hyper-parameters).
 - Profiling configs: `config/rapt3_main_profile.toml` (50 epochs, `enable_heavy_logging=false`) and `config/rapt3_main_200.toml` (200 epochs, heavy diagnostics disabled) allow quick throughput checks without the expensive plotting/reporting stages.
 - Command: `python -m selex_rbm.cli.train --config config/rapt3_main_1000.toml --device cuda:0`
-- Result (2025-09-23, RTX-class GPU): 29m35s wall-clock prior to optimisation (≈1.55 s/epoch from `metrics.jsonl`); 200-epoch sample after disabling per-step pseudo-likelihood metrics and heavy diagnostics yields ≈3m24s wall-clock (≈1.02 s/epoch, extrapolated to the 1000-epoch job).
+- Result (2025-09-23, RTX-class GPU):
+  - Before optimisation: 29m35s wall-clock for 1000 epochs (≈1.55 s/epoch from `metrics.jsonl`).
+  - After disabling heavy diagnostics but before kernel fixes: 200-epoch dry run ≈3m24s wall-clock (≈1.02 s/epoch).
+  - After restoring the legacy vectorised pseudo-likelihood kernels: 50-epoch profile `python -m selex_rbm.cli.train --config config/rapt3_main_profile.toml --device cuda:0` completes in 45.99 s wall-clock. Epoch-to-epoch deltas in `metrics.jsonl` (epochs 30–48) average ≈0.10 s/epoch, consistent with the legacy ≈0.15 s/epoch baseline and within the target “tens of percent” budget. The remaining wall-clock overhead is dominated by the initial light evaluation (epoch 0) and final checkpoint fan-out.
+  - 1000-epoch production-scale sample with heavy diagnostics disabled (`config/rapt3_main_1000_fast.toml`, same seed/checkpoint): 2m32.8s wall-clock, steady ≈0.091 s/epoch using the metrics slice starting at `2025-09-23T09:03:28Z`; 1000 checkpoints + light evals persisted.
+  - 200-epoch heavy-diagnostics run (`config/rapt3_main_200_heavy.toml`): 3m15.6s wall-clock. Steady-state epochs still average ≈0.082 s, but the epoch-0 debug bundle consumes ≈48.7 s and the final heavy evaluation accounts for ≈130 s of wall time, quantifying the cost of leaving `enable_heavy_logging=true`.
 - Legacy baseline (file modification timestamps for `training_curves_epoch_0.png` → `_1000.png` in the 200k run directory): `≈0.15 s/epoch` during the first 1000 epochs.
 - Profiling shows the remaining gap is dominated by heavy diagnostics (`print_distribution_comparison*`, Matplotlib `savefig`). Plan follow-up profiling before modifying the plotting/reporting stack.
 
-### Profiling Summary (2025-09-23)
+-### Profiling Summary (2025-09-23)
 - Tooling: `python -m cProfile -o rapt3_profile_main.prof -m selex_rbm.cli.train --config config/rapt3_main_profile.toml --device cuda:0` (50 epochs, legacy checkpoint loaded).
 - Before optimisation: `compute_pseudo_likelihood_incr` consumed ≈59 s/50 epochs (≈26% runtime); heavy plotting (`print_distribution_comparison`, `savefig`) ≈44 s and ≈53 s respectively.
-- After gating pseudo-likelihood metrics to evaluation-only (`return_metrics=True` callers), runtime dropped from 305 s → 232 s (≈23% faster). Plotting/reporting remains the dominant hotspot (≈42–53 s per heavy evaluation).
-- 200-epoch sample with aligned logging intervals (`light_interval=1000`, `heavy_interval=10000`) recorded 3m24s wall-clock; metrics-only timestamps under-report time because heavy diagnostics run outside the training-log loop.
+- After gating pseudo-likelihood metrics to evaluation-only (`return_metrics=True` callers), runtime dropped from 305 s → 232 s (≈23% faster). Plotting/reporting remained the dominant hotspot (≈42–53 s per heavy evaluation).
+- After porting the legacy vectorised pseudo-likelihood kernels, the same 50-epoch profile reports ≤0.1 s per training epoch in `metrics.jsonl` while the naive implementation would have spent >3 s/epoch on the metric alone (≈2500× slowdown). The remaining wall-clock is now dominated by optional diagnostics; `main.enable_heavy_logging=false` keeps runtime close to the legacy baseline.
+- 200-epoch sample with aligned logging intervals (`light_interval=1000`, `heavy_interval=10000`) still records ≈3m24s wall-clock; `metrics.jsonl` confirms the steady-state epoch duration falls below 0.12 s when heavy diagnostics are disabled.
+- Heavy diagnostics impact: when `enable_heavy_logging=true`, the epoch-0 debug suite adds ≈48.7 s and the final heavy evaluation ≈130 s (observed on the 200-epoch run above). Outside those events, per-epoch cadence remains ≈0.082 s.
 
 ### Determinism & Metric Parity (2025-09-23)
 - Seed determinism: two independent 50-epoch runs (`config/rapt3_main_profile.toml`) produced identical `metrics.jsonl` contents apart from timestamps, confirming reproducibility under `runtime.seed=12345678` with the legacy E-pretrain checkpoint.

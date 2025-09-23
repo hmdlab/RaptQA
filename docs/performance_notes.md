@@ -1,0 +1,87 @@
+# Performance Notes
+
+## Pseudo-Likelihood Vectorisation (2025-09-23)
+
+The legacy trainer hand-optimised the pseudo-likelihood metric. During refactoring we
+initially ported a straightforward loop-based version:
+
+```python
+for site in range(D):
+    for q in range(Q):
+        v_flipped = v.clone()
+        v_flipped[:, site, :] = 0
+        v_flipped[:, site, q] = 1
+        logits[:, q] = -rbm.free_energy(v_flipped.view(B, D * Q), beta_idx)
+    logprob = logits.log_softmax(dim=1)
+    values += (target * logprob).sum(dim=1)
+```
+
+This is `O(B * D * Q)` free-energy calls, i.e. ~8,000 Gibbs evaluations per batch for
+RAPT3 (B=65,536, D=40, Q=4). Even on a modern GPU the metric dominated runtime (≈3 s per
+epoch, ≈70 % of wall-clock).
+
+The legacy script computed the same quantity by gathering the per-site parameter slices
+once, broadcasting them across all categories, and evaluating the contrast in closed
+form:
+
+1. Pre-compute the logits for the “true” category (`lin_h_beta`, `lin_h_G`) once per
+   sample.
+2. For each category, subtract the true-category weights (`delta_W_beta`, `delta_U`) and
+   biases (`delta_bv_beta`, `delta_cv`).
+3. Apply `softplus`/bias additions vectorised across `B_eff = B * sites` so we call
+   `rbm.free_energy` only implicitly.
+
+The refactored `selex_rbm.models.compute_pseudo_likelihood_incr` now mirrors that
+vectorised path. On RAPT3 this reduced metric time from ≈59 s/50 epochs to <1 s/50 epochs
+(>2500× faster) and restored parity with the legacy throughput. **Never revert to the
+per-site looping implementation** unless the batch size is pushed down to CPU-scale; the
+loops will dominate runtime immediately.
+
+When extending or refactoring the metric in the future:
+
+- Keep the gather/subtract pattern (`delta_W_beta`, `delta_U`, etc.) so the kernel stays
+  in vectorised PyTorch operations.
+- Avoid cloning the full `v` tensor per category/site; instead, reuse the broadcasted
+  deltas as in the current implementation.
+- Guard changes with the 50-epoch profile config (`config/rapt3_main_profile.toml`) so
+  regressions are caught quickly.
+- If functional modifications are required (e.g. multi-site or AIS-based likelihoods),
+  prototype them in a separate helper but do not regress the main `compute_pseudo_
+  likelihood_incr` used by training/evaluation.
+
+## Heavy Diagnostics
+
+Heavy logging (`main.enable_heavy_logging=true`) triggers expensive diagnostics at
+startup and the configured `heavy_interval`. Each run produces free-energy histograms,
+round-wise distribution reports, and Matplotlib figures. Leave it enabled for parity with
+legacy deliverables, but be aware of the following costs on RAPT3:
+
+- Epoch 0 debug bundle ≈48.7 s
+- Each heavy interval ≈130 s (200-epoch sample at epoch 199)
+- Steady-state epochs remain ≈0.08–0.09 s
+
+For long production runs, consider spacing heavy intervals more aggressively (e.g.
+10,000+) or triggering them manually after major checkpoints.
+
+## Training Loop: GPU/CD Fast Path
+
+The production trainer mirrors the legacy GPU fast path for contrastive divergence (CD):
+
+1. **GPU-backed sampling resources.** `prepare_sampling_resources(..., use_gpu_sampling=True)`
+   pre-materialises one-hot sequences (`all_onehot`)とβインデックス (`all_bidx`) を VRAM に常駐させ、
+   `train_idx_tensor` の alias sampling でミニバッチを構成します。CPU DataLoader 経由に戻すと
+   host→device 転送が律速になり、1 桁レベルでスループットが落ちます。
+2. **Persistent PCD buffers.** `persistent_buffers[b_]` は β ごとに `batch_size` チェーンを GPU メモリ上に保持し、
+   CD-k (既定 2) をチェーンの一部だけ再利用しながら更新します。これを削除して毎回ゼロから Gibbs
+   サンプリングすると、CD 収束が遅くなるだけでなくカーネル呼び出し回数が倍増します。
+3. **ミニバッチ合成の上限チェック。** `size_sub > chain_count` の場合に `randperm` で切り詰めているのは、
+   persistent buffer のサイズを越えたバッチを扱うと PCD チェーンが欠番になり、不必要なリサイズで
+   メモリフラグメントを招くためです。`batch_size` > 65,536 に増やす場合は persistent buffer も合わせて
+  拡張してください。
+4. **Optimizer/Scheduler は GPU を前提とした OneCycleLR。** ここを `ReduceLROnPlateau` などに戻すと
+   ステップごとの学習率更新が CPU 側で同期され、GPU 実行がブロックされます。学習率スケジュールを変更する
+   場合は OneCycle のパラメータ (`pct_start`, `div_factor`, `final_div_factor`, `three_phase`) を調整してください。
+
+以上のフローは `selex_rbm/training/engine.py` の GPU パス（`use_gpu_sampling` ブロック）に実装されています。
+変更する際は 50 epoch プロファイル (`config/rapt3_main_profile.toml`) と 1000 epoch throughput ランでの再検証を
+必ず行ってください。

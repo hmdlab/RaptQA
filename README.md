@@ -1,22 +1,88 @@
 # SELEX RBM プロジェクト
 
-このリポジトリは HT-SELEX データを対象とした multi-β RBM 学習および QUBO 最適化パイプラインの再実装です。詳細な使い方や開発ルールは以下を参照してください。
+HT-SELEX 由来の配列データを対象に、マルチβ RBM モデルの学習・解析・QUBO 設計を一貫して実行できるよう、レガシー実装を近代化したリポジトリです。GPU 上での高速学習、再現性を担保したワークフロー、ならびにレガシーパイプラインとの後方互換性を重視しています。
 
-- [docs/README.md](docs/README.md) — ソフトウェア全体の概要と利用手順
-- [docs/developer_guide.md](docs/developer_guide.md) — 開発者向けガイドライン
-- [docs/refactoring_plan.md](docs/refactoring_plan.md) — リファクタリングの進捗・計画 (英語)
+## 主要ドキュメント
+
+| ドキュメント | 概要 |
+| --- | --- |
+| [`docs/README.md`](docs/README.md) | パッケージ構成・コマンドラインインターフェース・データフローの詳細解説 |
+| [`docs/development_plan.md`](docs/development_plan.md) | 現行フェーズの計画と進捗ログ（旧 refactoring_plan を統合） |
+| [`docs/developer_guide.md`](docs/developer_guide.md) | コーディング規約・テストポリシー・コントリビューション手順 |
+| [`docs/performance_notes.md`](docs/performance_notes.md) | 主要な高速化テクニック（ベクトル化カーネル、heavy logging の扱いなど）の注意書き |
+| [`docs/rapt3_production_validation.md`](docs/rapt3_production_validation.md) | RAPT3 本番相当ジョブの再現手順と性能検証結果 |
+
+## セットアップ
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
+
+- CUDA 対応 GPU を使用する場合は、PyTorch の公式手順に従って CUDA 対応版をインストールしてください。
+- データセットは `data/` 以下に配置します。RAPT3 などの前処理済みカウントは `data/<DATASET>/processed/counts` フォルダを前提としています。
 
 ## クイックスタート
 
+### 学習
+
 ```bash
-# 学習 (toy データ)
+# toy データでのスモーク学習
 python -m selex_rbm.cli.train --config config/toy_smoke.toml --no-config-copy
 
-# ユニットテスト
-python -m unittest discover tests
+# RAPT3 本番相当設定（1000 epoch / heavy logging 無効）
+python -m selex_rbm.cli.train --config config/rapt3_main_1000_fast.toml --device cuda:0
+```
 
-# スモークテスト
+- heavy logging を伴う解析を行う場合は `config/rapt3_main_200_heavy.toml` などを参照してください。`performance_notes.md` に診断出力のコスト目安をまとめています。
+- 本番用の完全ジョブは `config/rapt3_prod.toml` をベースにします。E 事前学習のチェックポイントを `load_E_from` で指定してください。
+
+### 解析・評価・QUBO
+
+各ワークフローは CLI として提供されます。代表例:
+
+```bash
+# 評価パイプライン
+python -m selex_rbm.cli.eval --config config/eval_toy.toml
+
+# サンプル生成
+python -m selex_rbm.cli.sample --config config/toy_smoke.toml
+
+# QUBO 解析
+python -m selex_rbm.cli.qubo --config config/qubo_toy.toml
+```
+
+詳細は `docs/README.md` の CLI セクションを参照してください。
+
+## テストと検証
+
+開発・コミット前の最低限のチェック:
+
+```bash
+ruff check .
+python -m black --check --fast .
+mypy
+python -m unittest discover tests
 python tests/run_smoke_suite.py
 ```
 
-コミット前にはユニットテストとスモークテストを両方実行し、成功後すぐに `git commit`・`git push` を行ってください。
+- `tests/run_smoke_suite.py` は toy データ上で学習・解析・QUBO を一通り実行します。
+- RAPT3 などの実データ性能検証は `docs/rapt3_production_validation.md` を参照してください。
+
+## パフォーマンスに関する注意
+
+- RBM の pseudo-likelihood 計算は必ず `selex_rbm.models.compute_pseudo_likelihood_incr` のベクトル化実装を利用してください。ループベースに戻すと 2〜3 桁の性能劣化が発生します（詳細は `docs/performance_notes.md`）。
+- heavy logging（free-energy ヒストグラムや分布比較テキスト）は `main.enable_heavy_logging` で制御します。長時間ジョブでは節目だけ有効にする運用を推奨します。
+
+## 開発フロー
+
+1. 作業開始時に [`docs/development_plan.md`](docs/development_plan.md) を確認し、担当フェーズを把握する。
+2. 変更を加えるたびに lint / type-check / unit-test / smoke を実行する。
+3. 実データを用いた検証が必要な場合は `config/rapt3_*` 系設定を利用し、結果を `docs/development_plan.md` の進捗ログに追記する。
+4. 変更内容を `git diff` で確認し、意味のある単位で `git commit` → `git push`。
+
+## ライセンス / 貢献
+
+- ライセンス: [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE)。研究利用や非営利での改変・再配布は可能ですが、商用利用は禁止されています。
+- Issue や Pull Request は歓迎します。再現手順や使用した設定ファイルを添えて報告いただけると助かります。

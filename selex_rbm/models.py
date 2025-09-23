@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple, cast
+from typing import Literal, Optional, Tuple, cast
 
 import torch
 import torch.nn as nn
@@ -390,95 +390,168 @@ def reconstruction_error_single(
     return _apply_reduction(diff, reduction)
 
 
+@torch.no_grad()
 def compute_pseudo_likelihood_incr(
     rbm: BetaPottsRBM,
     v: torch.Tensor,
     beta_idx: torch.Tensor,
     *,
     single_random_site: bool = False,
-    reduction: str = "mean",
+    reduction: Literal["mean", "sum", "none"] = "mean",
 ) -> torch.Tensor:
+    """Vectorised negative log pseudo-likelihood for the BetaPottsRBM."""
+
+    rbm.eval()
+
+    device = v.device
+    B = v.size(0)
     D = rbm.D
     Q = rbm.Q
-    v = v.view(v.size(0), D, Q)
-    beta_idx = beta_idx.to(v.device, dtype=torch.long)
+    H_beta = rbm.hidden_units
+    H_G = rbm.hidden_units_g
+
+    v3d = v.view(B, D, Q)
+    v_flat = v
+
+    beta_idx = beta_idx.to(device=device, dtype=torch.long)
+    betas_all = rbm.beta_schedule().to(device)
+    betas = betas_all[beta_idx]
+
+    # Pre-compute baseline terms for the original configuration.
+    W2d_beta = rbm.W.view(D * Q, H_beta)
+    lin_h_beta = v_flat @ W2d_beta + rbm.b_h  # (B, H_beta)
+    vbias_beta = (v3d * rbm.b_v.unsqueeze(0)).sum(dim=(1, 2))  # (B,)
+
+    U2d = rbm.U.view(D * Q, H_G)
+    lin_h_G = v_flat @ U2d + rbm.b_ht  # (B, H_G)
+    vbias_G = (v3d * rbm.c_v.unsqueeze(0)).sum(dim=(1, 2))  # (B,)
 
     if single_random_site:
-        batch_indices = torch.arange(v.size(0), device=v.device)
-        sites = torch.randint(0, D, (v.size(0),), device=v.device)
-        logits = torch.zeros(v.size(0), Q, device=v.device)
-        for q in range(Q):
-            v_flipped = v.clone()
-            v_flipped[batch_indices, sites, :] = 0
-            v_flipped[batch_indices, sites, q] = 1
-            logits[:, q] = -rbm.free_energy(v_flipped.view(v.size(0), D * Q), beta_idx)
-        logprob = logits.log_softmax(dim=1)
-        target = v[batch_indices, sites, :]
-        values = (target * logprob).sum(dim=1)
+        sites = torch.randint(0, D, (B,), device=device)
+        rep = 1
     else:
-        values = torch.zeros(v.size(0), device=v.device)
-        for i in range(D):
-            logits = torch.zeros(v.size(0), Q, device=v.device)
-            for q in range(Q):
-                v_flipped = v.clone()
-                v_flipped[:, i, :] = 0
-                v_flipped[:, i, q] = 1
-                logits[:, q] = -rbm.free_energy(v_flipped.view(v.size(0), D * Q), beta_idx)
-            logprob = logits.log_softmax(dim=1)
-            target = v[:, i, :]
-            values += (target * logprob).sum(dim=1)
+        sites = torch.arange(D, device=device).repeat(B)
+        rep = D
 
-    if reduction == "mean":
-        return values.mean()
-    if reduction == "sum":
-        return values.sum()
+    B_eff = B * rep
+    betas_eff = betas.repeat_interleave(rep)
+    vbias_beta_eff = vbias_beta.repeat_interleave(rep)
+    vbias_G_eff = vbias_G.repeat_interleave(rep)
+    lin_beta_eff = lin_h_beta.repeat_interleave(rep, dim=0)
+    lin_G_eff = lin_h_G.repeat_interleave(rep, dim=0)
+
+    W_site = rbm.W[sites]
+    U_site = rbm.U[sites]
+    b_site = rbm.b_v[sites]
+    c_site = rbm.c_v[sites]
+
+    v3d_eff = v3d.repeat_interleave(rep, dim=0)
+    true_onehot = v3d_eff[torch.arange(B_eff, device=device), sites]
+    k_idx = true_onehot.argmax(dim=1)
+
+    # Differences relative to the true category for E-term components.
+    if rbm.use_E:
+        delta_bv_beta = b_site - b_site.gather(1, k_idx.unsqueeze(1))
+        idx_W = k_idx.view(-1, 1, 1).expand(-1, 1, H_beta)
+        delta_W_beta = W_site - W_site.gather(1, idx_W)
+        lin_term_beta = lin_beta_eff.unsqueeze(1) + delta_W_beta
+        hidden_beta = F.softplus(betas_eff.view(-1, 1, 1) * lin_term_beta).sum(dim=2)
+        energy_beta = -(
+            betas_eff.view(-1, 1) * (vbias_beta_eff.view(-1, 1) + delta_bv_beta) + hidden_beta
+        )
+    else:
+        energy_beta = torch.zeros(B_eff, Q, device=device)
+
+    # Differences for the G-term components.
+    delta_cv = c_site - c_site.gather(1, k_idx.unsqueeze(1))
+    idx_U = k_idx.view(-1, 1, 1).expand(-1, 1, H_G)
+    delta_U = U_site - U_site.gather(1, idx_U)
+    lin_term_G = lin_G_eff.unsqueeze(1) + delta_U
+    hidden_G = F.softplus(lin_term_G).sum(dim=2)
+    energy_G = -(vbias_G_eff.view(-1, 1) + delta_cv + hidden_G)
+
+    energy = energy_beta + energy_G
+    logp = F.log_softmax(-energy, dim=1)
+    logp_true = logp[torch.arange(B_eff, device=device), k_idx]
+
+    if single_random_site:
+        per_sample = -logp_true
+    else:
+        per_sample = -logp_true.view(B, D).mean(dim=1)
+
     if reduction == "none":
-        return values
+        return per_sample
+    if reduction == "sum":
+        return per_sample.sum()
+    if reduction == "mean":
+        return per_sample.mean()
     raise ValueError(f"Unsupported reduction mode: {reduction}")
 
 
+@torch.no_grad()
 def compute_pseudo_likelihood_incr_single(
     rbm: SingleBetaRBM,
     v: torch.Tensor,
     *,
     single_random_site: bool = False,
-    reduction: str = "mean",
+    reduction: Literal["mean", "sum", "none"] = "mean",
 ) -> torch.Tensor:
+    """Vectorised negative log pseudo-likelihood for the SingleBetaRBM."""
+
+    rbm.eval()
+
+    device = v.device
+    B = v.size(0)
     D = rbm.D
     Q = rbm.Q
-    v = v.view(v.size(0), D, Q)
+    H = rbm.hidden_units
+
+    v3d = v.view(B, D, Q)
+    v_flat = v
+
+    W2d = rbm.W.view(D * Q, H)
+    h_lin = v_flat @ W2d + rbm.b_h
+    vbias = (v3d * rbm.b_v.unsqueeze(0)).sum(dim=(1, 2))
 
     if single_random_site:
-        batch_indices = torch.arange(v.size(0), device=v.device)
-        sites = torch.randint(0, D, (v.size(0),), device=v.device)
-        logits = torch.zeros(v.size(0), Q, device=v.device)
-        for q in range(Q):
-            v_flipped = v.clone()
-            v_flipped[batch_indices, sites, :] = 0
-            v_flipped[batch_indices, sites, q] = 1
-            logits[:, q] = -rbm.free_energy(v_flipped.view(v.size(0), D * Q))
-        logprob = logits.log_softmax(dim=1)
-        target = v[batch_indices, sites, :]
-        values = (target * logprob).sum(dim=1)
+        sites = torch.randint(0, D, (B,), device=device)
+        rep = 1
     else:
-        values = torch.zeros(v.size(0), device=v.device)
-        for i in range(D):
-            logits = torch.zeros(v.size(0), Q, device=v.device)
-            for q in range(Q):
-                v_flipped = v.clone()
-                v_flipped[:, i, :] = 0
-                v_flipped[:, i, q] = 1
-                logits[:, q] = -rbm.free_energy(v_flipped.view(v.size(0), D * Q))
-            logprob = logits.log_softmax(dim=1)
-            target = v[:, i, :]
-            values += (target * logprob).sum(dim=1)
+        sites = torch.arange(D, device=device).repeat(B)
+        rep = D
 
-    if reduction == "mean":
-        return values.mean()
-    if reduction == "sum":
-        return values.sum()
+    B_eff = B * rep
+    h_lin_eff = h_lin.repeat_interleave(rep, dim=0)
+    vbias_eff = vbias.repeat_interleave(rep)
+
+    W_site = rbm.W[sites]
+    b_site = rbm.b_v[sites]
+
+    v3d_eff = v3d.repeat_interleave(rep, dim=0)
+    true_onehot = v3d_eff[torch.arange(B_eff, device=device), sites]
+    k_idx = true_onehot.argmax(dim=1)
+
+    delta_bv = b_site - b_site.gather(1, k_idx.unsqueeze(1))
+    idx_W = k_idx.view(-1, 1, 1).expand(-1, 1, H)
+    delta_W = W_site - W_site.gather(1, idx_W)
+
+    logits = (
+        vbias_eff.view(-1, 1) + delta_bv + F.softplus(h_lin_eff.unsqueeze(1) + delta_W).sum(dim=2)
+    )
+    logp = F.log_softmax(logits, dim=1)
+    logp_true = logp[torch.arange(B_eff, device=device), k_idx]
+
+    if single_random_site:
+        per_seq = -logp_true
+    else:
+        per_seq = -logp_true.view(B, D).mean(dim=1)
+
     if reduction == "none":
-        return values
+        return per_seq
+    if reduction == "sum":
+        return per_seq.sum()
+    if reduction == "mean":
+        return per_seq.mean()
     raise ValueError(f"Unsupported reduction mode: {reduction}")
 
 

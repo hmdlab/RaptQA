@@ -28,7 +28,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 3. 同条件で旧実装を再現またはログを解析し、1 エポック当たりの処理時間を比較。（✅ 2025-09-23 / legacy PNG mtime ≈0.15 s/epoch vs refactored 200-ep sample ≈1.02 s/epoch）
 4. 乱数固定（seed）の確認と、主要指標（loss・free energy 等）の比較結果を記録。（✅ 2025-09-23 / 50-epoch paired runs一致〈タイムスタンプ除く〉、legacy lossは符号が逆で平均差≈2.7）
 5. `ruff` / `black --check` / `mypy` / 単体テスト / スモークテストでレグレッションが無いことを確認してから変更を反映。
-6. GPU 実装の性能差（legacy ≈0.15 s/epoch vs 現状 ≈1.0–1.5 s/epoch）の原因を特定し、少なくとも数十％以内に収束させるまで次フェーズへ進まない（診断処理・サンプラー・カーネル利用を徹底解析）。
+6. GPU 実装の性能差（legacy ≈0.15 s/epoch vs 現状 ≈1.0–1.5 s/epoch）の原因を特定し、少なくとも数十％以内に収束させるまで次フェーズへ進まない（診断処理・サンプラー・カーネル利用を徹底解析）。レガシーのベクトル化された pseudo-likelihood 実装へ戻した後は、50-epoch プロファイルジョブで ≈0.10 s/epoch（epoch 30–48 の `metrics.jsonl` タイムスタンプより）まで改善。2025-09-23 時点で 1000-epoch 本番相当ラン (`config/rapt3_main_1000_fast.toml`, heavy logging off) は 2m32.8s wall / 平均 0.091 s/epoch（epoch 0→999, `metrics.jsonl` から 09:03Z 開始分を抽出）を記録。重診断オンの 200-epoch ラン (`config/rapt3_main_200_heavy.toml`) は steady-state 0.082 s/epoch だが、epoch 0 のデバッグ可視化で ~48.7 s、epoch 199 の heavy eval で 30+ s オーバーヘッドが発生し、総所要 3m15.6s。重診断は長時間ランの始終でまとめて走らせる方針とし、本番 throughput は legacy と同程度（≃40%差以内）に収束したため、次の Phase 3.5 タスクへ進める準備が整った。
 
 
 ---
@@ -239,6 +239,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Digested `/home/uno/Work/AIST-RNA-annealer/250717_doc` Methods section and expanded `docs/README.md` with the multi-β RBM theory, equations, and AIS/QUBO notes to keep documentation aligned with the scientific spec.
 - **2025-09-22:** Restored `beta_reg_lambda` default (1e-6) across configs/models per legacy baseline; smoke suite rerun to confirm no regressions.
 - **2025-09-22:** Kicked off Phase 3.5 by scoping the release-readiness work (RAPT3 production config/runbook + documentation refresh roadmap).
+- **2025-09-23:** Ported the legacy vectorised pseudo-likelihood kernels into `selex_rbm/models.py`, re-gated the initial heavy diagnostics behind `main.enable_heavy_logging`, and re-ran `python -m selex_rbm.cli.train --config config/rapt3_main_profile.toml --device cuda:0` (45.99 s wall for 50 epochs; `metrics.jsonl` shows ≈0.10 s/epoch for epochs 30–48, within ~33% of the legacy ≈0.15 s/epoch baseline). `ruff check`, `python -m black --check --fast`, `mypy`, `python -m unittest discover tests`, and `python tests/run_smoke_suite.py` all green.
+- **2025-09-23:** Executed the post-optimisation throughput checks: (a) `python -m selex_rbm.cli.train --config config/rapt3_main_1000_fast.toml --device cuda:0` (2m32.8s wall, steady ≈0.091 s/epoch from the 09:03Z metrics slice); (b) `python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0` with heavy diagnostics enabled (3m15.6s wall, steady ≈0.082 s/epoch plus ≈48.7 s debug + ≈130 s final heavy-eval overhead). Findings copied to `docs/rapt3_production_validation.md`.
+- **2025-09-23:** Documented the pseudo-likelihood vectorisation pitfalls and heavy-logging cost profile under `docs/performance_notes.md` for future reference.
 - **2025-09-23:** Catalogued the legacy RAPT3 pretrain/main hyper-parameters, documented the pretrain checkpoint path, refreshed the runbook for the 1000-epoch throughput comparison, and revalidated with `python -m unittest discover tests` + `python tests/run_smoke_suite.py` (toy_data_10).
 - **2025-09-22:** Consolidated the planning documents into `docs/development_plan.md` (former `refactoring_plan.md` now redirects here).
 - **2025-09-22:** Re-ran `ruff check`, `python -m black --check --fast`, `mypy`, unit tests, and `tests/run_smoke_suite.py` after the RAPT3 updates; all green.

@@ -1392,8 +1392,8 @@ class Trainer:
                         total_batch_loss = total_batch_loss / float(batch_size)
                         total_batch_loss.backward()
 
-                        debug_dir = artifact_mgr.subdir("debug_initial")
-                        if ep == start_epoch and step_idx == 0:
+                        if enable_heavy_logging and ep == start_epoch and step_idx == 0:
+                            debug_dir = artifact_mgr.subdir("debug_initial")
                             print("[DEBUG] Computing pre-update distribution diagnostics …")
 
                             # Free-energy histograms by β.

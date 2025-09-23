@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Optional, Tuple
+from typing import Callable, Literal, Optional, Tuple
 
 import numpy as np
 import torch
@@ -73,7 +73,7 @@ def compute_single_metrics(
     model: SingleBetaRBM,
     sequences: torch.Tensor,
     *,
-    reduction: str = "none",
+    reduction: Literal["none", "mean", "sum"] = "none",
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Compute reconstruction error and pseudo-likelihood for a single-β RBM."""
 
@@ -96,7 +96,7 @@ def compute_beta_metrics(
     sequences: torch.Tensor,
     beta_indices: torch.Tensor,
     *,
-    reduction: str = "none",
+    reduction: Literal["none", "mean", "sum"] = "none",
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Compute reconstruction error and pseudo-likelihood for a multi-β RBM."""
 
