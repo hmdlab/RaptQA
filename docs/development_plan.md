@@ -181,9 +181,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   | P0 | RAPT3 | Heavy diagnostics spot check (200 epoch) | `python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0` | A100 80GB | ≈3m20s | デバッグ束を含む挙動を legacy と比較。 heavy eval の出力差分を確認。 |
   | P1 | RAPT3 | Eval + sampling regression | `python -m selex_rbm.cli.eval --config config/eval_rapt3.toml` | A100 40GB | ≈20 min | `eval_rapt3.toml` は AIS 有効・`top_n=200`。Amplify/SQBM トークン `SQBM+2/...` を `SQBM_TOKEN` へ設定。 |
   | P1 | RAPT3 | QUBO annealing smoke | `python -m selex_rbm.cli.qubo --config config/qubo_rapt3.toml` | DA (クラウド) | ≈15 min | `weight_constraint=2.5`, `top_k=3000`, SQBM トークンは環境変数 `SQBM_TOKEN` へ設定し、解集合は `qubo_metrics/*.json` で legacy と比較。 |
-  | P1 | CDga7 | Training regression (main-phase 500 epoch) | `python -m selex_rbm.cli.train --config config/cdga7_main_500.toml --device cuda:0` *(新規作成)* | A100 40GB | ≈6 min | レガシー CDga7 実行と throughput 比較。`enable_heavy_logging=false` 初回ラン後に true に切替。 |
-  | P1 | CDga7 | Eval regression | `python -m selex_rbm.cli.eval --config config/eval_cdga7.toml` *(新規作成)* | A100 40GB | ≈12 min | AIS + diversity 指標の整合を確認。 |
-  | P2 | CDga7 | QUBO smoke | `python -m selex_rbm.cli.qubo --config config/qubo_cdga7.toml` *(新規作成)* | SQBM+/DA | ≈15 min | 生成配列の energy ranking を legacy と比較。 |
+  | P1 | CDga7 | Training regression (main-phase 500 epoch) | `python -m selex_rbm.cli.train --config config/cdga7_main_500.toml --device cuda:0` | A100 40GB | ≈6 min | `lr_main=5e-4`, `l1sq=5e-05`, `hidden_factor_E=8`。初回は `enable_heavy_logging=false` で throughput を記録し、後続ランで heavy をオンにして診断差分を検証。 |
+  | P1 | CDga7 | Eval regression | `python -m selex_rbm.cli.eval --config config/eval_cdga7.toml` | A100 40GB | ≈12 min | `epoch=499` のチェックポイントに対し AIS/重みヒストグラムを比較。`top_n=200`, `overlap_max_n=500`, `seed=4321`。 |
+  | P2 | CDga7 | QUBO smoke | `python -m selex_rbm.cli.qubo --config config/qubo_cdga7.toml` | SQBM+/DA | ≈15 min | `weight_constraint=0.1`, `top_k=1000`, `near_k=10`。SQBM トークンを `SQBM_TOKEN` に設定し、生成配列の energy-ranking を legacy CSV と突き合わせる。 |
 
 - Benchmark the main-phase-only RAPT3 training (first 1000 epochs, pretrain checkpoint loaded) to confirm GPU throughput and loss trajectories align with the legacy implementation.
 - Tag release and prepare final change log once all gates are green。
@@ -207,6 +207,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-23:** Added CDga7 regression configs (`config/cdga7_main_500.toml`, `config/eval_cdga7.toml`, `config/qubo_cdga7.toml`) capturing the legacy hyper-parameters (lr_main=5e-4, l1sq=5e-05, weight_constraint=0.1) and updated the GPU regression schedule accordingly.
 - **2025-09-23:** Refreshed `docs/developer_guide.md` to mirror the modular CLI/plan structure, expanded the required lint/type/unit/smoke checks table, and cross-linked performance notes so contributors record GPU-critical changes in `docs/performance_notes.md`.
 - **2025-09-23:** Drafted the GPU regression schedule covering RAPT3/CDga7 training・eval・QUBO runs (including required configs、tokens、想定所要時間) and logged it in Phase 3.5 to unblock release readiness gating.
 - **2025-09-23:** Added `config/eval_rapt3.toml` with AIS-enabled settings targeting the 1000-epoch checkpoint directory, unblocking the RAPT3 evaluation regression run.
