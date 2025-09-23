@@ -173,6 +173,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - Refresh API/CLI docs and developer guide with the modular structure.
 - Capture a runbook + config for RAPT3 production-scale validation so we can exercise the modern CLI against the historical hyper-parameters.
 - Schedule GPU-backed smoke/regression suites on real datasets (CDga7, RAPT3, etc.) with Amplify tokens once the config is landed.
+- Benchmark the main-phase-only RAPT3 training (first 1000 epochs, pretrain checkpoint loaded) to confirm GPU throughput and loss trajectories align with the legacy implementation.
 - Tag release and prepare final change log once all gates are green.
 
 ---
