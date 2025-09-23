@@ -1,0 +1,27 @@
+[paths]
+data_dir = "./data/RAPT3/processed/counts"
+split_json = "./data/RAPT3/metadata/split_info.json"
+checkpoint_dir = "./data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain1000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+
+[evaluation]
+epoch = 999
+ignore_g = false
+weighted_stats = true
+unweighted_stats = true
+top_n = 200
+overlap_max_n = 500
+num_samples = 5000
+burn_in = 100
+seed = 4321
+fac_hidden_unit_e = 4
+fac_hidden_unit_g = 4
+
+[ais]
+compute = true
+chains = 256
+intermediates = 2000
+gibbs_steps = 2
+alpha = 4.0
+
+[runtime]
+save_config_copy = true
