@@ -68,6 +68,7 @@ class MainTrainingConfig:
     samples_for_distribution: int = 10000
     light_interval: int = 1000
     heavy_interval: int = 10000
+    enable_heavy_logging: bool = True
     pct_start: float = 0.1
     div_factor: float = 10.0
     final_div_factor: float = 1.0e2

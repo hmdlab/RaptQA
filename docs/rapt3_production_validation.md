@@ -34,8 +34,9 @@ When benchmarking the refactored trainer against the legacy implementation, load
 
 ## Main-Phase Benchmark (1000 epochs)
 - Config: `config/rapt3_main_1000.toml` (reuses the legacy E-pretrain checkpoint, disables further pretrain epochs, and mirrors the main-phase hyper-parameters).
+- Profiling configs: `config/rapt3_main_profile.toml` (50 epochs, `enable_heavy_logging=false`) and `config/rapt3_main_200.toml` (200 epochs, heavy diagnostics disabled) allow quick throughput checks without the expensive plotting/reporting stages.
 - Command: `python -m selex_rbm.cli.train --config config/rapt3_main_1000.toml --device cuda:0`
-- Result (2025-09-23, RTX-class GPU): 29m35s wall-clock prior to optimisation (≈1.55 s/epoch from `metrics.jsonl`); 200-epoch sample after disabling per-step pseudo-likelihood metrics yields ≈3m24s wall-clock (≈1.02 s/epoch, extrapolated to the 1000-epoch job).
+- Result (2025-09-23, RTX-class GPU): 29m35s wall-clock prior to optimisation (≈1.55 s/epoch from `metrics.jsonl`); 200-epoch sample after disabling per-step pseudo-likelihood metrics and heavy diagnostics yields ≈3m24s wall-clock (≈1.02 s/epoch, extrapolated to the 1000-epoch job).
 - Legacy baseline (file modification timestamps for `training_curves_epoch_0.png` → `_1000.png` in the 200k run directory): `≈0.15 s/epoch` during the first 1000 epochs.
 - Profiling shows the remaining gap is dominated by heavy diagnostics (`print_distribution_comparison*`, Matplotlib `savefig`). Plan follow-up profiling before modifying the plotting/reporting stack.
 

@@ -162,6 +162,7 @@ class Trainer:
         batch_size = main_cfg.batch_size
         light_interval_main = main_cfg.light_interval
         heavy_interval_main = main_cfg.heavy_interval
+        enable_heavy_logging = main_cfg.enable_heavy_logging
         samples_per_round_main = main_cfg.samples_per_round
         samples_for_distribution_main = main_cfg.samples_for_distribution
         pct_start = main_cfg.pct_start
@@ -732,7 +733,9 @@ class Trainer:
                             out_path=str(pretrain_history_path_G),
                         )
 
-                    if (ep % heavy_interval_preG == 0) or (ep == epochs_pre_G - 1):
+                    if enable_heavy_logging and (
+                        (ep % heavy_interval_preG == 0) or (ep == epochs_pre_G - 1)
+                    ):
                         metrics_G = pretrain_evaluation_singleRBM(
                             rbm=single_rbm_G,
                             epoch=ep,
@@ -972,68 +975,68 @@ class Trainer:
                                 "pseudo_likelihood": te_pl,
                             },
                         )
-                    if (ep % heavy_interval_preE == 0) or (ep == epochs_pre_E - 1):
-                        dist_metrics = print_distribution_comparison(
-                            rbm=pretrain_model_E,
-                            data_counts_map=data_counts_map_all,
-                            round_list=[r_final],
-                            output_file=str(
-                                artifact_mgr.path("pretrainE", f"dist_comp_E_epoch_{ep}.txt")
-                            ),
-                            samples_per_round=samples_for_pretrain,
-                            device=device,
-                            top_n=100,
+                if enable_heavy_logging and (
+                    (ep % heavy_interval_preE == 0) or (ep == epochs_pre_E - 1)
+                ):
+                    dist_metrics = print_distribution_comparison(
+                        rbm=pretrain_model_E,
+                        data_counts_map=data_counts_map_all,
+                        round_list=[r_final],
+                        output_file=str(
+                            artifact_mgr.path("pretrainE", f"dist_comp_E_epoch_{ep}.txt")
+                        ),
+                        samples_per_round=samples_for_pretrain,
+                        device=device,
+                        top_n=100,
+                        epoch=ep,
+                        train_data_counts_map=train_data_counts_map,
+                        test_data_counts_map=test_data_counts_map,
+                        id_to_seq=dataset.id_to_seq,
+                        dataset=dataset,
+                    )
+                    dist_metrics_history_E[ep] = dist_metrics
+                    fe_train = compute_free_energy_for_loader_by_beta_subset(
+                        pretrain_model_E,
+                        loader_final_top_train_E,
+                        device,
+                        max_samples_per_beta=samples_for_pretrain,
+                    )
+                    fe_test = compute_free_energy_for_loader_by_beta_subset(
+                        pretrain_model_E,
+                        loader_final_top_test_E,
+                        device,
+                        max_samples_per_beta=samples_for_pretrain,
+                    )
+                    fe_rand = compute_free_energy_for_random_data_by_beta(
+                        pretrain_model_E,
+                        num_samples=samples_for_pretrain,
+                        D=D,
+                        Q=Q,
+                        beta_index=idx_final,
+                        device=device,
+                    )
+                    plot_free_energy_histogram_by_beta(
+                        energies_train_by_beta=fe_train,
+                        energies_test_by_beta=fe_test,
+                        energies_rand_by_beta={idx_final: fe_rand},
+                        epoch=ep,
+                        out_dir=str(pretrainE_dir),
+                        bins=50,
+                    )
+                    plot_distribution_metrics_history(
+                        distribution_metrics_history=dist_metrics_history_E,
+                        round_list=[r_final],
+                        out_path=str(
+                            artifact_mgr.path("pretrainE", f"dist_metrics_history_E_epoch_{ep}.png")
+                        ),
+                    )
+                    for metric_entry in dist_metrics or []:
+                        experiment_logger.log(
+                            phase="pretrain_e_distribution",
                             epoch=ep,
-                            train_data_counts_map=train_data_counts_map,
-                            test_data_counts_map=test_data_counts_map,
-                            id_to_seq=dataset.id_to_seq,
-                            dataset=dataset,
+                            split=f"round_{r_final}",
+                            metrics=metric_entry,
                         )
-                        dist_metrics_history_E[ep] = dist_metrics
-                        fe_train = compute_free_energy_for_loader_by_beta_subset(
-                            pretrain_model_E,
-                            loader_final_top_train_E,
-                            device,
-                            max_samples_per_beta=samples_for_pretrain,
-                        )
-                        fe_test = compute_free_energy_for_loader_by_beta_subset(
-                            pretrain_model_E,
-                            loader_final_top_test_E,
-                            device,
-                            max_samples_per_beta=samples_for_pretrain,
-                        )
-                        fe_rand = compute_free_energy_for_random_data_by_beta(
-                            pretrain_model_E,
-                            num_samples=samples_for_pretrain,
-                            D=D,
-                            Q=Q,
-                            beta_index=idx_final,
-                            device=device,
-                        )
-                        plot_free_energy_histogram_by_beta(
-                            energies_train_by_beta=fe_train,
-                            energies_test_by_beta=fe_test,
-                            energies_rand_by_beta={idx_final: fe_rand},
-                            epoch=ep,
-                            out_dir=str(pretrainE_dir),
-                            bins=50,
-                        )
-                        plot_distribution_metrics_history(
-                            distribution_metrics_history=dist_metrics_history_E,
-                            round_list=[r_final],
-                            out_path=str(
-                                artifact_mgr.path(
-                                    "pretrainE", f"dist_metrics_history_E_epoch_{ep}.png"
-                                )
-                            ),
-                        )
-                        for metric_entry in dist_metrics or []:
-                            experiment_logger.log(
-                                phase="pretrain_e_distribution",
-                                epoch=ep,
-                                split=f"round_{r_final}",
-                                metrics=metric_entry,
-                            )
             elif load_pretrain_E_from:
                 print("[INFO] Skipping E pretrain updates; using provided checkpoint")
             else:
@@ -1790,7 +1793,9 @@ class Trainer:
             # / Top-N motif summaries / marginal plots.
             # These artefacts are expensive but ensure parity with the original
             # notebooks, so they run on the same cadence as the legacy script.
-            if (ep % heavy_interval_main == 0) or (ep == epochs_main - 1):
+            if enable_heavy_logging and (
+                (ep % heavy_interval_main == 0) or (ep == epochs_main - 1)
+            ):
                 print(f"[INFO] Start heavy eval at Epoch {ep}")
 
                 # 5) Persist distribution comparisons and metrics snapshots.
