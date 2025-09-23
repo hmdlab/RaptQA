@@ -35,9 +35,15 @@ When benchmarking the refactored trainer against the legacy implementation, load
 ## Main-Phase Benchmark (1000 epochs)
 - Config: `config/rapt3_main_1000.toml` (reuses the legacy E-pretrain checkpoint, disables further pretrain epochs, and mirrors the main-phase hyper-parameters).
 - Command: `python -m selex_rbm.cli.train --config config/rapt3_main_1000.toml --device cuda:0`
-- Result (2025-09-23, RTX-class GPU): 29m35s wall-clock, average `≈1.55 s/epoch` after warm-up (derived from `metrics.jsonl` train entries).
+- Result (2025-09-23, RTX-class GPU): 29m35s wall-clock prior to optimisation (≈1.55 s/epoch from `metrics.jsonl`); 200-epoch sample after disabling per-step pseudo-likelihood metrics yields ≈3m24s wall-clock (≈1.02 s/epoch, extrapolated to the 1000-epoch job).
 - Legacy baseline (file modification timestamps for `training_curves_epoch_0.png` → `_1000.png` in the 200k run directory): `≈0.15 s/epoch` during the first 1000 epochs.
-- The refactored run currently shows ~10× slower per-epoch throughput. Follow-up tasks should profile the main loop (e.g., PyTorch autograd profiling) and align logging cadence (`light_interval`, heavy diagnostics) before declaring regression.
+- Profiling shows the remaining gap is dominated by heavy diagnostics (`print_distribution_comparison*`, Matplotlib `savefig`). Plan follow-up profiling before modifying the plotting/reporting stack.
+
+### Profiling Summary (2025-09-23)
+- Tooling: `python -m cProfile -o rapt3_profile_main.prof -m selex_rbm.cli.train --config config/rapt3_main_profile.toml --device cuda:0` (50 epochs, legacy checkpoint loaded).
+- Before optimisation: `compute_pseudo_likelihood_incr` consumed ≈59 s/50 epochs (≈26% runtime); heavy plotting (`print_distribution_comparison`, `savefig`) ≈44 s and ≈53 s respectively.
+- After gating pseudo-likelihood metrics to evaluation-only (`return_metrics=True` callers), runtime dropped from 305 s → 232 s (≈23% faster). Plotting/reporting remains the dominant hotspot (≈42–53 s per heavy evaluation).
+- 200-epoch sample with aligned logging intervals (`light_interval=1000`, `heavy_interval=10000`) recorded 3m24s wall-clock; metrics-only timestamps under-report time because heavy diagnostics run outside the training-log loop.
 
 ## Dry-Run Sanity Check (GPU or CPU)
 1. Copy the production config: `cp config/rapt3_prod.toml config/rapt3_prod_dryrun.toml`

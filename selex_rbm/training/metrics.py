@@ -45,7 +45,14 @@ def compute_beta_metrics(
             for _ in range(cd_k):
                 v_neg, _ = rbm(v_neg, bidx_batch)
 
-            loss, recon, pl = compute_loss(rbm, v_batch, bidx_batch, v_neg, bidx_batch)
+            loss, recon, pl = compute_loss(
+                rbm,
+                v_batch,
+                bidx_batch,
+                v_neg,
+                bidx_batch,
+                return_metrics=True,
+            )
             batch_size = v_batch.size(0)
             sum_loss += loss.item() * batch_size
             sum_recon += recon.item() * batch_size

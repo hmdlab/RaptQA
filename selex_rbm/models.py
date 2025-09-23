@@ -488,15 +488,22 @@ def compute_loss(
     beta_idx_pos: torch.Tensor,
     v_neg: torch.Tensor,
     beta_idx_neg: torch.Tensor,
+    *,
+    return_metrics: bool = False,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     pos_fe = rbm.free_energy(v_pos, beta_idx_pos)
     neg_fe = rbm.free_energy(v_neg, beta_idx_neg)
     contrastive_divergence = (pos_fe - neg_fe).mean()
     reg_loss = rbm.l1_square_regularization() + rbm.l1_regularization() + rbm.diversity_loss()
     loss = contrastive_divergence + reg_loss
-    recon = reconstruction_error(rbm, v_pos, beta_idx_pos)
-    pl = compute_pseudo_likelihood_incr(rbm, v_pos, beta_idx_pos)
-    return loss, torch.tensor(recon, device=v_pos.device), pl
+    recon_tensor = torch.tensor(0.0, device=v_pos.device)
+    pl_tensor = torch.tensor(0.0, device=v_pos.device)
+    if return_metrics:
+        recon_val = reconstruction_error(rbm, v_pos, beta_idx_pos)
+        pl_val = compute_pseudo_likelihood_incr(rbm, v_pos, beta_idx_pos)
+        recon_tensor = torch.tensor(recon_val, device=v_pos.device)
+        pl_tensor = pl_val
+    return loss, recon_tensor, pl_tensor
 
 
 __all__ = [
