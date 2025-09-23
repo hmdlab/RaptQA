@@ -171,7 +171,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - 🔜 Refresh documentation to highlight the legacy removal timeline (Phase 3.5 prep) and line up the remaining release readiness tasks.
 
 ### 3.5 Documentation & Release Readiness (**In Progress 2025-09-23**)
-- Refresh API/CLI docs and developer guide with the modular structure.
+- ✅ Refresh API/CLI docs and developer guide with the modular structure (README、developer_guide、performance_notes を整備)。
 - Capture a runbook + config for RAPT3 production-scale validation so we can exercise the modern CLI against the historical hyper-parameters.
 - Schedule GPU-backed smoke/regression suites on real datasets (CDga7, RAPT3, etc.) with Amplify tokens once the config is landed.
 - Benchmark the main-phase-only RAPT3 training (first 1000 epochs, pretrain checkpoint loaded) to confirm GPU throughput and loss trajectories align with the legacy implementation.
@@ -196,6 +196,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-23:** Refreshed `docs/developer_guide.md` to mirror the modular CLI/plan structure, expanded the required lint/type/unit/smoke checks table, and cross-linked performance notes so contributors record GPU-critical changes in `docs/performance_notes.md`.
 - **2025-09-23:** Ran the 1000-epoch main-phase benchmark (`config/rapt3_main_1000.toml`), captured metrics-based throughput (≈1.55 s/epoch after warm-up, total 29m35s on CUDA:0), and compared against legacy file modification timestamps (≈0.15 s/epoch for epochs 0→1000). Recorded the methodology/run directory in `docs/rapt3_production_validation.md` for follow-up profiling.
 - **2025-09-23:** Profiled the 50-epoch main-phase run (`config/rapt3_main_profile.toml`) with `cProfile`, identified per-iteration pseudo-likelihood computation as a major bottleneck, gated metrics to evaluation-only, and aligned logging intervals (light=1000, heavy=10000). Re-ran a 200-epoch sample (`config/rapt3_main_200.toml`) showing ≈1.02 s/epoch wall-clock; heavy diagnostics (`print_distribution_comparison*`, Matplotlib saves) now dominate runtime.
 - **2025-09-23:** Verified determinism (`config/rapt3_main_profile.toml` run twice → identical `metrics.jsonl` apart from timestamps) and benchmarked legacy vs refactored loss magnitudes (legacy `train_loss` positive ≈0.4–0.9 vs refactored ≈−1.3 owing to signed contrastive divergence). Findings captured in `docs/rapt3_production_validation.md`.
