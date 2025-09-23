@@ -25,6 +25,34 @@ pip install -e .
 
 ## クイックスタート
 
+### FASTQ から `processed/counts` への前処理
+
+1. **FASTQ → CSV**: ランダム領域を含む FASTQ 群を CSV に変換します。`PREFIX`/`SUFFIX` には定常領域を指定してください。
+
+   ```bash
+   python -m selex_rbm.cli.preprocess fastq-to-csv \
+     data/RAPT3/raw_fastq \
+     <PREFIX_SEQUENCE> \
+     <SUFFIX_SEQUENCE> \
+     --output-dir data/RAPT3/raw_csv
+   ```
+
+   - 出力 CSV は `<round>R_counts.csv` 形式で保存されます。
+   - `prefix` / `suffix` を持たない場合は空文字列 `""` を渡してください。`<PREFIX_SEQUENCE>` / `<SUFFIX_SEQUENCE>` は実験系で使用した定常領域に置き換えてください（DNA の T は自動で U に変換されます）。
+
+2. **読み取り回数の整形**: 学習で使用する対数スケールのカウント表を作成します。
+
+   ```bash
+   python -m selex_rbm.cli.preprocess log-transform \
+     data/RAPT3/raw_csv \
+     data/RAPT3/processed/counts
+   ```
+
+   - ここで得られる `processed/counts/*.csv` が学習・解析の入力です。
+   - `metadata/` 配下に train/test split を保持したい場合は、学習を 1 度実行すると `split_info.json` が自動生成されます。
+
+詳細な前処理パイプライン（フィルタリング、HT-SELEX 抽出器の設定など）は `docs/README.md` を参照してください。
+
 ### 学習
 
 ```bash

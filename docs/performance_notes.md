@@ -63,6 +63,40 @@ legacy deliverables, but be aware of the following costs on RAPT3:
 For long production runs, consider spacing heavy intervals more aggressively (e.g.
 10,000+) or triggering them manually after major checkpoints.
 
+## Future Optimisation Ideas
+
+The current pipeline reaches legacy-equivalent throughput on a single high-memory GPU.
+Further gains are possible, but each experiment should preserve the existing artefact
+set (checkpoints, plots, distribution dumps). Candidate directions:
+
+- **Mixed precision (AMP)** — Running the main loop under `torch.cuda.amp.autocast`
+  reduces math bandwidth and typically yields a 1.2–1.4× speedup on Ampere+ GPUs. The
+  blocker is ensuring `persistent_buffers` remain in full precision to avoid PCD drift.
+  Suggested approach: keep buffers in `float32`, but cast activations/gradients inside
+  the optimizer step. Validate with `config/rapt3_main_profile.toml` before scaling up.
+- **Half-precision persistent buffers** — Memory footprint is dominated by the
+  `batch_size × num_betas × D × Q` persistent chains. Storing them in `torch.float16`
+  (while accumulating gradients in `float32`) can save ~2× VRAM at the cost of slightly
+  noisier Gibbs chains. Try on toy data first; promote back to `float32` if divergence
+  metrics degrade.
+- **Asynchronous heavy logging** — Heavy diagnostics currently block the training loop.
+  Moving histogram generation and Matplotlib rendering onto a background worker (after
+  serialising the necessary tensors) would hide ~130 s of wall time per heavy interval
+  without dropping outputs.
+- **Multi-GPU data parallelism** — The trainer can, in principle, shard each mini-batch
+  across GPUs using `torch.distributed` (DDP) if we: (1) split `all_onehot` / `all_bidx`
+  per rank, (2) create per-rank persistent buffers, (3) perform an `all_reduce` on the
+  gradients after each step. Ideal speedup is ≈1.8× on two GPUs once communication is
+  hidden behind CD sampling. Persistent buffer initialisation and alias sampler seeding
+  must be rank-specific to keep chains independent.
+- **Pinned host staging for CPU samplers** — If future datasets do not fit in GPU memory,
+  retain the CPU loader path but ensure `DataLoader(pin_memory=True, persistent_workers=True)`
+  and move batches with `non_blocking=True`. This preserves throughput when falling back
+  to CPU sampling.
+
+Track the outcome of each experiment in `docs/development_plan.md` so the lessons learnt
+are not lost during future refactors.
+
 ## Training Loop: GPU/CD Fast Path
 
 The production trainer mirrors the legacy GPU fast path for contrastive divergence (CD):
