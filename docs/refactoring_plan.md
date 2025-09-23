@@ -153,9 +153,10 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Added import-time deprecation warnings across legacy modules/CLIs (`selex_rbm.legacy.*`, `scripts/legacy/*`, `selex_rbm_core.py`) so users are nudged toward the modular entry points.
 - 🔜 Refresh documentation to highlight the legacy removal timeline (Phase 3.5 prep) and line up the remaining release readiness tasks.
 
-### 3.5 Documentation & Release Readiness (**Queued**)
+### 3.5 Documentation & Release Readiness (**In Progress 2025-09-22**)
 - Refresh API/CLI docs and developer guide with the modular structure.
-- Run GPU-backed smoke/regression suites on real datasets (CDga7, RAPT3, etc.) with Amplify tokens.
+- Capture a runbook + config for RAPT3 production-scale validation so we can exercise the modern CLI against the historical hyper-parameters.
+- Schedule GPU-backed smoke/regression suites on real datasets (CDga7, RAPT3, etc.) with Amplify tokens once the config is landed.
 - Tag release and prepare final change log once all gates are green.
 
 ---
@@ -214,6 +215,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-22:** Completed Phase 2.1 evaluation refactor (`selex_rbm/eval/*` modules + CLI); smoke suite + unit tests green.
 - **2025-09-22:** Digested `/home/uno/Work/AIST-RNA-annealer/250717_doc` Methods section and expanded `docs/README.md` with the multi-β RBM theory, equations, and AIS/QUBO notes to keep documentation aligned with the scientific spec.
 - **2025-09-22:** Restored `beta_reg_lambda` default (1e-6) across configs/models per legacy baseline; smoke suite rerun to confirm no regressions.
+- **2025-09-22:** Kicked off Phase 3.5 by scoping the release-readiness work (RAPT3 production config/runbook + documentation refresh roadmap).
+- **2025-09-22:** Authored `config/rapt3_prod.toml` and `docs/rapt3_production_validation.md` so the RAPT3 legacy training run can be reproduced under the refactored pipeline.
 - **2025-09-21:** Phase 1.7 testing pass and documentation refresh (JP README / developer guide); renamed `reg_lambda` → `l1_square_lambda` to align with L1\(^2\) 正則化。
 - **2025-09-21:** Phase 1.6 artifact manager introduced; training outputs now flow through `training/artifacts.py`; toy smoke suite green.
 - **2025-09-21:** Phase 1.5 configuration resolver added to `training/config.py`; CLI + Trainer now share validated config flows; toy smoke suite green.
