@@ -49,8 +49,8 @@ $$
 \begin{aligned}
 \mathcal{H}_E(\mathbf v, \mathbf h^E)
   &= - \sum_{i,q,j} W_{iqj} v_{iq} h^E_j\\
-  &\phantom{=} - \sum_{i,q} b_{iq} v_{iq}\\
-  &\phantom{=} - \sum_{j} c_j h^E_j,
+  &\quad - \sum_{i,q} b_{iq} v_{iq}\\
+  &\quad - \sum_{j} c_j h^E_j,
 \end{aligned}
 $$
 
@@ -58,8 +58,8 @@ $$
 \begin{aligned}
 \mathcal{H}_G(\mathbf v, \mathbf h^G)
   &= - \sum_{i,q,k} U_{iqk} v_{iq} h^G_k\\
-  &\phantom{=} - \sum_{i,q} d_{iq} v_{iq}\\
-  &\phantom{=} - \sum_{k} e_k h^G_k.
+  &\quad - \sum_{i,q} d_{iq} v_{iq}\\
+  &\quad - \sum_{k} e_k h^G_k.
 \end{aligned}
 $$
 
@@ -75,7 +75,7 @@ $$
 \begin{aligned}
 F_G(\mathbf v)
   &= - \sum_{i,q} d_{iq} v_{iq}\\
-  &\phantom{=} - \sum_{k} \log\Bigl(1 + \exp\bigl(e_k + \sum_{i,q} U_{iqk} v_{iq}\bigr)\Bigr),
+  &\quad - \sum_{k} \log\Bigl(1 + \exp\bigl(e_k + \sum_{i,q} U_{iqk} v_{iq}\bigr)\Bigr),
 \end{aligned}
 $$
 
@@ -83,7 +83,7 @@ $$
 \begin{aligned}
 F_E^{(\beta)}(\mathbf v)
   &= - \beta \sum_{i,q} b_{iq} v_{iq}\\
-  &\phantom{=} - \sum_{j} \log\Bigl(1 + \exp\bigl(\beta [ c_j + \sum_{i,q} W_{iqj} v_{iq} ]\bigr)\Bigr).
+  &\quad - \sum_{j} \log\Bigl(1 + \exp\bigl(\beta [ c_j + \sum_{i,q} W_{iqj} v_{iq} ]\bigr)\Bigr).
 \end{aligned}
 $$
 
