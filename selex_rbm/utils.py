@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import random
-from typing import Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 import torch
@@ -75,4 +76,73 @@ def normalise_device(device_str: Optional[str]) -> Tuple[str, Optional[str]]:
     return remapped, device_str
 
 
-__all__ = ["init_seed", "pick_free_gpu", "normalise_device"]
+_MEMORY_DEBUG_FLAG = os.getenv("SELEX_RBM_MEMORY_DEBUG", "").strip()
+_MEMORY_STATE: Dict[str, Tuple[int, int]] = {}
+
+
+def memory_debug_enabled() -> bool:
+    """Return True when CUDA memory logging is enabled via env flag."""
+
+    return bool(_MEMORY_DEBUG_FLAG)
+
+
+def _format_bytes(num_bytes: int) -> str:
+    sign = "-" if num_bytes < 0 else ""
+    value = float(abs(num_bytes))
+    units = ["B", "KiB", "MiB", "GiB", "TiB"]
+    for unit in units:
+        if value < 1024 or unit == units[-1]:
+            if unit == "B":
+                return f"{sign}{value} {unit}"
+            return f"{sign}{value:.2f} {unit}"
+        value /= 1024
+    return f"{sign}{value:.2f} TiB"
+
+
+def tensor_nbytes(tensor: torch.Tensor) -> int:
+    """Return the number of bytes occupied by a tensor (host or device)."""
+
+    return tensor.element_size() * tensor.numel()
+
+
+def format_bytes(num_bytes: int) -> str:
+    """Public helper for rendering byte counts."""
+
+    return _format_bytes(num_bytes)
+
+
+def log_cuda_memory(stage: str, device: torch.device, *, extra: Optional[str] = None) -> None:
+    """Emit CUDA memory statistics when debugging is enabled."""
+
+    if not memory_debug_enabled():
+        return
+    if device.type != "cuda" or not torch.cuda.is_available():
+        return
+
+    torch.cuda.synchronize(device)
+    allocated = torch.cuda.memory_allocated(device=device)
+    reserved = torch.cuda.memory_reserved(device=device)
+    key = str(device)
+    prev_alloc, prev_reserved = _MEMORY_STATE.get(key, (0, 0))
+    delta_alloc = allocated - prev_alloc
+    delta_reserved = reserved - prev_reserved
+    _MEMORY_STATE[key] = (allocated, reserved)
+
+    message = (
+        f"[MEM][{stage}] alloc={_format_bytes(allocated)} (Δ{_format_bytes(delta_alloc)}), "
+        f"reserved={_format_bytes(reserved)} (Δ{_format_bytes(delta_reserved)})"
+    )
+    if extra:
+        message += f" | {extra}"
+    print(message)
+
+
+__all__ = [
+    "init_seed",
+    "pick_free_gpu",
+    "normalise_device",
+    "memory_debug_enabled",
+    "tensor_nbytes",
+    "format_bytes",
+    "log_cuda_memory",
+]

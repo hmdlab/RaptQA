@@ -1,0 +1,38 @@
+{
+  "allocated_bytes": 164706304,
+  "component_bytes": {
+    "all_bidx": 1001248,
+    "all_onehot": 80099840,
+    "test_bidx": 100224,
+    "test_indices": 100224,
+    "test_onehot": 8017920,
+    "test_weights": 50112,
+    "train_bidx": 901024,
+    "train_indices": 901024,
+    "train_onehot": 72081920,
+    "train_weights": 450512
+  },
+  "component_human_readable": {
+    "all_bidx": "977.78 KiB",
+    "all_onehot": "76.39 MiB",
+    "test_bidx": "97.88 KiB",
+    "test_indices": "97.88 KiB",
+    "test_onehot": "7.65 MiB",
+    "test_weights": "48.94 KiB",
+    "train_bidx": "879.91 KiB",
+    "train_indices": "879.91 KiB",
+    "train_onehot": "68.74 MiB",
+    "train_weights": "439.95 KiB"
+  },
+  "config_path": "config/rapt3_prod_memprobe.toml",
+  "device_candidate": "cuda:1",
+  "device_canonical": "cuda:0",
+  "device_remapped_from": "cuda:1",
+  "load_E_from": null,
+  "mode": "sampling_breakdown",
+  "post_delete_bytes": {},
+  "requested_device": "cuda:1",
+  "reserved_bytes": 182452224,
+  "skip_pretrain": false,
+  "top_k": 100000000000
+}

@@ -9,6 +9,12 @@ import torch
 from torch.utils.data import DataLoader, Dataset, Subset, WeightedRandomSampler
 
 from selex_rbm.data import RnaSeqBetaDataset, SeqSubset
+from selex_rbm.utils import (
+    format_bytes,
+    log_cuda_memory,
+    memory_debug_enabled,
+    tensor_nbytes,
+)
 
 
 @dataclass
@@ -124,11 +130,20 @@ def prepare_sampling_resources(
     train_subset = SeqSubset(dataset, list(train_indices))
     test_subset = SeqSubset(dataset, list(test_indices))
 
+    log_cuda_memory("sampling:start", device)
+
     train_weights_list = [dataset.get_full_record(i)[2] for i in train_indices]
     test_weights_list = [dataset.get_full_record(i)[2] for i in test_indices]
 
     train_weights = torch.tensor(train_weights_list, dtype=torch.float32, device=device)
     test_weights = torch.tensor(test_weights_list, dtype=torch.float32, device=device)
+
+    if memory_debug_enabled():
+        extra = (
+            f"train_weights={format_bytes(tensor_nbytes(train_weights))} (len={train_weights.numel()}), "
+            f"test_weights={format_bytes(tensor_nbytes(test_weights))} (len={test_weights.numel()})"
+        )
+        log_cuda_memory("sampling:weights", device, extra=extra)
 
     if not use_gpu_sampling:
         sample_count_train = (len(train_indices) // batch_size + 1) * batch_size
@@ -158,9 +173,23 @@ def prepare_sampling_resources(
         train_loader = None
         test_loader = None
 
+        log_cuda_memory("sampling:before_gpu_cache", device)
         all_onehot, all_bidx, _ = dataset.to_gpu_tensors(device)
+        if memory_debug_enabled():
+            extra = (
+                f"all_onehot={format_bytes(tensor_nbytes(all_onehot))} shape={tuple(all_onehot.shape)}, "
+                f"all_bidx={format_bytes(tensor_nbytes(all_bidx))}"
+            )
+            log_cuda_memory("sampling:post_gpu_cache", device, extra=extra)
+
         train_idx_tensor = torch.tensor(train_indices, dtype=torch.long, device=device)
         test_idx_tensor = torch.tensor(test_indices, dtype=torch.long, device=device)
+        if memory_debug_enabled():
+            extra = (
+                f"train_idx_tensor={format_bytes(tensor_nbytes(train_idx_tensor))} (len={train_idx_tensor.numel()}), "
+                f"test_idx_tensor={format_bytes(tensor_nbytes(test_idx_tensor))} (len={test_idx_tensor.numel()})"
+            )
+            log_cuda_memory("sampling:indices", device, extra=extra)
         gpu_tensors = GpuSamplingTensors(
             all_onehot=all_onehot,
             all_bidx=all_bidx,
@@ -171,6 +200,15 @@ def prepare_sampling_resources(
             test_onehot=all_onehot[test_idx_tensor],
             test_bidx=all_bidx[test_idx_tensor],
         )
+        if memory_debug_enabled():
+            extra = (
+                f"train_onehot={format_bytes(tensor_nbytes(gpu_tensors.train_onehot))} "
+                f"shape={tuple(gpu_tensors.train_onehot.shape)}, "
+                f"train_bidx={format_bytes(tensor_nbytes(gpu_tensors.train_bidx))}; "
+                f"test_onehot={format_bytes(tensor_nbytes(gpu_tensors.test_onehot))}, "
+                f"test_bidx={format_bytes(tensor_nbytes(gpu_tensors.test_bidx))}"
+            )
+            log_cuda_memory("sampling:gpu_slices", device, extra=extra)
 
     return SamplingResources(
         train_subset=train_subset,

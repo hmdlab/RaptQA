@@ -83,7 +83,15 @@ from selex_rbm.training.sampling import (
     create_weighted_subset_loader,
     prepare_sampling_resources,
 )
-from selex_rbm.utils import init_seed, normalise_device, pick_free_gpu
+from selex_rbm.utils import (
+    format_bytes,
+    init_seed,
+    log_cuda_memory,
+    memory_debug_enabled,
+    normalise_device,
+    pick_free_gpu,
+    tensor_nbytes,
+)
 
 
 class Trainer:
@@ -233,6 +241,7 @@ class Trainer:
             use_gpu_sampling=use_gpu_sampling,
             device=device,
         )
+        log_cuda_memory("trainer:after_sampling", device)
 
         ds_train = sampling.train_subset
         ds_test = sampling.test_subset
@@ -296,12 +305,16 @@ class Trainer:
         # Round-by-round read-count tensor for the entire dataset.
         # Materialise the round × sequence count tensor once; downstream metric
         # code expects the GPU representation for efficient slicing.
+        log_cuda_memory("trainer:before_counts_map", device)
         data_counts_map_all = build_data_counts_map_gpu(
             dataset=dataset,
             round_list=round_list,
             indices=list(range(len(dataset))),
             device=device,
         )  # Tensor (num_betas, num_seqs)
+        if memory_debug_enabled():
+            extra = f"data_counts_map_all={format_bytes(tensor_nbytes(data_counts_map_all))}"
+            log_cuda_memory("trainer:counts_map_all", device, extra=extra)
 
         # Initialise train/test count maps (same shape as the global map).
         M_all = dataset.num_seqs
@@ -310,6 +323,12 @@ class Trainer:
         # so callers can freely compare them without additional reshaping.
         train_data_counts_map = torch.zeros((num_betas, M_all), device=device, dtype=torch.float32)
         test_data_counts_map = torch.zeros((num_betas, M_all), device=device, dtype=torch.float32)
+        if memory_debug_enabled():
+            extra = (
+                f"train_data_counts_map={format_bytes(tensor_nbytes(train_data_counts_map))}, "
+                f"test_data_counts_map={format_bytes(tensor_nbytes(test_data_counts_map))}"
+            )
+            log_cuda_memory("trainer:counts_map_train_test", device, extra=extra)
         for i in train_indices:
             _, bidx, rc, seq_id = dataset.get_full_record(i)
             train_data_counts_map[bidx, seq_id] += rc
@@ -832,6 +851,13 @@ class Trainer:
             )
             cumw_E = train_weights_E.cumsum(dim=0)  # (N_E,)
             total_w_E = cumw_E[-1]  # Scalar total weight.
+            if memory_debug_enabled():
+                extra = (
+                    f"train_idx_tensor_E={format_bytes(tensor_nbytes(train_idx_tensor_E))} "
+                    f"(len={train_idx_tensor_E.numel()}), "
+                    f"train_weights_E={format_bytes(tensor_nbytes(train_weights_E))}"
+                )
+                log_cuda_memory("pretrainE:indices_weights", device, extra=extra)
 
             # (1) Initialise the BetaPottsRBM and optionally seed it with the
             # `G` parameters produced by the SingleBeta pretrain.
@@ -876,6 +902,14 @@ class Trainer:
                 pretrain_model_E.load_state_dict(state_dict_E)
                 print(f"[INFO] Loaded E pretrain weights from {load_pretrain_E_from}")
 
+            if memory_debug_enabled():
+                params_bytes = sum(tensor_nbytes(p) for p in pretrain_model_E.parameters())
+                log_cuda_memory(
+                    "pretrainE:model_init",
+                    device,
+                    extra=f"BetaPottsRBM params={format_bytes(params_bytes)}",
+                )
+
             # Optimise the E-specific parameters only.
             optimizer_pre_E = optim.AdamW(
                 [pretrain_model_E.W, pretrain_model_E.b_v, pretrain_model_E.b_h],
@@ -898,6 +932,8 @@ class Trainer:
                     pretrain_model_E.train()
                     sum_loss = 0.0
                     cnt = 0
+                    if memory_debug_enabled():
+                        log_cuda_memory(f"pretrainE:epoch_{ep}:start", device)
 
                     N_train_E = train_idx_tensor_E.size(0)
                     steps_per_ep = (N_train_E + batch_size - 1) // batch_size
@@ -986,6 +1022,8 @@ class Trainer:
                                 "pseudo_likelihood": te_pl,
                             },
                         )
+                    if memory_debug_enabled():
+                        log_cuda_memory(f"pretrainE:epoch_{ep}:end", device)
                 if enable_heavy_logging and (
                     (ep % heavy_interval_preE == 0) or (ep == epochs_pre_E - 1)
                 ):
@@ -1206,10 +1244,19 @@ class Trainer:
         if use_pcd:
             chain_count = batch_size
             persistent_buffers = []
+            persistent_bytes = 0
             for _ in range(num_betas):
                 cats_2d = torch.randint(Q, (chain_count, D), device=device)
                 one_hot_init = F.one_hot(cats_2d, num_classes=Q).float()
+                if memory_debug_enabled():
+                    persistent_bytes += tensor_nbytes(one_hot_init)
                 persistent_buffers.append(one_hot_init.view(chain_count, D * Q))
+            if memory_debug_enabled():
+                extra = (
+                    f"persistent_buffers={format_bytes(persistent_bytes)} "
+                    f"(num_betas={num_betas}, batch={batch_size})"
+                )
+                log_cuda_memory("trainer:persistent_buffers_init", device, extra=extra)
 
         print("\n=== [Main Training BetaPottsRBM] ===")
         # --------------------------------------

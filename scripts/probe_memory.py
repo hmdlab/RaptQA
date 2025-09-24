@@ -19,9 +19,17 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from selex_rbm.config import TrainingConfig
+from selex_rbm.data import RnaSeqBetaDataset, prepare_train_test_split
 from selex_rbm.training import Trainer
 from selex_rbm.training.config import apply_runtime_overrides, load_training_config
-from selex_rbm.utils import normalise_device, pick_free_gpu
+from selex_rbm.training.sampling import prepare_sampling_resources
+from selex_rbm.utils import (
+    format_bytes,
+    log_cuda_memory,
+    normalise_device,
+    pick_free_gpu,
+    tensor_nbytes,
+)
 
 
 def _derive_output_dir(cfg: TrainingConfig) -> Path:
@@ -69,6 +77,151 @@ def _compute_epoch_deltas(timestamps: Iterable[datetime]) -> List[float]:
     for prev, curr in zip(ordered, ordered[1:]):
         deltas.append((curr - prev).total_seconds())
     return deltas
+
+
+def _collect_component_bytes(sampling) -> Dict[str, int]:
+    components: Dict[str, int] = {}
+    components["train_weights"] = tensor_nbytes(sampling.train_weights)
+    components["test_weights"] = tensor_nbytes(sampling.test_weights)
+    if sampling.gpu is not None:
+        gpu = sampling.gpu
+        components.update(
+            {
+                "all_onehot": tensor_nbytes(gpu.all_onehot),
+                "all_bidx": tensor_nbytes(gpu.all_bidx),
+                "train_indices": tensor_nbytes(gpu.train_indices),
+                "test_indices": tensor_nbytes(gpu.test_indices),
+                "train_onehot": tensor_nbytes(gpu.train_onehot),
+                "train_bidx": tensor_nbytes(gpu.train_bidx),
+                "test_onehot": tensor_nbytes(gpu.test_onehot),
+                "test_bidx": tensor_nbytes(gpu.test_bidx),
+            }
+        )
+    return components
+
+
+def run_sampling_breakdown(
+    *,
+    config_path: Path,
+    device: Optional[str],
+    top_k: Optional[int],
+    load_E_from: Optional[Path],
+    skip_pretrain: bool,
+    delete_caches: List[str],
+) -> Dict[str, object]:
+    cfg = load_training_config(str(config_path))
+    apply_runtime_overrides(cfg, device=device)
+
+    if top_k is not None:
+        cfg.pretrain.top_k = int(top_k)
+    if skip_pretrain:
+        cfg.pretrain.epochs_E = 0
+        cfg.pretrain.epochs_G = 0
+    if load_E_from is not None:
+        cfg.pretrain.load_E_from = str(load_E_from.resolve())
+
+    device_candidate = cfg.runtime.device or pick_free_gpu()
+    canonical_device, remapped_from = normalise_device(device_candidate)
+
+    dataset = RnaSeqBetaDataset(cfg.data.data_dir)
+    train_seqs, test_seqs, _ = prepare_train_test_split(
+        dataset=dataset,
+        split_file=cfg.data.split_file,
+        test_fraction=cfg.data.test_fraction,
+        random_seed=cfg.data.split_seed,
+    )
+
+    train_indices: List[int] = []
+    test_indices: List[int] = []
+    for i in range(len(dataset)):
+        _, _, _, seq_id = dataset.get_full_record(i)
+        seq_str = dataset.id_to_seq[seq_id]
+        if seq_str in test_seqs:
+            test_indices.append(i)
+        else:
+            train_indices.append(i)
+
+    device_obj = torch.device(canonical_device)
+    if torch.cuda.is_available() and device_obj.type == "cuda":
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
+        log_cuda_memory("sampling_breakdown:before", device_obj)
+
+    sampling = prepare_sampling_resources(
+        dataset,
+        train_indices=train_indices,
+        test_indices=test_indices,
+        batch_size=cfg.main.batch_size,
+        use_gpu_sampling=cfg.main.use_gpu_sampling,
+        device=device_obj,
+        num_workers=0,
+        pin_memory=False,
+        persistent_workers=False,
+        prefetch_factor=2,
+    )
+
+    components = _collect_component_bytes(sampling)
+
+    allocated = None
+    reserved = None
+    if torch.cuda.is_available() and device_obj.type == "cuda":
+        torch.cuda.synchronize(device_obj)
+        allocated = torch.cuda.memory_allocated(device=device_obj)
+        reserved = torch.cuda.memory_reserved(device=device_obj)
+
+    post_delete: Dict[str, int] = {}
+    if (
+        delete_caches
+        and sampling.gpu is not None
+        and torch.cuda.is_available()
+        and device_obj.type == "cuda"
+    ):
+        gpu = sampling.gpu
+        for name in delete_caches:
+            target = name.lower()
+            if target == "train_onehot" and hasattr(gpu, "train_onehot"):
+                gpu.train_onehot = None  # type: ignore[assignment]
+            elif target == "test_onehot" and hasattr(gpu, "test_onehot"):
+                gpu.test_onehot = None  # type: ignore[assignment]
+            elif target == "all_onehot" and hasattr(gpu, "all_onehot"):
+                gpu.all_onehot = None  # type: ignore[assignment]
+            elif target == "train_bidx" and hasattr(gpu, "train_bidx"):
+                gpu.train_bidx = None  # type: ignore[assignment]
+            elif target == "test_bidx" and hasattr(gpu, "test_bidx"):
+                gpu.test_bidx = None  # type: ignore[assignment]
+            elif target == "all_bidx" and hasattr(gpu, "all_bidx"):
+                gpu.all_bidx = None  # type: ignore[assignment]
+        torch.cuda.empty_cache()
+        torch.cuda.synchronize(device_obj)
+        post_delete = {
+            "allocated_bytes": torch.cuda.memory_allocated(device=device_obj),
+            "reserved_bytes": torch.cuda.memory_reserved(device=device_obj),
+        }
+        log_cuda_memory("sampling_breakdown:post_delete", device_obj)
+
+    result: Dict[str, object] = {
+        "mode": "sampling_breakdown",
+        "config_path": str(config_path),
+        "requested_device": device,
+        "device_candidate": device_candidate,
+        "device_canonical": canonical_device,
+        "device_remapped_from": remapped_from,
+        "top_k": top_k if top_k is not None else cfg.pretrain.top_k,
+        "load_E_from": cfg.pretrain.load_E_from,
+        "skip_pretrain": skip_pretrain,
+        "component_bytes": components,
+        "allocated_bytes": allocated,
+        "reserved_bytes": reserved,
+        "post_delete_bytes": post_delete,
+    }
+
+    human_components = {key: format_bytes(value) for key, value in components.items()}
+    result["component_human_readable"] = human_components
+
+    if post_delete:
+        result["post_delete_human_readable"] = {k: format_bytes(v) for k, v in post_delete.items()}
+
+    return result
 
 
 def run_probe(
@@ -196,6 +349,25 @@ def main() -> None:
         help="Choose between the refactored Trainer CLI or the legacy shim.",
     )
     parser.add_argument(
+        "--sampling-breakdown",
+        action="store_true",
+        help="Only build sampling resources and report component-wise memory usage.",
+    )
+    parser.add_argument(
+        "--delete-caches",
+        nargs="*",
+        choices=[
+            "train_onehot",
+            "test_onehot",
+            "all_onehot",
+            "train_bidx",
+            "test_bidx",
+            "all_bidx",
+        ],
+        default=None,
+        help="After sampling breakdown, drop the selected GPU caches and report memory (debug only).",
+    )
+    parser.add_argument(
         "--json-out",
         type=Path,
         default=None,
@@ -204,15 +376,25 @@ def main() -> None:
 
     args = parser.parse_args()
 
-    result = run_probe(
-        config_path=args.config,
-        device=args.device,
-        top_k=args.top_k,
-        load_E_from=args.load_E_from,
-        main_epochs=args.main_epochs,
-        skip_pretrain=args.skip_pretrain,
-        entrypoint=args.entrypoint,
-    )
+    if args.sampling_breakdown:
+        result = run_sampling_breakdown(
+            config_path=args.config,
+            device=args.device,
+            top_k=args.top_k,
+            load_E_from=args.load_E_from,
+            skip_pretrain=args.skip_pretrain,
+            delete_caches=args.delete_caches or [],
+        )
+    else:
+        result = run_probe(
+            config_path=args.config,
+            device=args.device,
+            top_k=args.top_k,
+            load_E_from=args.load_E_from,
+            main_epochs=args.main_epochs,
+            skip_pretrain=args.skip_pretrain,
+            entrypoint=args.entrypoint,
+        )
 
     output = json.dumps(result, indent=2, sort_keys=True)
     if args.json_out is not None:
