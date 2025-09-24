@@ -1,0 +1,79 @@
+{
+  "config_path": "config/rapt3_prod_memprobe.toml",
+  "device_candidate": "cuda:1",
+  "device_canonical": "cuda:0",
+  "device_remapped_from": "cuda:1",
+  "entrypoint": "refactored",
+  "epoch_stats": {
+    "epochs_recorded": 0,
+    "per_epoch_seconds": []
+  },
+  "load_E_from": null,
+  "max_memory_allocated_bytes": 22494887936,
+  "max_memory_reserved_bytes": 23393730560,
+  "memory_summary_post": "|===========================================================================|\n|                  PyTorch CUDA memory summary, device ID 0                 |\n|---------------------------------------------------------------------------|\n|            CUDA OOMs: 0            |        cudaMalloc retries: 0         |\n|===========================================================================|\n|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |\n|---------------------------------------------------------------------------|\n| Allocated memory      |  16845 KiB |  21452 MiB | 118607 MiB | 118590 MiB |\n|       from large pool |  16640 KiB |  21445 MiB | 118445 MiB | 118429 MiB |\n|       from small pool |    205 KiB |     11 MiB |    161 MiB |    161 MiB |\n|---------------------------------------------------------------------------|\n| Active memory         |  16845 KiB |  21452 MiB | 118607 MiB | 118590 MiB |\n|       from large pool |  16640 KiB |  21445 MiB | 118445 MiB | 118429 MiB |\n|       from small pool |    205 KiB |     11 MiB |    161 MiB |    161 MiB |\n|---------------------------------------------------------------------------|\n| Requested memory      |  16842 KiB |  21444 MiB | 118570 MiB | 118554 MiB |\n|       from large pool |  16640 KiB |  21437 MiB | 118409 MiB | 118393 MiB |\n|       from small pool |    202 KiB |     11 MiB |    160 MiB |    160 MiB |\n|---------------------------------------------------------------------------|\n| GPU reserved memory   |  22310 MiB |  22310 MiB |  22310 MiB |      0 B   |\n|       from large pool |  22296 MiB |  22296 MiB |  22296 MiB |      0 B   |\n|       from small pool |     14 MiB |     14 MiB |     14 MiB |      0 B   |\n|---------------------------------------------------------------------------|\n| Non-releasable memory |   7731 KiB |   1402 MiB |  31615 MiB |  31608 MiB |\n|       from large pool |   3840 KiB |   1396 MiB |  31426 MiB |  31422 MiB |\n|       from small pool |   3891 KiB |      5 MiB |    189 MiB |    185 MiB |\n|---------------------------------------------------------------------------|\n| Allocations           |      10    |      89    |    3165    |    3155    |\n|       from large pool |       2    |      42    |    1244    |    1242    |\n|       from small pool |       8    |      54    |    1921    |    1913    |\n|---------------------------------------------------------------------------|\n| Active allocs         |      10    |      89    |    3165    |    3155    |\n|       from large pool |       2    |      42    |    1244    |    1242    |\n|       from small pool |       8    |      54    |    1921    |    1913    |\n|---------------------------------------------------------------------------|\n| GPU reserved segments |      34    |      34    |      34    |       0    |\n|       from large pool |      27    |      27    |      27    |       0    |\n|       from small pool |       7    |       7    |       7    |       0    |\n|---------------------------------------------------------------------------|\n| Non-releasable allocs |       5    |      29    |    1538    |    1533    |\n|       from large pool |       1    |      19    |     454    |     453    |\n|       from small pool |       4    |      15    |    1084    |    1080    |\n|---------------------------------------------------------------------------|\n| Oversize allocations  |       0    |       0    |       0    |       0    |\n|---------------------------------------------------------------------------|\n| Oversize GPU segments |       0    |       0    |       0    |       0    |\n|===========================================================================|\n",
+  "memory_summary_pre": "|===========================================================================|\n|                  PyTorch CUDA memory summary, device ID 0                 |\n|---------------------------------------------------------------------------|\n|            CUDA OOMs: 0            |        cudaMalloc retries: 0         |\n|===========================================================================|\n|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |\n|---------------------------------------------------------------------------|\n| Allocated memory      |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|---------------------------------------------------------------------------|\n| Active memory         |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|---------------------------------------------------------------------------|\n| Requested memory      |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|---------------------------------------------------------------------------|\n| GPU reserved memory   |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|---------------------------------------------------------------------------|\n| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |\n|---------------------------------------------------------------------------|\n| Allocations           |       0    |       0    |       0    |       0    |\n|       from large pool |       0    |       0    |       0    |       0    |\n|       from small pool |       0    |       0    |       0    |       0    |\n|---------------------------------------------------------------------------|\n| Active allocs         |       0    |       0    |       0    |       0    |\n|       from large pool |       0    |       0    |       0    |       0    |\n|       from small pool |       0    |       0    |       0    |       0    |\n|---------------------------------------------------------------------------|\n| GPU reserved segments |       0    |       0    |       0    |       0    |\n|       from large pool |       0    |       0    |       0    |       0    |\n|       from small pool |       0    |       0    |       0    |       0    |\n|---------------------------------------------------------------------------|\n| Non-releasable allocs |       0    |       0    |       0    |       0    |\n|       from large pool |       0    |       0    |       0    |       0    |\n|       from small pool |       0    |       0    |       0    |       0    |\n|---------------------------------------------------------------------------|\n| Oversize allocations  |       0    |       0    |       0    |       0    |\n|---------------------------------------------------------------------------|\n| Oversize GPU segments |       0    |       0    |       0    |       0    |\n|===========================================================================|\n",
+  "metrics_path": "data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE10_epG_0_cdPre2_epMain0_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/metrics.jsonl",
+  "output_dir": "data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE10_epG_0_cdPre2_epMain0_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse",
+  "requested_device": "cuda:1",
+  "resolved_config": {
+    "data": {
+      "data_dir": "./data/RAPT3/processed/counts",
+      "split_file": "./data/RAPT3/metadata/split_info.json",
+      "split_seed": 1234,
+      "test_fraction": 0.1
+    },
+    "main": {
+      "activation_sparsity_lambda": 0.0,
+      "batch_size": 65536,
+      "beta_reg_lambda": 1e-06,
+      "cd_steps": 2,
+      "div_factor": 10.0,
+      "diversity_lambda": 0.0,
+      "enable_heavy_logging": false,
+      "epochs": 0,
+      "final_div_factor": 100.0,
+      "heavy_interval": 10,
+      "l1_lambda": 0.0,
+      "l1_square_lambda": 0.0005,
+      "light_interval": 5,
+      "lr_beta": 0.0001,
+      "lr_main": 0.001,
+      "pct_start": 0.1,
+      "samples_for_distribution": 10000,
+      "samples_per_round": 10000,
+      "target_active_units": 0,
+      "three_phase": false,
+      "use_gpu_sampling": true,
+      "use_non_negative": true,
+      "use_pcd": true
+    },
+    "pretrain": {
+      "cd_k": 2,
+      "enable_E": true,
+      "enable_G": false,
+      "epochs_E": 10,
+      "epochs_G": 0,
+      "heavy_interval": 10,
+      "hidden_factor_E": 4,
+      "hidden_factor_G": 4,
+      "light_interval": 5,
+      "load_E_from": null,
+      "load_G_from": null,
+      "lr_E": 0.001,
+      "lr_G": 0.0001,
+      "samples": 10000,
+      "top_k": 100000000000
+    },
+    "runtime": {
+      "config_path": "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/config/rapt3_prod_memprobe.toml",
+      "device": "cuda:1",
+      "resume": false,
+      "save_config_copy": false,
+      "seed": 4321
+    }
+  },
+  "skip_pretrain": false,
+  "top_k": 100000000000,
+  "wall_time_seconds": 33.62421538704075
+}

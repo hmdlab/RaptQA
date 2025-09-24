@@ -83,7 +83,7 @@ from selex_rbm.training.sampling import (
     create_weighted_subset_loader,
     prepare_sampling_resources,
 )
-from selex_rbm.utils import init_seed, pick_free_gpu
+from selex_rbm.utils import init_seed, normalise_device, pick_free_gpu
 
 
 class Trainer:
@@ -121,7 +121,18 @@ class Trainer:
         if split_file is None:
             split_file = str(Path(data_dir) / "split_info.json")
 
-        device_str = runtime_cfg.device or pick_free_gpu()
+        requested_device = runtime_cfg.device
+        device_str = requested_device or pick_free_gpu()
+        device_str, remapped_from = normalise_device(device_str)
+        if remapped_from is not None:
+            print(
+                "[WARN] Requested device '",
+                remapped_from,
+                "' not visible; remapped to '",
+                device_str,
+                "'.",
+                sep="",
+            )
         runtime_cfg.device = device_str
         device = torch.device(device_str)
         print(f"[INFO] device={device}")

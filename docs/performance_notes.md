@@ -1,5 +1,17 @@
 # Performance Notes
 
+## GPU Memory Footprint (2025-09-24)
+
+Short 10-epoch probes (`config/rapt3_prod_memprobe.toml`, `scripts/probe_memory.py`) were executed under `CUDA_VISIBLE_DEVICES=1` to reproduce the legacy “device 1” workflow. Key findings (full allocator dumps live under `docs/memory_probes/`):
+
+- **Baseline (top_k = 1e11, no `load_E_from`).** Both the refactored CLI and `selex_rbm_core.py` peak at 21.8 GiB reserved / 22.5 GiB allocated; steady epochs take ≈0.52 s. (`2025-09-24_{refactored,legacy}_topk1e11_loadEoff.json`)
+- **Loading the legacy pretrain (`load_E_from=…/epMain200000…`).** VRAM drops to 2.93 GiB with identical per-epoch timing. (`…_topk1e11_loadEon.json`)
+- **`pretrain.top_k` sweep.** 1 000 → 4.53 GiB, 5 000 → 19.77 GiB, 10 000 → 21.80 GiB reserved (`…_topk{1000,5000,10000}_loadEoff.json`). Large `top_k` keeps the persistent chain buffers sized to the cap even when the unique sequence count is smaller.
+- **Phase isolation.** Pretrain-only runs reproduce the 21.8 GiB peak, whereas main-only (fresh chains) stays at 2.93 GiB; the allocator overhead stems from pretrain caching (`…_pretrain_only_topk1e11.json`, `…_main_only_random_init.json`).
+- **Extended run check.** A 200-epoch refactored run maintains the 21.8 GiB ceiling and averages ≈0.477 s/epoch, matching the 10-epoch envelope (`…_topk1e11_ep200.json`, `…_loadEon_ep200.json`).
+
+Next steps: compare allocator dumps with the legacy run directory, explore clamping `top_k` to the unique sequence count (or chunking persistent buffers), and surface configuration guidance in the README once mitigations land.
+
 ## Pseudo-Likelihood Vectorisation (2025-09-23)
 
 The legacy trainer hand-optimised the pseudo-likelihood metric. During refactoring we

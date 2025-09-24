@@ -15,11 +15,13 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **1. Training Core Extraction** | Carve training logic into modular services. | Detailed plan below | ✅ Completed (2025‑09‑22) |
 | **2. Workflow Modules (Eval / Sampling / QUBO / Analysis)** | Port the remaining high-level scripts onto structured modules with shared utilities. | Delivered across dedicated packages (`selex_rbm/eval`, `sampling`, `qubo`, `analysis`) | ✅ Completed (2025‑09‑22) |
 | **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, document package. | Covers final verification & release prep | 🟡 In progress |
+| **4. Performance & Behaviour Parity** | Guarantee refactored trainers match legacy throughput and outputs. | GPU memory parity plan (pretrain), feature invariants, regression checklists | 🟡 In progress |
+| **5. Release Preparation** | Final polish ahead of handoff. | Configuration catalogue, README onboarding refresh, release checklist | 🔴 Not started |
 
-## Current Focus (2025-09-23)
-- RAPT3 本番相当ジョブの速度と挙動を検証するための Phase 3.5 作業を継続。
-- プラン文書を一本化し、進捗ログとロードマップをこのファイルで管理。
-- toy_data_10 などのスモーク／単体テストを維持しつつ、本番データ向けの検証を準備。
+## Current Focus (2025-09-24)
+- Phase 4 GPU memory / throughput parity probes (`CUDA_VISIBLE_DEVICES=1`, 10-epoch runs) and comparison against legacy entry points.
+- Capture allocator snapshots + per-epoch timing deltas (`docs/memory_probes/*.json`) and summarise takeaways in `docs/performance_notes.md`.
+- Keep unit/smoke suites green while iterating on parity fixes; schedule longer RAPT3 regressions once short probes are stable.
 
 
 ## Work Breakdown
@@ -36,6 +38,17 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
    - ✅ 2025-09-24: `num_solves=50`（timeout=10000 ms、top_k=1000、seed=4321）で重複 111/1000・トップ100重複 30/100、objective 中央値差 +0.50、Levenshtein(b→c) median 1（c→b median 0）。artefact: `.../ns50_sqbm/`。
    - ✅ 2025-09-24: `num_solves=100`（timeout=10000 ms、top_k=1000、seed=4321）で重複 162/1000・トップ100重複 42/100、objective 中央値差 +0.33、Levenshtein(b→c) median 1（c→b median 0）。artefact: `.../ns100_sqbm/`。
    - ▶ 次アクション: (a) SQBM `num_solves=200` 以上を長時間ジョブとしてスケジュールし、収束挙動と重複率を評価、(b) シミュレータ向けに CPU ヒューリスティック（SA/Tabu 等）を導入し、ハードウェア無しで legacy 分布を再現できるか検証。
+8. 🟡 **Phase 4 Kick-off: GPU memory / throughput parity checks**（enable_heavy_logging=false + 10 epoch runs）
+   - ✅ 2025-09-24: Added `config/rapt3_prod_memprobe.toml` + `scripts/probe_memory.py` to automate 10-epoch probes under `CUDA_VISIBLE_DEVICES=1`. Refactored CLI vs legacy shim now report identical peaks (21.8 GiB reserved / 22.5 GiB allocated, avg ≈0.524 s/epoch); see `docs/memory_probes/2025-09-24_{refactored,legacy}_topk1e11_loadEoff.json`.
+   - ✅ 2025-09-24: Loading the legacy pretrain checkpoint (`load_E_from=…/epMain200000…/pretrained_E_in_BetaPottsRBM.pth`) caps VRAM at 2.93 GiB without throughput changes (JSON: `…_topk1e11_loadEon.json`), matching the observed 3 GiB plateau.
+   - ✅ 2025-09-24: Swept `pretrain.top_k` ∈ {1 000, 5 000, 10 000}. Peak reserved memory = 4.53 GiB, 19.77 GiB, 21.80 GiB respectively (`…_topk1000/5000/10000_loadEoff.json`), confirming large `top_k` locks in persistent buffer size instead of shrinking to the unique sequence count.
+   - ✅ 2025-09-24: Captured `torch.cuda.memory_summary()` before/after pretrain via pretrain-only and main-only runs (`…_pretrain_only_topk1e11.json`, `…_main_only_random_init.json`); pretrain caches alone need ≈21.8 GiB while the main loop with fresh chains stays at 2.93 GiB.
+   - ✅ 2025-09-24: 200-epoch refactored runs (with and without `load_E_from`) maintain the same peaks and average ≈0.477 s/epoch (`…_topk1e11_ep200.json`, `…_loadEon_ep200.json`), showing no regression relative to legacy throughput envelopes.
+   - ▶ 次アクション: legacy allocator dump vs refactored diff、VRAM downsizing options（e.g. persistent buffer shard / top_k clamp）を検討し、`docs/performance_notes.md` と Phase 4 の follow-up チケットへ反映。
+
+### Upcoming (Phase 5 – Release Preparation)
+- **Configuration catalogue & de-duplication:** classify every TOML by purpose (smoke / profiling / production / QUBO / legacy), prune near-duplicates, and add inline comments for critical fields. Publish a summary table in the README linking each workflow to its canonical config.
+- **README onboarding overhaul:** restructure the top-level README so a first-time contributor can go from preprocessing → training → evaluation → QUBO without consulting the entire docs tree; include a “full analysis checklist” that references the cleaned config set.
 
 
 ---
@@ -239,6 +252,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-24:** Compared the simulated ns200 QUBO solutions against the legacy ns1000 run: 0/1000 overlap across top candidates, median objective shifted by −44.5, nearest legacy neighbour distance rose from 3→15 (Δ+12), and top-200 sequences sit 17–26 mutations away (Hamming). Artefact: `ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/legacy_qubo_diff_summary.json`.
 - **2025-09-24:** Replayed the legacy checkpoint (epoch 199999) on SQBM with `num_solves=10`, `timeout_ms=10000`, `top_k=1000`; overlap 34/1000、objective median差 +0.72、Levenshtein(b→c) median 2。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns10_sqbm/`.
 - **2025-09-24:** SQBM 追試 (`seed=4322`, `num_solves=10`, `timeout_ms=10000`, `top_k=1000`) で重複 44/1000・トップ100重複 20/100・objective median差 +0.74 を確認。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns10_seed4322_sqbm/`.
+- **2025-09-24:** Built `config/rapt3_prod_memprobe.toml` + `scripts/probe_memory.py`, ran CUDA-visible-1 memory probes (legacy vs refactored). Baseline (top_k=1e11, no `load_E_from`) peaks at 21.8 GiB reserved / 22.5 GiB allocated, avg ≈0.524 s/epoch; `docs/memory_probes/2025-09-24_{refactored,legacy}_topk1e11_loadEoff.json` capture full summaries.
+- **2025-09-24:** Confirmed `load_E_from` drops VRAM to 2.93 GiB with identical throughput, swept `pretrain.top_k` (1k→4.53 GiB, 5k→19.77 GiB, 10k→21.80 GiB), and executed 200-epoch runs (0.477 s/epoch steady). Pretrain-only / main-only allocator dumps stored under `docs/memory_probes/` for Phase 4 follow-ups.
 - **2025-09-24:** SQBM `num_solves=20`（timeout=10 s、seed=4321）で重複 60/1000・トップ100重複 21/100、objective median差 +0.64、Levenshtein(b→c) median 1。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns20_sqbm/`.
 - **2025-09-24:** SQBM `num_solves=50`（timeout=10 s、seed=4321）で重複 111/1000・トップ100重複 30/100、objective median差 +0.50、Levenshtein(b→c) median 1（c→b median 0）。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns50_sqbm/`.
 - **2025-09-24:** SQBM `num_solves=100`（timeout=10 s、seed=4321）で重複 162/1000・トップ100重複 42/100、objective median差 +0.33、Levenshtein(b→c) median 1（c→b median 0）。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns100_sqbm/`.
