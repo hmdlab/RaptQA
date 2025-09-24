@@ -52,3 +52,14 @@
 - ベクトル化や GPU サンプリングなど性能クリティカルな変更は `docs/performance_notes.md` に設計メモを残し、同じ条件でベンチマーク結果を記録する。
 
 以上を守ることで、長期的なリファクタリングを安全かつ透明に進められます。
+
+## 7. legacy 互換レイヤー廃止タイムライン (更新: 2025-09-24)
+
+| 日付 | マイルストーン | チェック項目 |
+|------|-----------------|--------------|
+| 2025-09-24 | 0.3 デプリケーション計画の告知 | README / development_plan / developer guide を同期し、チーム全体に共有。 |
+| 2025-09-26 | RAPT3 main 1000 epoch ベンチマーク | CUDA 実行ログと `metrics.jsonl` を legacy run と比較し、Throughput ギャップ≦40%を確認。 |
+| 2025-09-27 | RAPT3 heavy + eval リグレッション | heavy ログと AIS 指標を照合し、差分が解析メモに記録されていること。 |
+| 2025-09-30 | RAPT3 QUBO リグレッション | SQBM+/DA の出力 JSON を legacy 結果と diff、`docs/rapt3_production_validation.md` へ記録。 |
+| 2025-10-03 | v0.3.0 リリース候補締切 | 追加変更を凍結し、CHANGELOG / バージョン番号 / リリース手順をレビュー。 |
+| 2025-10-05 | v0.3.0 タグ & legacy 削除 | `selex_rbm.legacy` と `scripts/legacy/` を削除、リリースノート公開、タグ押下。 |

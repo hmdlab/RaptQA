@@ -303,3 +303,14 @@ Phase 3 完了後に予定している 0.3 系リリースで削除対象とな�
 移行ガイドは「旧 `selex_rbm_core.py` からの移行ガイド」節を参照し、CI やノートブックの
 呼び出しを段階的に置き換えてください。互換ラッパーを使用する場合は 0.3 リリースまでに
 移行を完了させることを推奨します。
+
+### 0.3 リリースまでのタイムライン (更新: 2025-09-24)
+
+| 日付 | マイルストーン | 説明 |
+|------|-----------------|------|
+| 2025-09-24 | 廃止スケジュールの公開 | docs/development_plan.md と本ガイド、developer guide にタイムラインを明記。 |
+| 2025-09-26 | RAPT3 メイン 1000 エポック・ベンチマーク | `config/rapt3_main_1000_fast.toml` を CUDA で実行し、legacy と throughput を比較。 |
+| 2025-09-27 | RAPT3 heavy 診断 + 評価スイート | `config/rapt3_main_200_heavy.toml` / `config/eval_rapt3.toml` を再現し、AIS 指標と可視化を diff。 |
+| 2025-09-30 | RAPT3 QUBO 回帰 | `config/qubo_rapt3.toml` を SQBM+/DA で実行し、legacy JSON と突き合わせ。 |
+| 2025-10-03 | リリース候補フリーズ | 全 P0/P1 チェックがグリーンであることを確認し、変更履歴とバージョン更新を準備。 |
+| 2025-10-05 | v0.3.0 タグ発行 & legacy 削除 | `selex_rbm.legacy` と `scripts/legacy/*` を削除し、互換レイヤーを廃止。 |

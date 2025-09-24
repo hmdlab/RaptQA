@@ -168,7 +168,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ Typed the sampling CLI (`selex_rbm.sampling` / `selex_rbm.cli.sample`) and preprocessing utilities, resolving distance-filter edge cases and enforcing Optional→Path guards under mypy.
 - ✅ Collapsed the mypy allowlist to cover the entire `selex_rbm` package (excluding legacy) by fixing plotting/reporting helpers and CLI adapters.
 - ✅ Added import-time deprecation warnings across legacy modules/CLIs (`selex_rbm.legacy.*`, `scripts/legacy/*`, `selex_rbm_core.py`) so users are nudged toward the modular entry points.
-- 🔜 Refresh documentation to highlight the legacy removal timeline (Phase 3.5 prep) and line up the remaining release readiness tasks.
+- ✅ 2025-09-24: Refreshed documentation with the 0.3 legacy-removal timeline and aligned release-readiness checkpoints across README / developer guide / this plan.
 
 ### 3.5 Documentation & Release Readiness (**In Progress 2025-09-23**)
 - ✅ Refresh API/CLI docs and developer guide with the modular structure (README、developer_guide、performance_notes を整備)。
@@ -185,10 +185,21 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   | P1 | CDga7 | Eval regression | `python -m selex_rbm.cli.eval --config config/eval_cdga7.toml` | A100 40GB | ≈12 min | `epoch=499` のチェックポイントに対し AIS/重みヒストグラムを比較。`top_n=200`, `overlap_max_n=500`, `seed=4321`。 |
   | P2 | CDga7 | QUBO smoke | `python -m selex_rbm.cli.qubo --config config/qubo_cdga7.toml` | SQBM+/DA | ≈15 min | `weight_constraint=0.1`, `top_k=1000`, `near_k=10`。SQBM トークンを `SQBM_TOKEN` に設定し、生成配列の energy-ranking を legacy CSV と突き合わせる。 |
 
+#### Legacy Removal Timeline (0.3 release target)
+
+| Date | Milestone | Notes |
+|------|-----------|-------|
+| 2025-09-24 | Publish the deprecation schedule | Docs/README.md & docs/developer_guide.md updated; announce timeline in this plan. |
+| 2025-09-26 | RAPT3 main-phase 1000-epoch benchmark | Run `config/rapt3_main_1000_fast.toml` on CUDA and capture throughput vs legacy metrics. |
+| 2025-09-27 | RAPT3 heavy diagnostics & evaluation pass | Execute `config/rapt3_main_200_heavy.toml` + `config/eval_rapt3.toml`; diff heavy outputs and AIS metrics. |
+| 2025-09-30 | RAPT3 QUBO regression | Run `config/qubo_rapt3.toml`; compare solver outputs with legacy JSON and log deltas. |
+| 2025-10-03 | Release-candidate freeze | All P0/P1 runs green; finalize change log, bump version, prep release notes. |
+| 2025-10-05 | Tag v0.3.0 & remove legacy shims | Delete `selex_rbm.legacy` and `scripts/legacy/*` after release tag is pushed. |
+
 - ✅ 2025-09-23: `python -m selex_rbm.cli.train --config config/cdga7_main_500.toml --device cuda:0` (heavy logging off)。wall=34.2s、`metrics.jsonl` ベースでは epoch 0→499 で 11.25s（0.0225 s/epoch）。legacy run（2025-08-25 `checkpoint_epoch_1000.pth`→`checkpoint_epoch_2000.pth` Δ21.95s ≈0.0220 s/epoch）と整合。seed=12345678 固定で 2 回再実行し、`metrics.jsonl` 先頭 500 レコード完全一致を確認。
 - ✅ 2025-09-23: `python -m selex_rbm.cli.train --config config/cdga7_main_500_heavy.toml --device cuda:0` (200 epoch, heavy logging on)。steady 0.0188 s/epoch、一方で epoch 0 heavy バンドルが +15.1 s（epoch 199 heavy は +0.03 s）。デバッグ成果物は `data/CDga7/processed/counts/Result_lrMain0.0005_lrBeta0.0001_l1sq5e-05_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain200_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse` 配下に保存。
-- Benchmark the main-phase-only RAPT3 training (first 1000 epochs, pretrain checkpoint loaded) to confirm GPU throughput and loss trajectories align with the legacy implementation.
-- Tag release and prepare final change log once all gates are green。
+- 🔜 2025-09-26 (P0): Benchmark the main-phase-only RAPT3 training (first 1000 epochs, pretrain checkpoint loaded) to confirm GPU throughput and loss trajectories align with the legacy implementation.
+- 🔜 2025-10-05 (P0): Tag the 0.3.0 release and prepare the final change log once all gates are green。
 
 ---
 ## Testing Strategy
@@ -209,6 +220,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-24:** Documented the 0.3 legacy removal timeline (targets on 9/26, 9/27, 9/30, 10/03, 10/05) and cross-referenced the required doc updates (README, developer guide, plan).
 - **2025-09-23:** Captured CDga7 throughput + determinism (`config/cdga7_main_500.toml`) and heavy-diagnostics overhead (`config/cdga7_main_500_heavy.toml`), confirming parity with the 2025 legacy run (≈0.022 s/epoch) and quantifying the ~15 s heavy bundle cost at epoch 0 (epoch 199 heavy ≈+0.03 s).
 - **2025-09-23:** Added CDga7 regression configs (`config/cdga7_main_500.toml`, `config/eval_cdga7.toml`, `config/qubo_cdga7.toml`) capturing the legacy hyper-parameters (lr_main=5e-4, l1sq=5e-05, weight_constraint=0.1) and updated the GPU regression schedule accordingly.
 - **2025-09-23:** Refreshed `docs/developer_guide.md` to mirror the modular CLI/plan structure, expanded the required lint/type/unit/smoke checks table, and cross-linked performance notes so contributors record GPU-critical changes in `docs/performance_notes.md`.
