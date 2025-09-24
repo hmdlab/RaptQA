@@ -8,3 +8,8 @@ Result_*/
 */*/plots_*/
 */*/hidden_units/
 */*/qubo_smoke/
+# Local development environments
+.venv/
+
+# Editable install metadata
+selex_rbm.egg-info/

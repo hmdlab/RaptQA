@@ -21,7 +21,7 @@ dependencies = [
   "scipy>=1.11",
   "seaborn>=0.12",
   "statsmodels>=0.14",
-  "torch>=2.1",
+  "torch>=2.4",
   "tqdm>=4.65",
 ]
 classifiers = [
@@ -41,7 +41,7 @@ include = ["selex_rbm", "selex_rbm.*"]
 
 [tool.setuptools]
 py-modules = ["selex_rbm_core"]
-scripts = [
+script-files = [
   "scripts/calculate_qubo_contribution.py",
   "scripts/eval_rbm.py",
   "scripts/fastq_htselex_dataset_extractor.py",
