@@ -43,7 +43,7 @@ $$
 
 ### 2.2 multi-β RBM によるエネルギー分解
 
-長さ $D$ の配列を one-hot ベクトル $\mathbf v \in \{0,1\}^{4D}$ として扱い、適応度 RBM と背景 RBM を可視層共有で構築します。各 RBM の同時エネルギーは
+長さ $D$ の配列を one-hot ベクトル $\mathbf v \in [0,1]^{4D}$ として扱い、適応度 RBM と背景 RBM を可視層共有で構築します。各 RBM の同時エネルギーは
 
 $$
 \mathcal{H}_E(\mathbf v, \mathbf h^E)
@@ -89,7 +89,7 @@ $$
 \nabla_\Theta \mathcal{L} = \mathbb{E}_{\text{data}}[-\nabla_\Theta F_r(\mathbf v)] - \mathbb{E}_{\text{model}}[-\nabla_\Theta F_r(\mathbf v)]
 $$
 
-で表され、後者を効率良く推定するため \textbf{Persistent Contrastive Divergence (PCD)} を採用します。ブロック化 Gibbs で必要となる条件付き確率は、隠れ層について
+で表され、後者を効率良く推定するため **Persistent Contrastive Divergence (PCD)** を採用します。ブロック化 Gibbs で必要となる条件付き確率は、隠れ層について
 
 $$
 p_r(h^G_k=1 \mid \mathbf v) = \sigma\Bigl(e_k + \sum_{i,q} U_{iqk} v_{iq}\Bigr),
@@ -113,12 +113,12 @@ $$
 - **非負制約 (`use_non_negative`)**: 更新ごとに $W, U$ を $\max(\cdot, 0)$ へ射影し、隠れユニットの寄与を解釈しやすくします。
 - **L1$^2$ 正則化 (`l1_square_lambda`)**:
 $$
-  \mathcal{R}_{\mathrm{L1}^2} = \lambda_{\mathrm{L1}^2} \sum_{j=1}^{H_E} \left( \sum_{i,q} |W_{iqj}| \right)^{2},
+\mathcal{R}_{\mathrm{L1}^2} = \lambda_{\mathrm{L1}^2} \sum_{j=1}^{H_E} \left( \sum_{i,q} |W_{iqj}| \right)^{2},
 $$
   隠れユニット単位でのスパース化を促します。
 - **β L2 正則化 (`beta_reg_lambda`)**:
 $$
-  \mathcal{R}_{\beta} = \lambda_{\beta} \sum_r (\beta_r - 1)^2,
+\mathcal{R}_{\beta} = \lambda_{\beta} \sum_r (\beta_r - 1)^2,
 $$
   過度な選択圧の発散を抑えます（デフォルトで $\lambda_{\beta} = 10^{-6}$）。
 - **活性スパース化 (`activation_sparsity_lambda`)**: 必要な場合のみ有効化し、平均発火率を目標値に近づけます（既定では無効）。
