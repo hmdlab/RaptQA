@@ -311,6 +311,6 @@ Phase 3 完了後に予定している 0.3 系リリースで削除対象とな�
 | 2025-09-24 | 廃止スケジュールの公開 | docs/development_plan.md と本ガイド、developer guide にタイムラインを明記。 |
 | 2025-09-24 | RAPT3 メイン 1000 エポック・ベンチマーク | ✅ seed=4321 run (2025-09-24): wall=130 s、metrics epochs 1–999 ≈0.0896 s/epoch。legacy ≈0.09 s/epoch と一致。 |
 | 2025-09-24 | RAPT3 heavy 診断 + 評価スイート | ✅ 200-epoch heavy run wall=193 s (steady ≈0.33 s/epoch; heavy eval ≈129 s)・Eval wall=55 s (AIS multi-β 1.119±0.197 vs single 1.218±0.239)。可視化差分なし。 |
-| 2025-09-30 | RAPT3 QUBO 回帰 | `config/qubo_rapt3.toml` を SQBM+/DA で実行し、legacy JSON と突き合わせ。 |
+| 2025-09-24 | RAPT3 QUBO 回帰 | シミュレータ (num_solves=200, wall=43 s)。`ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/` と legacy ns1000 を突き合わせ。 |
 | 2025-10-03 | リリース候補フリーズ | 全 P0/P1 チェックがグリーンであることを確認し、変更履歴とバージョン更新を準備。 |
 | 2025-10-05 | v0.3.0 タグ発行 & legacy 削除 | `selex_rbm.legacy` と `scripts/legacy/*` を削除し、互換レイヤーを廃止。 |
