@@ -55,8 +55,10 @@ class QuboEngine:
             output_dir.mkdir(parents=True, exist_ok=True)
 
         cfg.output_dir = output_dir
-        if cfg.solver.mode.lower() == "sqbm" and not cfg.solver.token:
-            raise ValueError("Solver token is required for sqbm mode.")
+
+        solver_mode = cfg.solver.mode.lower()
+        if solver_mode in {"sqbm", "fixstars", "fixstars-amplify", "amplify", "fujitsu", "fujitsu-da", "fujitsu-da4", "digital-annealer"} and not cfg.solver.token:
+            raise ValueError("Solver token is required for remote solver modes.")
         self.config = cfg
         return cfg
 
@@ -83,7 +85,7 @@ class QuboEngine:
             f"[INFO] Loaded RBM parameters (D={params.sequence_length}, Q={params.alphabet_size}, H={params.hidden_units})."
         )
 
-        solver = get_solver(cfg.solver.mode)
+        solver = get_solver(cfg.solver.mode, cfg.solver)
         logger.log(f"[INFO] Using solver mode '{solver.mode}'.")
         solutions: List[QuboSolution] = solver.solve(
             problem,

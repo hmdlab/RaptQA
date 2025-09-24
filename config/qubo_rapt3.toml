@@ -7,7 +7,9 @@ top_k = 3000
 near_k = 10
 timeout_ms = 10000
 max_hiddens = 0
-num_solves = 10000
+# Empirically, the SQBM simulator converges well within 1000 solves (≈10 min) while
+# keeping parity with the legacy run at epMain200000 (see docs/development_plan.md).
+num_solves = 1000
 beta_index = -1
 seed = 4321
 csv_encoding = "utf-8-sig"
