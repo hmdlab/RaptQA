@@ -46,6 +46,32 @@ def _build_parser() -> argparse.ArgumentParser:
         "--simulation-samples", type=int, help="Number of samples for simulated solver."
     )
     parser.add_argument(
+        "--fixstars-num-gpus", type=int, help="Number of GPUs to request for Fixstars Amplify."
+    )
+    parser.add_argument(
+        "--fixstars-num-outputs",
+        type=int,
+        help="Number of solutions Fixstars Amplify should return (0 for all).",
+    )
+    parser.add_argument(
+        "--fujitsu-time-limit-sec",
+        type=float,
+        help="Time limit in seconds for Fujitsu Digital Annealer runs.",
+    )
+    parser.add_argument(
+        "--fujitsu-one-way-one-hot",
+        dest="fujitsu_one_way_one_hot",
+        action="store_true",
+        help="Enable one-way one-hot group detection on Fujitsu Digital Annealer.",
+    )
+    parser.add_argument(
+        "--fujitsu-disable-one-way-one-hot",
+        dest="fujitsu_one_way_one_hot",
+        action="store_false",
+        help="Disable one-way one-hot group detection on Fujitsu Digital Annealer.",
+    )
+    parser.set_defaults(fujitsu_one_way_one_hot=None)
+    parser.add_argument(
         "--beta-index", type=int, help="Round index (cyclic) used for reference sequences."
     )
     parser.add_argument("--seed", type=int, help="Random seed used by local sampling.")
@@ -89,6 +115,14 @@ def _build_config_from_args(args: argparse.Namespace) -> QuboRunConfig:
         cfg.solver.mode = args.solver_mode
     if args.simulation_samples is not None:
         cfg.solver.simulation_samples = args.simulation_samples
+    if args.fixstars_num_gpus is not None:
+        cfg.solver.fixstars_num_gpus = args.fixstars_num_gpus
+    if args.fixstars_num_outputs is not None:
+        cfg.solver.fixstars_num_outputs = args.fixstars_num_outputs
+    if args.fujitsu_time_limit_sec is not None:
+        cfg.solver.fujitsu_time_limit_sec = args.fujitsu_time_limit_sec
+    if args.fujitsu_one_way_one_hot is not None:
+        cfg.solver.fujitsu_one_way_one_hot = args.fujitsu_one_way_one_hot
     if args.beta_index is not None:
         cfg.beta_index = args.beta_index
     if args.seed is not None:
@@ -119,6 +153,14 @@ def _apply_overrides(cfg: QuboRunConfig, args: argparse.Namespace) -> QuboRunCon
         cfg.solver.mode = args.solver_mode
     if args.simulation_samples is not None:
         cfg.solver.simulation_samples = args.simulation_samples
+    if args.fixstars_num_gpus is not None:
+        cfg.solver.fixstars_num_gpus = args.fixstars_num_gpus
+    if args.fixstars_num_outputs is not None:
+        cfg.solver.fixstars_num_outputs = args.fixstars_num_outputs
+    if args.fujitsu_time_limit_sec is not None:
+        cfg.solver.fujitsu_time_limit_sec = args.fujitsu_time_limit_sec
+    if args.fujitsu_one_way_one_hot is not None:
+        cfg.solver.fujitsu_one_way_one_hot = args.fujitsu_one_way_one_hot
     if args.epoch is not None:
         cfg.epoch = args.epoch
     if args.data_dir:

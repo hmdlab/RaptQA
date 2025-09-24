@@ -12,6 +12,7 @@ import torch
 from selex_rbm.models import SingleBetaRBM, onehot_to_rna_seq, sample_from_single_rbm
 
 from .builder import QuboProblem, RbmParameters, initialise_single_rbm
+from .config import SolverConfig
 
 
 FloatArray = npt.NDArray[np.float64]
@@ -33,6 +34,9 @@ class QuboSolution:
 
 class BaseSolver:
     mode: str
+
+    def __init__(self, config: Optional[SolverConfig] = None) -> None:
+        self.config = config or SolverConfig()
 
     def solve(
         self,
@@ -75,8 +79,82 @@ def _score_solution(
     return objective, contributions, hidden_linear
 
 
+def _build_amplify_formulation(problem: QuboProblem) -> Tuple[Any, Any, Any, Any]:
+    from amplify import Poly, VariableGenerator, less_equal, one_hot
+
+    params = problem.rbm
+    D, Q, H = params.weights.shape
+
+    gen = VariableGenerator()
+    v_var = gen.array("Binary", shape=(D, Q))
+    h_var = gen.array("Binary", shape=(H,))
+
+    objective: Poly = (-params.visible_bias * v_var).sum(axis=(0, 1))
+    objective += (-params.hidden_bias * h_var).sum(axis=(0,))
+    for i in range(D):
+        for k in range(Q):
+            for j in range(H):
+                objective += -params.weights[i, k, j] * v_var[i, k] * h_var[j]
+
+    lam = problem.weight_constraint * max(
+        np.abs(params.weights).max(),
+        np.abs(params.visible_bias).max(),
+        np.abs(params.hidden_bias).max(),
+        1.0,
+    )
+
+    if problem.max_hiddens > 0:
+        objective += less_equal(h_var.sum(axis=(0,)), problem.max_hiddens) * lam
+
+    objective += lam * one_hot(v_var, axis=1)
+    return params, objective, v_var, h_var
+
+
+def _decode_amplify_solutions(
+    params: RbmParameters,
+    v_var: Any,
+    h_var: Any,
+    result: Any,
+    *,
+    top_k: int,
+) -> List[QuboSolution]:
+    sequences: List[QuboSolution] = []
+    seen: Set[str] = set()
+    base_map = np.array(["A", "C", "G", "U"])
+
+    for solution in getattr(result, "solutions", []):
+        v_matrix = np.asarray(v_var.decode(solution.values), dtype=int)
+        if v_matrix.ndim != 2:
+            v_matrix = np.array(v_matrix, dtype=int).reshape(params.sequence_length, params.alphabet_size)
+        v_matrix = v_matrix.astype(np.float64)
+        seq = "".join(base_map[v_matrix.argmax(axis=1)])
+        if seq in seen:
+            continue
+
+        h_bits = np.asarray(h_var.decode(solution.values), dtype=int)
+        h_bits = h_bits.astype(int)
+        objective_value, contributions, _ = _score_solution(params, v_matrix, h_bits)
+
+        sequences.append(
+            QuboSolution(
+                sequence=seq,
+                objective=objective_value,
+                h_bits=h_bits,
+                contributions=contributions,
+            )
+        )
+        seen.add(seq)
+        if len(sequences) >= top_k:
+            break
+
+    return sequences
+
+
 class SQBMSolver(BaseSolver):
     mode = "sqbm"
+
+    def __init__(self, config: Optional[SolverConfig] = None) -> None:
+        super().__init__(config)
 
     def solve(
         self,
@@ -94,40 +172,9 @@ class SQBMSolver(BaseSolver):
 
         from datetime import timedelta
 
-        from amplify import (
-            Poly,
-            ToshibaSQBM2Client,
-            VariableGenerator,
-            one_hot,
-            solve,
-        )
-        from amplify import less_equal
+        from amplify import ToshibaSQBM2Client, solve
 
-        params = problem.rbm
-        D, Q, H = params.weights.shape
-
-        gen = VariableGenerator()
-        v_var = gen.array("Binary", shape=(D, Q))
-        h_var = gen.array("Binary", shape=(H,))
-
-        objective: Poly = (-params.visible_bias * v_var).sum(axis=(0, 1))
-        objective += (-params.hidden_bias * h_var).sum(axis=(0,))
-        for i in range(D):
-            for k in range(Q):
-                for j in range(H):
-                    objective += -params.weights[i, k, j] * v_var[i, k] * h_var[j]
-
-        lam = problem.weight_constraint * max(
-            np.abs(params.weights).max(),
-            np.abs(params.visible_bias).max(),
-            np.abs(params.hidden_bias).max(),
-            1.0,
-        )
-
-        if problem.max_hiddens > 0:
-            objective += less_equal(h_var.sum(axis=(0,)), problem.max_hiddens) * lam
-
-        objective += lam * one_hot(v_var, axis=1)
+        params, objective, v_var, h_var = _build_amplify_formulation(problem)
 
         client = cast(Any, ToshibaSQBM2Client())
         client.token = token
@@ -136,48 +183,106 @@ class SQBMSolver(BaseSolver):
         client.parameters.maxwait = timedelta(seconds=100_000)
 
         result = solve(objective, client, filter_solution=True, num_solves=num_solves)
+        return _decode_amplify_solutions(params, v_var, h_var, result, top_k=top_k)
 
-        sequences: List[QuboSolution] = []
-        seen: Set[str] = set()
-        base_map = np.array(["A", "C", "G", "U"])
 
-        for solution in result.solutions:
-            v_matrix = np.asarray(v_var.decode(solution.values), dtype=int)
-            if v_matrix.ndim != 2:
-                v_matrix = np.array(v_matrix, dtype=int).reshape(D, Q)
-            seq = "".join(base_map[v_matrix.argmax(axis=1)])
-            if seq in seen:
-                continue
+class FixstarsSolver(BaseSolver):
+    mode = "fixstars"
 
-            h_bits = np.asarray(h_var.decode(solution.values), dtype=int)
-            weight_term = -(params.weights.reshape(D * Q, H).T @ v_matrix.reshape(D * Q))
-            bias_term = -params.hidden_bias
-            contributions = (weight_term + bias_term) * h_bits
+    def __init__(self, config: Optional[SolverConfig] = None) -> None:
+        super().__init__(config)
 
-            visible_term = -(params.visible_bias * v_matrix).sum()
-            hidden_bias_term = -(params.hidden_bias * h_bits).sum()
-            interaction_term = np.dot(weight_term, h_bits)
-            objective_value = float(visible_term + hidden_bias_term + interaction_term)
+    def solve(
+        self,
+        problem: QuboProblem,
+        *,
+        top_k: int,
+        num_solves: int,
+        timeout_ms: int,
+        token: Optional[str],
+        seed: int,
+        simulation_samples: int,
+    ) -> List[QuboSolution]:
+        if not token:
+            raise ValueError("Amplify token is required for Fixstars solver mode.")
 
-            sequences.append(
-                QuboSolution(
-                    sequence=seq,
-                    objective=objective_value,
-                    h_bits=h_bits,
-                    contributions=contributions,
-                )
-            )
-            seen.add(seq)
-            if len(sequences) >= top_k:
-                break
+        from datetime import timedelta
 
-        return sequences
+        from amplify import FixstarsClient, solve
+
+        params, objective, v_var, h_var = _build_amplify_formulation(problem)
+
+        client = FixstarsClient()
+        client.token = token
+        client.parameters.timeout = timedelta(milliseconds=timeout_ms)
+
+        if self.config.fixstars_num_gpus is not None:
+            client.parameters.num_gpus = self.config.fixstars_num_gpus
+        if self.config.fixstars_num_outputs is not None:
+            client.parameters.outputs.num_outputs = self.config.fixstars_num_outputs
+        else:
+            client.parameters.outputs.num_outputs = 0
+
+        result = solve(objective, client, filter_solution=True, num_solves=num_solves)
+        return _decode_amplify_solutions(params, v_var, h_var, result, top_k=top_k)
+
+
+class FujitsuDASolver(BaseSolver):
+    mode = "fujitsu-da4"
+
+    def __init__(self, config: Optional[SolverConfig] = None) -> None:
+        super().__init__(config)
+
+    def solve(
+        self,
+        problem: QuboProblem,
+        *,
+        top_k: int,
+        num_solves: int,
+        timeout_ms: int,
+        token: Optional[str],
+        seed: int,
+        simulation_samples: int,
+    ) -> List[QuboSolution]:
+        if not token:
+            raise ValueError("Amplify token is required for Fujitsu Digital Annealer mode.")
+
+        from amplify import FujitsuDA4Client, solve
+
+        params, objective, v_var, h_var = _build_amplify_formulation(problem)
+
+        client = FujitsuDA4Client()
+        client.token = token
+
+        if self.config.fujitsu_time_limit_sec is not None:
+            client.parameters.time_limit_sec = self.config.fujitsu_time_limit_sec
+        else:
+            client.parameters.time_limit_sec = max(timeout_ms / 1000.0, 0.0)
+
+        max_outputs = max(1, min(top_k, num_solves))
+        if hasattr(client.parameters, "num_output_solution"):
+            client.parameters.num_output_solution = max_outputs
+
+        if self.config.fujitsu_one_way_one_hot is not None and hasattr(
+            client, "set_one_way_one_hot_groups"
+        ):
+            client.set_one_way_one_hot_groups = self.config.fujitsu_one_way_one_hot
+
+        result = solve(objective, client, filter_solution=True, num_solves=num_solves)
+        return _decode_amplify_solutions(params, v_var, h_var, result, top_k=top_k)
 
 
 class SimulatedSolver(BaseSolver):
     mode = "simulated"
 
-    def __init__(self, burn_in: int = 50, device: Optional[torch.device] = None) -> None:
+    def __init__(
+        self,
+        config: Optional[SolverConfig] = None,
+        *,
+        burn_in: int = 50,
+        device: Optional[torch.device] = None,
+    ) -> None:
+        super().__init__(config)
         self.burn_in = burn_in
         self.device = device or torch.device("cpu")
 
@@ -239,12 +344,18 @@ def _seq_to_matrix(seq: str, length: int, alphabet: int) -> FloatArray:
     return matrix
 
 
-def get_solver(mode: str) -> BaseSolver:
-    mode = (mode or "sqbm").lower()
-    if mode == "sqbm":
-        return SQBMSolver()
-    if mode in {"sim", "simulate", "simulation", "simulated"}:
-        return SimulatedSolver()
+def get_solver(mode: str, solver_config: Optional[SolverConfig] = None) -> BaseSolver:
+    normalized = (mode or "sqbm").lower()
+    config = solver_config or SolverConfig(mode=normalized)
+    config.mode = normalized
+    if normalized == "sqbm":
+        return SQBMSolver(config)
+    if normalized in {"fixstars", "fixstars-amplify", "amplify"}:
+        return FixstarsSolver(config)
+    if normalized in {"fujitsu", "fujitsu-da", "fujitsu-da4", "digital-annealer"}:
+        return FujitsuDASolver(config)
+    if normalized in {"sim", "simulate", "simulation", "simulated"}:
+        return SimulatedSolver(config)
     raise ValueError(f"Unknown solver mode: {mode}")
 
 
@@ -252,6 +363,8 @@ __all__ = [
     "QuboSolution",
     "BaseSolver",
     "SQBMSolver",
+    "FixstarsSolver",
+    "FujitsuDASolver",
     "SimulatedSolver",
     "get_solver",
 ]

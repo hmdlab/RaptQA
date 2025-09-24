@@ -13,6 +13,10 @@ class SolverConfig:
     mode: str = "sqbm"
     token: Optional[str] = None
     simulation_samples: int = 2_000
+    fixstars_num_gpus: Optional[int] = None
+    fixstars_num_outputs: Optional[int] = None
+    fujitsu_time_limit_sec: Optional[float] = None
+    fujitsu_one_way_one_hot: Optional[bool] = None
 
 
 @dataclass
@@ -40,6 +44,34 @@ def _ensure_path(value: Any) -> Optional[Path]:
     return Path(value)
 
 
+def _maybe_int(value: Any) -> Optional[int]:
+    if value is None:
+        return None
+    return int(value)
+
+
+def _maybe_float(value: Any) -> Optional[float]:
+    if value is None:
+        return None
+    return float(value)
+
+
+def _maybe_bool(value: Any) -> Optional[bool]:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in {"true", "1", "yes", "on"}:
+            return True
+        if lowered in {"false", "0", "no", "off"}:
+            return False
+    if isinstance(value, (int, float)):
+        return bool(value)
+    raise ValueError(f"Unsupported boolean value: {value!r}")
+
+
 def load_qubo_config(path: str | Path) -> QuboRunConfig:
     cfg_path = Path(path)
     with cfg_path.open("rb") as fh:
@@ -51,10 +83,17 @@ def load_qubo_config(path: str | Path) -> QuboRunConfig:
         return Path(payload[key])
 
     solver_section = payload.get("solver", {})
+    fixstars_section = solver_section.get("fixstars", {})
+    fujitsu_section = solver_section.get("fujitsu", {})
+
     solver_cfg = SolverConfig(
         mode=str(solver_section.get("mode", "sqbm")),
         token=solver_section.get("token"),
         simulation_samples=int(solver_section.get("simulation_samples", 2_000)),
+        fixstars_num_gpus=_maybe_int(fixstars_section.get("num_gpus")),
+        fixstars_num_outputs=_maybe_int(fixstars_section.get("num_outputs")),
+        fujitsu_time_limit_sec=_maybe_float(fujitsu_section.get("time_limit_sec")),
+        fujitsu_one_way_one_hot=_maybe_bool(fujitsu_section.get("one_way_one_hot_groups")),
     )
 
     return QuboRunConfig(
@@ -81,6 +120,9 @@ def serialise_qubo_config(cfg: QuboRunConfig) -> Dict[str, Any]:
             return str(value)
         return value
 
+    def _compact(mapping: Dict[str, Any]) -> Dict[str, Any]:
+        return {key: value for key, value in mapping.items() if value is not None}
+
     result = {
         "data_dir": _maybe_str(cfg.data_dir),
         "checkpoint_dir": _maybe_str(cfg.checkpoint_dir),
@@ -101,6 +143,25 @@ def serialise_qubo_config(cfg: QuboRunConfig) -> Dict[str, Any]:
             "simulation_samples": cfg.solver.simulation_samples,
         },
     }
+    solver_payload = result.setdefault("solver", {})
+
+    fixstars_payload = _compact(
+        {
+            "num_gpus": cfg.solver.fixstars_num_gpus,
+            "num_outputs": cfg.solver.fixstars_num_outputs,
+        }
+    )
+    if fixstars_payload:
+        solver_payload["fixstars"] = fixstars_payload
+
+    fujitsu_payload = _compact(
+        {
+            "time_limit_sec": cfg.solver.fujitsu_time_limit_sec,
+            "one_way_one_hot_groups": cfg.solver.fujitsu_one_way_one_hot,
+        }
+    )
+    if fujitsu_payload:
+        solver_payload["fujitsu"] = fujitsu_payload
     return result
 
 
