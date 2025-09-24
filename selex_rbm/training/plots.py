@@ -40,16 +40,28 @@ def plot_top_n_patterns_bar_chart(
     x = np.arange(len(top_list))
     width = 0.35
 
-    plt.figure(figsize=(max(6, len(top_list) * 0.5), 4))
-    plt.bar(x - width / 2, data_vals, width, label="Data")
-    plt.bar(x + width / 2, model_vals, width, label="Model")
-    plt.xticks(x, top_list, rotation=90)
-    plt.ylabel("Count")
-    plt.title(figure_title)
-    plt.legend()
-    plt.tight_layout()
-    plt.savefig(out_png_path, dpi=150)
-    plt.close()
+    fig, ax = plt.subplots(figsize=(max(6, len(top_list) * 0.5), 4.5))
+    ax.bar(x - width / 2, data_vals, width, label="Data")
+    ax.bar(x + width / 2, model_vals, width, label="Model")
+    ax.set_xticks(x)
+    ax.set_xticklabels(top_list, rotation=90)
+    ax.set_ylabel("Count")
+    ax.set_title(figure_title)
+    ax.legend()
+
+    # Allow additional headroom for long tick labels to avoid tight-layout warnings.
+    bottom_margin = min(0.65, 0.25 + 0.015 * len(top_list))
+    fig.subplots_adjust(bottom=bottom_margin)
+
+    try:
+        fig.tight_layout()
+    except ValueError:
+        # In rare cases Matplotlib still cannot honour the layout request; the
+        # adjusted margins above usually prevent this, but we fail gracefully.
+        pass
+
+    fig.savefig(out_png_path, dpi=150)
+    plt.close(fig)
 
 
 def plot_free_energy_histogram_singleBeta(
