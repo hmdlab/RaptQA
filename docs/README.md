@@ -50,12 +50,7 @@ $$
 \mathcal{H}_E(\mathbf v, \mathbf h^E)
   &= - \sum_{i,q,j} W_{iqj} v_{iq} h^E_j\\
   &\quad - \sum_{i,q} b_{iq} v_{iq}\\
-  &\quad - \sum_{j} c_j h^E_j,
-\end{aligned}
-$$
-
-$$
-\begin{aligned}
+  &\quad - \sum_{j} c_j h^E_j, \\
 \mathcal{H}_G(\mathbf v, \mathbf h^G)
   &= - \sum_{i,q,k} U_{iqk} v_{iq} h^G_k\\
   &\quad - \sum_{i,q} d_{iq} v_{iq}\\
@@ -178,11 +173,11 @@ $$
 配列 $\mathbf v$ に対する隠れユニット $j$ の応答は、モチーフマッチングスコアと活性化ポテンシャルで評価します。
 
 $$
-S_j(\mathbf v) = \sum_{i,q} W_{iqj} v_{iq}, \qquad
-A_j(\mathbf v) = c_j + S_j(\mathbf v),
-$$
-$$
-p_r(h_j = 1 \mid \mathbf v) = \sigma\bigl(\beta_r A_j(\mathbf v)\bigr).
+\begin{aligned}
+S_j(\mathbf v) &= \sum_{i,q} W_{iqj} v_{iq},\\
+A_j(\mathbf v) &= c_j + S_j(\mathbf v),\\
+p_r(h_j = 1 \mid \mathbf v) &= \sigma\bigl(\beta_r A_j(\mathbf v)\bigr).
+\end{aligned}
 $$
 
 これにより、RBM が抽出したモチーフの普遍性と特異性を切り分けます。
