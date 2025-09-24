@@ -126,14 +126,16 @@ $$
 
 - **非負制約 (`use_non_negative`)**: 更新ごとに $W, U$ を $\max(\cdot, 0)$ へ射影し、隠れユニットの寄与を解釈しやすくします。
 - **L1$^2$ 正則化 (`l1_square_lambda`)**:
-$$
-\mathcal{R}_{\mathrm{L1}^2} = \lambda_{\mathrm{L1}^2} \sum_{j=1}^{H_E} \left( \sum_{i,q} |W_{iqj}| \right)^{2},
-$$
+
+  $$
+  \mathcal{R}_{\mathrm{L1}^2} = \lambda_{\mathrm{L1}^2} \sum_{j=1}^{H_E} \left( \sum_{i,q} \lvert W_{iqj}\rvert \right)^{2},
+  $$
   隠れユニット単位でのスパース化を促します。
 - **β L2 正則化 (`beta_reg_lambda`)**:
-$$
-\mathcal{R}_{\beta} = \lambda_{\beta} \sum_r (\beta_r - 1)^2,
-$$
+
+  $$
+  \mathcal{R}_{\beta} = \lambda_{\beta} \sum_r (\beta_r - 1)^2,
+  $$
   過度な選択圧の発散を抑えます（デフォルトで $\lambda_{\beta} = 10^{-6}$）。
 - **活性スパース化 (`activation_sparsity_lambda`)**: 必要な場合のみ有効化し、平均発火率を目標値に近づけます（既定では無効）。
 
