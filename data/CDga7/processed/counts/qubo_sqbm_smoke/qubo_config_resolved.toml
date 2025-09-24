@@ -12,7 +12,6 @@ csv_encoding = "utf-8-sig"
 seed = 888
 output_dir = "data/CDga7/processed/counts/qubo_sqbm_smoke"
 
-
 [solver]
 mode = "sqbm"
 token = ""

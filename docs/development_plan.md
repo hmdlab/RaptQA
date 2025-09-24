@@ -213,6 +213,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - ✅ 2025-09-23: `python -m selex_rbm.cli.train --config config/cdga7_main_500_heavy.toml --device cuda:0` (200 epoch, heavy logging on)。steady 0.0188 s/epoch、一方で epoch 0 heavy バンドルが +15.1 s（epoch 199 heavy は +0.03 s）。デバッグ成果物は `data/CDga7/processed/counts/Result_lrMain0.0005_lrBeta0.0001_l1sq5e-05_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain200_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse` 配下に保存。
 - ✅ 2025-09-24 (P0): Benchmark the main-phase-only RAPT3 training (first 1000 epochs, pretrain checkpoint loaded). Wall=130 s; metrics epochs 1–999 avg ≈0.0896 s/epoch with heavy logging disabled, matching the legacy ≈0.09 s/epoch profile.
 - ✅ 2025-09-24 (P0): Completed RAPT3 heavy diagnostics (200-epoch) and eval regression. Heavy run wall=193 s (steady ≈0.33 s/epoch; heavy eval bundles ≈129 s). Eval run wall=55 s with AIS multi-β 1.1192±0.1971 vs single-β 1.2178±0.2385; statistical tests mirror legacy deltas.
+- ✅ 2025-09-24 (P1): Ran RAPT3 QUBO regression in simulated mode (`num_solves=200`, wall=43 s). Best objective ≈−58.13; 3000 candidates stored in `ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/` for legacy diff.
+- ✅ 2025-09-24 (P1): Verified new Amplify backends with legacy RAPT3 checkpoint (`checkpoint_epoch_99000.pth`). Fujitsu Digital Annealer (`num_solves=2`, `top_k=5`, `time_limit_sec=10`) returned 1 solution (objective ≈−8.69), and SQBM (`num_solves=2`, `top_k=5`) returned 5 solutions (best objective ≈−8.41), confirming options/CLI wiring.
 - 🔜 2025-10-05 (P0): Tag the 0.3.0 release and prepare the final change log once all gates are green。
 
 ---
@@ -248,7 +250,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-24:** Ran extended simulated sweeps (`ns1000`, small-sample ns200) and noted SQBM (`num_solves=200`, `timeout_ms=2000`) stalled >10 min awaiting Amplify response.
 - **2025-09-24:** Re-ran the simulated solver against the legacy checkpoint (`/home-fs01/.../ep199999/.../`) confirming overlap remains 0/1000.
 - **2025-09-24:** Added Fixstars/Fujitsu solver options to the QUBO CLI/config schema; smoke-tested DA/SQBM connectivity.
-
+ - **2025-09-24:** Documented the 0.3 legacy removal timeline (targets on 9/26, 9/27, 9/30, 10/03, 10/05) and cross-referenced the required doc updates (README, developer guide, plan).
+ - **2025-09-24:** Updated `config/qubo_rapt3.toml` to use `num_solves=200` in simulated mode by default (legacy parity checks use CLI overrides), reflecting the findings captured in this plan.
+ - **2025-09-24:** Ran RAPT3 main-phase 1000-epoch benchmark (seed=4321; wall=130 s, steady ≈0.0896 s/epoch) plus heavy diagnostics (wall=193 s with ≈129 s heavy overhead) and AIS evaluation (wall=55 s; multi-β AIS neg-logLL 1.1192±0.1971 vs single-β 1.2178±0.2385). Logged outputs under the benchmark directories.
+ - **2025-09-24:** Executed RAPT3 QUBO pipeline in simulated mode (`num_solves=200`, wall=43 s, best objective ≈−58.13); artefacts under `ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/`.
+ - **2025-09-24:** Added Fixstars/Fujitsu solver options to the QUBO CLI/config schema; smoke-tested the legacy RAPT3 checkpoint (`checkpoint_epoch_99000.pth`) with DA (`num_solves=2`, `top_k=5`, `time_limit_sec=10`) and SQBM (`num_solves=2`, `top_k=5`). Outputs were cleaned after verifying solver compatibility and token handling.
 - **2025-09-23:** Captured CDga7 throughput + determinism (`config/cdga7_main_500.toml`) and heavy-diagnostics overhead (`config/cdga7_main_500_heavy.toml`), confirming parity with the 2025 legacy run (≈0.022 s/epoch) and quantifying the ~15 s heavy bundle cost at epoch 0 (epoch 199 heavy ≈+0.03 s).
 - **2025-09-23:** Added CDga7 regression configs (`config/cdga7_main_500.toml`, `config/eval_cdga7.toml`, `config/qubo_cdga7.toml`) capturing the legacy hyper-parameters (lr_main=5e-4, l1sq=5e-05, weight_constraint=0.1) and updated the GPU regression schedule accordingly.
 - **2025-09-23:** Refreshed `docs/developer_guide.md` to mirror the modular CLI/plan structure, expanded the required lint/type/unit/smoke checks table, and cross-linked performance notes so contributors record GPU-critical changes in `docs/performance_notes.md`.
