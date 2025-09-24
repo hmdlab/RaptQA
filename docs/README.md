@@ -13,13 +13,13 @@
 
 ### 2.1 SELEX 進化ダイナミクスのボルツマン近似
 
-HT-SELEX のラウンド $r$ で観測される配列分布 $q_r(s)$ は、前ラウンド $q_{r-1}(s)$ に対する指数重み付けとしてモデリングします（Di et al., 2022 の定式化に準拠）。
+HT-SELEX のラウンド \(r\) で観測される配列分布 \(q_r(s)\) は、前ラウンド \(q_{r-1}(s)\) に対する指数重み付けとしてモデリングします（Di et al., 2022 の定式化に準拠）。
 
 \[
 q_r(s) \propto q_{r-1}(s) \exp\{-\alpha_{r-1} E(s)\}, \qquad \alpha_{r-1} \ge 0.
 \]
 
-基準ラウンドの背景分布を $\mu(s) \propto \exp\{-G(s)\}$ とすると、任意ラウンドは
+基準ラウンドの背景分布を \(\mu(s) \propto \exp\{-G(s)\}\) とすると、任意ラウンドは
 
 \[
 q_r(s) = \frac{1}{Z_r} \exp\{-G(s) - \beta_r E(s)\}, \qquad
@@ -39,11 +39,11 @@ q_r(s) = \frac{1}{Z_r} \exp\{-G(s) - \beta_r E(s)\}, \qquad
 \Delta\beta_r = \operatorname{softplus}(\theta_r) \ge 0
 \]
 
-のもとで学習します。ここで $\operatorname{softplus}(x) = \log(1 + e^x)$ です。$G(s)$ はラウンド非依存の系統誤差（ライブラリ構成偏り、PCR バイアス等）を吸収します。
+のもとで学習します。ここで \(\operatorname{softplus}(x) = \log(1 + e^x)\) です。\(G(s)\) はラウンド非依存の系統誤差（ライブラリ構成偏り、PCR バイアス等）を吸収します。
 
 ### 2.2 multi-β RBM によるエネルギー分解
 
-長さ $D$ の配列を one-hot ベクトル \(\mathbf v \in \{0,1\}^{4D}\) として扱い、適応度 RBM と背景 RBM を可視層共有で構築します。各 RBM の同時エネルギーは
+長さ \(D\) の配列を one-hot ベクトル \(\mathbf v \in \{0,1\}^{4D}\) として扱い、適応度 RBM と背景 RBM を可視層共有で構築します。各 RBM の同時エネルギーは
 
 \[
 \mathcal{H}_E(\mathbf v, \mathbf h^E)
@@ -77,7 +77,7 @@ F_E^{(\beta)}(\mathbf v) = - \beta \sum_{i,q} b_{iq} v_{iq} - \sum_{j} \log\Bigl
 
 ### 2.3 対数尤度と PCD 学習
 
-学習では、観測データ集合 $\mathcal{D} = \{(\mathbf v^{(i)}, r^{(i)})\}$ に対する対数尤度
+学習では、観測データ集合 \(\mathcal{D} = \{(\mathbf v^{(i)}, r^{(i)})\}\) に対する対数尤度
 
 \[
 \mathcal{L}(\Theta) = \sum_{(\mathbf v, r) \in \mathcal{D}} \left[-F_r(\mathbf v; \Theta) - \log Z_r(\Theta)\right]
@@ -104,7 +104,7 @@ p_r(h^E_j=1 \mid \mathbf v; r) = \sigma\Bigl(\beta_r [ c_j + \sum_{i,q} W_{iqj} 
 p_r(v_{iq}=1 \mid \mathbf h^G, \mathbf h^E; r) = \frac{\exp\left(d_{iq} + \sum_k U_{iqk} h^G_k + \beta_r \left[b_{iq} + \sum_j W_{iqj} h^E_j\right]\right)}{\sum_{q'\in\{\mathrm{A,C,G,U}\}} \exp\left(d_{iq'} + \sum_k U_{iq'k} h^G_k + \beta_r \left[b_{iq'} + \sum_j W_{iq'j} h^E_j\right]\right)}
 \]
 
-と与えられます（$\sigma$ はシグモイド）。逆温度列 $\{\beta_r\}$ も他のパラメータと同時に最適化され、SELEX の実データから選択圧を推定します。
+と与えられます（\(\sigma\) はシグモイド）。逆温度列 \(\{\beta_r\}\) も他のパラメータと同時に最適化され、SELEX の実データから選択圧を推定します。
 
 ### 2.4 正則化と制約
 
@@ -159,7 +159,7 @@ p_r(v_{iq}=1 \mid \mathbf h^G, \mathbf h^E; r) = \frac{\exp\left(d_{iq} + \sum_k
 
 ### 2.7 隠れユニット解析の指標
 
-配列 \(\mathbf v\) に対する隠れユニット $j$ の応答は、モチーフマッチングスコアと活性化ポテンシャルで評価します。
+配列 \(\mathbf v\) に対する隠れユニット \(j\) の応答は、モチーフマッチングスコアと活性化ポテンシャルで評価します。
 
 \[
 S_j(\mathbf v) = \sum_{i,q} W_{iqj} v_{iq}, \qquad
