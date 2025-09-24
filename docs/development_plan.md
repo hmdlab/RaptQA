@@ -30,8 +30,12 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 5. `ruff` / `black --check` / `mypy` / 単体テスト / スモークテストでレグレッションが無いことを確認してから変更を反映。
 6. GPU 実装の性能差（legacy ≈0.15 s/epoch vs 現状 ≈1.0–1.5 s/epoch）の原因を特定し、少なくとも数十％以内に収束させるまで次フェーズへ進まない（診断処理・サンプラー・カーネル利用を徹底解析）。レガシーのベクトル化された pseudo-likelihood 実装へ戻した後は、50-epoch プロファイルジョブで ≈0.10 s/epoch（epoch 30–48 の `metrics.jsonl` タイムスタンプより）まで改善。2025-09-23 時点で 1000-epoch 本番相当ラン (`config/rapt3_main_1000_fast.toml`, heavy logging off) は 2m32.8s wall / 平均 0.091 s/epoch（epoch 0→999, `metrics.jsonl` から 09:03Z 開始分を抽出）を記録。重診断オンの 200-epoch ラン (`config/rapt3_main_200_heavy.toml`) は steady-state 0.082 s/epoch だが、epoch 0 のデバッグ可視化で ~48.7 s、epoch 199 の heavy eval で 30+ s オーバーヘッドが発生し、総所要 3m15.6s。重診断は長時間ランの始終でまとめて走らせる方針とし、本番 throughput は legacy と同程度（≃40%差以内）に収束したため、次の Phase 3.5 タスクへ進める準備が整った。
 7. 🆕 2025-09-24: ns200 シミュレーション結果は legacy ns1000 と候補重複 0 件・Hamming 17–26 という乖離を示した。`legacy_qubo_diff_summary.json` を起点に `num_solves` / timeout / 罰則重みを再調整し、トップ100〜1000 の重複率を回復する方針を立案すること。追加検証として ns1000 シミュレーション (`.../ep999_k3000_wc2.5_mh0_to10000_ns1000_simulated/`) とサンプル数を絞った ns200 run (`.../ns200_sim_small_samples/`) を実施したが重複率は 0 件のまま。
-   - ✅ 2025-09-24: legacy 本番チェックポイント (epoch 199999) を SQBM で再実行 (`num_solves=10`, `timeout_ms=10000`) したところ、トップ1000のうち 34 件が legacy ns1000 CSV と一致し、objective 中央値差も +0.72 まで縮小。artefact: `.../ep199999_k1000_wc2.5_mh0_to10000_ns10_sqbm/`（diff JSON 併設）。
-   - ▶ 次アクション: (a) SQBM `num_solves=100 → 1000` を順次投入して収束挙動と重複率を評価、(b) シミュレータ向けに CPU ヒューリスティック（SA/Tabu 等）を導入し、ハードウェア無しで legacy 分布を再現できるか検証。
+   - ✅ 2025-09-24: legacy 本番チェックポイント (epoch 199999) を SQBM で再実行 (`num_solves=10`, `timeout_ms=10000`, seed=4321) し、トップ1000のうち 34 件が legacy ns1000 CSV と一致（objective 中央値差 +0.72 / Levenshtein(b→c) median 2）。artefact: `.../ep199999_k1000_wc2.5_mh0_to10000_ns10_sqbm/`。
+   - ✅ 2025-09-24: seed=4322 で同条件を追試し、重複 44/1000・トップ100重複 20/100・objective 中央値差 +0.74（Levenshtein(b→c) median 1）。artefact: `.../ns10_seed4322_sqbm/`。
+   - ✅ 2025-09-24: `num_solves=20`（timeout=10000 ms、top_k=1000、seed=4321）で重複 60/1000・トップ100重複 21/100、objective 中央値差 +0.64、Levenshtein(b→c) median 1。artefact: `.../ns20_sqbm/`。
+   - ✅ 2025-09-24: `num_solves=50`（timeout=10000 ms、top_k=1000、seed=4321）で重複 111/1000・トップ100重複 30/100、objective 中央値差 +0.50、Levenshtein(b→c) median 1（c→b median 0）。artefact: `.../ns50_sqbm/`。
+   - ✅ 2025-09-24: `num_solves=100`（timeout=10000 ms、top_k=1000、seed=4321）で重複 162/1000・トップ100重複 42/100、objective 中央値差 +0.33、Levenshtein(b→c) median 1（c→b median 0）。artefact: `.../ns100_sqbm/`。
+   - ▶ 次アクション: (a) SQBM `num_solves=200` 以上を長時間ジョブとしてスケジュールし、収束挙動と重複率を評価、(b) シミュレータ向けに CPU ヒューリスティック（SA/Tabu 等）を導入し、ハードウェア無しで legacy 分布を再現できるか検証。
 
 
 ---
@@ -229,18 +233,21 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
-- **2025-09-24:** Compared the simulated ns200 QUBO solutions against the legacy ns1000 run: 0/1000 overlap across top candidates, median objective shifted by −44.5, nearest legacy neighbour distance rose from 3→15 (Δ+12), and top-200 sequences sit 17–26 mutations away (Hamming). Results captured in `ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/legacy_qubo_diff_summary.json`; follow-up will tune solver depth or weights to recover legacy-like candidates.
-- **2025-09-24:** Replayed the legacy checkpoint (epoch 199999) on SQBM with `num_solves=10`, `timeout_ms=10000`, `top_k=1000`; recovered 34/1000 sequence overlap, objective median差 ≈+0.72、Hamming(b→c) median 2。Artefact + diff JSON: `ep199999_k1000_wc2.5_mh0_to10000_ns10_sqbm/`。
-- **2025-09-24:** Documented the 0.3 legacy removal timeline (targets on 9/26, 9/27, 9/30, 10/03, 10/05) and cross-referenced the required doc updates (README, developer guide, plan).
-- **2025-09-24:** Adjusted `config/qubo_rapt3.toml` to `num_solves=1000` (legacy parity; original ns10000 run exceeded practical wall time) and updated the RAPT3 QUBO schedule note accordingly.
-- **2025-09-24:** Ran RAPT3 main-phase 1000-epoch benchmark (seed=4321; wall=130 s, steady ≈0.0896 s/epoch) plus heavy diagnostics (wall=193 s with ≈129 s heavy overhead) and AIS evaluation (wall=55 s; multi-β AIS neg-logLL 1.1192±0.1971 vs single-β 1.2178±0.2385). Logged outputs under the benchmark directories.
-<<<<<<< Updated upstream
-=======
-- **2025-09-24:** Executed RAPT3 QUBO pipeline in simulated mode (`num_solves=200`, wall=43 s, best objective ≈−58.13); saved artefacts under `ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/` for comparison with legacy ns1000 results.
-- **2025-09-24:** Ran extended QUBO sweeps to chase legacy parity: (a) `num_solves=1000` simulated (`ep999_k3000_wc2.5_mh0_to10000_ns1000_simulated/`), (b) reduced sampling budget (`.../ns200_sim_small_samples/`), and (c) SQBM trial (`num_solves=200`, `timeout_ms=2000`) which hung >10 min awaiting Amplify response. All simulated variants retained 0/1000 overlap and median dist1 ≈15; JSON comparisons stored alongside each artefact。
-- **2025-09-24:** Re-ran the simulated solver against the legacy checkpoint (`/home-fs01/.../ep199999/.../`) and confirmed the overlap with the 2025-08-05 ns1000 CSV remains 0/1000, showing the gap stems from solver behaviour rather than the new checkpoint. Comparison JSON archived under `ep199999_k3000_wc2.5_mh0_to10000_ns200_simulated/legacy_qubo_diff_summary.json`.
-- **2025-09-24:** Added Fixstars/Fujitsu solver options to the QUBO CLI and config schema (`--fixstars-*`, `--fujitsu-*` / `[solver.fixstars]` / `[solver.fujitsu]`), then smoke-tested the legacy RAPT3 checkpoint (`checkpoint_epoch_99000.pth`) with DA (`num_solves=2`, `top_k=5`, `time_limit_sec=10`) and SQBM (`num_solves=2`, `top_k=5`). Outputs were cleaned immediately after verifying solver compatibility and token handling.
->>>>>>> Stashed changes
+- **2025-09-24:** Compared the simulated ns200 QUBO solutions against the legacy ns1000 run: 0/1000 overlap across top candidates, median objective shifted by −44.5, nearest legacy neighbour distance rose from 3→15 (Δ+12), and top-200 sequences sit 17–26 mutations away (Hamming). Artefact: `ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/legacy_qubo_diff_summary.json`.
+- **2025-09-24:** Replayed the legacy checkpoint (epoch 199999) on SQBM with `num_solves=10`, `timeout_ms=10000`, `top_k=1000`; overlap 34/1000、objective median差 +0.72、Levenshtein(b→c) median 2。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns10_sqbm/`.
+- **2025-09-24:** SQBM 追試 (`seed=4322`, `num_solves=10`, `timeout_ms=10000`, `top_k=1000`) で重複 44/1000・トップ100重複 20/100・objective median差 +0.74 を確認。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns10_seed4322_sqbm/`.
+- **2025-09-24:** SQBM `num_solves=20`（timeout=10 s、seed=4321）で重複 60/1000・トップ100重複 21/100、objective median差 +0.64、Levenshtein(b→c) median 1。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns20_sqbm/`.
+- **2025-09-24:** SQBM `num_solves=50`（timeout=10 s、seed=4321）で重複 111/1000・トップ100重複 30/100、objective median差 +0.50、Levenshtein(b→c) median 1（c→b median 0）。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns50_sqbm/`.
+- **2025-09-24:** SQBM `num_solves=100`（timeout=10 s、seed=4321）で重複 162/1000・トップ100重複 42/100、objective median差 +0.33、Levenshtein(b→c) median 1（c→b median 0）。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns100_sqbm/`.
+- **2025-09-24:** Switched QUBO diff distance metrics to Levenshtein to align with downstream analytics.
+- **2025-09-24:** Documented the 0.3 legacy removal timeline (targets on 9/26, 9/27, 9/30, 10/03, 10/05) and cross-referenced required doc updates.
+- **2025-09-24:** Adjusted `config/qubo_rapt3.toml` to `num_solves=1000` (legacy parity) and updated the QUBO schedule note.
+- **2025-09-24:** Ran RAPT3 main-phase 1000-epoch benchmark (seed=4321; wall=130 s, steady ≈0.0896 s/epoch) plus heavy diagnostics (wall=193 s) and AIS evaluation (wall=55 s).
+- **2025-09-24:** Executed RAPT3 QUBO pipeline in simulated mode (`num_solves=200`, wall=43 s, best objective ≈−58.13); artefacts under `ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/`.
+- **2025-09-24:** Ran extended simulated sweeps (`ns1000`, small-sample ns200) and noted SQBM (`num_solves=200`, `timeout_ms=2000`) stalled >10 min awaiting Amplify response.
+- **2025-09-24:** Re-ran the simulated solver against the legacy checkpoint (`/home-fs01/.../ep199999/.../`) confirming overlap remains 0/1000.
+- **2025-09-24:** Added Fixstars/Fujitsu solver options to the QUBO CLI/config schema; smoke-tested DA/SQBM connectivity.
+
 - **2025-09-23:** Captured CDga7 throughput + determinism (`config/cdga7_main_500.toml`) and heavy-diagnostics overhead (`config/cdga7_main_500_heavy.toml`), confirming parity with the 2025 legacy run (≈0.022 s/epoch) and quantifying the ~15 s heavy bundle cost at epoch 0 (epoch 199 heavy ≈+0.03 s).
 - **2025-09-23:** Added CDga7 regression configs (`config/cdga7_main_500.toml`, `config/eval_cdga7.toml`, `config/qubo_cdga7.toml`) capturing the legacy hyper-parameters (lr_main=5e-4, l1sq=5e-05, weight_constraint=0.1) and updated the GPU regression schedule accordingly.
 - **2025-09-23:** Refreshed `docs/developer_guide.md` to mirror the modular CLI/plan structure, expanded the required lint/type/unit/smoke checks table, and cross-linked performance notes so contributors record GPU-critical changes in `docs/performance_notes.md`.
