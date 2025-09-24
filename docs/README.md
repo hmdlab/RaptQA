@@ -46,16 +46,21 @@ $$
 長さ $D$ の配列を one-hot ベクトル $\mathbf v \in [0,1]^{4D}$ として扱い、適応度 RBM と背景 RBM を可視層共有で構築します。各 RBM の同時エネルギーは
 
 $$
+\begin{aligned}
 \mathcal{H}_E(\mathbf v, \mathbf h^E)
-= - \sum_{i,q,j} W_{iqj} v_{iq} h^E_j
-  - \sum_{i,q} b_{iq} v_{iq}
-  - \sum_{j} c_j h^E_j,
+  &= - \sum_{i,q,j} W_{iqj} v_{iq} h^E_j\\
+  &\phantom{=} - \sum_{i,q} b_{iq} v_{iq}\\
+  &\phantom{=} - \sum_{j} c_j h^E_j,
+\end{aligned}
 $$
+
 $$
+\begin{aligned}
 \mathcal{H}_G(\mathbf v, \mathbf h^G)
-= - \sum_{i,q,k} U_{iqk} v_{iq} h^G_k
-  - \sum_{i,q} d_{iq} v_{iq}
-  - \sum_{k} e_k h^G_k.
+  &= - \sum_{i,q,k} U_{iqk} v_{iq} h^G_k\\
+  &\phantom{=} - \sum_{i,q} d_{iq} v_{iq}\\
+  &\phantom{=} - \sum_{k} e_k h^G_k.
+\end{aligned}
 $$
 
 可視層のみを周辺化すると自由エネルギー
@@ -67,10 +72,19 @@ $$
 が得られ、各項は
 
 $$
-F_G(\mathbf v) = - \sum_{i,q} d_{iq} v_{iq} - \sum_{k} \log\Bigl(1 + \exp\bigl(e_k + \sum_{i,q} U_{iqk} v_{iq}\bigr)\Bigr),
+\begin{aligned}
+F_G(\mathbf v)
+  &= - \sum_{i,q} d_{iq} v_{iq}\\
+  &\phantom{=} - \sum_{k} \log\Bigl(1 + \exp\bigl(e_k + \sum_{i,q} U_{iqk} v_{iq}\bigr)\Bigr),
+\end{aligned}
 $$
+
 $$
-F_E^{(\beta)}(\mathbf v) = - \beta \sum_{i,q} b_{iq} v_{iq} - \sum_{j} \log\Bigl(1 + \exp\bigl(\beta [ c_j + \sum_{i,q} W_{iqj} v_{iq} ]\bigr)\Bigr).
+\begin{aligned}
+F_E^{(\beta)}(\mathbf v)
+  &= - \beta \sum_{i,q} b_{iq} v_{iq}\\
+  &\phantom{=} - \sum_{j} \log\Bigl(1 + \exp\bigl(\beta [ c_j + \sum_{i,q} W_{iqj} v_{iq} ]\bigr)\Bigr).
+\end{aligned}
 $$
 
 ラウンド条件付き分布は $P_r(\mathbf v) = Z_r^{-1} \exp\{-F_r(\mathbf v)\}$ として定義されます。
