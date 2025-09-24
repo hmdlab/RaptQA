@@ -60,6 +60,7 @@
 | 2025-09-24 | 0.3 デプリケーション計画の告知 | README / development_plan / developer guide を同期し、チーム全体に共有。 |
 | 2025-09-24 | RAPT3 main 1000 epoch ベンチマーク | ✅ 2025-09-24: wall=130 s、metrics epochs 1–999 ≈0.0896 s/epoch。legacy ≈0.09 s/epoch と一致。 |
 | 2025-09-24 | RAPT3 heavy + eval リグレッション | ✅ heavy run wall=193 s (steady ≈0.33 s/epoch; heavy eval ≈129 s)・Eval wall=55 s、AIS multi-β 1.119±0.197 vs single 1.218±0.239。差分ログ済み。 |
+| 2025-09-24 | RAPT3 QUBO リグレッション | ✅ シミュレータ (num_solves=200, wall=43 s) ではトップ1000重複 0 件・median objective 差 −44.5・nearest dist1 median 15。ns1000 / 少サンプル run でも傾向は不変だが、SQBM (num_solves=10, timeout=10000 ms, top_k=1000) で 34/1000 の重複と median objective 差 +0.72 を確認。JSON: `.../ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/legacy_qubo_diff_summary.json`, `.../ep199999_k1000_wc2.5_mh0_to10000_ns10_sqbm/legacy_qubo_diff_summary.json` ほか。 |
 | 2025-09-30 | RAPT3 QUBO リグレッション | SQBM+/DA の出力 JSON を legacy 結果と diff、`docs/rapt3_production_validation.md` へ記録。 |
 | 2025-10-03 | v0.3.0 リリース候補締切 | 追加変更を凍結し、CHANGELOG / バージョン番号 / リリース手順をレビュー。 |
 | 2025-10-05 | v0.3.0 タグ & legacy 削除 | `selex_rbm.legacy` と `scripts/legacy/` を削除、リリースノート公開、タグ押下。 |

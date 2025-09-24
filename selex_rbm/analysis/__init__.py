@@ -32,6 +32,12 @@ from .qubo_metrics import (
     load_qubo_metrics_config,
 )
 from .qubo_metrics import run_from_config as run_qubo_metrics
+from .qubo_diff import (
+    QuboComparisonResult,
+    HammingSummary,
+    SequenceOverlap,
+    compare_qubo_runs,
+)
 from .sample import (
     SampleRbmConfig,
     load_sample_config,
@@ -51,6 +57,10 @@ __all__ = [
     "QuboMetricsConfig",
     "load_qubo_metrics_config",
     "run_qubo_metrics",
+    "compare_qubo_runs",
+    "QuboComparisonResult",
+    "SequenceOverlap",
+    "HammingSummary",
     "HiddenUnitDiagnostics",
     "HiddenUnitPlotConfig",
     "load_hidden_unit_config",
