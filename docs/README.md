@@ -15,63 +15,63 @@
 
 HT-SELEX のラウンド $r$ で観測される配列分布 $q_r(s)$ は、前ラウンド $q_{r-1}(s)$ に対する指数重み付けとしてモデリングします（Di et al., 2022 の定式化に準拠）。
 
-\[
+$$
 q_r(s) \propto q_{r-1}(s) \exp\{-\alpha_{r-1} E(s)\}, \qquad \alpha_{r-1} \ge 0.
-\]
+$$
 
 基準ラウンドの背景分布を $\mu(s) \propto \exp\{-G(s)\}$ とすると、任意ラウンドは
 
-\[
+$$
 q_r(s) = \frac{1}{Z_r} \exp\{-G(s) - \beta_r E(s)\}, \qquad
 \beta_r = \sum_{k=0}^{r-1} \alpha_k,
-\]
+$$
 
 で与えられます。ゲージ自由度を固定するため、本実装では
 
-\[
+$$
 \beta_0 = 0, \qquad \beta_1 = 1,
-\]
+$$
 
 を課し、残りのラウンドは単調増加制約
 
-\[
+$$
 \beta_{r+1} = \beta_r + \Delta\beta_r, \qquad
-\Delta\beta_r = \operatorname{softplus}(\theta_r) \ge 0
-\]
+\Delta\beta_r = \mathrm{softplus}(\theta_r) \ge 0
+$$
 
-のもとで学習します。ここで $\operatorname{softplus}(x) = \log(1 + e^x)$ です。$G(s)$ はラウンド非依存の系統誤差（ライブラリ構成偏り、PCR バイアス等）を吸収します。
+のもとで学習します。ここで $\mathrm{softplus}(x) = \log(1 + e^x)$ です。$G(s)$ はラウンド非依存の系統誤差（ライブラリ構成偏り、PCR バイアス等）を吸収します。
 
 ### 2.2 multi-β RBM によるエネルギー分解
 
 長さ $D$ の配列を one-hot ベクトル $\mathbf v \in \{0,1\}^{4D}$ として扱い、適応度 RBM と背景 RBM を可視層共有で構築します。各 RBM の同時エネルギーは
 
-\[
+$$
 \mathcal{H}_E(\mathbf v, \mathbf h^E)
 = - \sum_{i,q,j} W_{iqj} v_{iq} h^E_j
   - \sum_{i,q} b_{iq} v_{iq}
   - \sum_{j} c_j h^E_j,
-\]
-\[
+$$
+$$
 \mathcal{H}_G(\mathbf v, \mathbf h^G)
 = - \sum_{i,q,k} U_{iqk} v_{iq} h^G_k
   - \sum_{i,q} d_{iq} v_{iq}
   - \sum_{k} e_k h^G_k.
-\]
+$$
 
 可視層のみを周辺化すると自由エネルギー
 
-\[
+$$
 F_r(\mathbf v) = F_G(\mathbf v) + F_E^{(\beta_r)}(\mathbf v)
-\]
+$$
 
 が得られ、各項は
 
-\[
+$$
 F_G(\mathbf v) = - \sum_{i,q} d_{iq} v_{iq} - \sum_{k} \log\Bigl(1 + \exp\bigl(e_k + \sum_{i,q} U_{iqk} v_{iq}\bigr)\Bigr),
-\]
-\[
+$$
+$$
 F_E^{(\beta)}(\mathbf v) = - \beta \sum_{i,q} b_{iq} v_{iq} - \sum_{j} \log\Bigl(1 + \exp\bigl(\beta [ c_j + \sum_{i,q} W_{iqj} v_{iq} ]\bigr)\Bigr).
-\]
+$$
 
 ラウンド条件付き分布は $P_r(\mathbf v) = Z_r^{-1} \exp\{-F_r(\mathbf v)\}$ として定義されます。
 
@@ -79,30 +79,30 @@ F_E^{(\beta)}(\mathbf v) = - \beta \sum_{i,q} b_{iq} v_{iq} - \sum_{j} \log\Bigl
 
 学習では、観測データ集合 $\mathcal{D} = \{(\mathbf v^{(i)}, r^{(i)})\}$ に対する対数尤度
 
-\[
+$$
 \mathcal{L}(\Theta) = \sum_{(\mathbf v, r) \in \mathcal{D}} \left[-F_r(\mathbf v; \Theta) - \log Z_r(\Theta)\right]
-\]
+$$
 
 を最大化します。勾配は
 
-\[
+$$
 \nabla_\Theta \mathcal{L} = \mathbb{E}_{\text{data}}[-\nabla_\Theta F_r(\mathbf v)] - \mathbb{E}_{\text{model}}[-\nabla_\Theta F_r(\mathbf v)]
-\]
+$$
 
 で表され、後者を効率良く推定するため \textbf{Persistent Contrastive Divergence (PCD)} を採用します。ブロック化 Gibbs で必要となる条件付き確率は、隠れ層について
 
-\[
+$$
 p_r(h^G_k=1 \mid \mathbf v) = \sigma\Bigl(e_k + \sum_{i,q} U_{iqk} v_{iq}\Bigr),
-\]
-\[
+$$
+$$
 p_r(h^E_j=1 \mid \mathbf v; r) = \sigma\Bigl(\beta_r [ c_j + \sum_{i,q} W_{iqj} v_{iq} ]\Bigr),
-\]
+$$
 
 可視層について
 
-\[
+$$
 p_r(v_{iq}=1 \mid \mathbf h^G, \mathbf h^E; r) = \frac{\exp\left(d_{iq} + \sum_k U_{iqk} h^G_k + \beta_r \left[b_{iq} + \sum_j W_{iqj} h^E_j\right]\right)}{\sum_{q'\in\{\mathrm{A,C,G,U}\}} \exp\left(d_{iq'} + \sum_k U_{iq'k} h^G_k + \beta_r \left[b_{iq'} + \sum_j W_{iq'j} h^E_j\right]\right)}
-\]
+$$
 
 と与えられます（$\sigma$ はシグモイド）。逆温度列 $\{\beta_r\}$ も他のパラメータと同時に最適化され、SELEX の実データから選択圧を推定します。
 
@@ -112,22 +112,22 @@ p_r(v_{iq}=1 \mid \mathbf h^G, \mathbf h^E; r) = \frac{\exp\left(d_{iq} + \sum_k
 
 - **非負制約 (`use_non_negative`)**: 更新ごとに $W, U$ を $\max(\cdot, 0)$ へ射影し、隠れユニットの寄与を解釈しやすくします。
 - **L1$^2$ 正則化 (`l1_square_lambda`)**:
-  \[
+$$
   \mathcal{R}_{\mathrm{L1}^2} = \lambda_{\mathrm{L1}^2} \sum_{j=1}^{H_E} \left( \sum_{i,q} |W_{iqj}| \right)^{2},
-  \]
+$$
   隠れユニット単位でのスパース化を促します。
 - **β L2 正則化 (`beta_reg_lambda`)**:
-  \[
+$$
   \mathcal{R}_{\beta} = \lambda_{\beta} \sum_r (\beta_r - 1)^2,
-  \]
+$$
   過度な選択圧の発散を抑えます（デフォルトで $\lambda_{\beta} = 10^{-6}$）。
 - **活性スパース化 (`activation_sparsity_lambda`)**: 必要な場合のみ有効化し、平均発火率を目標値に近づけます（既定では無効）。
 
 これらを合わせた総損失は
 
-\[
+$$
 \mathcal{L}_{\text{total}} = -\mathcal{L}(\Theta) + \mathcal{R}_{\mathrm{L1}^2} + \mathcal{R}_{\beta} + \cdots
-\]
+$$
 
 として最小化します。
 
@@ -135,15 +135,15 @@ p_r(v_{iq}=1 \mid \mathbf h^G, \mathbf h^E; r) = \frac{\exp\left(d_{iq} + \sum_k
 
 汎化評価では自由エネルギーから対数尤度
 
-\[
+$$
 \log P(\mathbf v \mid r) = -F_r(\mathbf v) - \log Z_r
-\]
+$$
 
 を推定します。分配関数 $Z_r$ は Annealed Importance Sampling (AIS) により
 
-\[
+$$
 \hat Z_r = Z_0 \cdot \frac{1}{M} \sum_{m=1}^M \exp\bigl(\log w^{(m)}\bigr),
-\]
+$$
 
 で近似します。基準分布 $Z_0$ は一様分布上で閉形式に求まり、中間温度列 $\tau_k = (k/K)^\alpha$（既定: $K=1000, \alpha=4$）に沿ってブロック化 Gibbs 更新を行います。
 
@@ -151,9 +151,9 @@ p_r(v_{iq}=1 \mid \mathbf h^G, \mathbf h^E; r) = \frac{\exp\left(d_{iq} + \sum_k
 
 適応度 RBM の二次形式と one-hot 制約を一体化し、アニーラ入力用の QUBO を構築します。
 
-\[
+$$
 \mathcal{H}(\mathbf v, \mathbf h) = E(\mathbf v, \mathbf h) + \lambda_P \sum_{i=1}^D \left( \sum_{q=1}^4 v_{iq} - 1 \right)^2.
-\]
+$$
 
 ペナルティ係数 $\lambda_P$ は制約違反を抑えるハイパーパラメータです。生成された QUBO を SQBM+（トークン `SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF`）や Fujitsu Digital Annealer（トークン `DA/Z95sIHn9pJJLM11c7P2ClIYSaSrJ0zm9`）へ投入し、低エネルギー配列をサンプリングします。
 
@@ -161,13 +161,13 @@ p_r(v_{iq}=1 \mid \mathbf h^G, \mathbf h^E; r) = \frac{\exp\left(d_{iq} + \sum_k
 
 配列 $\mathbf v$ に対する隠れユニット $j$ の応答は、モチーフマッチングスコアと活性化ポテンシャルで評価します。
 
-\[
+$$
 S_j(\mathbf v) = \sum_{i,q} W_{iqj} v_{iq}, \qquad
 A_j(\mathbf v) = c_j + S_j(\mathbf v),
-\]
-\[
+$$
+$$
 p_r(h_j = 1 \mid \mathbf v) = \sigma\bigl(\beta_r A_j(\mathbf v)\bigr).
-\]
+$$
 
 これにより、RBM が抽出したモチーフの普遍性と特異性を切り分けます。
 
