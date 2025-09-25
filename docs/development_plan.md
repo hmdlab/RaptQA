@@ -60,19 +60,44 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ## Post v0.3.0 Backlog (Scheduled)
 - **Training pipeline modularisation (kick-off after v0.3.0 tag, target 2025-10-06):**
-  - Decompose `selex_rbm.training.engine.Trainer` into discrete services (dataset prep, sampler management, pretrain runner, main loop executor, evaluation hooks).
-  - Publish clear interfaces under `selex_rbm/training/services/` (or equivalent) with unit tests per component so future changes land as focused diffs.
-  - Preserve legacy CLI/`run_training` entry points via a thin coordinator to minimise churn for external callers during the 0.3.x cycle.
+  1. Slice `selex_rbm.training.engine.Trainer` into services covering dataset prep, sampler management, pretrain orchestration, main loop execution, and diagnostics hooks under `selex_rbm/training/services/`.
+  2. Add focused unit tests per service (mocking dependencies where possible) and a thin orchestrator regression test to guard CLI behaviour during the 0.3.x series.
+  3. Preserve legacy CLI/`run_training` entry points by delegating to the new coordinator layer, documenting migration notes in `docs/developer_guide.md` as the surface stabilises.
+  4. Audit `selex_rbm.models` for shared RBM logic: extract a minimal base (e.g. `BasePottsRBM`) or helper mixins so `SingleBetaRBM` と `BetaPottsRBM` の共通処理（free energy 基礎計算、正則化スケルトン）を再利用し、両者の API 差異を整理する提案をまとめる（着手前に性能と互換性のリグレッション計画を明記）。
+  5. 命名改善タスクを実施（例は下記に限定せず包括的に精査する）：
+     - `BetaPottsRBM` を multi-β/背景結合を明示する名称（例: `MultiTemperatureRBM`）へリネームし、構造体フィールド (`hidden_units_e` など) も成分が分かる語へ統一。
+     - `BetaSchedule` を単調βスケジューラを想起させる名前 (`MonotoneBetaSchedule` 等) に変更し、`beta_schedule` 呼び出し部を含めて移行。
+     - `compute_pseudo_likelihood_incr*`/`sample_from_rbm` など意味不明瞭なサフィックスを持つ関数は、用途を反映した名前 (`compute_pseudo_likelihood_vectorized` 等) にリネーム。付随するテスト・ドキュメント・API surface を更新し、互換 shims が必要か検討。
 - **Data/evaluation integration hardening (start post-release, target 2025-10-09):**
-  - Extract shared helpers for split handling and top-N sequence selection from `selex_rbm/eval/engine.py` into a reusable data module.
-  - Re-wire training and evaluation flows to consume the shared utilities, add regression tests for split integrity, and document the API in `docs/developer_guide.md`.
-  - Audit downstream analytics (analysis/ QUBO) to ensure they rely on the common helpers instead of duplicating dataset logic.
+  1. Extract shared helpers for split handling and top-N sequence selection from `selex_rbm/eval/engine.py` into a reusable data module.
+  2. Re-wire training and evaluation flows to consume the shared utilities, add regression tests for split integrity, and document the API in `docs/developer_guide.md`.
+  3. Audit downstream analytics (analysis/QUBO) to ensure they rely on the common helpers instead of duplicating dataset logic, adding characterization tests where the behaviour differs today.
+- **Sampler scalability & adaptive VRAM fallback (schedule for 2025-10-13 after v0.3.0):**
+  1. Implement capacity checks in `prepare_sampling_resources` so large datasets automatically fall back to CPU loaders when GPU memory is insufficient (log the decision for observability).
+  2. Chunk `build_data_counts_map_gpu` (or redirect to a CPU implementation) when the dense tensor would exceed configured VRAM thresholds, ensuring parity in downstream metrics.
+  3. Add regression tests that simulate low-memory conditions (monkeypatching `torch.cuda.mem_get_info`) to exercise the fallback path without requiring large fixtures, and record follow-up documentation in `docs/performance_notes.md`.
+- **Single-round SingleBeta workflow (schedule for 2025-10-16 after v0.3.0):**
+  1. Draft requirements for a SingleBeta-only path that ingests one SELEX round, trains a `SingleBetaRBM`, and persists artefacts compatible with downstream analysis (eval, sampling, QUBO).
+  2. Extend CLI/config surfaces (new TOML template or runtime flag) to bypass BetaPotts training while wiring existing evaluation/analysis modules to consume SingleBeta checkpoints directly.
+  3. Add integration tests covering the single-round pipeline on `toy_data_10` (unit round subset) and document usage in `docs/README.md` / `docs/developer_guide.md`, including limitations relative to the multi-β flow.
 
 ## Pre-release Validation Enhancements (Due before v0.3.0 RC freeze on 2025-10-03)
 - Add deterministic unit tests covering `BetaSchedule`, pseudo-likelihood kernels, and energy decomposition (fixed seeds, synthetic tensors) to guard against math regressions.
-- Introduce a headless integration test that runs `Trainer` on `config/toy_smoke.toml` for ≤10 epochs and asserts stable metrics/checkpoint manifests (reuse smoke data, seed=4321, skip heavy logging).
-- Extend `tests/run_smoke_suite.py` with a flag to emit summary stats (epoch throughput, pseudo-likelihood mean) so CI can compare against recorded envelopes before promoting a release candidate.
-- Update the contributor checklist (docs/developer_guide.md) once the tests exist, and wire the new jobs into the release gating command sequence (`ruff`, `black --check`, `mypy`, unit tests, new deterministic tests, smoke suite).
+  1. Lock in shared fixtures (`torch.manual_seed(4321)`, synthetic one-hot batches) under `tests/fixtures/` so numeric assertions are reproducible.
+  2. Write explicit assertions for `beta_schedule()` monotonicity, pseudo-likelihood invariants, and energy decomposition round-trip accuracy (tolerances ≤1e-6) in new `tests/test_models_deterministic.py`.
+  3. Gate the suite behind a dedicated `pytest` marker or unittest module so CI can surface regressions independently of long-running smoke runs.
+- Introduce headless integration tests that exercise the Trainer orchestration end-to-end without heavy logging.
+  1. Add `tests/test_trainer_integration.py` that runs `Trainer` against `config/toy_smoke.toml` for 5 epochs on CPU, asserting emitted checkpoints, JSONL schema, and beta schedule snapshots.
+  2. Add a GPU-gated variant (skipped when `torch.cuda.is_available()` is false) executing the same config with `use_gpu_sampling=True`, verifying persistent-buffer reuse and non-zero CUDA memory stats via `compute_timing_memory`.
+  3. Wire both paths into CI by extending the `python -m unittest discover` target so regressions in orchestration are caught before release.
+- Extend `tests/run_smoke_suite.py` with machine-readable telemetry for CI comparisons.
+  1. Add `--write-summary <path>` emitting JSON with epoch throughput, pseudo-likelihood means, and top-N overlap so CI jobs can diff against golden envelopes.
+  2. Persist a baseline summary under `tests/baseline/toy_smoke_summary.json` and add a regression test that compares current output (within tolerances) to the baseline.
+  3. Document the invocation in `docs/developer_guide.md` and update the smoke script help text so team members can run the summary locally.
+- Update the contributor checklist (`docs/developer_guide.md`) once the new tests exist, and integrate them into the release gating sequence (`ruff`, `black --check`, `mypy`, unit tests, deterministic model tests, trainer integration tests, smoke suite + summary).
+  1. Amend the checklist section with the new command order and mention expected runtimes for each stage.
+  2. Ensure CI workflow definitions invoke the extended sequence and fail fast on any regression.
+  3. Announce the updated flow in `docs/development_plan.md` change log so contributors adopt it before the RC freeze.
 
 
 ---
