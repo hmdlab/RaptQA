@@ -10,6 +10,7 @@
 - `docs/development_plan.md` — フェーズ別ゴール、スコープ変更、進捗ログを集約しています。
 - `docs/developer_guide.md` — コーディング規約、テストポリシー、日々の運用手順をまとめています。
 - `docs/performance_notes.md` — GPU/CPU 最適化や heavy logging のコスト指標を記録しています。
+- `docs/release_notes_draft.md` — v0.3.0 向けのリリースノート草案と未完タスクのトラッキング。
 
 設計上の要点:
 - SELEX の連続ラウンドは、逆温度 β を段階的に引き上げる焼きなまし過程とみなせます。
