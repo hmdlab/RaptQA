@@ -13,6 +13,23 @@ Short 10-epoch probes (`config/rapt3_prod_memprobe.toml`, `scripts/probe_memory.
 - **CUDA キャッシュ解放 (`torch.cuda.empty_cache()`)** — Pre-train終了後に呼び出しても GPU 上のテンソルそのもの（`train_onehot` など）は参照が残るため解放されず、空きキャッシュ領域だけがフラッシュされる。10-epoch プローブでも main loop の per-epoch 時間は 0.523 s で変化なし (`2025-09-24_postfix_stage.json`)。cache clear 後も `train_onehot`, `train_bidx` などは直ちに利用できるため性能影響は極小（初回バッチのアロケータヒット率が下がる程度）。
 - **Pseudo-likelihood diagnosticsのボトルネック:** E-pretrain の軽量評価で呼び出す `compute_beta_metrics` → `compute_pseudo_likelihood_incr` が `lin_term_beta` / `lin_term_G` を B×D×Q×H（例: 27 660 × 40 × 4 × 160 ≈ 7.0e8 float ≈ 2.6 GiB/テンソル）として展開するため、初回呼び出しで reserved VRAM が ≈22 GiB まで跳ね上がる（`2025-09-24_stage_run_analysis_v4.log`）。当該テンソルをチャンク分割する、あるいは per-site ストリーミングに書き換えることでメモリ圧縮の余地がある。
 
+### Chunked pseudo-likelihood sweep (2025-09-25)
+
+`scripts/benchmark_pseudo_likelihood.py` を拡張し、バッチサイズ・チャンク幅のスイープと CUDA ピークメモリ計測を自動化した。直近の GPU 測定（batch=8192, chunk ∈ {0, 2048}, trials=3; `docs/benchmarks/2025-09-25_pseudo_likelihood_chunk_sweep.json`）では以下の傾向が確認できる:
+
+- chunk=0（完全ベクトル化）: 既存実装と同等の実行時間 (≈26 ms) で、`max_memory_allocated` が ≈7.0 GiB、`max_memory_reserved` が ≈7.3 GiB。
+- chunk=2048（サイトチャンク）: `max_memory_allocated` が ≈46 MiB まで低減し、pre-train の 21.8 GiB スパイクと同類のテンポラリ確保を回避できる一方、実行時間は ≈103 ms（約 4× 遅い）。Reserved メモリは CUDA キャッシュのため ≈7.3 GiB を維持するが、active allocation が抑えられることでメモリ逼迫環境でも評価を実行しやすくなる。
+- CPU 実行（batch ∈ {512, 1024}, chunk ∈ {0, 256}）では chunk 化によりメモリ改善は得られないが、速度が 0.7×～0.8× まで低下する。CPU での pseudo-likelihood 評価は現状 chunk=0 を推奨。
+
+**運用指針:**
+
+- Pre-train の軽量評価で VRAM に余裕がある場合は引き続き chunk=0 を利用し、従来通り 10-epoch プローブ ≈0.523 s/epoch を維持する。
+- 12 GiB 未満の GPU、あるいは A/B 実験で VRAM 上限に達するケースでは chunk=2048 を fallback として利用する。1 epoch あたりの診断が遅くなるため、`enable_heavy_logging=false` かつ少エポック（≤10）で動作確認した上で、本番ジョブでは必要箇所だけ chunk 化する。
+- 本トレーニングの heavy eval でも同一チャンク幅を適用可能。pre-train で得た reserved ≈1.01 GiB の測定値は main-phase の軽量評価にもそのまま反映されるが、throughput 低下を考慮し、long-run の間隔を広げる（例: 50 epoch ごと）などの運用調整を推奨。
+- `scripts/benchmark_pseudo_likelihood.py --batch-sizes 8192 --chunk-sizes 0 2048 --device cuda` を定期的に実行し、GPU ドライバの更新や PyTorch バージョン変更後もメモリ/速度プロファイルが変わらないことを確認する。
+
+今後、トレーニング設定ファイル側で `chunk_size` をパラメータ化し、pre-train と main-phase 評価の双方に同じロジックを適用できるようにする予定。README と各 TOML にも、本節の指針に沿ったコメントを追記する。
+
 Next steps: compare allocator dumps with the legacy run directory, explore clamping `top_k` to the unique sequence count (or chunking persistent buffers), and surface configuration guidance in the README once mitigations land.
 
 ## Pseudo-Likelihood Vectorisation (2025-09-23)

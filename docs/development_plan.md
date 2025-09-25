@@ -49,6 +49,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
    - ✅ 2025-09-24: Stage logs show sampling duplicates ≈76 MiB (`all_onehot`) + 69 MiB (`train_onehot`) + 8 MiB (`test_onehot`); deleting train/test caches drops reserved VRAM to ≈84 MiB. The 21.79 GiB spike coincides with E-pretrain epoch 0 (active alloc ≈261 MiB), while skipping pretrain caps the peak at ≈0.48 GiB (`docs/memory_probes/2025-09-24_stage_refactored_skip_pretrain.json`).
    - 🔄 2025-09-24: 次ステップとして、E-pretrain ループ内で CUDA メモリサマリ／スナップショットを追加採取し、どのテンポラリが 21.79 GiB の reserved 増加を招いているかを特定すること（`SELEX_RBM_MEMORY_DEBUG` 有効時のみ実行）。必要に応じてバッチ分割などの緩和策を評価する。
    - 🆕 2025-09-25: `compute_beta_metrics`（内部で `compute_pseudo_likelihood_incr` を呼び出し）にて B×D×Q×H ≃ 7.0e8 のテンソルを構築していることが判明。対策検討（チャンク分割／サイト単位ストリーミング）を Phase 4 の次タスクに追加する。
+   - ✅ 2025-09-25: チャンク幅スイープ結果を整理し、pre-train と本トレーニング評価での採用指針を `docs/performance_notes.md` に追記。GPU/CPU ベンチマークの差異と VRAM トレードオフ、fallback 運用（chunk=2048）の留意点を明文化。
    - ✅ 2025-09-25: `scripts/benchmark_pseudo_likelihood.py` を拡張し、バッチサイズ・チャンク幅スイープと CUDA ピークメモリ計測を自動化。GPU 実行（batch=8192, chunk ∈ {0, 2048}）の結果を `docs/benchmarks/2025-09-25_pseudo_likelihood_chunk_sweep.json` に記録し、pre-train で得たチャンク化の知見が本トレーニング評価にも適用可能かの比較材料を整備。
    - ▶ 次アクション: legacy allocator dump vs refactored diff、VRAM downsizing options（e.g. persistent buffer shard / top_k clamp）を検討し、`docs/performance_notes.md` と Phase 4 の follow-up チケットへ反映。
 
@@ -267,6 +268,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-25:** ベンチマーク (`scripts/benchmark_pseudo_likelihood.py`) で旧実装との性能差を計測。`batch_size=8192` ではほぼ同等 (25.07 ms vs 24.88 ms)、`32768` では新実装が ≈1.3× 高速 (`docs/benchmarks/2025-09-25_pseudo_likelihood*.json`)。pretrain 10-epoch プローブは 42.97 s → 51.58 s に増加したが、1 epoch 当たりは 0.523 s で不変、主な差分はストリーミング時の追加ログと cache clear によるオーバーヘッド。
 - **2025-09-25:** Pretrain 完了後に `torch.cuda.empty_cache()` を呼ぶことで、不要なキャッシュ分を解放してから本トレーニングに入るようにした（`selex_rbm/training/engine.py`）。`SELEX_RBM_MEMORY_DEBUG` が有効な場合は `trainer:post_pretrain_cache_clear` としてログ化。
 - **2025-09-25:** `scripts/benchmark_pseudo_likelihood.py` をベンチマークスイート化し、バッチ/チャンク別の実行時間と CUDA ピークメモリを収集できるように更新。GPU 実測 (batch=8192, chunk=0/2048, trials=3) を `docs/benchmarks/2025-09-25_pseudo_likelihood_chunk_sweep.json` へ保存し、chunk=2048 で allocated VRAM が 7.0 GiB → 46 MiB まで縮小する一方で実行時間が ≈4× 悪化することを確認。
+- **2025-09-25:** `docs/performance_notes.md` にチャンク化 pseudo-likelihood の運用指針を追記。pre-train と本トレーニング評価での fallback 条件、GPU/CPU の速度差、定期ベンチマーク手順を整理。
 - **2025-09-24:** SQBM `num_solves=20`（timeout=10 s、seed=4321）で重複 60/1000・トップ100重複 21/100、objective median差 +0.64、Levenshtein(b→c) median 1。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns20_sqbm/`.
 - **2025-09-24:** SQBM `num_solves=50`（timeout=10 s、seed=4321）で重複 111/1000・トップ100重複 30/100、objective median差 +0.50、Levenshtein(b→c) median 1（c→b median 0）。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns50_sqbm/`.
 - **2025-09-24:** SQBM `num_solves=100`（timeout=10 s、seed=4321）で重複 162/1000・トップ100重複 42/100、objective median差 +0.33、Levenshtein(b→c) median 1（c→b median 0）。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns100_sqbm/`.
