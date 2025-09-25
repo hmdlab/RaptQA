@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple, cast
 
@@ -125,7 +126,9 @@ def _decode_amplify_solutions(
     for solution in getattr(result, "solutions", []):
         v_matrix = np.asarray(v_var.decode(solution.values), dtype=int)
         if v_matrix.ndim != 2:
-            v_matrix = np.array(v_matrix, dtype=int).reshape(params.sequence_length, params.alphabet_size)
+            v_matrix = np.array(v_matrix, dtype=int).reshape(
+                params.sequence_length, params.alphabet_size
+            )
         v_matrix = v_matrix.astype(np.float64)
         seq = "".join(base_map[v_matrix.argmax(axis=1)])
         if seq in seen:
@@ -206,8 +209,6 @@ class FixstarsSolver(BaseSolver):
         if not token:
             raise ValueError("Amplify token is required for Fixstars solver mode.")
 
-        from datetime import timedelta
-
         from amplify import FixstarsClient, solve
 
         params, objective, v_var, h_var = _build_amplify_formulation(problem)
@@ -255,9 +256,11 @@ class FujitsuDASolver(BaseSolver):
         client.token = token
 
         if self.config.fujitsu_time_limit_sec is not None:
-            client.parameters.time_limit_sec = self.config.fujitsu_time_limit_sec
+            client.parameters.time_limit_sec = timedelta(
+                seconds=float(self.config.fujitsu_time_limit_sec)
+            )
         else:
-            client.parameters.time_limit_sec = max(timeout_ms / 1000.0, 0.0)
+            client.parameters.time_limit_sec = timedelta(milliseconds=max(timeout_ms, 0))
 
         max_outputs = max(1, min(top_k, num_solves))
         if hasattr(client.parameters, "num_output_solution"):

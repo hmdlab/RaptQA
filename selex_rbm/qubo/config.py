@@ -5,7 +5,7 @@ from __future__ import annotations
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, cast
 
 
 @dataclass
@@ -123,7 +123,7 @@ def serialise_qubo_config(cfg: QuboRunConfig) -> Dict[str, Any]:
     def _compact(mapping: Dict[str, Any]) -> Dict[str, Any]:
         return {key: value for key, value in mapping.items() if value is not None}
 
-    result = {
+    result: Dict[str, Any] = {
         "data_dir": _maybe_str(cfg.data_dir),
         "checkpoint_dir": _maybe_str(cfg.checkpoint_dir),
         "epoch": cfg.epoch,
@@ -143,7 +143,7 @@ def serialise_qubo_config(cfg: QuboRunConfig) -> Dict[str, Any]:
             "simulation_samples": cfg.solver.simulation_samples,
         },
     }
-    solver_payload = result.setdefault("solver", {})
+    solver_payload = cast(Dict[str, Any], result["solver"])
 
     fixstars_payload = _compact(
         {
