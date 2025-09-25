@@ -34,10 +34,14 @@ class TinyDataset:
         seq_ids = torch.tensor([rec[3] for rec in self.records], device=device)
         return onehots, bidx, seq_ids
 
+    def clear_gpu_cache(self) -> None:
+        """Mirror the dataset API used by GPU sampling fallbacks."""
+        return None
+
 
 def _device() -> torch.device:
     if torch.cuda.is_available():
-        return torch.device("cuda")
+        return torch.device("cuda:0")
     return torch.device("cpu")
 
 

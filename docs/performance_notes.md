@@ -114,9 +114,11 @@ startup and the configured `heavy_interval`. Each run produces free-energy histo
 round-wise distribution reports, and Matplotlib figures. Leave it enabled for parity with
 legacy deliverables, but be aware of the following costs on RAPT3:
 
-- Epoch 0 debug bundle ≈48.7 s
-- Each heavy interval ≈130 s (200-epoch sample at epoch 199)
-- Steady-state epochs remain ≈0.08–0.09 s
+- Epoch 0 heavy diagnostics (post persistent-buffer shard rollout, 2025-09-25 run) held the training loop for ≈75 s of logged time; including GPU cache rebuilds the wall clock before epoch 1 metrics resumed was ≈130 s.
+- The final heavy interval at epoch 199 now finishes in ≈75 s (previously ≈130 s) and the full 200-epoch job completed in 5m04s on a Tesla V100-SXM2-32GB.
+- Steady-state epochs (20–198) average ≈0.12 s per epoch (median 0.120 s, 95th percentile 0.136 s).
+
+Benchmarks above come from `python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0` executed on 2025-09-25 (Tesla V100-SXM2-32GB, driver 545). Metrics were derived from the appended `metrics.jsonl` entries; wall-clock timing is from `time` output.
 
 For long production runs, consider spacing heavy intervals more aggressively (e.g.
 10,000+) or triggering them manually after major checkpoints.
