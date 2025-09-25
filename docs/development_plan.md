@@ -28,11 +28,13 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [x] Merge docs/README.md restructure once cross-checked with development plan and developer guide. (2025-09-25)
 - [x] Complete legacy surface audit: confirm remaining `selex_rbm.legacy` shims emit deprecation guidance and identify removal date in docs. (2025-09-25)
 - [ ] Refresh public docs after each major CLI change (ensure release notes draft stays current).
+  - _Status (2025-09-25)_: Phase 3 doc refresh is halfway complete—core plan/README updates are merged, legacy audit is green, pending work is the rolling doc refresh + release notes sync once upcoming CLI changes land.
 
 ### Phase 4 – Performance & Behaviour Parity
 - [ ] Implement persistent buffer shard recycling (successor to "Phase 4 follow-up" backlog). Document configuration toggles and default behaviour.
 - [ ] Add integration test (GPU-enabled) that executes trainer with `main.recycle_gpu_sampling_caches=true` once GPU CI resources are available; add deterministic seed documentation.
 - [ ] Monitor heavy logging cost: capture updated benchmarks post-buffer work and publish in `docs/performance_notes.md`.
+  - _Status (2025-09-25)_: GPU sampling cache recycling landed on 2025-09-24 with VRAM playbook updates; persistent buffer sharding + regression tests remain open, along with refreshed benchmarks for heavy logging once the buffer work completes.
 
 ### Phase 5 – Release Preparation
 - [ ] Draft v0.3.0 release checklist (artifacts, configs, documentation sign-off, regression evidence).
@@ -76,6 +78,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Documented Phase 3/4 in-progress status summaries to clarify remaining scope. | docs update only; validations unchanged from earlier commits today. |
 | 2025-09-25 | Completed legacy surface audit; updated deprecation warnings to reference v0.3.0 (2025-10-05). | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Restored detailed post v0.3.0 backlog (multi-step tasks, timelines) to match pre-refresh plan. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Synced `docs/README.md` with development/developer guides; updated legacy timeline notes. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
