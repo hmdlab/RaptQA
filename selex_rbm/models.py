@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, Optional, Tuple, cast
+from typing import List, Literal, Optional, Tuple, cast
 
 import torch
 import torch.nn as nn
@@ -398,13 +398,38 @@ def compute_pseudo_likelihood_incr(
     *,
     single_random_site: bool = False,
     reduction: Literal["mean", "sum", "none"] = "mean",
+    chunk_size: int = 0,
 ) -> torch.Tensor:
     """Vectorised negative log pseudo-likelihood for the BetaPottsRBM."""
+
+    batch_size = v.size(0)
+    if chunk_size > 0 and batch_size > chunk_size:
+        chunks: List[torch.Tensor] = []
+        for start in range(0, batch_size, chunk_size):
+            end = min(start + chunk_size, batch_size)
+            chunk_vals = compute_pseudo_likelihood_incr(
+                rbm,
+                v[start:end],
+                beta_idx[start:end],
+                single_random_site=single_random_site,
+                reduction="none",
+                chunk_size=0,
+            )
+            chunks.append(chunk_vals)
+
+        all_vals = torch.cat(chunks, dim=0)
+        if reduction == "none":
+            return all_vals
+        if reduction == "sum":
+            return all_vals.sum()
+        if reduction == "mean":
+            return all_vals.mean()
+        raise ValueError(f"Unsupported reduction mode: {reduction}")
 
     rbm.eval()
 
     device = v.device
-    B = v.size(0)
+    B = batch_size
     D = rbm.D
     Q = rbm.Q
     H_beta = rbm.hidden_units
@@ -577,6 +602,7 @@ def compute_loss(
     beta_idx_neg: torch.Tensor,
     *,
     return_metrics: bool = False,
+    pl_chunk_size: int = 0,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     pos_fe = rbm.free_energy(v_pos, beta_idx_pos)
     neg_fe = rbm.free_energy(v_neg, beta_idx_neg)
@@ -587,7 +613,12 @@ def compute_loss(
     pl_tensor = torch.tensor(0.0, device=v_pos.device)
     if return_metrics:
         recon_val = reconstruction_error(rbm, v_pos, beta_idx_pos)
-        pl_val = compute_pseudo_likelihood_incr(rbm, v_pos, beta_idx_pos)
+        pl_val = compute_pseudo_likelihood_incr(
+            rbm,
+            v_pos,
+            beta_idx_pos,
+            chunk_size=pl_chunk_size,
+        )
         recon_tensor = torch.tensor(recon_val, device=v_pos.device)
         pl_tensor = pl_val
     return loss, recon_tensor, pl_tensor

@@ -60,6 +60,8 @@ def _validate_pretrain(cfg: PretrainConfig) -> None:
         raise ValueError("pretrain.lr_G must be positive")
     if cfg.cd_k <= 0:
         raise ValueError("pretrain.cd_k must be positive")
+    if cfg.pseudo_likelihood_chunk_size < 0:
+        raise ValueError("pretrain.pseudo_likelihood_chunk_size must be non-negative")
 
 
 def _validate_main(cfg: MainTrainingConfig) -> None:
@@ -81,6 +83,8 @@ def _validate_main(cfg: MainTrainingConfig) -> None:
         raise ValueError("main.div_factor must be positive")
     if cfg.final_div_factor <= 0:
         raise ValueError("main.final_div_factor must be positive")
+    if cfg.pseudo_likelihood_chunk_size < 0:
+        raise ValueError("main.pseudo_likelihood_chunk_size must be non-negative")
 
 
 def _validate_data(cfg: DataConfig) -> None:

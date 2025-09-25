@@ -4,7 +4,7 @@ import unittest
 import torch
 import torch.nn.functional as F
 
-from selex_rbm.models import BetaPottsRBM, compute_pseudo_likelihood_incr
+from selex_rbm.models import BetaPottsRBM, compute_loss, compute_pseudo_likelihood_incr
 from selex_rbm.training.metrics import compute_distribution_metrics, compute_timing_memory
 
 
@@ -57,10 +57,35 @@ class MetricsTestCase(unittest.TestCase):
 
         self.assertTrue(torch.allclose(chunked, bruteforce, atol=1e-6, rtol=1e-6))
 
+        chunked_small = compute_pseudo_likelihood_incr(
+            rbm, v, beta_idx, chunk_size=2, reduction="none"
+        )
+        self.assertTrue(torch.allclose(chunked_small, bruteforce, atol=1e-6, rtol=1e-6))
+
         mean_val = compute_pseudo_likelihood_incr(rbm, v, beta_idx, reduction="mean")
         sum_val = compute_pseudo_likelihood_incr(rbm, v, beta_idx, reduction="sum")
+        mean_chunked = compute_pseudo_likelihood_incr(
+            rbm, v, beta_idx, reduction="mean", chunk_size=2
+        )
+        sum_chunked = compute_pseudo_likelihood_incr(
+            rbm, v, beta_idx, reduction="sum", chunk_size=2
+        )
         self.assertTrue(torch.isclose(mean_val, bruteforce.mean(), atol=1e-6, rtol=1e-6))
         self.assertTrue(torch.isclose(sum_val, bruteforce.sum(), atol=1e-6, rtol=1e-6))
+        self.assertTrue(torch.isclose(mean_chunked, bruteforce.mean(), atol=1e-6, rtol=1e-6))
+        self.assertTrue(torch.isclose(sum_chunked, bruteforce.sum(), atol=1e-6, rtol=1e-6))
+
+        v_neg = v.clone()
+        loss_mean, _, pl_val = compute_loss(
+            rbm,
+            v,
+            beta_idx,
+            v_neg,
+            beta_idx,
+            return_metrics=True,
+            pl_chunk_size=2,
+        )
+        self.assertTrue(torch.isclose(pl_val, bruteforce.mean(), atol=1e-6, rtol=1e-6))
 
     @staticmethod
     def _bruteforce_pseudo_likelihood(

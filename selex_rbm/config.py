@@ -47,6 +47,7 @@ class PretrainConfig:
     heavy_interval: int = 10000
     load_E_from: Optional[str] = None
     load_G_from: Optional[str] = None
+    pseudo_likelihood_chunk_size: int = 0
 
 
 @dataclass
@@ -74,6 +75,7 @@ class MainTrainingConfig:
     final_div_factor: float = 1.0e2
     three_phase: bool = False
     use_gpu_sampling: bool = True
+    pseudo_likelihood_chunk_size: int = 0
 
 
 @dataclass

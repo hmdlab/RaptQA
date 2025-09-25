@@ -27,6 +27,7 @@ def compute_beta_metrics(
     device: torch.device,
     beta_idx: int,
     cd_k: int = 1,
+    pl_chunk_size: int = 0,
 ) -> Tuple[float, float, float]:
     """Return loss / reconstruction error / pseudo-likelihood for a given β."""
 
@@ -52,6 +53,7 @@ def compute_beta_metrics(
                 v_neg,
                 bidx_batch,
                 return_metrics=True,
+                pl_chunk_size=pl_chunk_size,
             )
             batch_size = v_batch.size(0)
             sum_loss += loss.item() * batch_size
@@ -248,6 +250,7 @@ def compute_round_wise_recon_and_pl(
     cd_steps: int = 1,
     single_random_site: bool = True,
     batch_size: int = 1_024,
+    pl_chunk_size: int = 0,
 ) -> Tuple[Dict[int, float], Dict[int, float]]:
     """Return reconstruction error and pseudo-likelihood per β index."""
 
@@ -271,6 +274,7 @@ def compute_round_wise_recon_and_pl(
             bidx_batch,
             single_random_site=single_random_site,
             reduction="none",
+            chunk_size=pl_chunk_size,
         )
 
         unique_betas = torch.unique(bidx_batch)
