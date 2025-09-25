@@ -22,6 +22,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - Phase 4 GPU memory / throughput parity probes (`CUDA_VISIBLE_DEVICES=1`, 10-epoch runs) and comparison against legacy entry points.
 - Capture allocator snapshots + per-epoch timing deltas (`docs/memory_probes/*.json`) and summarise takeaways in `docs/performance_notes.md`.
 - Keep unit/smoke suites green while iterating on parity fixes; schedule longer RAPT3 regressions once short probes are stable.
+- For a concise “current state / next steps” snapshot, refer to `docs/work_notebook.md`. Update this notebook whenever the chat is reset so the prompt-driven workflow can resume via this plan.
 
 
 ## Work Breakdown
