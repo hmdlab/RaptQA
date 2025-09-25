@@ -937,7 +937,7 @@ class Trainer:
 
                     N_train_E = train_idx_tensor_E.size(0)
                     steps_per_ep = (N_train_E + batch_size - 1) // batch_size
-                    for _ in range(steps_per_ep):
+                    for step_idx in range(steps_per_ep):
                         rand_vals = torch.rand(batch_size, device=device) * total_w_E
                         sel = torch.searchsorted(cumw_E, rand_vals)
                         batch_idx = train_idx_tensor_E[sel]
@@ -947,18 +947,46 @@ class Trainer:
                             (v_batch.size(0),), idx_final, device=device, dtype=torch.long
                         )
 
+                        if memory_debug_enabled() and step_idx == 0:
+                            extra = f"v_batch={format_bytes(tensor_nbytes(v_batch))}"
+                            log_cuda_memory(
+                                f"pretrainE:epoch_{ep}:step0:after_fetch", device, extra=extra
+                            )
+
                         optimizer_pre_E.zero_grad()
                         vneg, _ = pretrain_model_E(v_batch, bidx_tensor)
+
+                        if memory_debug_enabled() and step_idx == 0:
+                            log_cuda_memory(f"pretrainE:epoch_{ep}:step0:after_forward", device)
+                        if memory_debug_enabled() and step_idx == steps_per_ep - 1:
+                            log_cuda_memory(f"pretrainE:epoch_{ep}:step_last:after_forward", device)
+
                         loss_val, _, _ = compute_loss(
                             pretrain_model_E, v_batch, bidx_tensor, vneg, bidx_tensor
                         )
                         loss_val.backward()
+
+                        if memory_debug_enabled() and step_idx == 0:
+                            log_cuda_memory(f"pretrainE:epoch_{ep}:step0:after_backward", device)
+                        if memory_debug_enabled() and step_idx == steps_per_ep - 1:
+                            log_cuda_memory(
+                                f"pretrainE:epoch_{ep}:step_last:after_backward", device
+                            )
+
                         optimizer_pre_E.step()
+
+                        if memory_debug_enabled() and step_idx == 0:
+                            log_cuda_memory(f"pretrainE:epoch_{ep}:step0:after_step", device)
+                        if memory_debug_enabled() and step_idx == steps_per_ep - 1:
+                            log_cuda_memory(f"pretrainE:epoch_{ep}:step_last:after_step", device)
 
                         sum_loss += loss_val.item() * v_batch.size(0)
                         cnt += v_batch.size(0)
 
                     avg_loss = sum_loss / max(cnt, 1)
+
+                    if memory_debug_enabled():
+                        log_cuda_memory(f"pretrainE:epoch_{ep}:post_loop", device)
 
                     print(f"[Pretrain-E Ep={ep}/{epochs_pre_E}] avg_loss={avg_loss:.4f}")
                     experiment_logger.log(
@@ -968,6 +996,8 @@ class Trainer:
                         metrics={"loss_epoch": avg_loss},
                     )
                     if (ep % light_interval_preE == 0) or (ep == epochs_pre_E - 1):
+                        if memory_debug_enabled():
+                            log_cuda_memory(f"pretrainE:epoch_{ep}:pre_metrics_train", device)
                         tr_loss, tr_recon, tr_pl = compute_beta_metrics(
                             pretrain_model_E,
                             loader_final_top_train_E,
@@ -975,6 +1005,8 @@ class Trainer:
                             idx_final,
                             cd_k_pre,
                         )
+                        if memory_debug_enabled():
+                            log_cuda_memory(f"pretrainE:epoch_{ep}:post_metrics_train", device)
                         te_loss, te_recon, te_pl = compute_beta_metrics(
                             pretrain_model_E,
                             loader_final_top_test_E,
@@ -982,6 +1014,8 @@ class Trainer:
                             idx_final,
                             cd_k_pre,
                         )
+                        if memory_debug_enabled():
+                            log_cuda_memory(f"pretrainE:epoch_{ep}:post_metrics_test", device)
                         ep_list_preE.append(ep)
                         tr_loss_list_preE.append(tr_loss)
                         te_loss_list_preE.append(te_loss)
