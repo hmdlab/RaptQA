@@ -28,4 +28,13 @@ _Last updated: 2025-09-25_
 - Release checklist (artifacts, configs, validation sign-off) to be drafted under Phase 5.
 - Migration guide appendix for legacy consumers (see development plan Phase 5 backlog).
 
+## Release Checklist (Draft)
+- [ ] **Code freeze prep**: ensure main branch is green with `ruff`, `black --check --fast`, `mypy`, `python -m unittest`, `python tests/run_smoke_suite.py`.
+- [ ] **Persistent buffer shard validation**: complete shard manager implementation, run GPU + CPU fallback tests, and document results in `docs/persistent_buffer_shard_plan.md`.
+- [ ] **Benchmark refresh**: re-run RAPT3 main/heavy jobs with and without shard recycling; capture VRAM deltas in `docs/performance_notes.md` and summarize in this draft.
+- [ ] **Documentation**: update README, developer guide, performance notes, and migration appendix; convert this draft into final release notes / CHANGELOG entry.
+- [ ] **Packaging**: bump version to 0.3.0 in `pyproject.toml`, regenerate distribution artifacts, and verify `pip install dist` works.
+- [ ] **Sign-off**: record approval from training, evaluation, and ops stakeholders; attach validation artefacts and smoke summaries to release checklist.
+- [ ] **Tag & publish**: create git tag `v0.3.0`, push to remotes, and archive legacy modules removal notes.
+
 _Update this draft whenever new features land or validation milestones complete. Keep the dates consistent with `docs/development_plan.md`._

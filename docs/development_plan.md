@@ -34,10 +34,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [ ] Implement persistent buffer shard recycling (successor to "Phase 4 follow-up" backlog). Document configuration toggles and default behaviour.
 - [ ] Add integration test (GPU-enabled) that executes trainer with `main.recycle_gpu_sampling_caches=true` once GPU CI resources are available; add deterministic seed documentation.
 - [ ] Monitor heavy logging cost: capture updated benchmarks post-buffer work and publish in `docs/performance_notes.md`.
-  - _Status (2025-09-25)_: GPU sampling cache recycling landed on 2025-09-24 with VRAM playbook updates. Next steps are (a) design persistent shard manager (config flag + default semantics), (b) add GPU + CPU fallback tests exercising recycling toggles, and (c) re-run heavy logging benchmarks post-implementation to refresh performance notes.
+  - _Status (2025-09-25)_: GPU sampling cache recycling landed on 2025-09-24 with VRAM playbook updates. Design doc (`docs/persistent_buffer_shard_plan.md`) now outlines the shard manager, config flag, test matrix, and benchmarks; next steps are to implement, test (GPU+CPU fallback), and refresh heavy logging metrics.
 
 ### Phase 5 – Release Preparation
 - [ ] Draft v0.3.0 release checklist (artifacts, configs, documentation sign-off, regression evidence).
+  - _Status (2025-09-25)_: Checklist skeleton published in `docs/release_notes_draft.md` (Release Checklist section); remaining work is to assign owners and mark completion as artifacts/tests finish.
 - [ ] Prepare migration guide appendix summarising legacy → modular CLI mapping.
 - [ ] Plan smoke + regression suite cadence for post-release maintenance.
 
@@ -78,6 +79,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Authored persistent buffer shard design note and drafted v0.3.0 release checklist. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Created release notes draft, expanded developer guidance, and documented Phase 3/4 status checkpoints. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Completed legacy surface audit; updated deprecation warnings to reference v0.3.0 (2025-10-05). | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Restored detailed post v0.3.0 backlog (multi-step tasks, timelines) to match pre-refresh plan. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
