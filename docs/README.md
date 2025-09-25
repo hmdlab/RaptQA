@@ -143,6 +143,8 @@ $$
 \mathcal{L}_{\text{total}} = -\mathcal{L}(\Theta) + \mathcal{R}_{\mathrm{L1}^2} + \mathcal{R}_{\beta} + \cdots
 $$
 
+として最小化します。
+
 ### 2.5 AIS による対数尤度推定
 
 汎化評価では自由エネルギーから対数尤度
