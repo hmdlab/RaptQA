@@ -41,8 +41,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   - _Status (2025-09-25)_: `annotate_nearest_neighbours` now chunks RapidFuzz `cdist` calls (`SELEX_RBM_QUBO_CDIST_CHUNK`, default 2048) and keeps only top candidates in a heap. Synthetic 3k×5k run now increases RSS by <1 MiB (previously ≈+58 MiB with the dense matrix); production config `config/qubo_rapt3.toml` pins the simulated solver to CPU to prevent GPU thrash.
 
 ### Phase 5 – Release Preparation
-- [ ] Draft v0.3.0 release checklist (artifacts, configs, documentation sign-off, regression evidence).
-  - _Status (2025-09-25)_: Checklist skeleton published in `docs/release_notes_draft.md` (Release Checklist section); remaining work is to assign owners and mark completion as artifacts/tests finish.
+- [x] Draft v0.3.0 release checklist (artifacts, configs, documentation sign-off, regression evidence).
+  - _Status (2025-09-25)_: Detailed checklist with owners/status/evidence added to `docs/release_notes_draft.md` (Release Checklist section); packaging, sign-off, and tagging tasks now tracked there.
 - [ ] Prepare migration guide appendix summarising legacy → modular CLI mapping.
 - [ ] Plan smoke + regression suite cadence for post-release maintenance.
 
@@ -83,6 +83,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Authored detailed v0.3.0 release checklist with owners/status/evidence; synced plan status and docs. | `ruff check .`, `PYTHONPATH=. pytest -q`, `mypy` |
 | 2025-09-25 | Re-measured heavy logging cost post-buffer shards; updated performance/release docs and adjusted sampling tests for persistent shard reuse. | `python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0`, `PYTHONPATH=. pytest -q`, `ruff check .`, `mypy` (wall-clock 5m04s from `time`). |
 | 2025-09-25 | Added CUDA integration test (`tests/test_training_gpu_shards.py`) and re-ran RAPT3 profile/heavy probes with/without buffer shards; documented VRAM deltas (−64 MiB / −62 MiB) and updated release/performance notes. | `python -m unittest discover tests` (including CUDA test), `python tests/run_smoke_suite.py`, `python scripts/probe_memory.py --config config/rapt3_main_profile.toml …`, `python scripts/probe_memory.py --config config/rapt3_main_200_heavy.toml …` |
 | 2025-09-25 | Implemented `BufferShardManager`, auto GPU→CPU fallback, and documented `main.recycle_buffer_shards`; added shard reuse + forced fallback tests. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py` |

@@ -27,18 +27,21 @@ _Last updated: 2025-09-25_
 - RAPT3 buffer shard probe (2025-09-25): reserved VRAM dropped 64 MiB (profile 10-epoch run) / 62 MiB (heavy 20-epoch run) when enabling `recycle_buffer_shards`, with heavy-run wall time +5.6% (262.7 s→277.6 s) on V100 32 GiB.
 
 ## Open Work Before Tagging
-- Persistent buffer shard recycling benchmarks + GPU integration tests (implementation merged; benchmarks pending).
-- Heavy logging benchmark refresh once buffer work lands; update `docs/performance_notes.md` with new numbers.
-- Release checklist (artifacts, configs, validation sign-off) to be drafted under Phase 5.
-- Migration guide appendix for legacy consumers (see development plan Phase 5 backlog).
+- GPU integration test automation and benchmark export for persistent buffer shards (implementation merged; GPU CI still pending).
+- Migration guide appendix for legacy consumers (map CLI replacements; see development plan Phase 5 backlog).
+- Packaging, stakeholder approvals, and tagging mechanics tracked in the checklist below.
 
-## Release Checklist (Draft)
-- [ ] **Code freeze prep**: ensure main branch is green with `ruff`, `black --check --fast`, `mypy`, `python -m unittest`, `python tests/run_smoke_suite.py`.
-- [ ] **Persistent buffer shard validation**: GPU integration test + benchmark evidence outstanding (implementation + unit tests merged, see `docs/persistent_buffer_shard_plan.md`).
-- [ ] **Benchmark refresh**: re-run RAPT3 main/heavy jobs with and without shard recycling; capture VRAM deltas in `docs/performance_notes.md` and summarize in this draft.
-- [ ] **Documentation**: update README, developer guide, performance notes, and migration appendix; convert this draft into final release notes / CHANGELOG entry.
-- [ ] **Packaging**: bump version to 0.3.0 in `pyproject.toml`, regenerate distribution artifacts, and verify `pip install dist` works.
-- [ ] **Sign-off**: record approval from training, evaluation, and ops stakeholders; attach validation artefacts and smoke summaries to release checklist.
-- [ ] **Tag & publish**: create git tag `v0.3.0`, push to remotes, and archive legacy modules removal notes.
+## Release Checklist (Detailed)
+| Item | Owner | Status | Validation / Evidence | Notes / Dependencies |
+|------|-------|--------|-----------------------|----------------------|
+| Code freeze & CI gating | Core maintainers | In progress | `ruff check .`, `pytest -q`, `mypy`, `python tests/run_smoke_suite.py` | Re-run within 24h of tagging; ensure GPU sampler coverage passes in CI. |
+| Persistent buffer shard validation | Training | Blocked (waiting for CI GPU) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md` | Need automated GPU integration test + published benchmark export before sign-off. |
+| Heavy diagnostics benchmark documentation | Training | Completed (2025-09-25) | `docs/performance_notes.md`; metrics from latest heavy run | Re-run if logging pipeline changes or new hardware target is introduced. |
+| Migration guidance & docs sync | Docs | In progress | `docs/README.md`, `docs/developer_guide.md`, future migration appendix | Add appendix mapping legacy CLI to modular surfaces; cross-link release notes. |
+| Release notes & changelog finalisation | Docs | In progress | This draft (`docs/release_notes_draft.md`) | Freeze content before tagging; mirror into `CHANGELOG.md`. |
+| Packaging & version bump | Release | Pending | `pyproject.toml` currently 0.1.0; `python -m build` | Update to 0.3.0, build sdist/wheel, capture SHA256, and verify install in clean venv. |
+| Distribution smoke validation | Release | Pending | `pip install dist/*.whl`; `tests/run_smoke_suite.py` | Record environment + seed, ensure offline instructions available. |
+| Stakeholder sign-off | Training / Evaluation / Ops | Pending | Shared sign-off doc (TBD) | Collect approvals + attach validation evidence prior to tag. |
+| Tag & publish | Release | Pending | `git tag v0.3.0`, `git push --tags`, artefact upload checklist | Ensure legacy removal follow-ups scheduled for v0.3.1 window. |
 
 _Update this draft whenever new features land or validation milestones complete. Keep the dates consistent with `docs/development_plan.md`._
