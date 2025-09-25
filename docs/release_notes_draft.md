@@ -15,7 +15,7 @@ _Last updated: 2025-09-25_
 - [ ] Replace `python scripts/legacy/*.py` calls with `python -m selex_rbm.cli.*` equivalents.
 - [ ] Audit notebooks and downstream packages for `import selex_rbm_core`; swap to scoped imports (`selex_rbm.training`, `selex_rbm.analysis`, etc.).
 - [ ] Update internal runbooks to reference the modular config files under `config/`.
-- [ ] Confirm GPU jobs specify `main.recycle_gpu_sampling_caches` according to the desired memory profile.
+- [ ] Confirm GPU jobs specify `main.recycle_gpu_sampling_caches` according to the desired memory profile (see `docs/developer_guide.md` "GPU メモリ運用メモ").
 
 ## Validation Evidence (to date)
 - RAPT3 main 1000-epoch benchmark parity (2025-09-24): 0.0896 s/epoch vs legacy 0.09 s/epoch.

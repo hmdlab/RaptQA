@@ -71,3 +71,16 @@
 | 2025-09-30 | RAPT3 QUBO リグレッション | SQBM+/DA の出力 JSON を legacy 結果と diff、`docs/rapt3_production_validation.md` へ記録。 |
 | 2025-10-03 | v0.3.0 リリース候補締切 | 追加変更を凍結し、CHANGELOG / バージョン番号 / リリース手順をレビュー。 |
 | 2025-10-05 | v0.3.0 タグ & legacy 削除 | `selex_rbm.legacy` と `scripts/legacy/` を削除、リリースノート公開、タグ押下。 |
+
+## 9. GPU メモリ運用メモ (更新: 2025-09-25)
+
+- `main.recycle_gpu_sampling_caches` は 2025-09-24 時点で導入されたオプションです。デフォルトは `false` で legacy 実装と同じ VRAM 消費を維持します。
+- GPU メモリが逼迫するジョブでは、以下のように TOML で明示的に `true` を指定し、Pre-train から Main へ移る際に `train_onehot` や `test_onehot` キャッシュを破棄することで 80〜100 MiB 程度のピーク削減が見込めます。
+
+```toml
+[main]
+recycle_gpu_sampling_caches = true
+```
+
+- 有効化した場合は `docs/performance_notes.md` に記載された手順で VRAM/スループットを確認し、実測値を `docs/development_plan.md` の Progress Log へ追記してください。リリースノート草案（Validation Evidence）も忘れずに更新します。
+- 今後導入予定の persistent buffer shard 再利用 (`docs/persistent_buffer_shard_plan.md`) はこの設定と重畳して動作するため、挙動検証時には両方の組み合わせをカバーするテストケースを用意してください。

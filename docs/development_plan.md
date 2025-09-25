@@ -27,8 +27,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### Phase 3 – Cleanup, Hardening & Documentation
 - [x] Merge docs/README.md restructure once cross-checked with development plan and developer guide. (2025-09-25)
 - [x] Complete legacy surface audit: confirm remaining `selex_rbm.legacy` shims emit deprecation guidance and identify removal date in docs. (2025-09-25)
-- [ ] Refresh public docs after each major CLI change (ensure release notes draft stays current).
-  - _Status (2025-09-25)_: Core ref docs are aligned and `docs/release_notes_draft.md` now tracks the v0.3.0 story; remaining work is keeping the draft + release notes references in sync as CLI tweaks continue.
+- [x] Refresh public docs after each major CLI change (ensure release notes draft stays current). (2025-09-25)
+  - _Status (2025-09-25)_: README/Developer Guide now document `main.recycle_gpu_sampling_caches`; release notes link back to the guidance.
 
 ### Phase 4 – Performance & Behaviour Parity
 - [ ] Implement persistent buffer shard recycling (successor to "Phase 4 follow-up" backlog). Document configuration toggles and default behaviour.
@@ -79,6 +79,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Documented `main.recycle_gpu_sampling_caches` in README/developer guide and linked release notes; marked Phase 3 doc refresh complete. | `ruff check .`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py` (Seaborn cluster distance warnings expected). |
 | 2025-09-25 | Authored persistent buffer shard design note and drafted v0.3.0 release checklist. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Created release notes draft, expanded developer guidance, and documented Phase 3/4 status checkpoints. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Completed legacy surface audit; updated deprecation warnings to reference v0.3.0 (2025-10-05). | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
