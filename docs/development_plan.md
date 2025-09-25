@@ -38,7 +38,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
    - ✅ 2025-09-24: `num_solves=20`（timeout=10000 ms、top_k=1000、seed=4321）で重複 60/1000・トップ100重複 21/100、objective 中央値差 +0.64、Levenshtein(b→c) median 1。artefact: `.../ns20_sqbm/`。
    - ✅ 2025-09-24: `num_solves=50`（timeout=10000 ms、top_k=1000、seed=4321）で重複 111/1000・トップ100重複 30/100、objective 中央値差 +0.50、Levenshtein(b→c) median 1（c→b median 0）。artefact: `.../ns50_sqbm/`。
    - ✅ 2025-09-24: `num_solves=100`（timeout=10000 ms、top_k=1000、seed=4321）で重複 162/1000・トップ100重複 42/100、objective 中央値差 +0.33、Levenshtein(b→c) median 1（c→b median 0）。artefact: `.../ns100_sqbm/`。
-   - ▶ 次アクション: (a) SQBM `num_solves=200` 以上を長時間ジョブとしてスケジュールし、収束挙動と重複率を評価、(b) シミュレータ向けに CPU ヒューリスティック（SA/Tabu 等）を導入し、ハードウェア無しで legacy 分布を再現できるか検証。
+   - 🔚 2025-09-25: SQBM `num_solves=200` 以上の長時間ジョブは 10 分／60 分タイムアウトで失敗（Amplify 側応答待ちのまま）。ns20/ns50/ns100 の重複率分析で十分と判断し、当面は追加実行を見送る。
+   - ✅ 2025-09-25: legacy vs refactored の CUDA allocator dump を再分析し、top_k clamp・load_E_from・sampling cache 削除・chunk fallback の効果を表形式で `docs/performance_notes.md` に追記。Phase 4 follow-up として persistent buffer shard の検討項目を記録。
 8. 🟡 **Phase 4 Kick-off: GPU memory / throughput parity checks**（enable_heavy_logging=false + 10 epoch runs）
    - ✅ 2025-09-24: Added `config/rapt3_prod_memprobe.toml` + `scripts/probe_memory.py` to automate 10-epoch probes under `CUDA_VISIBLE_DEVICES=1`. Refactored CLI vs legacy shim now report identical peaks (21.8 GiB reserved / 22.5 GiB allocated, avg ≈0.524 s/epoch); see `docs/memory_probes/2025-09-24_{refactored,legacy}_topk1e11_loadEoff.json`.
    - ✅ 2025-09-24: Loading the legacy pretrain checkpoint (`load_E_from=…/epMain200000…/pretrained_E_in_BetaPottsRBM.pth`) caps VRAM at 2.93 GiB without throughput changes (JSON: `…_topk1e11_loadEon.json`), matching the observed 3 GiB plateau.
@@ -52,7 +53,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
    - ✅ 2025-09-25: チャンク幅スイープ結果を整理し、pre-train と本トレーニング評価での採用指針を `docs/performance_notes.md` に追記。GPU/CPU ベンチマークの差異と VRAM トレードオフ、fallback 運用（chunk=2048）の留意点を明文化。
    - ✅ 2025-09-25: `scripts/benchmark_pseudo_likelihood.py` を拡張し、バッチサイズ・チャンク幅スイープと CUDA ピークメモリ計測を自動化。GPU 実行（batch=8192, chunk ∈ {0, 2048}）の結果を `docs/benchmarks/2025-09-25_pseudo_likelihood_chunk_sweep.json` に記録し、pre-train で得たチャンク化の知見が本トレーニング評価にも適用可能かの比較材料を整備。
    - ✅ 2025-09-25: README および主要 TOML に heavy pseudo-likelihood / `top_k` / `chunk_size` の運用ガイドを追記し、フェーズ間で共通の設定指針を提示（docs/performance_notes.md の内容を反映）。
-   - ▶ 次アクション: legacy allocator dump vs refactored diff、VRAM downsizing options（e.g. persistent buffer shard / top_k clamp）を検討し、`docs/performance_notes.md` と Phase 4 の follow-up チケットへ反映。
+   - 🔄 2025-09-25: 次フェーズで persistent buffer shard 実装と sampling cache オフロード案を設計し、VRAM downsizing playbook の follow-up チケットへ反映する。
 
 ### Upcoming (Phase 5 – Release Preparation)
 - **Configuration catalogue & de-duplication:** classify every TOML by purpose (smoke / profiling / production / QUBO / legacy), prune near-duplicates, and add inline comments for critical fields. Publish a summary table in the README linking each workflow to its canonical config.
@@ -298,6 +299,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ---
 ## Change Log
+- **2025-09-25:** Summarised legacy vs refactored memory probes, published a VRAM downsizing playbook in `docs/performance_notes.md`, and flagged persistent buffer sharding as a Phase 4 follow-up.
+- **2025-09-25:** Attempted RAPT3 SQBM parity sweep (`num_solves=200`, `timeout_ms={10_000, 3_600_000}`, `top_k=1000`) twice; both runs hit Amplify-side timeouts without returning solutions. Decision: keep ns20/ns50/ns100 datasets as the parity baseline and defer additional SQBM shots unless new capacity becomes available.
 - **2025-09-24:** Compared the simulated ns200 QUBO solutions against the legacy ns1000 run: 0/1000 overlap across top candidates, median objective shifted by −44.5, nearest legacy neighbour distance rose from 3→15 (Δ+12), and top-200 sequences sit 17–26 mutations away (Hamming). Artefact: `ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/legacy_qubo_diff_summary.json`.
 - **2025-09-24:** Replayed the legacy checkpoint (epoch 199999) on SQBM with `num_solves=10`, `timeout_ms=10000`, `top_k=1000`; overlap 34/1000、objective median差 +0.72、Levenshtein(b→c) median 2。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns10_sqbm/`.
 - **2025-09-24:** SQBM 追試 (`seed=4322`, `num_solves=10`, `timeout_ms=10000`, `top_k=1000`) で重複 44/1000・トップ100重複 20/100・objective median差 +0.74 を確認。Artefact: `ep199999_k1000_wc2.5_mh0_to10000_ns10_seed4322_sqbm/`.

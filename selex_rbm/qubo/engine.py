@@ -57,7 +57,20 @@ class QuboEngine:
         cfg.output_dir = output_dir
 
         solver_mode = cfg.solver.mode.lower()
-        if solver_mode in {"sqbm", "fixstars", "fixstars-amplify", "amplify", "fujitsu", "fujitsu-da", "fujitsu-da4", "digital-annealer"} and not cfg.solver.token:
+        if (
+            solver_mode
+            in {
+                "sqbm",
+                "fixstars",
+                "fixstars-amplify",
+                "amplify",
+                "fujitsu",
+                "fujitsu-da",
+                "fujitsu-da4",
+                "digital-annealer",
+            }
+            and not cfg.solver.token
+        ):
             raise ValueError("Solver token is required for remote solver modes.")
         self.config = cfg
         return cfg

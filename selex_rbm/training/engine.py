@@ -233,6 +233,8 @@ class Trainer:
         # `prepare_sampling_resources` returns CPU loaders plus optional GPU
         # tensors that downstream sampling / evaluation code can reuse without
         # repeatedly materialising tensors.
+        subset_recycling = main_cfg.recycle_gpu_sampling_caches
+
         sampling = prepare_sampling_resources(
             dataset,
             train_indices=train_indices,
@@ -240,6 +242,7 @@ class Trainer:
             batch_size=batch_size,
             use_gpu_sampling=use_gpu_sampling,
             device=device,
+            recycle_subsets=subset_recycling,
         )
         log_cuda_memory("trainer:after_sampling", device)
 
@@ -268,27 +271,19 @@ class Trainer:
         )
 
         if sampling.gpu is not None:
-            # When GPU caching is enabled we reuse the tensor views throughout
-            # pretraining and main training to avoid repeated host→device
-            # transfers.
             gpu_sampling = sampling.gpu
             all_onehot = gpu_sampling.all_onehot
             all_bidx = gpu_sampling.all_bidx
             train_idx_tensor = gpu_sampling.train_indices
             test_idx_tensor = gpu_sampling.test_indices
-            train_onehot_tensor = gpu_sampling.train_onehot
-            train_bidx_tensor = gpu_sampling.train_bidx
-            test_onehot_tensor = gpu_sampling.test_onehot
-            test_bidx_tensor = gpu_sampling.test_bidx
+            if subset_recycling:
+                gpu_sampling.drop_subset_caches()
         else:
+            gpu_sampling = None
             all_onehot = None
             all_bidx = None
             train_idx_tensor = None
             test_idx_tensor = None
-            train_onehot_tensor = None
-            train_bidx_tensor = None
-            test_onehot_tensor = None
-            test_bidx_tensor = None
 
         # -----------------------------
         # 3) Round-wise read-count totals (train / test)
@@ -1682,12 +1677,12 @@ class Trainer:
                         cnt_recon_train += batch_size_train
                     avg_recon_train = sum_recon_train / max(cnt_recon_train, 1e-12)
                 else:
-                    assert train_onehot_tensor is not None
-                    assert train_bidx_tensor is not None
+                    assert gpu_sampling is not None
+                    train_onehot_cache, train_bidx_cache = gpu_sampling.materialise_train()
                     recon_dict_train, _ = compute_round_wise_recon_and_pl(
                         rbm,
-                        train_onehot_tensor,
-                        train_bidx_tensor,
+                        train_onehot_cache,
+                        train_bidx_cache,
                         device,
                         num_betas,
                         cd_steps=cd_steps_main,
@@ -1716,12 +1711,12 @@ class Trainer:
                         cnt_recon_test += batch_size_test
                     avg_recon_test = sum_recon_test / max(cnt_recon_test, 1e-12)
                 else:
-                    assert test_onehot_tensor is not None
-                    assert test_bidx_tensor is not None
+                    assert gpu_sampling is not None
+                    test_onehot_cache, test_bidx_cache = gpu_sampling.materialise_test()
                     recon_dict_test, _ = compute_round_wise_recon_and_pl(
                         rbm,
-                        test_onehot_tensor,
-                        test_bidx_tensor,
+                        test_onehot_cache,
+                        test_bidx_cache,
                         device,
                         num_betas,
                         cd_steps=cd_steps_main,
@@ -1740,14 +1735,9 @@ class Trainer:
 
                 # 3) Round-wise reconstruction error & pseudo-likelihood.
                 if use_gpu_sampling:
-                    assert train_onehot_tensor is not None
-                    assert train_bidx_tensor is not None
-                    assert test_onehot_tensor is not None
-                    assert test_bidx_tensor is not None
-                    train_onehot_eval = train_onehot_tensor
-                    train_bidx_eval = train_bidx_tensor
-                    test_onehot_eval = test_onehot_tensor
-                    test_bidx_eval = test_bidx_tensor
+                    assert gpu_sampling is not None
+                    train_onehot_eval, train_bidx_eval = gpu_sampling.materialise_train()
+                    test_onehot_eval, test_bidx_eval = gpu_sampling.materialise_test()
                 else:
                     train_onehot_eval = dataset.onehot_cpu.to(device)
                     train_bidx_eval = dataset.bidx_cpu.to(device)
@@ -1793,6 +1783,9 @@ class Trainer:
                 round_recon_history_test[ep] = recon_dict_te
                 round_pl_history_train[ep] = pl_dict_tr
                 round_pl_history_test[ep] = pl_dict_te
+
+                if use_gpu_sampling and subset_recycling and gpu_sampling is not None:
+                    gpu_sampling.drop_subset_caches()
 
                 avg_train_loss = sum_loss_ep / max(count_train_ep, 1e-12)
                 avg_test_loss = sum_test_loss_ / max(sum_test_count_, 1e-12)

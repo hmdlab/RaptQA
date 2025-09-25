@@ -76,6 +76,7 @@ class MainTrainingConfig:
     three_phase: bool = False
     use_gpu_sampling: bool = True
     pseudo_likelihood_chunk_size: int = 0
+    recycle_gpu_sampling_caches: bool = False
 
 
 @dataclass

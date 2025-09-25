@@ -75,11 +75,17 @@ class QuboComparisonResult:
         payload: dict[str, Any] = {
             "baseline": _stats_to_dict(self.baseline),
             "candidate": _stats_to_dict(self.candidate),
-            "overlaps": [asdict(item) | {"jaccard": item.jaccard_index()} for item in self.overlaps],
+            "overlaps": [
+                asdict(item) | {"jaccard": item.jaccard_index()} for item in self.overlaps
+            ],
             "hamming": [asdict(item) for item in self.hamming],
         }
-        payload["objective_delta"] = _diff_summary(self.candidate.objective, self.baseline.objective)
-        payload["dist1_delta_median"] = _delta(self.candidate.dist1.median, self.baseline.dist1.median)
+        payload["objective_delta"] = _diff_summary(
+            self.candidate.objective, self.baseline.objective
+        )
+        payload["dist1_delta_median"] = _delta(
+            self.candidate.dist1.median, self.baseline.dist1.median
+        )
         payload["orig_rank1_delta_median"] = _delta(
             self.candidate.orig_rank1.median, self.baseline.orig_rank1.median
         )
@@ -272,7 +278,9 @@ def _min_hamming_distances(source: np.ndarray, reference: np.ndarray) -> np.ndar
 
 def _distance_summary(label: str, top_n: int, distances: np.ndarray) -> HammingSummary:
     if distances.size == 0:
-        return HammingSummary(label=label, top_n=top_n, min_distance=None, median_distance=None, max_distance=None)
+        return HammingSummary(
+            label=label, top_n=top_n, min_distance=None, median_distance=None, max_distance=None
+        )
     return HammingSummary(
         label=label,
         top_n=top_n,
