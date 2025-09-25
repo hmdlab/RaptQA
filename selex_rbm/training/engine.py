@@ -1004,6 +1004,7 @@ class Trainer:
                             device,
                             idx_final,
                             cd_k_pre,
+                            pl_chunk_size=pre_cfg.pseudo_likelihood_chunk_size,
                         )
                         if memory_debug_enabled():
                             log_cuda_memory(f"pretrainE:epoch_{ep}:post_metrics_train", device)
@@ -1013,6 +1014,7 @@ class Trainer:
                             device,
                             idx_final,
                             cd_k_pre,
+                            pl_chunk_size=pre_cfg.pseudo_likelihood_chunk_size,
                         )
                         if memory_debug_enabled():
                             log_cuda_memory(f"pretrainE:epoch_{ep}:post_metrics_test", device)
@@ -1691,6 +1693,7 @@ class Trainer:
                         cd_steps=cd_steps_main,
                         single_random_site=True,
                         batch_size=batch_size,
+                        pl_chunk_size=main_cfg.pseudo_likelihood_chunk_size,
                     )
                     numerator = 0.0
                     denom = 0.0
@@ -1724,6 +1727,7 @@ class Trainer:
                         cd_steps=cd_steps_main,
                         single_random_site=True,
                         batch_size=batch_size,
+                        pl_chunk_size=main_cfg.pseudo_likelihood_chunk_size,
                     )
                     numerator = 0.0
                     denom = 0.0
@@ -1759,6 +1763,7 @@ class Trainer:
                     cd_steps=cd_steps_main,
                     single_random_site=True,
                     batch_size=batch_size,
+                    pl_chunk_size=main_cfg.pseudo_likelihood_chunk_size,
                 )
                 recon_dict_te, pl_dict_te = compute_round_wise_recon_and_pl(
                     rbm,
@@ -1769,6 +1774,7 @@ class Trainer:
                     cd_steps=cd_steps_main,
                     single_random_site=True,
                     batch_size=batch_size,
+                    pl_chunk_size=main_cfg.pseudo_likelihood_chunk_size,
                 )
                 # Aggregate -log pseudo-likelihood across rounds.
                 sum_w_train = sum_val_train = sum_w_test = sum_val_test = 0.0
