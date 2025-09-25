@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import heapq
+import os
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -58,6 +60,18 @@ def _iter_sequences_for_round(dataset: RnaSeqBetaDataset, round_number: int):
         yield seq, rc
 
 
+_CHUNK_ENV = "SELEX_RBM_QUBO_CDIST_CHUNK"
+
+
+def _resolve_cdist_chunk_size() -> int:
+    value = os.getenv(_CHUNK_ENV, "2048")
+    try:
+        size = int(value)
+    except ValueError:
+        size = 2048
+    return max(1, size)
+
+
 def annotate_nearest_neighbours(
     solutions: Sequence[QuboSolution],
     reference: ReferenceSequences,
@@ -67,29 +81,63 @@ def annotate_nearest_neighbours(
         return
 
     queries = [sol.sequence for sol in solutions]
-    dist_matrix = cdist(queries, reference.sequences, scorer=Levenshtein.distance)
+    ref_sequences = reference.sequences
+    candidate_upper = min(max(near_k * 5, 32), len(ref_sequences))
+    if candidate_upper == 0:
+        return
 
-    for row_idx, sol in enumerate(solutions):
-        distances = dist_matrix[row_idx]
-        candidate_count = min(max(near_k * 5, 32), distances.size)
-        idx_small = np.argpartition(distances, candidate_count - 1)[:candidate_count]
-        lex_order = np.lexsort(
-            (
-                [reference.sequences[i] for i in idx_small],
-                [reference.rank_map[reference.sequences[i]] for i in idx_small],
-                distances[idx_small],
+    max_query_len = max(len(seq) for seq in queries)
+    max_ref_len = max(len(seq) for seq in ref_sequences)
+    max_possible_dist = max(max_query_len, max_ref_len)
+    dtype = np.uint16 if max_possible_dist <= np.iinfo(np.uint16).max else np.uint32
+    chunk_size = _resolve_cdist_chunk_size()
+
+    for sol in solutions:
+        heap: list[tuple[int, int]] = []  # (-distance, ref_idx)
+        distance_by_idx: dict[int, int] = {}
+        seq = sol.sequence
+        for start in range(0, len(ref_sequences), chunk_size):
+            chunk = ref_sequences[start : start + chunk_size]
+            distances = cdist(
+                [seq],
+                chunk,
+                scorer=Levenshtein.distance,
+                dtype=dtype,
+                workers=-1,
+            )[0]
+            for offset, dist_value in enumerate(distances):
+                ref_idx = start + offset
+                dist_int = int(dist_value)
+                if len(heap) < candidate_upper:
+                    heapq.heappush(heap, (-dist_int, ref_idx))
+                    distance_by_idx[ref_idx] = dist_int
+                elif dist_int < -heap[0][0]:
+                    removed = heapq.heapreplace(heap, (-dist_int, ref_idx))
+                    distance_by_idx.pop(removed[1], None)
+                    distance_by_idx[ref_idx] = dist_int
+
+        if not heap:
+            sol.nearest = []
+            continue
+
+        candidates = [(-score, idx) for score, idx in heap]
+        candidates.sort(
+            key=lambda item: (
+                item[0],
+                reference.rank_map.get(ref_sequences[item[1]], 0),
+                ref_sequences[item[1]],
             )
         )
-        order = idx_small[lex_order][:near_k]
+        order = [idx for _, idx in candidates[:near_k]]
         neighbours = []
         for idx in order:
-            seq = reference.sequences[idx]
+            ref_seq = ref_sequences[idx]
             neighbours.append(
                 {
-                    "seq": seq,
-                    "dist": int(distances[idx]),
-                    "orig_count": reference.count_map.get(seq, 0.0),
-                    "orig_rank": reference.rank_map.get(seq, 0),
+                    "seq": ref_seq,
+                    "dist": distance_by_idx.get(idx, int(Levenshtein.distance(seq, ref_seq))),
+                    "orig_count": reference.count_map.get(ref_seq, 0.0),
+                    "orig_rank": reference.rank_map.get(ref_seq, 0),
                 }
             )
         sol.nearest = neighbours

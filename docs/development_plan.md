@@ -35,6 +35,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [ ] Add integration test (GPU-enabled) that executes trainer with `main.recycle_gpu_sampling_caches=true` once GPU CI resources are available; add deterministic seed documentation.
 - [ ] Monitor heavy logging cost: capture updated benchmarks post-buffer work and publish in `docs/performance_notes.md`.
   - _Status (2025-09-25)_: GPU sampling cache recycling landed on 2025-09-24 with VRAM playbook updates. Design doc (`docs/persistent_buffer_shard_plan.md`) now outlines the shard manager, config flag, test matrix, and benchmarks; next steps are to implement, test (GPU+CPU fallback), and refresh heavy logging metrics.
+- [x] Stream Levenshtein nearest-neighbour annotation to avoid dense distance matrices and document tunables. (2025-09-25)
+  - _Status (2025-09-25)_: `annotate_nearest_neighbours` now chunks RapidFuzz `cdist` calls (`SELEX_RBM_QUBO_CDIST_CHUNK`, default 2048) and keeps only top candidates in a heap. Synthetic 3k×5k run now increases RSS by <1 MiB (previously ≈+58 MiB with the dense matrix); production config `config/qubo_rapt3.toml` pins the simulated solver to CPU to prevent GPU thrash.
 
 ### Phase 5 – Release Preparation
 - [ ] Draft v0.3.0 release checklist (artifacts, configs, documentation sign-off, regression evidence).
@@ -79,6 +81,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Chunked RapidFuzz Levenshtein calls to cap memory, added unit coverage and env hook for chunk sizing. | `ruff check .`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`; synthetic 3k×5k scan now adds <1 MiB RSS (was ≈+58 MiB). |
 | 2025-09-25 | Forced QUBO simulated solver to default to CPU, exposed `simulation_device` override, and logged the runtime device to avoid GPU thrash. | `ruff check .`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Documented `main.recycle_gpu_sampling_caches` in README/developer guide and linked release notes; marked Phase 3 doc refresh complete. | `ruff check .`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py` (Seaborn cluster distance warnings expected). |
 | 2025-09-25 | Authored persistent buffer shard design note and drafted v0.3.0 release checklist. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |

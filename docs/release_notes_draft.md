@@ -7,6 +7,7 @@ _Last updated: 2025-09-25_
 - GPU sampling cache recycling landed with opt-in toggle (`main.recycle_gpu_sampling_caches`) and VRAM usage guide; legacy behaviour remains default.
 - Documentation refresh aligns README, developer guide, and development plan with the refactored workflow and deprecation timeline for `selex_rbm.legacy`.
 - Simulated QUBO solver locks to CPU (`solver.simulation_device = "cpu"`) unless explicitly overridden, preventing accidental GPU thrash on shared nodes.
+- RapidFuzz Levenshtein nearest-neighbour lookup now streams per-chunk, slashing memory spikes during QUBO post-processing; chunk size tunable via `SELEX_RBM_QUBO_CDIST_CHUNK`.
 
 ## Breaking Changes (Effective 2025-10-05)
 - `selex_rbm.legacy` namespace and `scripts/legacy/*` wrappers will be removed in the v0.3.0 tag. Deprecation warnings now reference the target date explicitly.

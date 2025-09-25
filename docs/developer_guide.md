@@ -85,3 +85,4 @@ recycle_gpu_sampling_caches = true
 - 有効化した場合は `docs/performance_notes.md` に記載された手順で VRAM/スループットを確認し、実測値を `docs/development_plan.md` の Progress Log へ追記してください。リリースノート草案（Validation Evidence）も忘れずに更新します。
 - 今後導入予定の persistent buffer shard 再利用 (`docs/persistent_buffer_shard_plan.md`) はこの設定と重畳して動作するため、挙動検証時には両方の組み合わせをカバーするテストケースを用意してください。
 - QUBO シミュレータ (`selex_rbm.cli.qubo`, `solver.mode = "simulated"`) は `simulation_device = "cpu"` を既定とし、resolved config / summary へデバイスを記録します。GPU ノードでのスラッシングを避けるため、GPU 検証が必要なケース以外では値を変更しないでください。
+- QUBO ソリューションの近傍マッチングは RapidFuzz `cdist` をチャンク化して実行します。チャンクサイズは `SELEX_RBM_QUBO_CDIST_CHUNK`（既定 2048）で調整可能ですが、過度に大きくすると再びメモリ使用量が跳ね上がるので注意。
