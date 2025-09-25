@@ -39,6 +39,12 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [ ] Prepare migration guide appendix summarising legacy → modular CLI mapping.
 - [ ] Plan smoke + regression suite cadence for post-release maintenance.
 
+## Post v0.3.0 Backlog (Scheduled)
+- **Training pipeline modularisation (kick-off 2025-10-06):** Split `Trainer` into service-focused modules, add per-service unit tests, and document naming/architecture updates before wider refactors.
+- **Data & evaluation helper unification (target 2025-10-09):** Extract shared split/top-N helpers, rewire training/eval consumers, and add regression coverage plus developer guide notes.
+- **Sampler scalability & VRAM fallback (target 2025-10-13):** Implement automatic GPU fallback/chunking with observability and low-memory regression tests; capture guidance in performance notes.
+- **Single-round SingleBeta workflow (target 2025-10-16):** Define requirements, extend CLI/config support, add toy_data_10 integration tests, and document limitations vs multi-β flow.
+
 ## Recently Completed
 - **2025-09-25:** Synced `docs/README.md` with development/developer guides, cleaned numbering, and reinforced cross-links.
 - **2025-09-25:** Reorganised this development plan for clarity (phase summary, active objectives, concise backlog).
@@ -52,6 +58,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Restored post v0.3.0 backlog section to capture scheduled refactors. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Synced `docs/README.md` with development/developer guides; updated legacy timeline notes. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Restructured `docs/development_plan.md` (this edit) to reflect active roadmap and backlog. | Docs only; no code/tests affected. |
 | 2025-09-24 | Implemented GPU sampling cache recycling & VRAM playbook. | `python -m unittest`, `tests/run_smoke_suite.py`, lint/type suite green. |
