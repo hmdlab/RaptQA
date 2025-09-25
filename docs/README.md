@@ -276,7 +276,7 @@ export AMPLIFY_TOKEN_SQBM=SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF
 python -m selex_rbm.cli.qubo --config config/qubo_toy.toml
 ```
 結果はチェックポイントディレクトリ配下に保存されます。トークンが未設定の場合は実行時にエラーを返します。
-- `[solver]` セクション: `mode` や `simulation_samples` に加えて `simulation_device` を指定できます。デフォルトは `"cpu"` で、ローカルシミュレータが GPU を専有しないようにしています。GPU 上で挙動を検証したい場合のみ `"cuda:0"` や `"auto"` を明示してください。Resolved config とサマリーには実際に使用したデバイスが記録されます。
+- `[solver]` セクション: `mode` や `simulation_samples` に加えて `simulation_device` を指定できます。デフォルトは `"auto"` で、CUDA が利用可能な場合は `cuda:0` を選択し、デバイスが見つからない・初期化に失敗した場合は自動的に CPU へフォールバックします。GPU を使いたくない場合は明示的に `"cpu"` を設定してください。Resolved config とサマリーには実際に使用したデバイスが記録されます。
 
 ### 6.4 スモークテスト
 ```

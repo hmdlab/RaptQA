@@ -7,7 +7,7 @@ _Last updated: 2025-09-25_
 - GPU sampling cache recycling landed with opt-in toggle (`main.recycle_gpu_sampling_caches`) and VRAM usage guide; legacy behaviour remains default.
 - Persistent buffer shard recycling (`main.recycle_buffer_shards`) keeps GPU sampling caches warm while avoiding repeated reallocations; automatic CPU fallback added for low-memory nodes.
 - Documentation refresh aligns README, developer guide, and development plan with the refactored workflow and deprecation timeline for `selex_rbm.legacy`.
-- Simulated QUBO solver locks to CPU (`solver.simulation_device = "cpu"`) unless explicitly overridden, preventing accidental GPU thrash on shared nodes.
+- Simulated QUBO solver now defaults to GPU-first auto selection (`solver.simulation_device = "auto"`) with graceful CPU fallback, keeping shared nodes safe while enabling effortless GPU validation.
 - RapidFuzz Levenshtein nearest-neighbour lookup now streams per-chunk, slashing memory spikes during QUBO post-processing; chunk size tunable via `SELEX_RBM_QUBO_CDIST_CHUNK`.
 
 ## Breaking Changes (Effective 2025-10-05)

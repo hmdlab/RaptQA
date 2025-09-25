@@ -289,9 +289,18 @@ class SimulatedSolver(BaseSolver):
         self.burn_in = burn_in
 
         if device is None:
-            cfg_device = (self.config.simulation_device or "cpu").strip()
+            cfg_device = (self.config.simulation_device or "auto").strip()
             if cfg_device.lower() == "auto":
-                device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+                device = torch.device("cpu")
+                if torch.cuda.is_available() and torch.cuda.device_count() > 0:
+                    try:
+                        candidate = torch.device("cuda:0")
+                        # Eagerly verify device visibility to avoid late failures when transferring weights.
+                        idx = candidate.index if candidate.index is not None else 0
+                        _ = torch.cuda.get_device_name(idx)
+                        device = candidate
+                    except Exception:  # pragma: no cover - defensive fallback
+                        device = torch.device("cpu")
             else:
                 try:
                     device = torch.device(cfg_device)

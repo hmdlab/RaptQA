@@ -156,8 +156,11 @@ def test_fujitsu_solver_supports_time_limit(monkeypatch, stub_problem, stub_ampl
     assert client.set_one_way_one_hot_groups is True
 
 
-def test_simulated_solver_device_defaults_cpu():
-    cfg = SolverConfig(mode="simulated", simulation_device="cpu")
+def test_simulated_solver_default_auto_uses_cpu_without_gpu(monkeypatch):
+    monkeypatch.setattr(solvers.torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(solvers.torch.cuda, "device_count", lambda: 0)
+
+    cfg = SolverConfig(mode="simulated")
     solver = solvers.get_solver("simulated", cfg)
     assert isinstance(solver, solvers.SimulatedSolver)
     assert str(solver.device) == "cpu"
@@ -165,12 +168,36 @@ def test_simulated_solver_device_defaults_cpu():
 
 def test_simulated_solver_device_auto_prefers_cuda(monkeypatch):
     monkeypatch.setattr(solvers.torch.cuda, "is_available", lambda: True)
-    cfg = SolverConfig(mode="simulated", simulation_device="auto")
+    monkeypatch.setattr(solvers.torch.cuda, "device_count", lambda: 1)
+    monkeypatch.setattr(solvers.torch.cuda, "get_device_name", lambda _: "Fake GPU")
+
+    cfg = SolverConfig(mode="simulated")
     solver = solvers.get_solver("simulated", cfg)
     assert isinstance(solver.device, torch.device)
-    assert solver.device.type in {"cuda", "cpu"}
-    if solver.device.type == "cuda":
-        assert solver.device.index == 0
+    assert solver.device.type == "cuda"
+    assert solver.device.index == 0
+
+
+def test_simulated_solver_auto_falls_back_when_device_check_fails(monkeypatch):
+    monkeypatch.setattr(solvers.torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(solvers.torch.cuda, "device_count", lambda: 1)
+
+    def _raise(_):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(solvers.torch.cuda, "get_device_name", _raise)
+
+    cfg = SolverConfig(mode="simulated")
+    solver = solvers.get_solver("simulated", cfg)
+    assert isinstance(solver.device, torch.device)
+    assert solver.device.type == "cpu"
+
+
+def test_simulated_solver_respects_explicit_cpu():
+    cfg = SolverConfig(mode="simulated", simulation_device="cpu")
+    solver = solvers.get_solver("simulated", cfg)
+    assert isinstance(solver, solvers.SimulatedSolver)
+    assert str(solver.device) == "cpu"
 
 
 def test_simulated_solver_invalid_device_raises():
