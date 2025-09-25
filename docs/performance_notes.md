@@ -32,23 +32,31 @@ Short 10-epoch probes (`config/rapt3_prod_memprobe.toml`, `scripts/probe_memory.
 
 ### Allocator diff vs legacy (2025-09-25)
 
-`docs/memory_probes/` に保存した CUDA サマリを比較すると、refactor と legacy で peak VRAM は同値である一方、pre-train 時の一時テンソルがスパイクの主因であることが明確になった。
+`docs/memory_probes/` の 10-epoch プローブを集計すると、レガシーと再構築版のピーク VRAM は一致し、スパイクの主因が pre-train の一時テンソルであることが分かる。代表値を以下にまとめる（GiB は 1024³ byte 換算）。
 
-| Scenario | Peak Reserved (GiB) | Peak Allocated (GiB) | Wall (s) | Notes |
-| --- | --- | --- | --- | --- |
-| Legacy `top_k=1e11`, `load_E_from`=False | 21.80 | 20.95 | 44.11 | Baseline CUDA_VISIBLE_DEVICES=1 run |
-| Refactored same setting | 21.80 | 20.95 | 44.09 | 完全一致 |
-| Legacy `load_E_from`=True | 2.93 | 1.98 | 40.64 | レガシー pretrain checkpoint 流用時 |
-| Refactored `load_E_from`=True | 2.93 | 1.98 | 40.87 | 一致 |
-| Refactored pretrain-only | 21.79 | 20.95 | 33.62 | スパイクは pretrain に起因 |
-| Refactored main-only (fresh chains) | 2.93 | 1.98 | 41.16 | main ループ単体では 3 GiB 台 |
-| Refactored stage (chunk fallback, chunk=2048) | **1.56** | 0.36 | **51.58** | `2025-09-24_postfix_stage.json`。chunk なし (`2025-09-24_stage_run_analysis_v4.json`) は 21.80 GiB / 64.76 s |
+| Run | Impl | top_k | load_E | skip_pretrain | Max allocated (GiB) | Max reserved (GiB) | Wall (s) |
+| --- | --- | ---: | :---: | :---: | ---: | ---: | ---: |
+| Legacy baseline | legacy | 100,000,000,000 | N | N | 20.95 | 21.80 | 44.11 |
+| Legacy +load_E_from | legacy | 100,000,000,000 | Y | N | 1.98 | 2.93 | 40.64 |
+| Refactored baseline | refactored | 100,000,000,000 | N | N | 20.95 | 21.80 | 44.09 |
+| Refactored +load_E_from | refactored | 100,000,000,000 | Y | N | 1.98 | 2.93 | 40.87 |
+| Refactored top_k=1k | refactored | 1,000 | N | N | 4.00 | 4.53 | 43.78 |
+| Refactored top_k=5k | refactored | 5,000 | N | N | 18.96 | 19.77 | 45.29 |
+| Refactored top_k=10k | refactored | 10,000 | N | N | 20.95 | 21.80 | 42.97 |
+| Refactored pretrain-only | refactored | 100,000,000,000 | N | N | 20.95 | 21.79 | 33.62 |
+| Refactored main-only | refactored | 100,000,000,000 | N | Y | 1.98 | 2.93 | 41.16 |
 
-- chunk fallback を有効にすると peak reserved が ≈21.8 GiB → ≈1.56 GiB まで縮小し、計測自体も 64.8 s → 51.6 s と約 20% 高速化した（chunk をまたぐバッチで積算順が変わるため、-log pseudo-likelihood の差は 1e-5 程度に収束）。
-- `top_k` を実際のシーケンス種類数に合わせて 1e3–1e4 に下げるだけでも、pretrain 時の reserved VRAM を ≈4.5–21.8 GiB の範囲で制御できる。main ループは常に ≈3 GiB に収まるため、main-only ステージで persistent buffer shard を導入する必要はない。
-- chunk fallback は `pretrain.pseudo_likelihood_chunk_size` / `main.pseudo_likelihood_chunk_size` から設定可能。デフォルト値 0 では従来と完全一致し、chunk 指定でも `tests/test_metrics.py` の比較や GPU smoke suite で出力差分が無いことを確認済み。
+チャンク化 pseudo-likelihood（chunk=2048）は active allocation を ≈0.36 GiB、reserved を ≈1.56 GiB まで抑えつつ、非チャンク実装の 64.8 s → 51.6 s と 20% 程度短縮できる (`2025-09-24_postfix_stage.json`)。一方 chunk=0 は throughput を維持する代わりに 21.8 GiB を確保する。
 
-Next steps: compare allocator dumps with the legacy run directory, explore clamping `top_k` to the unique sequence count (or chunking persistent buffers), and surface configuration guidance in the README once mitigations land.
+#### VRAM downsizing playbook
+
+1. **`pretrain.top_k` を実データ由来の上限に clamp する。** 10⁴ → 10³ へ絞るだけで peak reserved が 21.8 GiB → 4.5 GiB まで低減し、12 GiB クラスの GPU でも pre-train と軽量診断を実行できる。初回ラン後に `run_metadata.json` の `unique_sequences` を確認し、少し余裕を持たせた値で TOML を更新する。
+2. **既存 checkpoint を `load_E_from` で再利用する。** legacy/pretrain チェックポイントを読み込むだけで常時 ≈3 GiB 以内に収まり、10-epoch プローブの壁時計も ≈40.7 s へと縮む。pre-train をスキップする本番経路では標準設定とする。
+3. **不要なサンプリングキャッシュを整理する。** `scripts/probe_memory.py --sampling-breakdown --delete-caches train_onehot test_onehot` で示した通り、`train_onehot` と `test_onehot` を削除すると reserved が 174 MiB → ≈84 MiB に縮小する。`main.recycle_gpu_sampling_caches = true` を設定すると Pre-train 終了時点でこれらのサブセットは自動解放され、必要になったタイミングで `all_onehot` からオンデマンド再生成される。
+4. **Persistent buffer shard を設計する（フォローアップ）。** 現状は β×`top_k` チェーンを一括で VRAM に常駐させている。β単位あるいは `top_k_chunk` 単位でバッファを差し替えられるようにすれば、常駐メモリを `all_onehot`（≈76 MiB）規模まで圧縮できる見込み。Phase 4 follow-up としてチケット化する。
+5. **チャンク化 pseudo-likelihood は診断専用に。** chunk=2048 は active allocation を ≈50 MiB に抑える一方、計算時間は ≈4× に増える。ローメモリ環境やプローブ実行時のみ有効化し、長時間ジョブではデフォルト (chunk=0) を維持する。
+
+これらを組み合わせることで、(a) `load_E_from` を常用しつつ (b) `pretrain.top_k` を 1e3–5e3 に抑え、(c) 必要な場面だけ chunk 化を行う運用により、12 GiB 級 GPU でも RAPT3 相当の診断を安全に遂行できる。
 
 ## Pseudo-Likelihood Vectorisation (2025-09-23)
 

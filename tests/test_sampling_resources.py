@@ -1,0 +1,83 @@
+import torch
+
+from selex_rbm.training.sampling import prepare_sampling_resources
+
+
+class TinyDataset:
+    def __init__(self, device: torch.device) -> None:
+        self.device = device
+        # Two sequences, beta indices 0 and 1.
+        onehot_a = torch.zeros(4, 4)
+        onehot_a[0, 0] = 1
+        onehot_a[1, 1] = 1
+        onehot_a[2, 2] = 1
+        onehot_a[3, 3] = 1
+        onehot_b = 1 - onehot_a
+        self.records = [
+            (onehot_a, torch.tensor(0, dtype=torch.long), 1.0, 0),
+            (onehot_b, torch.tensor(1, dtype=torch.long), 2.0, 1),
+        ]
+        self.id_to_seq = {0: "ACGU", 1: "UGCA"}
+
+    def __len__(self) -> int:
+        return len(self.records)
+
+    def __getitem__(self, idx: int):
+        return self.records[idx]
+
+    def get_full_record(self, idx: int):
+        return self.records[idx]
+
+    def to_gpu_tensors(self, device: torch.device):
+        onehots = torch.stack([rec[0] for rec in self.records]).to(device)
+        bidx = torch.stack([rec[1] for rec in self.records]).to(device)
+        seq_ids = torch.tensor([rec[3] for rec in self.records], device=device)
+        return onehots, bidx, seq_ids
+
+
+def _device() -> torch.device:
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    return torch.device("cpu")
+
+
+def test_prepare_sampling_resources_recycle():
+    device = _device()
+    dataset = TinyDataset(device)
+    sampling = prepare_sampling_resources(
+        dataset,
+        train_indices=[0],
+        test_indices=[1],
+        batch_size=1,
+        use_gpu_sampling=True,
+        device=device,
+        recycle_subsets=True,
+    )
+    assert sampling.gpu is not None
+    gpu = sampling.gpu
+    assert gpu.recycle_subsets is True
+    assert gpu.train_onehot is None
+    # Materialise on demand
+    train_onehot, train_bidx = gpu.materialise_train()
+    assert train_onehot.size(0) == 1
+    assert train_bidx.shape == torch.Size([1])
+    gpu.drop_subset_caches()
+    assert gpu.train_onehot is None
+
+
+def test_prepare_sampling_resources_default_keeps_cache():
+    device = _device()
+    dataset = TinyDataset(device)
+    sampling = prepare_sampling_resources(
+        dataset,
+        train_indices=[0],
+        test_indices=[1],
+        batch_size=1,
+        use_gpu_sampling=True,
+        device=device,
+    )
+    assert sampling.gpu is not None
+    gpu = sampling.gpu
+    assert gpu.recycle_subsets is False
+    assert gpu.train_onehot is not None
+    assert gpu.test_onehot is not None

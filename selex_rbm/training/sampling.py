@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, Sequence
+from typing import Any, Optional, Sequence, Tuple
 
 import torch
 from torch.utils.data import DataLoader, Dataset, Subset, WeightedRandomSampler
@@ -25,10 +25,33 @@ class GpuSamplingTensors:
     all_bidx: torch.Tensor
     train_indices: torch.Tensor
     test_indices: torch.Tensor
-    train_onehot: torch.Tensor
-    train_bidx: torch.Tensor
-    test_onehot: torch.Tensor
-    test_bidx: torch.Tensor
+    train_onehot: Optional[torch.Tensor]
+    train_bidx: Optional[torch.Tensor]
+    test_onehot: Optional[torch.Tensor]
+    test_bidx: Optional[torch.Tensor]
+    recycle_subsets: bool = False
+
+    def materialise_train(self) -> Tuple[torch.Tensor, torch.Tensor]:
+        if self.train_onehot is None or self.train_bidx is None:
+            self.train_onehot = self.all_onehot[self.train_indices]
+            self.train_bidx = self.all_bidx[self.train_indices]
+        return self.train_onehot, self.train_bidx
+
+    def materialise_test(self) -> Tuple[torch.Tensor, torch.Tensor]:
+        if self.test_onehot is None or self.test_bidx is None:
+            self.test_onehot = self.all_onehot[self.test_indices]
+            self.test_bidx = self.all_bidx[self.test_indices]
+        return self.test_onehot, self.test_bidx
+
+    def drop_subset_caches(self) -> None:
+        if not self.recycle_subsets:
+            return
+        self.train_onehot = None
+        self.train_bidx = None
+        self.test_onehot = None
+        self.test_bidx = None
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
 
 @dataclass
@@ -124,6 +147,7 @@ def prepare_sampling_resources(
     pin_memory: bool = True,
     persistent_workers: bool = True,
     prefetch_factor: int = 4,
+    recycle_subsets: bool = False,
 ) -> SamplingResources:
     """Build reusable sampling artefacts for the training pipeline."""
 
@@ -190,23 +214,31 @@ def prepare_sampling_resources(
                 f"test_idx_tensor={format_bytes(tensor_nbytes(test_idx_tensor))} (len={test_idx_tensor.numel()})"
             )
             log_cuda_memory("sampling:indices", device, extra=extra)
+        if recycle_subsets:
+            train_onehot_tensor = None
+            train_bidx_tensor = None
+            test_onehot_tensor = None
+            test_bidx_tensor = None
+        else:
+            train_onehot_tensor = all_onehot[train_idx_tensor]
+            train_bidx_tensor = all_bidx[train_idx_tensor]
+            test_onehot_tensor = all_onehot[test_idx_tensor]
+            test_bidx_tensor = all_bidx[test_idx_tensor]
         gpu_tensors = GpuSamplingTensors(
             all_onehot=all_onehot,
             all_bidx=all_bidx,
             train_indices=train_idx_tensor,
             test_indices=test_idx_tensor,
-            train_onehot=all_onehot[train_idx_tensor],
-            train_bidx=all_bidx[train_idx_tensor],
-            test_onehot=all_onehot[test_idx_tensor],
-            test_bidx=all_bidx[test_idx_tensor],
+            train_onehot=train_onehot_tensor,
+            train_bidx=train_bidx_tensor,
+            test_onehot=test_onehot_tensor,
+            test_bidx=test_bidx_tensor,
+            recycle_subsets=recycle_subsets,
         )
         if memory_debug_enabled():
             extra = (
-                f"train_onehot={format_bytes(tensor_nbytes(gpu_tensors.train_onehot))} "
-                f"shape={tuple(gpu_tensors.train_onehot.shape)}, "
-                f"train_bidx={format_bytes(tensor_nbytes(gpu_tensors.train_bidx))}; "
-                f"test_onehot={format_bytes(tensor_nbytes(gpu_tensors.test_onehot))}, "
-                f"test_bidx={format_bytes(tensor_nbytes(gpu_tensors.test_bidx))}"
+                f"train_indices={train_idx_tensor.numel()}, test_indices={test_idx_tensor.numel()}, "
+                f"subset_cached={'no' if recycle_subsets else 'yes'}"
             )
             log_cuda_memory("sampling:gpu_slices", device, extra=extra)
 
