@@ -18,11 +18,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **4. Performance & Behaviour Parity** | Guarantee refactored trainers match legacy throughput and outputs. | GPU memory parity plan (pretrain), feature invariants, regression checklists | 🟡 In progress |
 | **5. Release Preparation** | Final polish ahead of handoff. | Configuration catalogue, README onboarding refresh, release checklist | 🔴 Not started |
 
-## Current Focus (2025-09-24)
-- Phase 4 GPU memory / throughput parity probes (`CUDA_VISIBLE_DEVICES=1`, 10-epoch runs) and comparison against legacy entry points.
-- Capture allocator snapshots + per-epoch timing deltas (`docs/memory_probes/*.json`) and summarise takeaways in `docs/performance_notes.md`.
-- Keep unit/smoke suites green while iterating on parity fixes; schedule longer RAPT3 regressions once short probes are stable.
-- For a concise “current state / next steps” snapshot, refer to `docs/work_notebook.md`. Update this notebook whenever the chat is reset so the prompt-driven workflow can resume via this plan.
+## Current Focus (2025-09-25)
+- RAPT3 本番相当ジョブの速度・挙動検証を継続し、pretrain フェーズのメモリ使用量を削減するコード改修（persistent buffer の削減、half precision 対応など）を実装・検証して docs/rapt3_production_validation.md に反映する。
+- v0.3.0 リリース候補までに必要なテスト強化（「Pre-release Validation Enhancements」）を実装し、CI で常時実行できるよう整備。
+- Phase 3.5 の RAPT3 / CDga7 リグレッション結果を確認し、docs/README.md や developer guide と整合させる最終ドキュメントチェックを実施。
+- リリース後に着手するバックログ（Trainer モジュール分割とデータ/評価統合）の準備作業をタスク化し、依存関係を洗い出す。
 
 
 ## Work Breakdown
@@ -57,6 +57,22 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### Upcoming (Phase 5 – Release Preparation)
 - **Configuration catalogue & de-duplication:** classify every TOML by purpose (smoke / profiling / production / QUBO / legacy), prune near-duplicates, and add inline comments for critical fields. Publish a summary table in the README linking each workflow to its canonical config.
 - **README onboarding overhaul:** restructure the top-level README so a first-time contributor can go from preprocessing → training → evaluation → QUBO without consulting the entire docs tree; include a “full analysis checklist” that references the cleaned config set.
+
+## Post v0.3.0 Backlog (Scheduled)
+- **Training pipeline modularisation (kick-off after v0.3.0 tag, target 2025-10-06):**
+  - Decompose `selex_rbm.training.engine.Trainer` into discrete services (dataset prep, sampler management, pretrain runner, main loop executor, evaluation hooks).
+  - Publish clear interfaces under `selex_rbm/training/services/` (or equivalent) with unit tests per component so future changes land as focused diffs.
+  - Preserve legacy CLI/`run_training` entry points via a thin coordinator to minimise churn for external callers during the 0.3.x cycle.
+- **Data/evaluation integration hardening (start post-release, target 2025-10-09):**
+  - Extract shared helpers for split handling and top-N sequence selection from `selex_rbm/eval/engine.py` into a reusable data module.
+  - Re-wire training and evaluation flows to consume the shared utilities, add regression tests for split integrity, and document the API in `docs/developer_guide.md`.
+  - Audit downstream analytics (analysis/ QUBO) to ensure they rely on the common helpers instead of duplicating dataset logic.
+
+## Pre-release Validation Enhancements (Due before v0.3.0 RC freeze on 2025-10-03)
+- Add deterministic unit tests covering `BetaSchedule`, pseudo-likelihood kernels, and energy decomposition (fixed seeds, synthetic tensors) to guard against math regressions.
+- Introduce a headless integration test that runs `Trainer` on `config/toy_smoke.toml` for ≤10 epochs and asserts stable metrics/checkpoint manifests (reuse smoke data, seed=4321, skip heavy logging).
+- Extend `tests/run_smoke_suite.py` with a flag to emit summary stats (epoch throughput, pseudo-likelihood mean) so CI can compare against recorded envelopes before promoting a release candidate.
+- Update the contributor checklist (docs/developer_guide.md) once the tests exist, and wire the new jobs into the release gating command sequence (`ruff`, `black --check`, `mypy`, unit tests, new deterministic tests, smoke suite).
 
 
 ---
@@ -351,4 +367,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-21:** Phase 1.3 checkpoint/logging services moved under `selex_rbm/training`; compatibility shim retained; toy smoke suite green.
 - **2025-09-21:** Phase 1.2 Trainer engine extracted into `training/engine.py`; CLI + legacy shim updated; toy smoke suite green.
 - **2025-09-20:** Document created; Phase 1.1 complete; smoke suite green.
-- (add new entries here as progress continues)
+- **2025-09-24:** Finalised the v0.3.0 legacy-removal timeline, refreshed public docs, and validated RAPT3 production parity (1000-epoch + heavy diagnostics + AIS, seed=4321). Extended QUBO tooling with additional solver backends and regression configs to keep outputs aligned with legacy artefacts.
+- **2025-09-23:** Restored vectorised pseudo-likelihood kernels, reprofiled RAPT3/CDga7 throughput, updated performance notes, and captured regression configs/tests ensuring deterministic metrics.
+- **2025-09-22:** Completed Phase 2 modularisation (eval/sampling/qubo/analysis), enabled repo-wide lint/type enforcement, and migrated documentation + CLIs away from legacy shims.
+- **2025-09-21:** Delivered Phase 1 training extraction (Trainer scaffolding, artifact/config/sampling services) with unit + smoke coverage.
+- **2025-09-20:** Established this unified plan and baseline smoke fixtures after freezing the legacy behaviour.
+- (append new entries chronologically as work progresses)
