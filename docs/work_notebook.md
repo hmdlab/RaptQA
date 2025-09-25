@@ -12,7 +12,7 @@
 - `selex_rbm/qubo/config.py` / `selex_rbm/qubo/solvers.py` の mypy エラーを解消。Fujitsu timeout を `timedelta` ベースに統一し、config シリアライザに型キャストを追加。`mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py` で回帰無しを確認。
 
 ## 次の候補作業
-1. **Allocator diff 分析**: legacy vs refactored の VRAM アロケータダンプを比較し、Phase 4 follow-up の persistent buffer shard / top_k clamp 評価へ繋げる。
-2. **評価ワークフローへの展開**: chunk fallback を eval CLI / QUBO 検証フェーズにも適用し、ドキュメントと設定例を更新。
+1. **評価ワークフローへの展開**: chunk fallback を eval CLI / QUBO 検証フェーズにも適用し、ドキュメントと設定例を更新。
+2. **VRAM clamp 実験**: persistent buffer shard / `top_k` clamp の実装案を試し、最新の allocator ダンプと throughput 測定を追加記録。
 
 > チャットを再開する際は、このリストの 1 から順に着手してください。
