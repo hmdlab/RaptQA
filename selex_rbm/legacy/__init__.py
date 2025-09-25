@@ -25,8 +25,9 @@ __all__ = [
 
 
 _DEPRECATION_MESSAGE = (
-    "selex_rbm.legacy is deprecated and will be removed in release 0.3. "
-    "Migrate to selex_rbm.cli / preprocess / analysis (see docs/README.md)."
+    "selex_rbm.legacy is deprecated and will be removed in v0.3.0 "
+    "(target date 2025-10-05). Migrate to selex_rbm.cli / preprocess / analysis "
+    "as documented in docs/README.md and docs/developer_guide.md."
 )
 
 

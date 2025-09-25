@@ -26,7 +26,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Remaining Work Breakdown
 ### Phase 3 – Cleanup, Hardening & Documentation
 - [x] Merge docs/README.md restructure once cross-checked with development plan and developer guide. (2025-09-25)
-- [ ] Complete legacy surface audit: confirm remaining `selex_rbm.legacy` shims emit deprecation guidance and identify removal date in docs.
+- [x] Complete legacy surface audit: confirm remaining `selex_rbm.legacy` shims emit deprecation guidance and identify removal date in docs. (2025-09-25)
 - [ ] Refresh public docs after each major CLI change (ensure release notes draft stays current).
 
 ### Phase 4 – Performance & Behaviour Parity
@@ -63,6 +63,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   3. Add integration tests covering the single-round pipeline on `toy_data_10` (unit round subset) and document usage in `docs/README.md` / `docs/developer_guide.md`, including limitations relative to the multi-β flow.
 
 ## Recently Completed
+- **2025-09-25:** Completed legacy surface audit; warning messaging updated with v0.3.0 (2025-10-05) removal date guidance.
 - **2025-09-25:** Synced `docs/README.md` with development/developer guides, cleaned numbering, and reinforced cross-links.
 - **2025-09-25:** Reorganised this development plan for clarity (phase summary, active objectives, concise backlog).
 - **2025-09-24:** Added GPU sampling cache recycling with lazy reuse, updated performance notes, and confirmed repo sync.
@@ -75,6 +76,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Completed legacy surface audit; updated deprecation warnings to reference v0.3.0 (2025-10-05). | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Restored detailed post v0.3.0 backlog (multi-step tasks, timelines) to match pre-refresh plan. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Synced `docs/README.md` with development/developer guides; updated legacy timeline notes. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Restructured `docs/development_plan.md` (this edit) to reflect active roadmap and backlog. | Docs only; no code/tests affected. |

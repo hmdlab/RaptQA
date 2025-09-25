@@ -5,8 +5,9 @@ from __future__ import annotations
 import warnings
 
 _DEPRECATION_BASE = (
-    "selex_rbm.legacy modules are deprecated and scheduled for removal in release 0.3. "
-    "Please migrate to selex_rbm.cli / selex_rbm.preprocess / selex_rbm.analysis entry points."
+    "selex_rbm.legacy modules are deprecated and scheduled for removal in v0.3.0 "
+    "(target date 2025-10-05). Please migrate to selex_rbm.cli / selex_rbm.preprocess / "
+    "selex_rbm.analysis entry points."
 )
 
 
