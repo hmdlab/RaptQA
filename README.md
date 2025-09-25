@@ -102,6 +102,7 @@ python tests/run_smoke_suite.py
 
 - RBM の pseudo-likelihood 計算は必ず `selex_rbm.models.compute_pseudo_likelihood_incr` のベクトル化実装を利用してください。ループベースに戻すと 2〜3 桁の性能劣化が発生します（詳細は `docs/performance_notes.md`）。
 - heavy logging（free-energy ヒストグラムや分布比較テキスト）は `main.enable_heavy_logging` で制御します。長時間ジョブでは節目だけ有効にする運用を推奨します。
+- `pretrain.top_k` はシーケンス種類数の上限に合わせて調整してください。VRAM 12 GiB 未満の GPU では `top_k=10000` 程度に抑え、pseudo-likelihood 診断が必要な場合は chunk 化 fallback（`compute_pseudo_likelihood_incr` をサイトチャンク 2048 で実行）を利用すると peak allocation を ~50 MiB まで抑えられます。その代わりスループットが ~4x 低下するため、pre-train／本トレーニングとも軽量評価区間だけでの使用を推奨します。運用例は `docs/performance_notes.md` を参照してください。
 
 ## 開発フロー
 

@@ -17,6 +17,7 @@ epochs_G = 10000
 lr_E = 0.001
 lr_G = 0.0001
 cd_k = 2
+# VRAM を抑えたい場合は 1e4-1e5 へ縮小し、必要に応じて pseudo-likelihood をチャンク実行（2048 推奨）する
 top_k = 100000000000
 samples = 10000
 hidden_factor_E = 4
@@ -47,3 +48,4 @@ div_factor = 10.0
 final_div_factor = 100.0
 three_phase = false
 use_gpu_sampling = true
+# pseudo-likelihood chunk fallback の運用手順は docs/performance_notes.md を参照

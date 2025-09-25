@@ -17,6 +17,7 @@ epochs_G = 0
 lr_E = 0.001
 lr_G = 0.0001
 cd_k = 2
+# VRAM を抑えたい場合は 1e4-1e5 へ縮小し、chunk=2048 の pseudo-likelihood fallback と併用する
 top_k = 100000000000
 samples = 10000
 hidden_factor_E = 4
@@ -49,3 +50,4 @@ div_factor = 10.0
 final_div_factor = 100.0
 three_phase = false
 use_gpu_sampling = true
+# 本番診断で chunk fallback を使う場合は docs/performance_notes.md の手順に従う
