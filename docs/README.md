@@ -4,6 +4,14 @@
 
 ## 1. 背景と設計思想
 
+この README は、モジュール化された SELEX RBM ツールキットのアーキテクチャと CLI ワークフローを俯瞰するための開発者向けガイドです。最新のタスク進行とオペレーション手順は `docs/development_plan.md` と `docs/developer_guide.md` がソース・オブ・トゥルースであり、作業前に必ず両方を確認してください。
+
+関連ドキュメント:
+- `docs/development_plan.md` — フェーズ別ゴール、スコープ変更、進捗ログを集約しています。
+- `docs/developer_guide.md` — コーディング規約、テストポリシー、日々の運用手順をまとめています。
+- `docs/performance_notes.md` — GPU/CPU 最適化や heavy logging のコスト指標を記録しています。
+
+設計上の要点:
 - SELEX の連続ラウンドは、逆温度 β を段階的に引き上げる焼きなまし過程とみなせます。
 - RBM を適応度エネルギー $E$ と背景エネルギー $G$ に分け、ラウンドごとに β を割り当てることで、全ラウンドを一括して学習します。
 - 学習済み RBM のエネルギーを QUBO に写像すると、アニーラ (SQBM / Fujitsu Digital Annealer) を用いた新規配列設計が可能になります。
@@ -197,7 +205,7 @@ config/          # TOML 形式のサンプル設定ファイル
 scripts/         # 旧来のラッパー。互換目的で保持
 selex_rbm/       # モジュール化された実装本体
   training/      # Trainer・設定・サンプリング・可視化など
-  eval/          # 評価フロー (Phase 2 で本格分離予定)
+  eval/          # 評価フロー (Phase 2 で分離済み, 2025-09-22 完了)
   analysis/      # 可視化・統計解析モジュール
   legacy/        # 旧来スクリプトの互換レイヤー
   cli/           # `python -m selex_rbm.cli.*` で呼び出す CLI
@@ -242,9 +250,9 @@ docs/            # 本 README と開発ガイド
 
 `processed/counts/` 以下にある CSV (および付随する FASTA/Excel) が学習・解析の入力となります。`metadata/split_info.json` には再現性のある train/test split が記録されています。
 
-## 5. コマンドラインワークフロー
+## 6. コマンドラインワークフロー
 
-### 5.1 学習
+### 6.1 学習
 ```
 python -m selex_rbm.cli.train --config config/toy_test.toml
 ```
@@ -253,20 +261,20 @@ python -m selex_rbm.cli.train --config config/toy_test.toml
 - `[main]` セクション: multi-β 学習のエポック、学習率、サンプリング方式など。
 - 既定の正則化は「非負制約 (`use_non_negative = True`)」と「$L_1^{2}$ ペナルティ (`l1_square_lambda = 1e-3`)」。活性スパース化は `activation_sparsity_lambda` を正に設定した場合のみ有効になります。β に対する L2 正則化 (`beta_reg_lambda`) はデフォルトで `1e-6` が与えられています。
 
-### 5.2 評価
+### 6.2 評価
 ```
 python -m selex_rbm.cli.eval --config config/eval_toy.toml
 ```
-TOML 内のパラメータでサンプリング密度や AIS ハイパーパラメータを制御できます。実際の評価エンジンは Phase 2.1 でより細分化される予定です。
+TOML 内のパラメータでサンプリング密度や AIS ハイパーパラメータを制御できます。実際の評価エンジンは Phase 2.1 (2025-09-22 完了) で細分化済みです。
 
-### 5.3 QUBO 生成
+### 6.3 QUBO 生成
 ```
 export AMPLIFY_TOKEN_SQBM=SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF
 python -m selex_rbm.cli.qubo --config config/qubo_toy.toml
 ```
 結果はチェックポイントディレクトリ配下に保存されます。トークンが未設定の場合は実行時にエラーを返します。
 
-### 5.4 スモークテスト
+### 6.4 スモークテスト
 ```
 python tests/run_smoke_suite.py
 ```
@@ -276,7 +284,7 @@ python tests/run_smoke_suite.py
 3. QUBO 生成
 4. 旧来解析 (サンプリング、貢献度解析、エネルギー vs エンリッチメント、QUBO 指標、隠れユニット解析、多様性可視化)
 
-## 6. ソフトウェアアーキテクチャ
+## 7. ソフトウェアアーキテクチャ
 
 - **`selex_rbm/training/engine.py`**: `Trainer` クラスが事前学習と multi-β 学習、軽量/重量評価、チェックポイント保存を調整します。ファイル出力はすべて `ArtifactManager` 経由で行います。
 - **`selex_rbm/training/config.py`**: TOML の読み込み・検証・CLI からの上書きを一元管理します。
@@ -284,7 +292,7 @@ python tests/run_smoke_suite.py
 - **ヘルパーモジュール** (`metrics.py`, `plots.py`, `reporting.py`, `sampling.py` など): テスト容易性を重視し、小さな関数群として分割。
 - **CLI** (`selex_rbm/cli/*.py`): 最小限の引数解釈とエンジン呼び出しのみを担当。
 
-## 7. テスト
+## 8. テスト
 
 | コマンド | 内容 |
 |----------|------|
@@ -293,22 +301,22 @@ python tests/run_smoke_suite.py
 
 コミット前には上記 2 種類のテストを必ず実行し、成功後すぐに `git commit`/`git push` してください。
 
-## 8. 拡張手順
+## 9. 拡張手順
 
-1. 変更内容を `docs/refactoring_plan.md` と照らし合わせ、必要なら計画書も更新します。
+1. 変更内容を `docs/development_plan.md` と照らし合わせ、必要なら計画書も更新します。
 2. 新機能は既存のパッケージ構成に合わせて実装し、公開する API は `__init__.py` にエクスポートします。
 3. 可能な限り軽量なユニットテストを追加し、必要に応じてスモークテストの検査項目も拡張します。
 4. `docs/README.md` や `docs/developer_guide.md` を更新し、利用者・開発者双方が迷わないよう情報を残します。
 
-## 9. 参考資料
+## 10. 参考資料
 
 - 数式・理論的背景: `/home/uno/Work/AIST-RNA-annealer/250717_doc/main.tex`
 - 旧来スクリプト: `/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM`
-- 長期的なリファクタリング計画: `docs/refactoring_plan.md`
+- 長期的なリファクタリング計画: `docs/development_plan.md`
 
-以上をベースに、Phase 2 以降で評価・サンプリング・QUBO モジュールを順次モダナイズしていきます。
+以上をベースに、Phase 3 以降で評価・サンプリング・QUBO モジュールを順次モダナイズしていきます。
 
-## 6. レガシー互換性と廃止予定
+## 11. レガシー互換性と廃止予定
 
 `selex_rbm.legacy` 配下と `scripts/legacy/` のラッパーは互換維持のために残されていますが、
 Phase 3 完了後に予定している 0.3 系リリースで削除対象となります。現在は import 時に
@@ -316,7 +324,7 @@ Phase 3 完了後に予定している 0.3 系リリースで削除対象とな�
 
 移行ガイドは「旧 `selex_rbm_core.py` からの移行ガイド」節を参照し、CI やノートブックの
 呼び出しを段階的に置き換えてください。互換ラッパーを使用する場合は 0.3 リリースまでに
-移行を完了させることを推奨します。
+移行を完了させることを推奨します。最新のスケジュール更新は常に `docs/development_plan.md` の Phase 5 セクションに反映されます。
 
 ### 0.3 リリースまでのタイムライン (更新: 2025-09-24)
 

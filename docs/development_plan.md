@@ -19,13 +19,13 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | 🔴 Not started | Kick off once Phase 3/4 acceptance met. |
 
 ## Current Focus (2025-09-25)
-1. Finalise documentation refresh (docs/README.md, developer guide, plan) so onboarding and legacy migration guidance are consistent with refactored CLIs. _Acceptance_: redundant sections removed, cross-links verified, and progress logged.
+1. Finalise documentation refresh (docs/README.md, developer guide, plan) so onboarding and legacy migration guidance are consistent with refactored CLIs. _Acceptance_: redundant sections removed, cross-links verified, and progress logged. _Status_: docs/README.md re-synced with plan/developer guide on 2025-09-25; monitor developer guide drift as CLI evolves.
 2. Close out Phase 4 GPU memory parity by implementing and validating persistent buffer shard handling for recycled caches. _Acceptance_: reproducible training runs show ≤10% VRAM delta vs legacy and tests cover recycling toggles once GPU CI is available.
 3. Stage Phase 5 release preparation: define release checklist scope, capture outstanding validation (integration test for `main.recycle_gpu_sampling_caches`) and document owners / dependencies.
 
 ## Remaining Work Breakdown
 ### Phase 3 – Cleanup, Hardening & Documentation
-- [ ] Merge docs/README.md restructure once cross-checked with development plan and developer guide.
+- [x] Merge docs/README.md restructure once cross-checked with development plan and developer guide. (2025-09-25)
 - [ ] Complete legacy surface audit: confirm remaining `selex_rbm.legacy` shims emit deprecation guidance and identify removal date in docs.
 - [ ] Refresh public docs after each major CLI change (ensure release notes draft stays current).
 
@@ -40,6 +40,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [ ] Plan smoke + regression suite cadence for post-release maintenance.
 
 ## Recently Completed
+- **2025-09-25:** Synced `docs/README.md` with development/developer guides, cleaned numbering, and reinforced cross-links.
 - **2025-09-25:** Reorganised this development plan for clarity (phase summary, active objectives, concise backlog).
 - **2025-09-24:** Added GPU sampling cache recycling with lazy reuse, updated performance notes, and confirmed repo sync.
 - **2025-09-23:** Restored vectorised pseudo-likelihood kernels, profiled RAPT3/CDga7 throughput (0.091 s/epoch steady), and updated RAPT3 validation notes.
@@ -51,6 +52,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Synced `docs/README.md` with development/developer guides; updated legacy timeline notes. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Restructured `docs/development_plan.md` (this edit) to reflect active roadmap and backlog. | Docs only; no code/tests affected. |
 | 2025-09-24 | Implemented GPU sampling cache recycling & VRAM playbook. | `python -m unittest`, `tests/run_smoke_suite.py`, lint/type suite green. |
 | 2025-09-23 | Restored vectorised pseudo-likelihood, reprofiled RAPT3/CDga7 jobs, updated performance docs. | `ruff check .`, `black --check --fast`, `mypy`, `python -m unittest`, `tests/run_smoke_suite.py`. |
