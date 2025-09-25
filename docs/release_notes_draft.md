@@ -6,6 +6,7 @@ _Last updated: 2025-09-25_
 - Modular CLI stack (`selex_rbm.cli.{train,eval,sample,qubo}`) replaces legacy monolithic entry points while preserving artefact schemas.
 - GPU sampling cache recycling landed with opt-in toggle (`main.recycle_gpu_sampling_caches`) and VRAM usage guide; legacy behaviour remains default.
 - Documentation refresh aligns README, developer guide, and development plan with the refactored workflow and deprecation timeline for `selex_rbm.legacy`.
+- Simulated QUBO solver locks to CPU (`solver.simulation_device = "cpu"`) unless explicitly overridden, preventing accidental GPU thrash on shared nodes.
 
 ## Breaking Changes (Effective 2025-10-05)
 - `selex_rbm.legacy` namespace and `scripts/legacy/*` wrappers will be removed in the v0.3.0 tag. Deprecation warnings now reference the target date explicitly.

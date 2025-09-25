@@ -13,6 +13,7 @@ class SolverConfig:
     mode: str = "sqbm"
     token: Optional[str] = None
     simulation_samples: int = 2_000
+    simulation_device: str = "cpu"
     fixstars_num_gpus: Optional[int] = None
     fixstars_num_outputs: Optional[int] = None
     fujitsu_time_limit_sec: Optional[float] = None
@@ -90,6 +91,7 @@ def load_qubo_config(path: str | Path) -> QuboRunConfig:
         mode=str(solver_section.get("mode", "sqbm")),
         token=solver_section.get("token"),
         simulation_samples=int(solver_section.get("simulation_samples", 2_000)),
+        simulation_device=str(solver_section.get("simulation_device", "cpu")),
         fixstars_num_gpus=_maybe_int(fixstars_section.get("num_gpus")),
         fixstars_num_outputs=_maybe_int(fixstars_section.get("num_outputs")),
         fujitsu_time_limit_sec=_maybe_float(fujitsu_section.get("time_limit_sec")),
@@ -141,6 +143,7 @@ def serialise_qubo_config(cfg: QuboRunConfig) -> Dict[str, Any]:
             "mode": cfg.solver.mode,
             "token": cfg.solver.token,
             "simulation_samples": cfg.solver.simulation_samples,
+            "simulation_device": cfg.solver.simulation_device,
         },
     }
     solver_payload = cast(Dict[str, Any], result["solver"])

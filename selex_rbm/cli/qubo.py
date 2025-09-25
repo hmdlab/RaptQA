@@ -46,6 +46,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--simulation-samples", type=int, help="Number of samples for simulated solver."
     )
     parser.add_argument(
+        "--simulation-device",
+        type=str,
+        help="Device for simulated solver sampling ('cpu', 'cuda:0', 'auto').",
+    )
+    parser.add_argument(
         "--fixstars-num-gpus", type=int, help="Number of GPUs to request for Fixstars Amplify."
     )
     parser.add_argument(
@@ -115,6 +120,8 @@ def _build_config_from_args(args: argparse.Namespace) -> QuboRunConfig:
         cfg.solver.mode = args.solver_mode
     if args.simulation_samples is not None:
         cfg.solver.simulation_samples = args.simulation_samples
+    if args.simulation_device:
+        cfg.solver.simulation_device = args.simulation_device
     if args.fixstars_num_gpus is not None:
         cfg.solver.fixstars_num_gpus = args.fixstars_num_gpus
     if args.fixstars_num_outputs is not None:
@@ -153,6 +160,8 @@ def _apply_overrides(cfg: QuboRunConfig, args: argparse.Namespace) -> QuboRunCon
         cfg.solver.mode = args.solver_mode
     if args.simulation_samples is not None:
         cfg.solver.simulation_samples = args.simulation_samples
+    if args.simulation_device:
+        cfg.solver.simulation_device = args.simulation_device
     if args.fixstars_num_gpus is not None:
         cfg.solver.fixstars_num_gpus = args.fixstars_num_gpus
     if args.fixstars_num_outputs is not None:

@@ -79,6 +79,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Forced QUBO simulated solver to default to CPU, exposed `simulation_device` override, and logged the runtime device to avoid GPU thrash. | `ruff check .`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Documented `main.recycle_gpu_sampling_caches` in README/developer guide and linked release notes; marked Phase 3 doc refresh complete. | `ruff check .`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py` (Seaborn cluster distance warnings expected). |
 | 2025-09-25 | Authored persistent buffer shard design note and drafted v0.3.0 release checklist. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |
 | 2025-09-25 | Created release notes draft, expanded developer guidance, and documented Phase 3/4 status checkpoints. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |

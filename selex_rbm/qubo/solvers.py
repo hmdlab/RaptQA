@@ -287,7 +287,19 @@ class SimulatedSolver(BaseSolver):
     ) -> None:
         super().__init__(config)
         self.burn_in = burn_in
-        self.device = device or torch.device("cpu")
+
+        if device is None:
+            cfg_device = (self.config.simulation_device or "cpu").strip()
+            if cfg_device.lower() == "auto":
+                device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+            else:
+                try:
+                    device = torch.device(cfg_device)
+                except (TypeError, RuntimeError) as exc:  # pragma: no cover - defensive
+                    raise ValueError(
+                        f"Unsupported simulation device '{cfg_device}' for simulated solver"
+                    ) from exc
+        self.device = device
 
     def solve(
         self,

@@ -2,6 +2,7 @@ import types
 
 import numpy as np
 import pytest
+import torch
 
 import selex_rbm.qubo.solvers as solvers
 from selex_rbm.qubo.builder import QuboProblem, RbmParameters
@@ -153,3 +154,26 @@ def test_fujitsu_solver_supports_time_limit(monkeypatch, stub_problem, stub_ampl
     else:
         assert time_limit == pytest.approx(12.5)
     assert client.set_one_way_one_hot_groups is True
+
+
+def test_simulated_solver_device_defaults_cpu():
+    cfg = SolverConfig(mode="simulated", simulation_device="cpu")
+    solver = solvers.get_solver("simulated", cfg)
+    assert isinstance(solver, solvers.SimulatedSolver)
+    assert str(solver.device) == "cpu"
+
+
+def test_simulated_solver_device_auto_prefers_cuda(monkeypatch):
+    monkeypatch.setattr(solvers.torch.cuda, "is_available", lambda: True)
+    cfg = SolverConfig(mode="simulated", simulation_device="auto")
+    solver = solvers.get_solver("simulated", cfg)
+    assert isinstance(solver.device, torch.device)
+    assert solver.device.type in {"cuda", "cpu"}
+    if solver.device.type == "cuda":
+        assert solver.device.index == 0
+
+
+def test_simulated_solver_invalid_device_raises():
+    cfg = SolverConfig(mode="simulated", simulation_device="not-a-device")
+    with pytest.raises(ValueError):
+        solvers.get_solver("simulated", cfg)

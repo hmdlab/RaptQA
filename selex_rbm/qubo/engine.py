@@ -21,7 +21,7 @@ from .postprocess import (
     write_solutions_csv,
 )
 from .reporting import SummaryLogger, write_metadata
-from .solvers import QuboSolution, get_solver
+from .solvers import QuboSolution, SimulatedSolver, get_solver
 
 
 @dataclass
@@ -100,6 +100,8 @@ class QuboEngine:
 
         solver = get_solver(cfg.solver.mode, cfg.solver)
         logger.log(f"[INFO] Using solver mode '{solver.mode}'.")
+        if isinstance(solver, SimulatedSolver):
+            logger.log(f"[INFO] Simulated solver running on device '{solver.device}'.")
         solutions: List[QuboSolution] = solver.solve(
             problem,
             top_k=cfg.top_k,
