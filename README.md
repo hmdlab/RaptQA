@@ -114,4 +114,5 @@ python tests/run_smoke_suite.py
 ## ライセンス / 貢献
 
 - ライセンス: [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE)。研究利用や非営利での改変・再配布は可能ですが、商用利用は禁止されています。
+- 同梱ライブラリのライセンスは [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) を参照してください。
 - Issue や Pull Request は歓迎します。再現手順や使用した設定ファイルを添えて報告いただけると助かります。
