@@ -340,3 +340,45 @@ Phase 3 完了後に予定している 0.3 系リリースで削除対象とな�
 | 2025-09-24 | RAPT3 QUBO 回帰 | シミュレータ (num_solves=200, wall=43 s)。`ep999_k3000_wc2.5_mh0_to10000_ns200_simulated/` と legacy ns1000 を突き合わせ。 |
 | 2025-10-03 | リリース候補フリーズ | 全 P0/P1 チェックがグリーンであることを確認し、変更履歴とバージョン更新を準備。 |
 | 2025-10-05 | v0.3.0 タグ発行 & legacy 削除 | `selex_rbm.legacy` と `scripts/legacy/*` を削除し、互換レイヤーを廃止。 |
+
+## 12. レガシー CLI マッピング（付録）
+
+Phase 5 では `selex_rbm.legacy` と `scripts/legacy/` を 0.3.0 タグ後に廃止する予定です。下表は、既存の自動化やノートブックをモジュール化された CLI / API へ移行する際の対応表です。新しいコマンドはいずれも `python -m selex_rbm.cli.<command>` 形式で呼び出せ、必要に応じて `scripts/` 配下の薄いラッパーを利用できます。
+
+### 12.1 トレーニング / コアパイプライン
+
+| Legacy invocation | Modular replacement | Notes |
+|-------------------|---------------------|-------|
+| `python scripts/legacy/rbm.py --config <cfg>` | `python -m selex_rbm.cli.train --config <cfg>` | エントリポイント `selex-rbm-train` も利用可。`config/*.toml` が新フォーマット。 |
+| `python scripts/legacy/sample_rbm.py --config <cfg>` | `python -m selex_rbm.cli.sample --config <cfg>` | サンプリング結果のディレクトリ構成は従来と同一。`ignore_g` などのフラグは TOML/CLI で指定。 |
+| `python scripts/legacy/run_qubo.py --config <cfg>` | `python -m selex_rbm.cli.qubo --config <cfg>` | SQBM/DA 連携設定は TOML に集約。既定でシミュレータを CPU 優先に設定。 |
+| `python scripts/legacy/eval_selex_rbm.py --config <cfg>` | `python -m selex_rbm.cli.eval --config <cfg>` | AIS などの計算量調整オプションは CLI フラグで上書き可能。 |
+
+### 12.2 解析パイプライン
+
+| Legacy invocation | Modular replacement | Notes |
+|-------------------|---------------------|-------|
+| `python scripts/legacy/calculate_qubo_contribution.py --config <cfg>` | `python scripts/calculate_qubo_contribution.py --config <cfg>` | `QuboContributionConfig` に準拠した TOML を使用。出力 CSV / ロゴの仕様は legacy と互換。 |
+| `python scripts/legacy/plot_energy_vs_enrichment.py --config <cfg>` | `python scripts/plot_energy_vs_enrichment.py --config <cfg>` | `EnergyVsEnrichmentConfig` を利用。生成物は `energy_vs_enrichment/` 配下に保存。 |
+| `python scripts/legacy/plot_qubo_metrics.py --config <cfg>` | `python scripts/plot_qubo_metrics.py --config <cfg>` | QUBO 指標の JSON/PNG を一括生成。互換テンプレートは `config/analysis_qubo_metrics.toml`。 |
+| `python scripts/legacy/plot_rbm_hidden.py --config <cfg>` | `python scripts/plot_rbm_hidden.py --config <cfg>` | 隠れユニットヒートマップ／統計を `HiddenUnitPlotConfig` で制御。 |
+| `python scripts/legacy/visualize_sequence_diversity.py --config <cfg>` | `python scripts/visualize_sequence_diversity.py --config <cfg>` | `SequenceDiversityConfig` を読み込み、多様性サマリ JSON と可視化を生成。 |
+
+### 12.3 データ前処理 / ユーティリティ
+
+| Legacy invocation | Modular replacement | Notes |
+|-------------------|---------------------|-------|
+| `python scripts/legacy/fastq_htselex_dataset_extractor.py --config <cfg>` | `python scripts/fastq_htselex_dataset_extractor.py --config <cfg>` | `HtSelexExtractorConfig` に従い FASTQ からラウンド別 CSV や図表を生成。 |
+| `python scripts/legacy/fastq_htselex_dataset_extractor.py <FASTQ args>` | `python -m selex_rbm.cli.preprocess fastq-to-csv <input_dir> <prefix> <suffix>` | 単発変換は CLI サブコマンドを使用。RNA/DNA 置換を自動処理。 |
+| `python scripts/legacy/filter_rna_sequences.py --config <cfg>` | `python scripts/filter_rna_sequences.py --config <cfg>` | `SequenceFilterConfig` で距離閾値や許容長を管理。出力 CSV レイアウトは互換。 |
+| `python scripts/legacy/find_checkpoints.py --start ... --end ...` | `python scripts/find_checkpoints.py --start ... --end ...` | `CheckpointQueryConfig` 経由で Result_* ディレクトリから最新チェックポイントを列挙。 |
+| `python scripts/legacy/make_testdata.py --config <cfg>` | `python scripts/make_testdata.py --config <cfg>` | `ToyDatasetConfig` でサンプルシーケンス／ノイズ設定を管理。生成結果は `data/toy_data_*` 以下に格納。 |
+| `python scripts/legacy/log_transform_counts.py ...` | `python scripts/log_transform_counts.py ...` or `python -m selex_rbm.cli.preprocess log-transform ...` | read_counts の log1p 変換。CLI オプションで列名・アルファベットを調整可能。 |
+
+### 12.4 継続対応中
+
+| Legacy invocation | Current status | Notes |
+|-------------------|----------------|-------|
+| `python scripts/legacy/inspect_rna_seq_beta.py` | Still legacy-only | 汎用ラウンド統計・PWM 可視化ツール。Phase 5 backlog でモジュール化予定 (`docs/development_plan.md` 参照)。当面は legacy 版を継続利用。 |
+
+移行後は新しい CLI/モジュールの戻り値・出力ディレクトリを基準にダウンストリーム自動化を更新してください。追加のマッピングが必要になった場合は、本節と `docs/development_plan.md` の Phase 5 セクションを併せて拡充します。

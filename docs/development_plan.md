@@ -43,7 +43,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### Phase 5 – Release Preparation
 - [x] Draft v0.3.0 release checklist (artifacts, configs, documentation sign-off, regression evidence).
   - _Status (2025-09-25)_: Detailed checklist with owners/status/evidence added to `docs/release_notes_draft.md` (Release Checklist section); packaging, sign-off, and tagging tasks now tracked there.
-- [ ] Prepare migration guide appendix summarising legacy → modular CLI mapping.
+- [x] Prepare migration guide appendix summarising legacy → modular CLI mapping.
+  - _Status (2025-09-25)_: `docs/README.md` に付録セクション (Section 12) を追加し、legacy CLI → modular CLI/スクリプト対応表を掲載。README/Release Draft から参照可能。
 - [ ] Plan smoke + regression suite cadence for post-release maintenance.
 
 ## Post v0.3.0 Backlog (Scheduled)
@@ -83,6 +84,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Added legacy→modular CLI migration appendix (docs/README.md §12) and synced release checklist notes. | `ruff check .`, `PYTHONPATH=. pytest -q`, `mypy` |
 | 2025-09-25 | Authored detailed v0.3.0 release checklist with owners/status/evidence; synced plan status and docs. | `ruff check .`, `PYTHONPATH=. pytest -q`, `mypy` |
 | 2025-09-25 | Re-measured heavy logging cost post-buffer shards; updated performance/release docs and adjusted sampling tests for persistent shard reuse. | `python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0`, `PYTHONPATH=. pytest -q`, `ruff check .`, `mypy` (wall-clock 5m04s from `time`). |
 | 2025-09-25 | Added CUDA integration test (`tests/test_training_gpu_shards.py`) and re-ran RAPT3 profile/heavy probes with/without buffer shards; documented VRAM deltas (−64 MiB / −62 MiB) and updated release/performance notes. | `python -m unittest discover tests` (including CUDA test), `python tests/run_smoke_suite.py`, `python scripts/probe_memory.py --config config/rapt3_main_profile.toml …`, `python scripts/probe_memory.py --config config/rapt3_main_200_heavy.toml …` |
