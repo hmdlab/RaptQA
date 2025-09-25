@@ -24,6 +24,7 @@ _Last updated: 2025-09-25_
 - RAPT3 main 1000-epoch benchmark parity (2025-09-24): 0.0896 s/epoch vs legacy 0.09 s/epoch.
 - Heavy logging regression (2025-09-24): steady 0.33 s/epoch with heavy eval cost recorded; documented in `docs/performance_notes.md`.
 - QUBO simulator regression (2025-09-24): ns200 run matches legacy objective distribution; SQBM delta captured for follow-up.
+- RAPT3 buffer shard probe (2025-09-25): reserved VRAM dropped 64 MiB (profile 10-epoch run) / 62 MiB (heavy 20-epoch run) when enabling `recycle_buffer_shards`, with heavy-run wall time +5.6% (262.7 s→277.6 s) on V100 32 GiB.
 
 ## Open Work Before Tagging
 - Persistent buffer shard recycling benchmarks + GPU integration tests (implementation merged; benchmarks pending).

@@ -32,9 +32,10 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ### Phase 4 – Performance & Behaviour Parity
 - [x] Implement persistent buffer shard recycling (successor to "Phase 4 follow-up" backlog). Document configuration toggles and default behaviour.
-- [ ] Add integration test (GPU-enabled) that executes trainer with `main.recycle_gpu_sampling_caches=true` once GPU CI resources are available; add deterministic seed documentation.
-- [ ] Monitor heavy logging cost: capture updated benchmarks post-buffer work and publish in `docs/performance_notes.md`.
-  - _Status (2025-09-25)_: `BufferShardManager` landed with opt-in `main.recycle_buffer_shards`, CPU fallback (`torch.cuda.mem_get_info` + OOM) is wired through `SamplingResources.fallback_reason`, docs refreshed. Unit tests cover shard reuse + forced fallback. Benchmarks + GPU CI integration tests remain outstanding.
+ - [x] Add integration test (GPU-enabled) that executes trainer with `main.recycle_gpu_sampling_caches=true` once GPU CI resources are available; add deterministic seed documentation.
+ - [ ] Monitor heavy logging cost: capture updated benchmarks post-buffer work and publish in `docs/performance_notes.md`.
+  - _Status (2025-09-25)_: `BufferShardManager` landed with opt-in `main.recycle_buffer_shards`, CPU fallback (`torch.cuda.mem_get_info` + OOM) is wired through `SamplingResources.fallback_reason`, docs refreshed. Unit tests cover shard reuse + forced fallback. **New:** `tests/test_training_gpu_shards.py` now runs a CUDA smoke of `Trainer` with both recycling flags enabled; manual execution on V100 (CUDA 12.9) confirmed. Benchmarks (RAPT3 main/heavy VRAM deltas) captured; GPU CI integration remains pending.
+- [ ] Evaluate switching SimulatedSolver default device to GPU-first auto mode. _Gate_: obtain ops sign-off for shared GPU nodes and confirm GPU-enabled smoke (`python tests/run_smoke_suite.py`) + targeted unit coverage once CUDA CI is available. Implementation steps: (a) change `SolverConfig.simulation_device` default to `"auto"`, (b) add auto → `cuda:0` / CPU fallback logic, (c) extend `tests/test_qubo_solver_backends.py`, (d) document observed resolver outputs in release notes.
 - [x] Stream Levenshtein nearest-neighbour annotation to avoid dense distance matrices and document tunables. (2025-09-25)
   - _Status (2025-09-25)_: `annotate_nearest_neighbours` now chunks RapidFuzz `cdist` calls (`SELEX_RBM_QUBO_CDIST_CHUNK`, default 2048) and keeps only top candidates in a heap. Synthetic 3k×5k run now increases RSS by <1 MiB (previously ≈+58 MiB with the dense matrix); production config `config/qubo_rapt3.toml` pins the simulated solver to CPU to prevent GPU thrash.
 
@@ -81,6 +82,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Added CUDA integration test (`tests/test_training_gpu_shards.py`) and re-ran RAPT3 profile/heavy probes with/without buffer shards; documented VRAM deltas (−64 MiB / −62 MiB) and updated release/performance notes. | `python -m unittest discover tests` (including CUDA test), `python tests/run_smoke_suite.py`, `python scripts/probe_memory.py --config config/rapt3_main_profile.toml …`, `python scripts/probe_memory.py --config config/rapt3_main_200_heavy.toml …` |
 | 2025-09-25 | Implemented `BufferShardManager`, auto GPU→CPU fallback, and documented `main.recycle_buffer_shards`; added shard reuse + forced fallback tests. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py` |
 | 2025-09-25 | Chunked RapidFuzz Levenshtein calls to cap memory, added unit coverage and env hook for chunk sizing. | `ruff check .`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`; synthetic 3k×5k scan now adds <1 MiB RSS (was ≈+58 MiB). |
 | 2025-09-25 | Re-ran `python -m selex_rbm.cli.qubo --config config/qubo_rapt3.toml`; solver stayed on CPU and peak RSS ≈774 MiB (baseline RSS ≈470 MiB, Δ≈304 MiB). Logged chunked behaviour and simulator device in summary. | `python - <<'PY'` (psutil sampler). |
@@ -99,3 +101,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | 2025-09-20 | Established unified plan and froze legacy baseline fixtures. | `tests/run_smoke_suite.py` reference run stored. |
 
 (追加の作業が発生した場合は、必ず本ログに日付と検証内容を追記してください。)
+- **SimulatedSolver annealing mode (post v0.3.0 exploratory work):**
+  1. Introduce optional `use_annealing` flag plus configurable `annealing_schedule` in solver config/CLI with defaults preserving fixed-temperature behaviour.
+  2. Implement staged-temperature sampling in `SimulatedSolver.solve`, documenting scaling strategy and ensuring determinism hooks remain intact.
+  3. Add regression tests covering annealing-on scheduling and device reporting, then update README/Developer Guide/release notes to describe the feature.

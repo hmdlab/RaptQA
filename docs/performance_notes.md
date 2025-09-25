@@ -172,6 +172,10 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
    一方でピーク VRAM を下げたい場合は `recycle_buffer_shards=false` のままにして `torch.cuda.empty_cache()` に
    回収させる方が有効です。Toy smoke での測定例（A100 40 GiB）: recycle off で peak 1.32 GiB → on で 1.34 GiB
    （+20 MiB で安定）。
+   2025-09-25 の RAPT3 プロファイル再計測（V100 32 GiB, `--skip-pretrain`, main epochs=10/20）では、
+   `recycle_buffer_shards=false`→`true` によって reserved VRAM が 1.83 GiB→1.77 GiB（−64 MiB, main profile） / 1.84 GiB→1.77 GiB（−62 MiB, heavy ロギング）に減少した一方、
+   ウォールタイムは 56.7 s→55.7 s（profile）/ 262.7 s→277.6 s（heavy）と、heavy ケースで約 +5.6% のオーバーヘッドが発生した。`scripts/probe_memory.py` の JSON 出力を参照しつつ、
+   重めのジョブでは shard サイズや heavy ログ頻度を調整すること。
 3. **Persistent PCD buffers.** `persistent_buffers[b_]` は β ごとに `batch_size` チェーンを GPU メモリ上に保持し、
    CD-k (既定 2) をチェーンの一部だけ再利用しながら更新します。これを削除して毎回ゼロから Gibbs
    サンプリングすると、CD 収束が遅くなるだけでなくカーネル呼び出し回数が倍増します。
