@@ -426,58 +426,72 @@ def compute_pseudo_likelihood_incr(
     lin_h_G = v_flat @ U2d + rbm.b_ht  # (B, H_G)
     vbias_G = (v3d * rbm.c_v.unsqueeze(0)).sum(dim=(1, 2))  # (B,)
 
+    def _compute_site(site_idx: int, mask: Optional[torch.Tensor]) -> torch.Tensor:
+        if mask is None:
+            v_site = v3d[:, site_idx, :]
+            betas_sel = betas
+            vbias_beta_sel = vbias_beta
+            vbias_G_sel = vbias_G
+            lin_beta_sel = lin_h_beta
+            lin_G_sel = lin_h_G
+        else:
+            v_site = v3d[mask, site_idx, :]
+            betas_sel = betas[mask]
+            vbias_beta_sel = vbias_beta[mask]
+            vbias_G_sel = vbias_G[mask]
+            lin_beta_sel = lin_h_beta[mask]
+            lin_G_sel = lin_h_G[mask]
+
+        B_sel = v_site.size(0)
+        if B_sel == 0:
+            return torch.empty(0, device=device)
+
+        true_idx = v_site.argmax(dim=1)
+        batch_indices = torch.arange(B_sel, device=device)
+
+        if rbm.use_E:
+            W_site = rbm.W[site_idx]
+            W_true = W_site[true_idx]
+            delta_W_beta = W_site.unsqueeze(0) - W_true.unsqueeze(1)
+            lin_term_beta = lin_beta_sel.unsqueeze(1) + delta_W_beta
+            hidden_beta = F.softplus(betas_sel.view(-1, 1, 1) * lin_term_beta).sum(dim=2)
+
+            b_site = rbm.b_v[site_idx]
+            b_true = b_site[true_idx]
+            delta_bv_beta = b_site.unsqueeze(0) - b_true.unsqueeze(1)
+            energy_beta = -(
+                betas_sel.view(-1, 1) * (vbias_beta_sel.view(-1, 1) + delta_bv_beta) + hidden_beta
+            )
+        else:
+            energy_beta = torch.zeros(B_sel, Q, device=device)
+
+        U_site = rbm.U[site_idx]
+        U_true = U_site[true_idx]
+        delta_U = U_site.unsqueeze(0) - U_true.unsqueeze(1)
+        lin_term_G = lin_G_sel.unsqueeze(1) + delta_U
+        hidden_G = F.softplus(lin_term_G).sum(dim=2)
+
+        c_site = rbm.c_v[site_idx]
+        c_true = c_site[true_idx]
+        delta_cv = c_site.unsqueeze(0) - c_true.unsqueeze(1)
+        energy_G = -(vbias_G_sel.view(-1, 1) + delta_cv + hidden_G)
+
+        energy = energy_beta + energy_G
+        logp = F.log_softmax(-energy, dim=1)
+        return logp[batch_indices, true_idx]
+
     if single_random_site:
         sites = torch.randint(0, D, (B,), device=device)
-        rep = 1
-    else:
-        sites = torch.arange(D, device=device).repeat(B)
-        rep = D
-
-    B_eff = B * rep
-    betas_eff = betas.repeat_interleave(rep)
-    vbias_beta_eff = vbias_beta.repeat_interleave(rep)
-    vbias_G_eff = vbias_G.repeat_interleave(rep)
-    lin_beta_eff = lin_h_beta.repeat_interleave(rep, dim=0)
-    lin_G_eff = lin_h_G.repeat_interleave(rep, dim=0)
-
-    W_site = rbm.W[sites]
-    U_site = rbm.U[sites]
-    b_site = rbm.b_v[sites]
-    c_site = rbm.c_v[sites]
-
-    v3d_eff = v3d.repeat_interleave(rep, dim=0)
-    true_onehot = v3d_eff[torch.arange(B_eff, device=device), sites]
-    k_idx = true_onehot.argmax(dim=1)
-
-    # Differences relative to the true category for E-term components.
-    if rbm.use_E:
-        delta_bv_beta = b_site - b_site.gather(1, k_idx.unsqueeze(1))
-        idx_W = k_idx.view(-1, 1, 1).expand(-1, 1, H_beta)
-        delta_W_beta = W_site - W_site.gather(1, idx_W)
-        lin_term_beta = lin_beta_eff.unsqueeze(1) + delta_W_beta
-        hidden_beta = F.softplus(betas_eff.view(-1, 1, 1) * lin_term_beta).sum(dim=2)
-        energy_beta = -(
-            betas_eff.view(-1, 1) * (vbias_beta_eff.view(-1, 1) + delta_bv_beta) + hidden_beta
-        )
-    else:
-        energy_beta = torch.zeros(B_eff, Q, device=device)
-
-    # Differences for the G-term components.
-    delta_cv = c_site - c_site.gather(1, k_idx.unsqueeze(1))
-    idx_U = k_idx.view(-1, 1, 1).expand(-1, 1, H_G)
-    delta_U = U_site - U_site.gather(1, idx_U)
-    lin_term_G = lin_G_eff.unsqueeze(1) + delta_U
-    hidden_G = F.softplus(lin_term_G).sum(dim=2)
-    energy_G = -(vbias_G_eff.view(-1, 1) + delta_cv + hidden_G)
-
-    energy = energy_beta + energy_G
-    logp = F.log_softmax(-energy, dim=1)
-    logp_true = logp[torch.arange(B_eff, device=device), k_idx]
-
-    if single_random_site:
+        logp_true = torch.empty(B, device=device)
+        for site_idx in torch.unique(sites):
+            mask = sites == site_idx
+            logp_true[mask] = _compute_site(int(site_idx), mask)
         per_sample = -logp_true
     else:
-        per_sample = -logp_true.view(B, D).mean(dim=1)
+        logp_true_sum = torch.zeros(B, device=device)
+        for site_idx in range(D):
+            logp_true_sum += _compute_site(site_idx, None)
+        per_sample = -logp_true_sum / float(D)
 
     if reduction == "none":
         return per_sample
