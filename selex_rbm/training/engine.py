@@ -234,6 +234,7 @@ class Trainer:
         # tensors that downstream sampling / evaluation code can reuse without
         # repeatedly materialising tensors.
         subset_recycling = main_cfg.recycle_gpu_sampling_caches
+        buffer_shard_recycling = main_cfg.recycle_buffer_shards
 
         sampling = prepare_sampling_resources(
             dataset,
@@ -243,8 +244,18 @@ class Trainer:
             use_gpu_sampling=use_gpu_sampling,
             device=device,
             recycle_subsets=subset_recycling,
+            recycle_buffer_shards=buffer_shard_recycling,
         )
         log_cuda_memory("trainer:after_sampling", device)
+
+        if sampling.fallback_reason:
+            print(f"[WARN] {sampling.fallback_reason}")
+        if use_gpu_sampling and sampling.gpu is None:
+            print(
+                "[WARN] Falling back to CPU sampling for the current run; GPU sampling caches "
+                "could not be initialised."
+            )
+            use_gpu_sampling = False
 
         ds_train = sampling.train_subset
         ds_test = sampling.test_subset

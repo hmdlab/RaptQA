@@ -512,6 +512,7 @@ selex_rbm.training.reporting
   - print_top_n_patterns_by_model
 
 selex_rbm.training.sampling
+  - BufferShardManager
   - GpuSamplingTensors
   - SamplingResources
   - create_weighted_subset_loader

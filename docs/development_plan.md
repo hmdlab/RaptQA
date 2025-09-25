@@ -20,7 +20,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ## Current Focus (2025-09-25)
 1. Finalise documentation refresh (docs/README.md, developer guide, plan) so onboarding and legacy migration guidance are consistent with refactored CLIs. _Acceptance_: redundant sections removed, cross-links verified, and progress logged. _Status_: docs/README.md re-synced with plan/developer guide on 2025-09-25; monitor developer guide drift as CLI evolves.
-2. Close out Phase 4 GPU memory parity by implementing and validating persistent buffer shard handling for recycled caches. _Acceptance_: reproducible training runs show ≤10% VRAM delta vs legacy and tests cover recycling toggles once GPU CI is available.
+2. Close out Phase 4 GPU memory parity by implementing and validating persistent buffer shard handling for recycled caches. _Acceptance_: reproducible training runs show ≤10% VRAM delta vs legacy and tests cover recycling toggles once GPU CI is available. _Status (2025-09-25)_: implementation + unit tests merged; GPU integration test + benchmark reruns pending.
 3. Stage Phase 5 release preparation: define release checklist scope, capture outstanding validation (integration test for `main.recycle_gpu_sampling_caches`) and document owners / dependencies.
 
 ## Remaining Work Breakdown
@@ -31,10 +31,10 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   - _Status (2025-09-25)_: README/Developer Guide now document `main.recycle_gpu_sampling_caches`; release notes link back to the guidance.
 
 ### Phase 4 – Performance & Behaviour Parity
-- [ ] Implement persistent buffer shard recycling (successor to "Phase 4 follow-up" backlog). Document configuration toggles and default behaviour.
+- [x] Implement persistent buffer shard recycling (successor to "Phase 4 follow-up" backlog). Document configuration toggles and default behaviour.
 - [ ] Add integration test (GPU-enabled) that executes trainer with `main.recycle_gpu_sampling_caches=true` once GPU CI resources are available; add deterministic seed documentation.
 - [ ] Monitor heavy logging cost: capture updated benchmarks post-buffer work and publish in `docs/performance_notes.md`.
-  - _Status (2025-09-25)_: GPU sampling cache recycling landed on 2025-09-24 with VRAM playbook updates. Design doc (`docs/persistent_buffer_shard_plan.md`) now outlines the shard manager, config flag, test matrix, and benchmarks; next steps are to implement, test (GPU+CPU fallback), and refresh heavy logging metrics.
+  - _Status (2025-09-25)_: `BufferShardManager` landed with opt-in `main.recycle_buffer_shards`, CPU fallback (`torch.cuda.mem_get_info` + OOM) is wired through `SamplingResources.fallback_reason`, docs refreshed. Unit tests cover shard reuse + forced fallback. Benchmarks + GPU CI integration tests remain outstanding.
 - [x] Stream Levenshtein nearest-neighbour annotation to avoid dense distance matrices and document tunables. (2025-09-25)
   - _Status (2025-09-25)_: `annotate_nearest_neighbours` now chunks RapidFuzz `cdist` calls (`SELEX_RBM_QUBO_CDIST_CHUNK`, default 2048) and keeps only top candidates in a heap. Synthetic 3k×5k run now increases RSS by <1 MiB (previously ≈+58 MiB with the dense matrix); production config `config/qubo_rapt3.toml` pins the simulated solver to CPU to prevent GPU thrash.
 
@@ -81,6 +81,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Implemented `BufferShardManager`, auto GPU→CPU fallback, and documented `main.recycle_buffer_shards`; added shard reuse + forced fallback tests. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py` |
 | 2025-09-25 | Chunked RapidFuzz Levenshtein calls to cap memory, added unit coverage and env hook for chunk sizing. | `ruff check .`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`; synthetic 3k×5k scan now adds <1 MiB RSS (was ≈+58 MiB). |
 | 2025-09-25 | Re-ran `python -m selex_rbm.cli.qubo --config config/qubo_rapt3.toml`; solver stayed on CPU and peak RSS ≈774 MiB (baseline RSS ≈470 MiB, Δ≈304 MiB). Logged chunked behaviour and simulator device in summary. | `python - <<'PY'` (psutil sampler). |
 | 2025-09-25 | Forced QUBO simulated solver to default to CPU, exposed `simulation_device` override, and logged the runtime device to avoid GPU thrash. | `ruff check .`, `python -m unittest discover tests`, `python tests/run_smoke_suite.py`. |

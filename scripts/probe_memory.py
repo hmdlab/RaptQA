@@ -158,6 +158,8 @@ def run_sampling_breakdown(
         pin_memory=False,
         persistent_workers=False,
         prefetch_factor=2,
+        recycle_subsets=cfg.main.recycle_gpu_sampling_caches,
+        recycle_buffer_shards=cfg.main.recycle_buffer_shards,
     )
 
     components = _collect_component_bytes(sampling)

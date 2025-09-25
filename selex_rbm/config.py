@@ -77,6 +77,7 @@ class MainTrainingConfig:
     use_gpu_sampling: bool = True
     pseudo_likelihood_chunk_size: int = 0
     recycle_gpu_sampling_caches: bool = False
+    recycle_buffer_shards: bool = False
 
 
 @dataclass

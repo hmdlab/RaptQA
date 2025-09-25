@@ -1,6 +1,6 @@
 # Persistent Buffer Shard Recycling Plan
 
-_Last updated: 2025-09-25_
+_Last updated: 2025-09-25 (post-implementation update)_
 
 ## Goals
 - Re-introduce persistent GPU sampling buffers to reduce VRAM churn while keeping default behaviour unchanged (opt-in via config flag).
@@ -8,24 +8,20 @@ _Last updated: 2025-09-25_
 - Supply regression tests and benchmarks comparing legacy behaviour, recycled buffers, and fallback modes.
 
 ## Scope & Deliverables
-1. **Configuration Surface**
-   - Add `[main].recycle_buffer_shards` (bool, default `false`).
-   - Document interaction with existing `main.recycle_gpu_sampling_caches` toggle; when both are enabled, shard recycling should layer on top without breaking compatibility.
-   - Emit telemetry (JSONL + console) noting when shards are initialised, reused, or released.
-2. **Implementation Outline**
-   - Introduce `BufferShardManager` responsible for allocating tensor pools keyed by (device, dtype, shape bucket).
-   - Integrate manager in sampler hot paths (PCD chains, evaluation samplers). Re-use existing cache lifecycle hooks where possible.
-   - Detect OOM or insufficient VRAM via `torch.cuda.mem_get_info()`; on failure, degrade to chunked CPU sampler with a warning.
-3. **Testing Strategy**
-   - Unit tests covering `BufferShardManager` (allocation, reuse, release) using `torch.cuda.is_available()` gating + CPU simulation.
-   - Integration test (GPU optional) running `config/toy_smoke.toml` with `recycle_buffer_shards=true` to ensure training completes and telemetry is emitted.
-   - CPU fallback test monkeypatching `torch.cuda.mem_get_info` to force low-memory behaviour.
-4. **Benchmarks & Validation**
-   - Re-run RAPT3 main 1000-epoch and heavy logging scenarios with shard recycling on/off; record VRAM deltas and throughput in `docs/performance_notes.md`.
-   - Update release notes "Validation Evidence" table with benchmark dates/results.
-5. **Documentation**
-   - Update `docs/README.md` and `docs/developer_guide.md` to describe the new flag and fallback behaviour once implemented.
-   - Add troubleshooting notes (e.g., how to disable recycling if memory fragmentation occurs).
+1. **Configuration Surface** ✅ 2025-09-25
+   - `[main].recycle_buffer_shards` 追加済み（デフォルト `false`）。README / Developer Guide / Performance Notes / probe_memory スクリプト更新済み。
+   - 起動時に `[INFO] Enabled persistent buffer shard recycling ...` を出力し、Telemetry で使用状況を観測可能にした。
+2. **Implementation Outline** ✅ 2025-09-25
+   - `selex_rbm.training.sampling.BufferShardManager` を導入し、GPU サンプリング初期化・`GpuSamplingTensors.materialise_*` 経由で再利用。
+   - `torch.cuda.mem_get_info` 判定と CUDA OOM ハンドリングでの CPU フォールバックを実装。`SamplingResources.fallback_reason` で trainer ログへ伝播。
+3. **Testing Strategy** ✅ 2025-09-25
+   - `tests/test_sampling_resources.py` に shard 再利用テストと強制フォールバックテストを追加（CPU 環境互換）。
+   - GPU 統合テストは CI リソース待ち。GPU runner 確保後に `config/toy_smoke.toml` + `recycle_buffer_shards=true` の smoke を追加予定。
+4. **Benchmarks & Validation** ⏳
+   - RAPT3 main / heavy ログでの VRAM 測定は未着手。実装確認後に `docs/performance_notes.md` へピーク/スループット差を追記する。
+   - Release ノートの「Validation Evidence」表に結果を反映すること。
+5. **Documentation** ✅ 2025-09-25
+   - README、Developer Guide、Performance Notes を更新し、断片化抑止とピーク削減トレードオフ、WARN ログの扱いを記録。
 
 ## Dependencies & Timeline
 - Config + manager implementation: target start 2025-09-27, complete by 2025-09-30.
@@ -37,4 +33,4 @@ _Last updated: 2025-09-25_
 - Should telemetry hook into existing run metadata (e.g., `run_manifest.json`) for long-term tracking?
 - Need confirmation from ops whether fallback warnings should escalate to errors in production jobs.
 
-_Keep this document updated as design decisions land. Once implementation starts, move completed items into `docs/development_plan.md` progress log._
+_Keep this document updated as design decisions land. Benchmarks / GPU CI テストを完了したら、`docs/development_plan.md` の Phase 4 リストと Progress Log を再更新すること。_

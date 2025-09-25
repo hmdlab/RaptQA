@@ -83,6 +83,15 @@ recycle_gpu_sampling_caches = true
 ```
 
 - 有効化した場合は `docs/performance_notes.md` に記載された手順で VRAM/スループットを確認し、実測値を `docs/development_plan.md` の Progress Log へ追記してください。リリースノート草案（Validation Evidence）も忘れずに更新します。
-- 今後導入予定の persistent buffer shard 再利用 (`docs/persistent_buffer_shard_plan.md`) はこの設定と重畳して動作するため、挙動検証時には両方の組み合わせをカバーするテストケースを用意してください。
+- 2025-09-25 時点で `main.recycle_buffer_shards` を追加しました。デフォルトは `false` で、`true` にすると `recycle_gpu_sampling_caches` をオンにした際にサブセット Tensor の再アロケーションを避け、再利用用の Buffer Shard を保持します（VRAM 使用量は維持されたまま断片化を抑制）。
+
+```toml
+[main]
+recycle_gpu_sampling_caches = true
+recycle_buffer_shards = true
+```
+
+- `recycle_buffer_shards` を有効化するとキャッシュ破棄後も Buffer Shard が確保されるため、シナリオによっては VRAM の即時解放が行われません。Peak VRAM を下げたい場合は本フラグを `false` のままにして従来どおり `torch.cuda.empty_cache()` に委ねるか、ベンチでピークを測り直してください。
+- Buffer Shard あり / なし、GPU サンプリング有効 / 無効の4パターンを回す単体テスト（`tests/test_sampling_resources.py`）を維持し、回帰前には GPU ノードでの統合テスト（`python -m selex_rbm.cli.train --config ... recycle_buffer_shards=true`）を実施すること。
 - QUBO シミュレータ (`selex_rbm.cli.qubo`, `solver.mode = "simulated"`) は `simulation_device = "cpu"` を既定とし、resolved config / summary へデバイスを記録します。GPU ノードでのスラッシングを避けるため、GPU 検証が必要なケース以外では値を変更しないでください。
 - QUBO ソリューションの近傍マッチングは RapidFuzz `cdist` をチャンク化して実行します。チャンクサイズは `SELEX_RBM_QUBO_CDIST_CHUNK`（既定 2048）で調整可能ですが、過度に大きくすると再びメモリ使用量が跳ね上がるので注意。

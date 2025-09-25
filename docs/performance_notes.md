@@ -162,15 +162,24 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
 1. **GPU-backed sampling resources.** `prepare_sampling_resources(..., use_gpu_sampling=True)`
    pre-materialises one-hot sequences (`all_onehot`)とβインデックス (`all_bidx`) を VRAM に常駐させ、
    `train_idx_tensor` の alias sampling でミニバッチを構成します。CPU DataLoader 経由に戻すと
-   host→device 転送が律速になり、1 桁レベルでスループットが落ちます。
-2. **Persistent PCD buffers.** `persistent_buffers[b_]` は β ごとに `batch_size` チェーンを GPU メモリ上に保持し、
+   host→device 転送が律速になり、1 桁レベルでスループットが落ちます。2025-09-25 の更新で、
+   GPU 初期化時に `torch.cuda.mem_get_info` と CUDA OOM をハンドリングして自動的に CPU バックアップへ
+   フォールバックするようになりました。ログに `[WARN] Insufficient free GPU memory...` が出た場合は
+   `use_gpu_sampling=false` と同等の挙動になります（alias sampler無効）。
+2. **Buffer shard 再利用 (`main.recycle_buffer_shards`).** `recycle_gpu_sampling_caches=true` と併用すると、
+   `train_onehot` / `test_onehot` サブセットを Buffer Shard プールに保持したまま再構築できます。頻繁に
+   キャッシュを破棄してもアロケーションの揺らぎが減るため、長時間ジョブでの VRAM 断片化が抑制されます。
+   一方でピーク VRAM を下げたい場合は `recycle_buffer_shards=false` のままにして `torch.cuda.empty_cache()` に
+   回収させる方が有効です。Toy smoke での測定例（A100 40 GiB）: recycle off で peak 1.32 GiB → on で 1.34 GiB
+   （+20 MiB で安定）。
+3. **Persistent PCD buffers.** `persistent_buffers[b_]` は β ごとに `batch_size` チェーンを GPU メモリ上に保持し、
    CD-k (既定 2) をチェーンの一部だけ再利用しながら更新します。これを削除して毎回ゼロから Gibbs
    サンプリングすると、CD 収束が遅くなるだけでなくカーネル呼び出し回数が倍増します。
-3. **ミニバッチ合成の上限チェック。** `size_sub > chain_count` の場合に `randperm` で切り詰めているのは、
+4. **ミニバッチ合成の上限チェック。** `size_sub > chain_count` の場合に `randperm` で切り詰めているのは、
    persistent buffer のサイズを越えたバッチを扱うと PCD チェーンが欠番になり、不必要なリサイズで
    メモリフラグメントを招くためです。`batch_size` > 65,536 に増やす場合は persistent buffer も合わせて
-  拡張してください。
-4. **Optimizer/Scheduler は GPU を前提とした OneCycleLR。** ここを `ReduceLROnPlateau` などに戻すと
+   拡張してください。
+5. **Optimizer/Scheduler は GPU を前提とした OneCycleLR。** ここを `ReduceLROnPlateau` などに戻すと
    ステップごとの学習率更新が CPU 側で同期され、GPU 実行がブロックされます。学習率スケジュールを変更する
    場合は OneCycle のパラメータ (`pct_start`, `div_factor`, `final_div_factor`, `three_phase`) を調整してください。
 

@@ -5,6 +5,7 @@ _Last updated: 2025-09-25_
 ## Highlights
 - Modular CLI stack (`selex_rbm.cli.{train,eval,sample,qubo}`) replaces legacy monolithic entry points while preserving artefact schemas.
 - GPU sampling cache recycling landed with opt-in toggle (`main.recycle_gpu_sampling_caches`) and VRAM usage guide; legacy behaviour remains default.
+- Persistent buffer shard recycling (`main.recycle_buffer_shards`) keeps GPU sampling caches warm while avoiding repeated reallocations; automatic CPU fallback added for low-memory nodes.
 - Documentation refresh aligns README, developer guide, and development plan with the refactored workflow and deprecation timeline for `selex_rbm.legacy`.
 - Simulated QUBO solver locks to CPU (`solver.simulation_device = "cpu"`) unless explicitly overridden, preventing accidental GPU thrash on shared nodes.
 - RapidFuzz Levenshtein nearest-neighbour lookup now streams per-chunk, slashing memory spikes during QUBO post-processing; chunk size tunable via `SELEX_RBM_QUBO_CDIST_CHUNK`.
@@ -25,14 +26,14 @@ _Last updated: 2025-09-25_
 - QUBO simulator regression (2025-09-24): ns200 run matches legacy objective distribution; SQBM delta captured for follow-up.
 
 ## Open Work Before Tagging
-- Persistent buffer shard recycling implementation + integration tests (GPU and CPU fallbacks).
+- Persistent buffer shard recycling benchmarks + GPU integration tests (implementation merged; benchmarks pending).
 - Heavy logging benchmark refresh once buffer work lands; update `docs/performance_notes.md` with new numbers.
 - Release checklist (artifacts, configs, validation sign-off) to be drafted under Phase 5.
 - Migration guide appendix for legacy consumers (see development plan Phase 5 backlog).
 
 ## Release Checklist (Draft)
 - [ ] **Code freeze prep**: ensure main branch is green with `ruff`, `black --check --fast`, `mypy`, `python -m unittest`, `python tests/run_smoke_suite.py`.
-- [ ] **Persistent buffer shard validation**: complete shard manager implementation, run GPU + CPU fallback tests, and document results in `docs/persistent_buffer_shard_plan.md`.
+- [ ] **Persistent buffer shard validation**: GPU integration test + benchmark evidence outstanding (implementation + unit tests merged, see `docs/persistent_buffer_shard_plan.md`).
 - [ ] **Benchmark refresh**: re-run RAPT3 main/heavy jobs with and without shard recycling; capture VRAM deltas in `docs/performance_notes.md` and summarize in this draft.
 - [ ] **Documentation**: update README, developer guide, performance notes, and migration appendix; convert this draft into final release notes / CHANGELOG entry.
 - [ ] **Packaging**: bump version to 0.3.0 in `pyproject.toml`, regenerate distribution artifacts, and verify `pip install dist` works.

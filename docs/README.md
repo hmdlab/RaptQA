@@ -262,6 +262,7 @@ python -m selex_rbm.cli.train --config config/toy_test.toml
 - `[main]` セクション: multi-β 学習のエポック、学習率、サンプリング方式など。
 - 既定の正則化は「非負制約 (`use_non_negative = True`)」と「$L_1^{2}$ ペナルティ (`l1_square_lambda = 1e-3`)」。活性スパース化は `activation_sparsity_lambda` を正に設定した場合のみ有効になります。β に対する L2 正則化 (`beta_reg_lambda`) はデフォルトで `1e-6` が与えられています。
 - GPU サンプリングキャッシュの再生成制御 (`main.recycle_gpu_sampling_caches`): 既定は `false` で legacy 同等の VRAM 使用量を維持します。`true` にすると Pre-train 終了時に `train_onehot`/`test_onehot` を自動的に破棄し、必要なタイミングで `all_onehot` からオンデマンド再構築します。GPU メモリが逼迫するジョブで有効化し、効果や副作用は `docs/performance_notes.md` とリリースノート草案の「Validation Evidence」を参照してください。
+- Buffer Shard 再利用 (`main.recycle_buffer_shards`): デフォルト `false`。`true` にすると GPU サンプリングを有効にした際、`train_onehot`/`test_onehot` のテンソル領域を Buffer Shard として保持し、`recycle_gpu_sampling_caches` と組み合わせた再構築でも再アロケーションを抑えます。メモリ断片化や OOM に悩まされる長時間ジョブで利用し、挙動は `docs/persistent_buffer_shard_plan.md` と `docs/performance_notes.md` の最新メモを参照してください。
 
 ### 6.2 評価
 ```
