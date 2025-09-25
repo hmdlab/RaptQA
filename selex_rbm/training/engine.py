@@ -1152,6 +1152,10 @@ class Trainer:
             experiment_logger.close()
             return
 
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+            log_cuda_memory("trainer:post_pretrain_cache_clear", device)
+
         rbm = BetaPottsRBM(
             D=D,
             Q=Q,

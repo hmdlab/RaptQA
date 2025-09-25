@@ -1,0 +1,15 @@
+{
+  "batch_size": 32768,
+  "device": "cuda",
+  "hidden_e": 160,
+  "hidden_g": 160,
+  "legacy_impl_ms": 95.96874970011413,
+  "legacy_impl_std_ms": 0.044310019793537665,
+  "new_impl_ms": 73.59029822982848,
+  "new_impl_std_ms": 0.028874063679020272,
+  "num_betas": 4,
+  "num_categories": 4,
+  "num_sites": 40,
+  "speedup": 1.3040951322196839,
+  "trials": 5
+}
