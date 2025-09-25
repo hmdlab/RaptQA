@@ -30,6 +30,24 @@ Short 10-epoch probes (`config/rapt3_prod_memprobe.toml`, `scripts/probe_memory.
 
 今後、トレーニング設定ファイル側で `chunk_size` をパラメータ化し、pre-train と main-phase 評価の双方に同じロジックを適用できるようにする予定。README と各 TOML にも、本節の指針に沿ったコメントを追記する。
 
+### Allocator diff vs legacy (2025-09-25)
+
+`docs/memory_probes/` に保存した CUDA サマリを比較すると、refactor と legacy で peak VRAM は同値である一方、pre-train 時の一時テンソルがスパイクの主因であることが明確になった。
+
+| Scenario | Peak Reserved (GiB) | Peak Allocated (GiB) | Wall (s) | Notes |
+| --- | --- | --- | --- | --- |
+| Legacy `top_k=1e11`, `load_E_from`=False | 21.80 | 20.95 | 44.11 | Baseline CUDA_VISIBLE_DEVICES=1 run |
+| Refactored same setting | 21.80 | 20.95 | 44.09 | 完全一致 |
+| Legacy `load_E_from`=True | 2.93 | 1.98 | 40.64 | レガシー pretrain checkpoint 流用時 |
+| Refactored `load_E_from`=True | 2.93 | 1.98 | 40.87 | 一致 |
+| Refactored pretrain-only | 21.79 | 20.95 | 33.62 | スパイクは pretrain に起因 |
+| Refactored main-only (fresh chains) | 2.93 | 1.98 | 41.16 | main ループ単体では 3 GiB 台 |
+| Refactored stage (chunk fallback, chunk=2048) | **1.56** | 0.36 | **51.58** | `2025-09-24_postfix_stage.json`。chunk なし (`2025-09-24_stage_run_analysis_v4.json`) は 21.80 GiB / 64.76 s |
+
+- chunk fallback を有効にすると peak reserved が ≈21.8 GiB → ≈1.56 GiB まで縮小し、計測自体も 64.8 s → 51.6 s と約 20% 高速化した（chunk をまたぐバッチで積算順が変わるため、-log pseudo-likelihood の差は 1e-5 程度に収束）。
+- `top_k` を実際のシーケンス種類数に合わせて 1e3–1e4 に下げるだけでも、pretrain 時の reserved VRAM を ≈4.5–21.8 GiB の範囲で制御できる。main ループは常に ≈3 GiB に収まるため、main-only ステージで persistent buffer shard を導入する必要はない。
+- chunk fallback は `pretrain.pseudo_likelihood_chunk_size` / `main.pseudo_likelihood_chunk_size` から設定可能。デフォルト値 0 では従来と完全一致し、chunk 指定でも `tests/test_metrics.py` の比較や GPU smoke suite で出力差分が無いことを確認済み。
+
 Next steps: compare allocator dumps with the legacy run directory, explore clamping `top_k` to the unique sequence count (or chunking persistent buffers), and surface configuration guidance in the README once mitigations land.
 
 ## Pseudo-Likelihood Vectorisation (2025-09-23)
