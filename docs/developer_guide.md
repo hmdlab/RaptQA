@@ -31,6 +31,14 @@
 
 大型機能の際は、アニーラを用いた実走テストや AIS のスポットチェックなども追加で検討してください。
 
+### 3.1 リグレッション実行カレンダー (v0.3.0+)
+
+- **各 PR / main へのマージ前** — `ruff check .` → `python -m black --check --fast .` → `mypy` → `PYTHONPATH=. pytest -q`。CI でも同一コマンド列を実行し、失敗時は修正が入るまでマージ禁止。
+- **ナイトリー (UTC 02:00, CPU ランナー)** — `PYTHONPATH=. pytest -q` と `PYTHONPATH=. python tests/run_smoke_suite.py` を連続実行し、`artifacts/nightly/YYYYMMDD/` に JUnit XML・smoke ログ・seed を保存。
+- **火/金 GPU スモーク (手動 until GPU CI)** — `CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python tests/run_smoke_suite.py` と `python -m selex_rbm.cli.qubo --config config/qubo_toy.toml --solver.simulation_device auto` を実行。VRAM/スループットは `scripts/probe_memory.py` で採取し、前回比 10% 超の変動は `docs/performance_notes.md` へ記録して調査。
+- **月初ビジネスデー** — `config/rapt3_main_200_heavy.toml` を GPU で再実行し、Eval/QUBO も含めた完全回帰を行う。結果は `docs/rapt3_production_validation.md` と `artifacts/monthly/YYYYMM/` に保存。
+- **リリース前 24 時間以内** — 上記すべてに加え、`python -m build` → `pip install dist/*.whl` → `tests/run_smoke_suite.py` を新しい仮想環境で実行し、Release Checklist にリンクを追記。
+
 ## 4. コーディングスタイル & 自動チェック
 
 - Python 3.11 / 型アノテーションを既定とします。公開関数・クラスはすべて型ヒントを付与してください。

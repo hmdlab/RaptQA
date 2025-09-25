@@ -35,6 +35,7 @@ _Last updated: 2025-09-25_
 | Item | Owner | Status | Validation / Evidence | Notes / Dependencies |
 |------|-------|--------|-----------------------|----------------------|
 | Code freeze & CI gating | Core maintainers | In progress | `ruff check .`, `pytest -q`, `mypy`, `python tests/run_smoke_suite.py` | Re-run within 24h of tagging; ensure GPU sampler coverage passes in CI. |
+| Post-release regression cadence documented | Docs / QA | Completed (2025-09-25) | `docs/development_plan.md` Phase 5 table; `docs/developer_guide.md` §3.1 | Guides nightly/weekly/monthly maintenance runs post-tag. |
 | Persistent buffer shard validation | Training | Blocked (waiting for CI GPU) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md` | Need automated GPU integration test + published benchmark export before sign-off. |
 | Heavy diagnostics benchmark documentation | Training | Completed (2025-09-25) | `docs/performance_notes.md`; metrics from latest heavy run | Re-run if logging pipeline changes or new hardware target is introduced. |
 | Migration guidance & docs sync | Docs | In progress | `docs/README.md` §12, `docs/developer_guide.md` | Migration appendix published; align runbooks/CHANGELOG before tagging. |

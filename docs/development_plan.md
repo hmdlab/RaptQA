@@ -46,7 +46,16 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   - _Status (2025-09-25)_: Detailed checklist with owners/status/evidence added to `docs/release_notes_draft.md` (Release Checklist section); packaging, sign-off, and tagging tasks now tracked there.
 - [x] Prepare migration guide appendix summarising legacy → modular CLI mapping.
   - _Status (2025-09-25)_: `docs/README.md` に付録セクション (Section 12) を追加し、legacy CLI → modular CLI/スクリプト対応表を掲載。README/Release Draft から参照可能。
-- [ ] Plan smoke + regression suite cadence for post-release maintenance.
+- [x] Plan smoke + regression suite cadence for post-release maintenance.
+  - _Status (2025-09-25)_: Post-release maintenance cadence defined; owners listed below with commands and artefact locations. GPU CI slot remains pending, so weekly GPU smoke runs stay manual until resources land.
+  - Cadence overview:
+    | Trigger | Scope & Commands | Owner | Artefacts / Notes |
+    |---------|------------------|-------|-------------------|
+    | Every PR / merge to `main` | `ruff check .` → `python -m black --check --fast .` → `mypy` → `PYTHONPATH=. pytest -q` | Author + Reviewer | Mandatory gate; CI mirrors the sequence once GPU runners are provisioned.
+    | Nightly (UTC 02:00) on CPU runner | `PYTHONPATH=. pytest -q`; `PYTHONPATH=. python tests/run_smoke_suite.py` | QA automation | Upload JUnit + smoke summaries to `artifacts/nightly/YYYYMMDD/`. Seeds recorded in log headers.
+    | Tuesdays & Fridays on dedicated GPU node | `CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python tests/run_smoke_suite.py`; `python -m selex_rbm.cli.qubo --config config/qubo_toy.toml --solver.simulation_device auto` | Training/Ops rotation | Capture VRAM/throughput via `scripts/probe_memory.py ... --output artifacts/gpu_smoke/`; block release if deltas >10% vs baseline.
+    | 1st business day of each month | `python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0`; `python tests/run_smoke_suite.py`; `python -m selex_rbm.cli.eval --config config/eval_rapt3.toml` | Performance WG | Append metrics to `docs/rapt3_production_validation.md` + `artifacts/monthly/YYYYMM`. Re-run RapidFuzz post-processing checks.
+    | Pre-release (within 24 h of tag) | Full suite above + packaging smoke (`python -m build`, `pip install dist/*.whl`) | Release lead | Results linked in `docs/release_notes_draft.md` Release Checklist.
 
 ## Post v0.3.0 Backlog (Scheduled)
 - **Training pipeline modularisation (kick-off after v0.3.0 tag, target 2025-10-06):**
@@ -85,6 +94,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-25 | Documented post-release smoke/regression cadence (Phase 5 table + developer guide §3.1) and updated release checklist. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
+| 2025-09-25 | Planning post-release smoke/regression cadence: reviewing current automation coverage and stakeholder expectations. | Planning; no code changes yet. |
 | 2025-09-25 | Switched SimulatedSolver default to GPU-first auto with defensive fallback; updated docs/release draft and unit tests. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
 | 2025-09-25 | Began SimulatedSolver auto-device default work: confirmed current behaviour, outlined implementation/test/doc updates. | Planning; no code changes yet. |
 | 2025-09-25 | Added legacy→modular CLI migration appendix (docs/README.md §12) and synced release checklist notes. | `ruff check .`, `PYTHONPATH=. pytest -q`, `mypy` |
