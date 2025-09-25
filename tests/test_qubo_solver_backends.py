@@ -147,5 +147,9 @@ def test_fujitsu_solver_supports_time_limit(monkeypatch, stub_problem, stub_ampl
     assert StubFujitsuClient.instances, "client should be instantiated"
     client = StubFujitsuClient.instances[-1]
     assert client.token == "TOKEN"
-    assert client.parameters.time_limit_sec == pytest.approx(12.5)
+    time_limit = client.parameters.time_limit_sec
+    if hasattr(time_limit, "total_seconds"):
+        assert time_limit.total_seconds() == pytest.approx(12.5)
+    else:
+        assert time_limit == pytest.approx(12.5)
     assert client.set_one_way_one_hot_groups is True
