@@ -1,14 +1,16 @@
 # Work Notebook – 2025-09-25
 
 ## Current State Snapshot
-- Latest commits document and benchmark the streaming pseudo-likelihood optimisation (reserved VRAM ≈1.01 GiB, 10-epoch runs ≈0.523 s/epoch).
-- `scripts/benchmark_pseudo_likelihood.py` produces runtime comparisons; results stored under `docs/benchmarks/2025-09-25_*.json`.
-- Pre-train終了後に `torch.cuda.empty_cache()` を追加し、本フェーズ前のGPUキャッシュを解放。
+- Streaming pseudo-likelihood の最適化を記録済み（reserved VRAM ≈1.01 GiB、10-epoch runs ≈0.523 s/epoch）。
+- `scripts/benchmark_pseudo_likelihood.py` を拡張し、バッチサイズ / チャンクサイズごとの GPU メモリと速度を `docs/benchmarks/2025-09-25_pseudo_likelihood_chunk_sweep.json` へ保存。
+- Pre-train終了後に `torch.cuda.empty_cache()` を呼び、本トレーニング開始前にキャッシュを初期化済み。
 
-## Next Candidate Tasks
-1. **Benchmark sweeps**: broaden `scripts/benchmark_pseudo_likelihood.py` to try alternate chunk granularities / batch sizes and record throughput vs memory so the sweet spot for production can be chosen.
-2. **Docs / config guidance**: update README / config comments explaining that heavy pseudo-likelihood diagnostics consume considerable VRAM, and outline when to disable them or use smaller top_k values.
-3. **mypy cleanup**: resolve the outstanding typing issues in `selex_rbm/qubo/config.py` and `selex_rbm/qubo/solvers.py` so `mypy` passes without ignores.
+## 進捗ログ (2025-09-25)
+- `benchmark_pseudo_likelihood.py` でチャンク幅 0 / 2048、バッチ 8192 の CUDA メモリプロファイルを採取。reserved VRAM は chunk=0 で ≈7.3 GiB、chunk=2048 で ≈7.3 GiB を維持しつつ、allocated VRAM が 7.0 GiB → 1.8 GiB → 46 MiB と段階的に低減。ただし chunk=2048 は実行時間が ≈4× 悪化するため、評価・本番のトレードオフ整理が必要。
 
-> After resetting the chat, resume from these tasks to continue Phase 4 performance hardening.
+## 次の候補作業
+1. **チャンク分析メモ作成**: chunk sweep の結果を `docs/performance_notes.md` に整理し、pre-train と本トレーニング評価のどこでチャンク化を採用するか指針をまとめる。
+2. **ドキュメント / config コメント整備**: heavy pseudo-likelihood diagnostics が VRAM を消費する条件と、`top_k`/`chunk_size` の推奨値を README と該当 TOML に追記。
+3. **mypy cleanup**: `selex_rbm/qubo/config.py` と `selex_rbm/qubo/solvers.py` の残債を解消し、`mypy` を完全にグリーンへ。
 
+> チャットを再開する際は、このリストの 1 から順に着手してください。

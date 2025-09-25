@@ -1,0 +1,42 @@
+[
+  {
+    "batch_size": 8192,
+    "chunk_size": 0,
+    "device": "cuda",
+    "hidden_e": 160,
+    "hidden_g": 160,
+    "legacy_impl_ms": 25.15062332774202,
+    "legacy_impl_peak_allocated_mb": 7079.73193359375,
+    "legacy_impl_peak_reserved_mb": 7342.0,
+    "legacy_impl_std_ms": 0.2643444640819583,
+    "new_impl_ms": 26.1563656385988,
+    "new_impl_peak_allocated_mb": 136.66943359375,
+    "new_impl_peak_reserved_mb": 7342.0,
+    "new_impl_std_ms": 0.3252569939551473,
+    "num_betas": 4,
+    "num_categories": 4,
+    "num_sites": 40,
+    "speedup": 0.9615488510616089,
+    "trials": 3
+  },
+  {
+    "batch_size": 8192,
+    "chunk_size": 2048,
+    "device": "cuda",
+    "hidden_e": 160,
+    "hidden_g": 160,
+    "legacy_impl_ms": 25.340817325438064,
+    "legacy_impl_peak_allocated_mb": 1782.47412109375,
+    "legacy_impl_peak_reserved_mb": 7344.0,
+    "legacy_impl_std_ms": 0.02788815080220852,
+    "new_impl_ms": 103.08274432706337,
+    "new_impl_peak_allocated_mb": 46.70849609375,
+    "new_impl_peak_reserved_mb": 7344.0,
+    "new_impl_std_ms": 0.5174674057300642,
+    "num_betas": 4,
+    "num_categories": 4,
+    "num_sites": 40,
+    "speedup": 0.24582986697595205,
+    "trials": 3
+  }
+]
