@@ -66,6 +66,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   - _Status (2025-09-26)_: Recreated virtualenv, installed Torch 2.4.0 (CPU wheel) before `pip install dist/selex_rbm-0.3.0-py3-none-any.whl`, pruned unintended CUDA wheels, and captured `PYTHONPATH= pytest -q` / `PYTHONPATH= python tests/run_smoke_suite.py` output under `artifacts/release/0.3.0/`. `sha256.txt` regenerated for `dist/` artefacts; repo retains `dist/` copy for convenience ahead of tagging.
 - [x] Publish commented config catalog and reorganise templates/tests.
   - _Status (2025-09-26)_: `config/reference/` now hosts production/eval/QUBO templates with per-option comments (legacy artefact links, tuning guidance); `config/templates/default_config.toml` enumerates every knob; test fixtures moved to `config/tests/`. Docs/README & developer guide updated; release checklist references the new structure.
+- [x] Finalise release notes & changelog for v0.3.0.
+  - _Status (2025-09-26)_: `docs/release_notes_draft.md` now captures upgrade steps, known issues, and pre-tag action items; `CHANGELOG.md` added with the 0.3.0 entry mirrored from the release notes.
 
 ## Post v0.3.0 Backlog (Scheduled)
 - **Training pipeline modularisation (kick-off after v0.3.0 tag, target 2025-10-06):**
@@ -104,6 +106,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | Finalised v0.3.0 release notes, introduced CHANGELOG.md 0.3.0 entry, and flipped release checklist status to completed. | Docs only; cross-checked links + artefact references. |
 | 2025-09-26 | `.github/workflows/gpu-smoke.yml` を追加し、CI ガイド (docs/ci_gpu_smoke.md)、developer guide、release draft、development plan を GPU 自動化に合わせて更新。 | `PYTHONPATH=. pytest -q` (46 passed; expected seaborn cluster warnings) |
 | 2025-09-26 | `selex-rbm-gpu-smoke` console script公開に合わせ、README / Developer Guide / Release Draft を更新（エイリアスと fallback コマンド、Artefact 保存先を明記）。 | `PYTHONPATH=. pytest -q` (43 passed) |
 | 2025-09-26 | CI 用ラッパー `python -m scripts.ci.run_gpu_smoke` を追加し、環境変数ベースの引数組み立てとテストを整備。 | `PYTHONPATH=. pytest -q`（`tests/test_ci_gpu_smoke_runner.py` 含む 43 passed） |
