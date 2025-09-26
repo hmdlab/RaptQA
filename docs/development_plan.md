@@ -105,6 +105,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
 | 2025-09-26 | `selex-rbm-gpu-smoke` console script公開に合わせ、README / Developer Guide / Release Draft を更新（エイリアスと fallback コマンド、Artefact 保存先を明記）。 | `PYTHONPATH=. pytest -q` (43 passed) |
+| 2025-09-26 | CI 用ラッパー `python -m scripts.ci.run_gpu_smoke` を追加し、環境変数ベースの引数組み立てとテストを整備。 | `PYTHONPATH=. pytest -q`（`tests/test_ci_gpu_smoke_runner.py` 含む 43 passed） |
 | 2025-09-26 | README に GPU スモーク (`scripts/run_gpu_ci_smoke.py`) の手順と閾値管理を追加し、artefact 保存先とスキップ方法を明文化。 | `PYTHONPATH=. pytest -q` (43 passed) |
 | 2025-09-26 | Developer guide の GPU スモーク手順を `scripts/run_gpu_ci_smoke.py` ベースに更新し、artefact 収集ルールを整理。 | `PYTHONPATH=. pytest -q` (43 passed) |
 | 2025-09-26 | GPU CI スモークスクリプトを追加し、CUDA 有無に応じたスキップや閾値判定（VRAM ≤2 GiB, wall ≤300 s）を実装。テストでモックしつつ artefact 書き込みを検証。 | `PYTHONPATH=. pytest -q`（新規 `tests/test_gpu_ci_smoke_script.py` 含む, 43 passed） |

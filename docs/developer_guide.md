@@ -44,6 +44,8 @@
 - **月初ビジネスデー** — `config/reference/rapt3_main_200_heavy.toml` を GPU で再実行し、Eval/QUBO も含めた完全回帰を行う。結果は `docs/rapt3_production_validation.md` と `artifacts/monthly/YYYYMM/` に保存。
 - **リリース前 24 時間以内** — 上記すべてに加え、`python -m build` → `pip install dist/*.whl` → `tests/run_smoke_suite.py` を新しい仮想環境で実行し、Release Checklist にリンクを追記。
 
+> **CI helper** — ホスト型 GPU CI では `python -m scripts.ci.run_gpu_smoke` を呼び出すと、環境変数 (`GPU_SMOKE_ARTIFACT_ROOT`, `GPU_SMOKE_DEVICE`, `GPU_SMOKE_ALLOW_NO_GPU`, `GPU_SMOKE_EXTRA_ARGS`) から引数を組み立て、`selex-rbm-gpu-smoke` に委譲します。CI ランナーで artefact ルートを書き換える場合は `GPU_SMOKE_ARTIFACT_ROOT=$CI_ARTIFACT_DIR/gpu_smoke` と設定してください。
+
 ### 3.2 Legacy → Modular 移行チェックリスト
 
 1. **設定ファイルを整理する** — legacy `config/*.toml` から移行する場合は `config/reference/` のテンプレートをコピーし、コメントに従って値を移植します。全パラメータのデフォルトは `config/templates/default_config.toml` で確認できます。テスト専用の最小構成は `config/tests/` に集約されているため、本番設定と混在しません。
