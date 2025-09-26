@@ -110,6 +110,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
 | 2025-09-26 | GPU smoke probe (`python -m scripts.ci.run_gpu_smoke --allow-no-gpu`) を実行し、`artifacts/gpu_smoke/20250926T122952Z` に VRAM / wall 証跡を保存。 | GPU 20-epoch run on local CUDA: reserved=1816.0 MiB, wall=270.40 s (thresholds OK). |
+| 2025-09-26 | Rebuilt dist/ artefacts, ran wheel smoke in `.venv_release`, and tagged `v0.3.0` (see GitHub release). | `python -m build`; `sha256sum dist/*`; `.venv_release`: install torch+cu124, install wheel, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py`; `git tag -a v0.3.0`; `gh release create`. |
 | 2025-09-26 | Reworked root README と `docs/README.md` を統合整理し、Markdown 一式を監査 (buffer shard plan 更新・work_notebook をアーカイブ)。 | Docs only; manualリンクチェック済み。 |
 | 2025-09-26 | Created `docs/release_signoff.md`, linked it from release notes, and documented sign-off expectations in the plan. | Docs only; validation deferred to benchmarking after first sign-off. |
 | 2025-09-26 | Authored `docs/release_tagging.md` (tag/publish runbook) and wired it into the release checklist. | Docs only; rely on future tagging dry-run for command validation. |
