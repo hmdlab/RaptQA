@@ -47,6 +47,7 @@ _Git baseline: main @ eb5c660cd624a11a5cf1d40a668090ac0f63078f_
 ## Known Issues & Follow-ups
 - Hosted GPU runner onboarding remains in flight; monitor the first `.github/workflows/gpu-smoke.yml` run and archive `probe_summary.json` in `artifacts/gpu_smoke/`.
 - Stakeholder sign-off and final tag sequencing will proceed once GPU automation produces baseline artefacts.
+- Approvals are tracked in `docs/release_signoff.md`; ensure each owner records evidence before the release Go/No-Go meeting.
 - Legacy `scripts/legacy/inspect_rna_seq_beta.py` stays in place for Phase 5 backlog review; removal is deferred until dependent notebooks migrate.
 
 ## Pre-Tag Action Items
@@ -61,7 +62,7 @@ _Git baseline: main @ eb5c660cd624a11a5cf1d40a668090ac0f63078f_
 | Release notes & changelog finalisation | Docs | Completed (2025-09-26) | This file; `CHANGELOG.md` entry for 0.3.0 | Mirror content when tagging. |
 | Packaging & version bump | Release | In progress (2025-09-26) | `pyproject.toml` set to 0.3.0; `dist/selex_rbm-0.3.0*`; `artifacts/release/0.3.0/sha256.txt`; `selex-rbm-gpu-smoke` console script exported | Finalise once tag/artefact upload order is approved; keep `dist/` in repo until release cut. |
 | Distribution smoke validation | Release | Completed (2025-09-26) | `.venv_release`: `PYTHONPATH=. pytest -q` (38 passed, 2 skipped) & `PYTHONPATH=. python tests/run_smoke_suite.py` (toy_data_10, seed=4321); logs in `artifacts/release/0.3.0/` | Document CPU Torch install (2.4.0+cpu) + removal of stray CUDA wheels in developer guide appendix. |
-| Stakeholder sign-off | Training / Evaluation / Ops | Pending | Shared sign-off doc (TBD) | Collect approvals + attach validation evidence prior to tag. |
+| Stakeholder sign-off | Training / Evaluation / Ops | Pending | `docs/release_signoff.md` | Populate the sign-off table with evidence links before tagging. |
 | Tag & publish | Release | Pending | `git tag v0.3.0`, `git push --tags`, artefact upload checklist | Ensure legacy removal follow-ups scheduled for v0.3.1 window. |
 
 _Update this file whenever new evidence lands or action items change. Keep dates aligned with `docs/development_plan.md`._
