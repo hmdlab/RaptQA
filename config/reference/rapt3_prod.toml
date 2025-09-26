@@ -7,24 +7,24 @@
 
 [runtime]
 seed = 12345678          # matches legacy split + sampling behaviour
-resume = false           # toggle via CLI when recovering a run
-save_config_copy = true  # keep provenance per run directory
+resume = false           # toggle via CLI (`--resume`) when recovering a run
+save_config_copy = true  # keep provenance per run directory for audits
 
 [data]
-data_dir = "./data/RAPT3/processed/counts"
+data_dir = "./data/RAPT3/processed/counts"      # processed counts for legacy RAPT3 job
 split_file = "./data/RAPT3/metadata/split_info.json"
-test_fraction = 0.1      # unused when split_file exists
-split_seed = 1234        # legacy split reproducibility hook
+test_fraction = 0.1      # unused because split_file already encodes the split
+split_seed = 1234        # kept for completeness; aligns with historical scripts
 
 [pretrain]
 enable_E = true          # legacy production loads the E checkpoint
 enable_G = false         # G pretrain disabled historically
-epochs_E = 100000
-epochs_G = 10000         # kept for compatibility even though enable_G=false
+epochs_E = 100000        # matches the archived `pretrained_E_in_BetaPottsRBM.pth`
+epochs_G = 10000         # ignored because enable_G=false; retained for clarity
 lr_E = 0.001
 lr_G = 0.0001
 cd_k = 2                 # CD-2 matches legacy
-top_k = 100000000000     # effectively unlimited (VRAM-heavy but legacy default)
+top_k = 100000000000     # effectively unlimited (reduce for low-VRAM GPU nodes)
 samples = 10000
 hidden_factor_E = 4
 hidden_factor_G = 4
@@ -32,7 +32,7 @@ light_interval = 1000
 heavy_interval = 10000
 
 [main]
-epochs = 200000          # full production horizon
+epochs = 200000          # full production horizon (200k main epochs)
 cd_steps = 2              # PCD-2
 lr_main = 0.001
 lr_beta = 0.0001

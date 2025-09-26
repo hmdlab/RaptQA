@@ -1,19 +1,19 @@
 data_dir = "./data/toy_data_10/processed/counts"
 checkpoint_dir = "./data/toy_data_10/Result_lrMain0.001_lrBeta0.0001_reg0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE5_epG_5_cdPre1_epMain20_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
-epoch = 19
+epoch = 19                        # final checkpoint from toy smoke training
 token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"  # optional; required for SQBM/Fixstars
 
-weight_constraint = 0.5
+weight_constraint = 0.5           # lower constraint matches toy legacy script
 top_k = 200
 near_k = 5
 timeout_ms = 2000
 max_hiddens = 0
-num_solves = 10
+num_solves = 10                  # enough for toy smoke parity
 
 # Uncomment to force a particular output directory
 # output_dir = "./toy_data_10/qubo_toy_run"
 
 [solver]
 mode = "simulated"
-simulation_samples = 1000
+simulation_samples = 1000         # fewer samples to keep runtime low
 simulation_device = "auto"

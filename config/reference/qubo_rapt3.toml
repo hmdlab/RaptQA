@@ -3,20 +3,20 @@ checkpoint_dir = "./data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_
 epoch = 999  # use the epoch-999 checkpoint from the 1000-epoch run
 
 weight_constraint = 2.5  # mirrors legacy QUBO solver constraints
-top_k = 3000
-near_k = 10
-timeout_ms = 10000
+top_k = 3000             # emit top-3k sequences for downstream diffing
+near_k = 10              # annotate top-10 nearest neighbours per candidate
+timeout_ms = 10000       # solver timeout (SQBM-compatible)
 max_hiddens = 0
 # Simulator validation converges within 200 solves (≈45 s wall) while providing
 # enough coverage to diff against the legacy ns1000 results. Override `--solver-mode`
 # and `--num-solves` on the CLI when running SQBM parity sweeps (see docs/development_plan.md).
 num_solves = 200          # simulator parity sweep; adjust via CLI for SQBM
 beta_index = -1           # default to last beta
-seed = 4321
+seed = 4321               # kept for parity with legacy diff scripts
 csv_encoding = "utf-8-sig"
 
 [solver]
-mode = "simulated"
+mode = "simulated"      # switch to "sqbm" when using Amplify SQBM access
 token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"  # optional; required for SQBM/Fixstars
 simulation_samples = 2000
 simulation_device = "auto"  # fall back to CPU when CUDA is unavailable

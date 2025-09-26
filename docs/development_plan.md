@@ -59,7 +59,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
     | 1st business day of each month | `python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`; `python tests/run_smoke_suite.py`; `python -m selex_rbm.cli.eval --config config/reference/eval_rapt3.toml` | Performance WG | Append metrics to `docs/rapt3_production_validation.md` + `artifacts/monthly/YYYYMM`. Re-run RapidFuzz post-processing checks.
     | Pre-release (within 24 h of tag) | Full suite above + packaging smoke (`python -m build`, `pip install dist/*.whl`) | Release lead | Results linked in `docs/release_notes_draft.md` Release Checklist.
 - [x] Publish commented config catalog and reorganise templates/tests.
-  - _Status (2025-09-26)_: `config/reference/` now hosts production/eval/QUBO templates with inline comments; `config/templates/default_config.toml` enumerates every knob; test fixtures moved to `config/tests/`. Docs/README & developer guide updated; release checklist references the new structure.
+  - _Status (2025-09-26)_: `config/reference/` now hosts production/eval/QUBO templates with per-option comments (legacy artefact links, tuning guidance); `config/templates/default_config.toml` enumerates every knob; test fixtures moved to `config/tests/`. Docs/README & developer guide updated; release checklist references the new structure.
 
 ## Post v0.3.0 Backlog (Scheduled)
 - **Training pipeline modularisation (kick-off after v0.3.0 tag, target 2025-10-06):**
@@ -98,6 +98,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | Expanded inline comments across template/reference configs (per-option guidance, legacy pointer clean-up). | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
 | 2025-09-26 | Reorganised config templates (reference/tests/templates), added full inline commentary, and updated docs/release checklist. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
 | 2025-09-26 | Reviewed legacy vs modern QUBO outputs (ns200/ns1000 simulator + SQBM ns10/ns100) and summarised diff metrics in plan. | Analysis only; results stored under corresponding `legacy_qubo_diff_summary.json` |
 | 2025-09-25 | Documented post-release smoke/regression cadence (Phase 5 table + developer guide §3.1) and updated release checklist. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |

@@ -1,18 +1,18 @@
 data_dir = "./data/CDga7/processed/counts"
 checkpoint_dir = "./data/CDga7/processed/counts/Result_lrMain0.0005_lrBeta0.0001_l1sq5e-05_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain500_usePCDTrue_hE8_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
-epoch = 499
+epoch = 499  # align with final CDga7 checkpoint
 
 weight_constraint = 0.1
-top_k = 1000
+top_k = 1000             # smaller dataset, so 1k solutions suffice
 near_k = 10
 timeout_ms = 10000
-max_hiddens = 10
-num_solves = 10000
+max_hiddens = 10         # enforce hidden-unit limit for SQBM
+num_solves = 10000       # original SQBM production sweep budget
 beta_index = -1
 seed = 4321
 csv_encoding = "utf-8-sig"
 
 [solver]
-mode = "sqbm"
+mode = "sqbm"            # use SQBM hardware solver for CDga7 pipeline
 token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"
-simulation_samples = 2000
+simulation_samples = 2000  # retained for parity when switching to simulator

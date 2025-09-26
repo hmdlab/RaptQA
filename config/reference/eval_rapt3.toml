@@ -1,16 +1,16 @@
 [paths]
 data_dir = "./data/RAPT3/processed/counts"  # reuse the prod dataset
 split_json = "./data/RAPT3/metadata/split_info.json"
-checkpoint_dir = "./data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain1000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+checkpoint_dir = "./data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain1000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"  # 1000-epoch checkpoint directory
 
 [evaluation]
 epoch = 999                 # align with 1000-epoch trainer outputs
 ignore_g = false
-weighted_stats = true
-unweighted_stats = true
+weighted_stats = true       # compute weighted enrichment metrics
+unweighted_stats = true     # retain unweighted counts for parity checks
 top_n = 200                 # report top sequences using weighted counts
-overlap_max_n = 500
-num_samples = 5000
+overlap_max_n = 500         # number of sequences compared in overlap summary
+num_samples = 5000          # AIS sampling budget (per beta)
 burn_in = 100
 seed = 4321
 fac_hidden_unit_e = 4       # mirror training hidden factors
@@ -19,9 +19,9 @@ fac_hidden_unit_g = 4
 [ais]
 compute = true
 chains = 256                # AIS chain count (legacy baseline)
-intermediates = 2000
-gibbs_steps = 2
-alpha = 4.0
+intermediates = 2000        # number of intermediate betas in the schedule
+gibbs_steps = 2             # Gibbs updates per AIS step
+alpha = 4.0                 # AIS beta exponent; keep aligned with legacy scripts
 
 [runtime]
-save_config_copy = true
+save_config_copy = true     # archive resolved eval config with outputs

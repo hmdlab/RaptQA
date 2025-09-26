@@ -17,17 +17,19 @@ save_config_copy = true
 device = "auto"
 
 [data]
-# Directory containing `processed/counts/*.csv`.
+# Directory containing `processed/counts/*.csv` (one CSV per SELEX round).
 data_dir = "./data/RAPT3/processed/counts"
 # Optional precomputed split metadata. Leave blank to regenerate via `test_fraction`.
+# When both `split_file` and `test_fraction` are provided, the existing JSON wins.
 split_file = "./data/RAPT3/metadata/split_info.json"
 # Fraction of sequences routed to the evaluation split when `split_file` is missing.
+# For legacy parity use 0.1; set to 0 to disable evaluation slicing entirely.
 test_fraction = 0.1
 # PRNG seed for split generation; ignored when `split_file` exists.
 split_seed = 1234
 
 [pretrain]
-# Toggle per-component pretraining. Legacy prod uses E-only.
+# Toggle per-component pretraining. Legacy production uses E-only to warm-start the main phase.
 enable_E = true
 enable_G = false
 # Epoch budget for each pretrain stage.
@@ -39,6 +41,7 @@ lr_G = 0.0001
 # Contrastive Divergence steps for pretraining. 2 matches legacy.
 cd_k = 2
 # Limit of unique sequences loaded into GPU cache during pretrain (1e11 ≈ unlimited).
+# Reduce this to ~1e5 when profiling on GPUs with <12 GiB VRAM.
 top_k = 100000000000
 # Number of MCMC samples drawn per beta for diagnostics.
 samples = 10000
@@ -50,7 +53,7 @@ light_interval = 1000
 heavy_interval = 10000
 
 [main]
-# Epoch budget for the multi-beta training loop.
+# Epoch budget for the multi-beta training loop. Scale down to 50/200 for smoke or profiling runs.
 epochs = 200000
 # Gibbs sampling steps per CD/PCD update.
 cd_steps = 2
@@ -76,7 +79,7 @@ use_non_negative = true
 samples_per_round = 10000
 # Samples used when estimating distribution statistics.
 samples_for_distribution = 10000
-# Logging cadence during the main loop.
+# Logging cadence during the main loop. Heavy logging produces plots/CSV snapshots every interval.
 light_interval = 1000
 heavy_interval = 10000
 # OneCycleLR settings (pct_start / div_factor / final_div_factor).
@@ -93,7 +96,8 @@ recycle_buffer_shards = false
 recycle_gpu_sampling_caches = false
 
 [outputs]
-# Optional explicit output directory. Defaults to `data_dir / Result_*` (legacy format).
+# Optional explicit output directory. Defaults to `data_dir / Result_*` (legacy naming).
+# Use this when running multiple experiments against the same dataset.
 output_dir = ""
 
 [hparams]
