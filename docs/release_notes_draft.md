@@ -27,7 +27,7 @@ _Last updated: 2025-09-25_
 - QUBO simulator regression (2025-09-24): ns200 run matches legacy objective distribution; SQBM delta captured for follow-up.
 - RAPT3 buffer shard probe (2025-09-25): reserved VRAM dropped 64 MiB (profile 10-epoch run) / 62 MiB (heavy 20-epoch run) when enabling `recycle_buffer_shards`, with heavy-run wall time +5.6% (262.7 s→277.6 s) on V100 32 GiB.
 - Packaging smoke rehearsal (2025-09-26): `.venv_release` rebuilt with Torch 2.4.0 (CPU wheel), `pip install dist/selex_rbm-0.3.0-py3-none-any.whl`, `PYTHONPATH= pytest -q` (38 passed, 2 skipped) および `PYTHONPATH= python tests/run_smoke_suite.py` (toy_data_10, seed=4321) captured under `artifacts/release/0.3.0/`.
-- GPU CI smoke harness (2025-09-26): `scripts/run_gpu_ci_smoke.py` enforces VRAM (≤2 GiB) and runtime (≤300 s) thresholds around the RAPT3 heavy 20-epoch probe and stores JSON artefacts under `artifacts/gpu_smoke/` for CI upload; unit-tested skip/fail/pass flows.
+- GPU CI smoke harness (2025-09-26): `selex-rbm-gpu-smoke` (`scripts/run_gpu_ci_smoke.py`) enforces VRAM (≤2 GiB) and runtime (≤300 s) thresholds around the RAPT3 heavy 20-epoch probe and stores JSON artefacts under `artifacts/gpu_smoke/` for CI upload; unit-tested skip/fail/pass flows.
 
 ## Open Work Before Tagging
 - GPU integration test automation and benchmark export for persistent buffer shards (implementation merged; GPU CI still pending).

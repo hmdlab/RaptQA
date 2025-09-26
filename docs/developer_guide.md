@@ -40,7 +40,7 @@
 
 - **各 PR / main へのマージ前** — `ruff check .` → `python -m black --check --fast .` → `mypy` → `PYTHONPATH=. pytest -q`。CI でも同一コマンド列を実行し、失敗時は修正が入るまでマージ禁止。
 - **ナイトリー (UTC 02:00, CPU ランナー)** — `PYTHONPATH=. pytest -q` と `PYTHONPATH=. python tests/run_smoke_suite.py` を連続実行し、`artifacts/nightly/YYYYMMDD/` に JUnit XML・smoke ログ・seed を保存。
-- **火/金 GPU スモーク (手動 until GPU CI)** — `CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python tests/run_smoke_suite.py` と `python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml --solver.simulation_device auto` を実行。あわせて `python scripts/run_gpu_ci_smoke.py --artifact-dir artifacts/gpu_smoke` を起動し、VRAM / wall-time の閾値 (既定: ≤2 GiB, ≤300 s) を自動検証します。生成された `artifacts/gpu_smoke/<timestamp>/probe_{summary,details}.json` を保管し、前回比 10% 超の変動は `docs/performance_notes.md` に記録して調査します。
+- **火/金 GPU スモーク (手動 until GPU CI)** — `CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python tests/run_smoke_suite.py` と `python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml --solver.simulation_device auto` を実行。あわせて `selex-rbm-gpu-smoke --artifact-dir artifacts/gpu_smoke`（または `python -m scripts.run_gpu_ci_smoke ...`）を起動し、VRAM / wall-time の閾値 (既定: ≤2 GiB, ≤300 s) を自動検証します。生成された `artifacts/gpu_smoke/<timestamp>/probe_{summary,details}.json` を保管し、前回比 10% 超の変動は `docs/performance_notes.md` に記録して調査します。
 - **月初ビジネスデー** — `config/reference/rapt3_main_200_heavy.toml` を GPU で再実行し、Eval/QUBO も含めた完全回帰を行う。結果は `docs/rapt3_production_validation.md` と `artifacts/monthly/YYYYMM/` に保存。
 - **リリース前 24 時間以内** — 上記すべてに加え、`python -m build` → `pip install dist/*.whl` → `tests/run_smoke_suite.py` を新しい仮想環境で実行し、Release Checklist にリンクを追記。
 
@@ -115,7 +115,7 @@
 recycle_gpu_sampling_caches = true
 ```
 
-- 有効化した場合は `docs/performance_notes.md` に記載された手順で VRAM/スループットを確認し、実測値を `docs/development_plan.md` の Progress Log へ追記してください。`python scripts/run_gpu_ci_smoke.py --device cuda:0` を併用すると VRAM / wall-time を自動収集し、`artifacts/gpu_smoke/<timestamp>/` に JSON で残せます。リリースノート草案（Validation Evidence）も忘れずに更新します。
+- 有効化した場合は `docs/performance_notes.md` に記載された手順で VRAM/スループットを確認し、実測値を `docs/development_plan.md` の Progress Log へ追記してください。`selex-rbm-gpu-smoke --device cuda:0`（console script。代替: `python -m scripts.run_gpu_ci_smoke ...`）を併用すると VRAM / wall-time を自動収集し、`artifacts/gpu_smoke/<timestamp>/` に JSON で残せます。リリースノート草案（Validation Evidence）も忘れずに更新します。
 - 2025-09-25 時点で `main.recycle_buffer_shards` を追加しました。デフォルトは `false` で、`true` にすると `recycle_gpu_sampling_caches` をオンにした際にサブセット Tensor の再アロケーションを避け、再利用用の Buffer Shard を保持します（VRAM 使用量は維持されたまま断片化を抑制）。
 
 ```toml

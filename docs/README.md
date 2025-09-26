@@ -291,12 +291,12 @@ python tests/run_smoke_suite.py
 #### GPU メモリ・スループットスモーク (RAPT3 short heavy)
 
 ```
-python scripts/run_gpu_ci_smoke.py --device cuda:0 --artifact-dir artifacts/gpu_smoke
+selex-rbm-gpu-smoke --device cuda:0 --artifact-dir artifacts/gpu_smoke
 ```
 
-- 既定で `config/tests/rapt3_gpu_ci.toml` を実行し、Pre-train をスキップした 20 epoch heavy run で VRAM と wall-time を計測します。
+- `selex-rbm-gpu-smoke` は `scripts/run_gpu_ci_smoke.py` の console script で、既定 `config/tests/rapt3_gpu_ci.toml` を実行し、Pre-train をスキップした 20 epoch heavy run で VRAM と wall-time を計測します。
 - 実行結果は `artifacts/gpu_smoke/<timestamp>/probe_summary.json` / `probe_details.json` に保存され、VRAM (MiB) と wall 秒数が 2 GiB / 300 s の閾値を超えると非ゼロ終了コードで失敗します。
-- GPU が利用できない環境でスキップしたい場合は `--allow-no-gpu` を付与してください (成功コード 0 が返ります)。
+- GPU が利用できない環境でスキップしたい場合は `--allow-no-gpu` を付与してください (成功コード 0 が返ります)。コンソールスクリプトが利用できない環境では `python -m scripts.run_gpu_ci_smoke ...` でも同等に動作します。
 - 手動実行時も JSON を `docs/performance_notes.md`・`docs/development_plan.md` の Progress Log から参照できるようリンクし、重度の変動があれば原因を調査します。
 
 ## 7. ソフトウェアアーキテクチャ
