@@ -40,7 +40,6 @@ from selex_rbm.config import (
 from selex_rbm.data import (
     RnaSeqBetaDataset,
     build_data_counts_map_gpu,
-    prepare_train_test_split,
 )
 from selex_rbm.models import (
     BetaPottsRBM,
@@ -89,6 +88,7 @@ from selex_rbm.training.services import (
     TrainingServicesContext,
     run_trainer_with_services,
 )
+from selex_rbm.training.services.sampler import SamplerService
 from selex_rbm.utils import (
     format_bytes,
     init_seed,
@@ -147,10 +147,6 @@ class Trainer:
         init_seed(runtime_cfg.seed)
 
         data_dir = data_cfg.data_dir
-        split_file = data_cfg.split_file
-        if split_file is None:
-            split_file = str(Path(data_dir) / "split_info.json")
-
         requested_device = runtime_cfg.device
         device_str = requested_device or pick_free_gpu()
         device_str, remapped_from = normalise_device(device_str)
@@ -217,13 +213,13 @@ class Trainer:
         # -----------------------------------
         # 2) Dataset materialisation
         # -----------------------------------
-        dataset_service = DatasetService(self.config)
-        dataset_ctx = dataset_service.build(
-            TrainingServicesContext(
-                config=self.config,
-                device=device,
-            )
+        services_context = TrainingServicesContext(
+            config=self.config,
+            device=device,
         )
+
+        dataset_service = DatasetService(self.config)
+        dataset_ctx = dataset_service.build(services_context)
         dataset = dataset_ctx.dataset
         D = dataset_ctx.D
         Q = dataset_ctx.Q
@@ -233,20 +229,23 @@ class Trainer:
         test_indices = dataset_ctx.test_indices
         train_seqs = dataset_ctx.train_sequences
         test_seqs = dataset_ctx.test_sequences
-        sampling = dataset_ctx.sampling_resources
-        use_gpu_sampling = dataset_ctx.use_gpu_sampling
-        train_loader = dataset_ctx.train_loader
-        test_loader = dataset_ctx.test_loader
-        train_loader_eval = dataset_ctx.train_eval_loader
-        test_loader_eval = dataset_ctx.test_eval_loader
-        train_weights = dataset_ctx.train_weights
-        test_weights = dataset_ctx.test_weights
-        gpu_sampling = dataset_ctx.gpu_sampling
-        all_onehot = dataset_ctx.all_onehot
-        all_bidx = dataset_ctx.all_bidx
-        train_idx_tensor = dataset_ctx.train_idx_tensor
-        test_idx_tensor = dataset_ctx.test_idx_tensor
-        subset_recycling = dataset_ctx.subset_recycling
+
+        sampler_service = SamplerService(self.config)
+        sampler_ctx = sampler_service.prepare(services_context, dataset_ctx)
+        sampling = sampler_ctx.sampling_resources
+        use_gpu_sampling = sampler_ctx.use_gpu_sampling
+        train_loader = sampler_ctx.train_loader
+        test_loader = sampler_ctx.test_loader
+        train_loader_eval = sampler_ctx.train_eval_loader
+        test_loader_eval = sampler_ctx.test_eval_loader
+        train_weights = sampler_ctx.train_weights
+        test_weights = sampler_ctx.test_weights
+        gpu_sampling = sampler_ctx.gpu_sampling
+        all_onehot = sampler_ctx.all_onehot
+        all_bidx = sampler_ctx.all_bidx
+        train_idx_tensor = sampler_ctx.train_idx_tensor
+        test_idx_tensor = sampler_ctx.test_idx_tensor
+        subset_recycling = sampler_ctx.subset_recycling
         ds_train = sampling.train_subset
         ds_test = sampling.test_subset
 

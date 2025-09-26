@@ -37,12 +37,10 @@ def test_dataset_service_produces_expected_artifacts() -> None:
         artifacts = service.build(context)
 
         assert len(artifacts.train_indices) + len(artifacts.test_indices) == len(artifacts.dataset)
-        assert artifacts.train_eval_loader is not None
-        assert artifacts.test_eval_loader is not None
-        assert artifacts.use_gpu_sampling is False
-        assert artifacts.gpu_sampling is None
         assert artifacts.D == artifacts.dataset.get_mode_length()
         assert artifacts.num_betas == artifacts.dataset.get_num_betas()
+        assert artifacts.train_sequences
+        assert artifacts.test_sequences
     finally:
         if not split_existed and split_path.exists():
             split_path.unlink()
