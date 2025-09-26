@@ -79,6 +79,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ### Continuous – Post-Release Operations
 - Follow `docs/post_release_runbook.md` (telemetry review, backlog grooming, communication) and log notable findings in the Progress Log.
+- When touching GPU execution paths (trainer, sampler, evaluation), run a short RAPT3-configured smoke (≤50 epochs) to confirm throughput, VRAM headroom, and metric parity; record findings in `docs/performance_notes.md` and link from the Progress Log.
 
 ## Operational Stabilisation (v0.3.0 ➜ v0.4.0)
 - **Telemetry cadence:** confirm `.github/workflows/gpu-smoke.yml` artefacts twice weekly, nightly CPU regression daily, monthly RAPT3 heavy probe (Performance WG).
