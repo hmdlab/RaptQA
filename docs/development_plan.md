@@ -104,6 +104,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | Extracted shared random one-hot sampler helper (`selex_rbm.utils.random_one_hot_sequences`) to deduplicate training/eval/synthetic initialisation. | `PYTHONPATH=. pytest -q` |
 | 2025-09-26 | Tagged and published v0.3.0 (wheel rebuild, release upload, version bump to 0.4.0-dev). | `python -m build`; `.venv_release` smoke; `git tag v0.3.0`; `gh release create`; `git push origin v0.3.0`; `pyproject.toml` → 0.4.0-dev. |
 | 2025-09-26 | GPU smoke probe archived (`artifacts/gpu_smoke/20250926T122952Z`), confirming thresholds reserve=1.816 GiB / wall=270.40 s. | `python -m scripts.ci.run_gpu_smoke --allow-no-gpu` |
 | 2025-09-26 | Consolidated onboarding docs (root README + docs/README) and archived v0.3.0 materials. | Manual link audit; see `docs/archive/v0.3.0/` snapshot |

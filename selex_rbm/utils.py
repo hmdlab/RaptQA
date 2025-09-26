@@ -8,6 +8,7 @@ from typing import Dict, Optional, Tuple
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 
 def init_seed(seed: int = 1234) -> None:
@@ -137,6 +138,41 @@ def log_cuda_memory(stage: str, device: torch.device, *, extra: Optional[str] = 
     print(message)
 
 
+def random_one_hot_sequences(
+    num_sequences: int,
+    sequence_length: int,
+    alphabet_size: int,
+    *,
+    device: torch.device,
+    dtype: torch.dtype = torch.float32,
+    flatten: bool = True,
+) -> torch.Tensor:
+    """Sample random one-hot sequences in a shared helper.
+
+    Parameters
+    ----------
+    num_sequences:
+        Number of sequences to draw.
+    sequence_length:
+        Length of each categorical sequence.
+    alphabet_size:
+        Cardinality of the categorical alphabet.
+    device:
+        Torch device used for the sampled tensors.
+    dtype:
+        Floating dtype for the returned one-hot matrix (default: float32).
+    flatten:
+        When ``True`` (default) the result is flattened to ``(N, D * Q)``;
+        otherwise ``(N, D, Q)`` is returned.
+    """
+
+    indices = torch.randint(0, alphabet_size, (num_sequences, sequence_length), device=device)
+    one_hot = F.one_hot(indices, num_classes=alphabet_size).to(dtype)
+    if flatten:
+        return one_hot.view(num_sequences, sequence_length * alphabet_size)
+    return one_hot
+
+
 __all__ = [
     "init_seed",
     "pick_free_gpu",
@@ -145,4 +181,5 @@ __all__ = [
     "tensor_nbytes",
     "format_bytes",
     "log_cuda_memory",
+    "random_one_hot_sequences",
 ]

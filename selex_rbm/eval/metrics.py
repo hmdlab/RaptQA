@@ -19,6 +19,7 @@ from selex_rbm.models import (
     reconstruction_error,
     reconstruction_error_single,
 )
+from selex_rbm.utils import random_one_hot_sequences
 
 LogFn = Callable[[str], None]
 
@@ -369,9 +370,13 @@ def _estimate_log_Z_ais_tempering(
         )
 
         log_importance_ratios_sum = torch.zeros(num_ais_chains, device=device)
-        cat_idx_vis_init = torch.randint(0, Q_alpha, (num_ais_chains, D_len), device=device)
-        current_vis_chains_one_hot = F.one_hot(cat_idx_vis_init, num_classes=Q_alpha).to(
-            torch.float32
+        current_vis_chains_one_hot = random_one_hot_sequences(
+            num_ais_chains,
+            D_len,
+            Q_alpha,
+            device=device,
+            dtype=torch.float32,
+            flatten=False,
         )
         current_vis_chains_flat = current_vis_chains_one_hot.view(num_ais_chains, vis_dim_flat)
         current_hid_chains = torch.randint(

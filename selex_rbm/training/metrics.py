@@ -17,6 +17,7 @@ from selex_rbm.models import (
     compute_pseudo_likelihood_incr,
     reconstruction_error,
 )
+from selex_rbm.utils import random_one_hot_sequences
 
 BatchTuple = Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]
 
@@ -112,8 +113,12 @@ def compute_free_energy_for_random_data_singleRBM(
 
     rbm.eval()
     with torch.no_grad():
-        cat_idx = torch.randint(0, Q, (num_samples, D), device=device)
-        v_rand = F.one_hot(cat_idx, num_classes=Q).float().view(num_samples, D * Q)
+        v_rand = random_one_hot_sequences(
+            num_samples,
+            D,
+            Q,
+            device=device,
+        )
         energies = rbm.free_energy(v_rand)
     return energies.cpu().tolist()
 
@@ -199,9 +204,12 @@ def compute_free_energy_for_random_data_by_beta(
 
     rbm.eval()
     with torch.no_grad():
-        cat_idx = torch.randint(0, Q, (num_samples, D), device=device)
-        v_rand3d = F.one_hot(cat_idx, num_classes=Q).float()
-        v_rand = v_rand3d.view(num_samples, D * Q)
+        v_rand = random_one_hot_sequences(
+            num_samples,
+            D,
+            Q,
+            device=device,
+        )
         beta_tensor = torch.full((num_samples,), beta_index, device=device, dtype=torch.long)
         free_energy = rbm.free_energy(v_rand, beta_tensor)
     return free_energy.cpu().tolist()
