@@ -34,7 +34,7 @@ _Last updated: 2025-09-26_
 - GPU CI smoke harness (2025-09-26): `selex-rbm-gpu-smoke` (`scripts/run_gpu_ci_smoke.py`, CI wrapper `python -m scripts.ci.run_gpu_smoke`) enforces VRAM (≤2 GiB) and runtime (≤300 s) thresholds around the RAPT3 heavy 20-epoch probe and stores JSON artefacts under `artifacts/gpu_smoke/` for CI upload; unit-tested skip/fail/pass flows.
 
 ## Open Work Before Tagging
-- GPU integration test automation and benchmark export for persistent buffer shards (implementation merged; GPU CI still pending).
+- GPU integration test automation and benchmark export for persistent buffer shards (implementation merged; GPU CI still pending). Follow the playbook in `docs/ci_gpu_smoke.md` when the hosted runner is ready.
 - Packaging, stakeholder approvals, and tagging mechanics tracked in the checklist below.
 
 ## Release Checklist (Detailed)
