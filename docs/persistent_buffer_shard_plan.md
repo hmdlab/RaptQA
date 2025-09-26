@@ -16,7 +16,7 @@ _Last updated: 2025-09-25 (post-implementation update)_
    - `torch.cuda.mem_get_info` 判定と CUDA OOM ハンドリングでの CPU フォールバックを実装。`SamplingResources.fallback_reason` で trainer ログへ伝播。
 3. **Testing Strategy** ✅ 2025-09-25
    - `tests/test_sampling_resources.py` に shard 再利用テストと強制フォールバックテストを追加（CPU 環境互換）。
-   - GPU 統合テストは CI リソース待ち。GPU runner 確保後に `config/toy_smoke.toml` + `recycle_buffer_shards=true` の smoke を追加予定。
+  - GPU 統合テストは CI リソース待ち。GPU runner 確保後に `config/tests/toy_smoke.toml` + `recycle_buffer_shards=true` の smoke を追加予定。
 4. **Benchmarks & Validation** ⏳
    - RAPT3 main / heavy ログでの VRAM 測定は未着手。実装確認後に `docs/performance_notes.md` へピーク/スループット差を追記する。
    - Release ノートの「Validation Evidence」表に結果を反映すること。

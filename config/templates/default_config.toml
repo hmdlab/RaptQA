@@ -1,0 +1,102 @@
+# -----------------------------------------------------------------------------
+# SELEX RBM master template (v0.3.x)
+# -----------------------------------------------------------------------------
+# Copy this file when authoring a new experiment config. Every option is listed
+# with the default applied by the refactored trainer. Remove sections you do not
+# override to keep project configs focused.
+# -----------------------------------------------------------------------------
+
+[runtime]
+# RNG seed forwarded to torch / numpy / python.random. Set to `null` to auto-seed.
+seed = 12345678
+# Resume from the latest checkpoint in `output_dir`. CLI flag `--resume` overwrites.
+resume = false
+# Persist an exact copy of the resolved config under `output_dir/config/`.
+save_config_copy = true
+# Device override ("auto" → prefer CUDA if available). CLI `--device` takes priority.
+device = "auto"
+
+[data]
+# Directory containing `processed/counts/*.csv`.
+data_dir = "./data/RAPT3/processed/counts"
+# Optional precomputed split metadata. Leave blank to regenerate via `test_fraction`.
+split_file = "./data/RAPT3/metadata/split_info.json"
+# Fraction of sequences routed to the evaluation split when `split_file` is missing.
+test_fraction = 0.1
+# PRNG seed for split generation; ignored when `split_file` exists.
+split_seed = 1234
+
+[pretrain]
+# Toggle per-component pretraining. Legacy prod uses E-only.
+enable_E = true
+enable_G = false
+# Epoch budget for each pretrain stage.
+epochs_E = 100000
+epochs_G = 10000
+# Learning rates for the E/G stages.
+lr_E = 0.001
+lr_G = 0.0001
+# Contrastive Divergence steps for pretraining. 2 matches legacy.
+cd_k = 2
+# Limit of unique sequences loaded into GPU cache during pretrain (1e11 ≈ unlimited).
+top_k = 100000000000
+# Number of MCMC samples drawn per beta for diagnostics.
+samples = 10000
+# Hidden units per visible site during pretrain. (legacy factors: 4 / 4)
+hidden_factor_E = 4
+hidden_factor_G = 4
+# Logging cadence.
+light_interval = 1000
+heavy_interval = 10000
+
+[main]
+# Epoch budget for the multi-beta training loop.
+epochs = 200000
+# Gibbs sampling steps per CD/PCD update.
+cd_steps = 2
+# Learning rates for visible/hidden parameters and beta schedule.
+lr_main = 0.001
+lr_beta = 0.0001
+# Mini-batch size. 65536 matches the legacy GPU jobs.
+batch_size = 65536
+# Persistent Contrastive Divergence flag. `true` keeps chains warm between updates.
+use_pcd = true
+# Regularisation knobs — keep aligned with legacy baselines unless experimenting.
+l1_square_lambda = 0.0005
+beta_reg_lambda = 0.000001
+l1_lambda = 0.0
+activation_sparsity_lambda = 0.0
+# Target active hidden units when activation sparsity is enabled.
+target_active_units = 0
+# Diversity regulariser used in some exploration branches.
+diversity_lambda = 0.0
+# Enforce non-negative weights (legacy default).
+use_non_negative = true
+# Samples drawn per round for AIS / diagnostics.
+samples_per_round = 10000
+# Samples used when estimating distribution statistics.
+samples_for_distribution = 10000
+# Logging cadence during the main loop.
+light_interval = 1000
+heavy_interval = 10000
+# OneCycleLR settings (pct_start / div_factor / final_div_factor).
+pct_start = 0.1
+div_factor = 10.0
+final_div_factor = 100.0
+# Enable three-phase OneCycle schedule (rarely used in prod).
+three_phase = false
+# Toggle GPU sampling caches. Disable on CPU-only hosts to save memory.
+use_gpu_sampling = true
+# Persistent buffer shard reuse for sampler tensors. Requires GPU sampler enabled.
+recycle_buffer_shards = false
+# Rebuild GPU caches lazily instead of holding train/test tensors in memory.
+recycle_gpu_sampling_caches = false
+
+[outputs]
+# Optional explicit output directory. Defaults to `data_dir / Result_*` (legacy format).
+output_dir = ""
+
+[hparams]
+# Section reserved for custom experiment notes or downstream tooling. Values are
+# propagated into the resolved config artefact and can be inspected from metadata.
+notes = ""

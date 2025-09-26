@@ -255,7 +255,7 @@ docs/            # 本 README と開発ガイド
 
 ### 6.1 学習
 ```
-python -m selex_rbm.cli.train --config config/toy_test.toml
+python -m selex_rbm.cli.train --config config/tests/toy_test.toml
 ```
 - `[data]` セクション: データディレクトリと split の指定。
 - `[pretrain]` セクション: E/G 事前学習の有無やエポック数。
@@ -266,14 +266,14 @@ python -m selex_rbm.cli.train --config config/toy_test.toml
 
 ### 6.2 評価
 ```
-python -m selex_rbm.cli.eval --config config/eval_toy.toml
+python -m selex_rbm.cli.eval --config config/reference/eval_toy.toml
 ```
 TOML 内のパラメータでサンプリング密度や AIS ハイパーパラメータを制御できます。実際の評価エンジンは Phase 2.1 (2025-09-22 完了) で細分化済みです。
 
 ### 6.3 QUBO 生成
 ```
 export AMPLIFY_TOKEN_SQBM=SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF
-python -m selex_rbm.cli.qubo --config config/qubo_toy.toml
+python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml
 ```
 結果はチェックポイントディレクトリ配下に保存されます。トークンが未設定の場合は実行時にエラーを返します。
 - `[solver]` セクション: `mode` や `simulation_samples` に加えて `simulation_device` を指定できます。デフォルトは `"auto"` で、CUDA が利用可能な場合は `cuda:0` を選択し、デバイスが見つからない・初期化に失敗した場合は自動的に CPU へフォールバックします。GPU を使いたくない場合は明示的に `"cpu"` を設定してください。Resolved config とサマリーには実際に使用したデバイスが記録されます。
@@ -283,7 +283,7 @@ python -m selex_rbm.cli.qubo --config config/qubo_toy.toml
 python tests/run_smoke_suite.py
 ```
 `toy_data_10` を用いて以下を一気通貫で実行します。
-1. スモールスケール学習 (`config/toy_smoke.toml`)
+1. スモールスケール学習 (`config/tests/toy_smoke.toml`)
 2. 評価
 3. QUBO 生成
 4. 旧来解析 (サンプリング、貢献度解析、エネルギー vs エンリッチメント、QUBO 指標、隠れユニット解析、多様性可視化)

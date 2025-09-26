@@ -39,7 +39,7 @@ from selex_rbm.utils import init_seed
 TOY_DIR = ROOT / "data/toy_data_10"
 TOY_COUNTS_DIR = TOY_DIR / "processed/counts"
 FASTQ_DIR = TOY_DIR / "raw/fastq"
-TRAIN_CONFIG = ROOT / "config/toy_smoke.toml"
+TRAIN_CONFIG = ROOT / "config/tests/toy_smoke.toml"
 AMPLIFY_TOKEN_DEFAULT = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"
 
 

@@ -11,7 +11,7 @@ from selex_rbm.training.engine import Trainer
 class TestGpuBufferShardIntegration(unittest.TestCase):
     @unittest.skipUnless(torch.cuda.is_available(), "CUDA device required")
     def test_trainer_runs_with_buffer_shards_on_gpu(self) -> None:
-        cfg = load_training_config(str(Path("config/toy_smoke.toml")))
+        cfg = load_training_config(str(Path("config/tests/toy_smoke.toml")))
 
         cfg.runtime.device = "cuda:0"
         cfg.runtime.resume = False

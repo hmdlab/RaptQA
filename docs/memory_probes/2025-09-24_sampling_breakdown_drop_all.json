@@ -24,7 +24,7 @@
     "train_onehot": "68.74 MiB",
     "train_weights": "439.95 KiB"
   },
-  "config_path": "config/rapt3_prod_memprobe.toml",
+  "config_path": "config/reference/rapt3_prod_memprobe.toml",
   "device_candidate": "cuda:1",
   "device_canonical": "cuda:0",
   "device_remapped_from": "cuda:1",

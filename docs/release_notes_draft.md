@@ -9,6 +9,7 @@ _Last updated: 2025-09-25_
 - Documentation refresh aligns README, developer guide, and development plan with the refactored workflow and deprecation timeline for `selex_rbm.legacy`.
 - Simulated QUBO solver now defaults to GPU-first auto selection (`solver.simulation_device = "auto"`) with graceful CPU fallback, keeping shared nodes safe while enabling effortless GPU validation.
 - RapidFuzz Levenshtein nearest-neighbour lookup now streams per-chunk, slashing memory spikes during QUBO post-processing; chunk size tunable via `SELEX_RBM_QUBO_CDIST_CHUNK`.
+- Config catalog reorganised into `config/reference/`, `config/tests/`, and `config/templates/`, with inline comments covering every option for release consumers.
 
 ## Breaking Changes (Effective 2025-10-05)
 - `selex_rbm.legacy` namespace and `scripts/legacy/*` wrappers will be removed in the v0.3.0 tag. Deprecation warnings now reference the target date explicitly.
@@ -36,7 +37,8 @@ _Last updated: 2025-09-25_
 |------|-------|--------|-----------------------|----------------------|
 | Code freeze & CI gating | Core maintainers | In progress | `ruff check .`, `pytest -q`, `mypy`, `python tests/run_smoke_suite.py` | Re-run within 24h of tagging; ensure GPU sampler coverage passes in CI. |
 | Post-release regression cadence documented | Docs / QA | Completed (2025-09-25) | `docs/development_plan.md` Phase 5 table; `docs/developer_guide.md` §3.1 | Guides nightly/weekly/monthly maintenance runs post-tag. |
-| Persistent buffer shard validation | Training | Blocked (waiting for CI GPU) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md` | Need automated GPU integration test + published benchmark export before sign-off. |
+| Commented config catalog published | Docs | Completed (2025-09-26) | `config/reference/*`, `config/templates/default_config.toml` | Config README explains layout; docs/README updated. |
+| Persistent buffer shard validation | Training | Blocked (waiting for CI GPU) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md` | Need automated GPU integration test + published benchmark export before sign-off. |
 | Heavy diagnostics benchmark documentation | Training | Completed (2025-09-25) | `docs/performance_notes.md`; metrics from latest heavy run | Re-run if logging pipeline changes or new hardware target is introduced. |
 | Migration guidance & docs sync | Docs | In progress | `docs/README.md` §12, `docs/developer_guide.md` | Migration appendix published; align runbooks/CHANGELOG before tagging. |
 | Release notes & changelog finalisation | Docs | In progress | This draft (`docs/release_notes_draft.md`) | Freeze content before tagging; mirror into `CHANGELOG.md`. |

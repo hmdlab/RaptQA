@@ -18,6 +18,11 @@
 4. **ドキュメント更新** — 利用手順や開発メモが変わった場合は `docs/README.md`、`docs/performance_notes.md`、このガイドなど関連資料を更新します。
 5. **コミット** — テスト成功後に該当ファイルのみを `git add` し、分かりやすいメッセージでコミット→プッシュします。
 
+> **Config layout:**
+> - `config/reference/` … リリース向けテンプレート (RAPT3/CDga7/Eval/QUBO)。必要な差分のみ残し、コメントで背景を記載。
+> - `config/tests/` … `toy_*` などテスト専用の最小構成。
+> - `config/templates/` … すべてのオプションを列挙したひな型 (`default_config.toml`)。新規実験はここからコピーして開始する。
+
 ## 3. テストコマンドの一覧
 
 | コマンド | 目的 |
@@ -27,7 +32,7 @@
 | `mypy` | 型チェック。`selex_rbm` パッケージ全体を対象にエラーゼロを維持する。 |
 | `python -m unittest discover tests` | ユニットテスト一式。メトリクス・アーティファクト・プロットの基本動作確認。 |
 | `python tests/run_smoke_suite.py` | `toy_data_10` を用いたエンドツーエンドの回帰テスト。 |
-| 実データ向けトレーニング (`config/rapt3_*`) | 本番性能検証。必要時のみ。結果を `docs/development_plan.md` に記録する。 |
+| 実データ向けトレーニング (`config/reference/rapt3_*`) | 本番性能検証。必要時のみ。結果を `docs/development_plan.md` に記録する。 |
 
 大型機能の際は、アニーラを用いた実走テストや AIS のスポットチェックなども追加で検討してください。
 
@@ -35,8 +40,8 @@
 
 - **各 PR / main へのマージ前** — `ruff check .` → `python -m black --check --fast .` → `mypy` → `PYTHONPATH=. pytest -q`。CI でも同一コマンド列を実行し、失敗時は修正が入るまでマージ禁止。
 - **ナイトリー (UTC 02:00, CPU ランナー)** — `PYTHONPATH=. pytest -q` と `PYTHONPATH=. python tests/run_smoke_suite.py` を連続実行し、`artifacts/nightly/YYYYMMDD/` に JUnit XML・smoke ログ・seed を保存。
-- **火/金 GPU スモーク (手動 until GPU CI)** — `CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python tests/run_smoke_suite.py` と `python -m selex_rbm.cli.qubo --config config/qubo_toy.toml --solver.simulation_device auto` を実行。VRAM/スループットは `scripts/probe_memory.py` で採取し、前回比 10% 超の変動は `docs/performance_notes.md` へ記録して調査。
-- **月初ビジネスデー** — `config/rapt3_main_200_heavy.toml` を GPU で再実行し、Eval/QUBO も含めた完全回帰を行う。結果は `docs/rapt3_production_validation.md` と `artifacts/monthly/YYYYMM/` に保存。
+- **火/金 GPU スモーク (手動 until GPU CI)** — `CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python tests/run_smoke_suite.py` と `python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml --solver.simulation_device auto` を実行。VRAM/スループットは `scripts/probe_memory.py` で採取し、前回比 10% 超の変動は `docs/performance_notes.md` へ記録して調査。
+- **月初ビジネスデー** — `config/reference/rapt3_main_200_heavy.toml` を GPU で再実行し、Eval/QUBO も含めた完全回帰を行う。結果は `docs/rapt3_production_validation.md` と `artifacts/monthly/YYYYMM/` に保存。
 - **リリース前 24 時間以内** — 上記すべてに加え、`python -m build` → `pip install dist/*.whl` → `tests/run_smoke_suite.py` を新しい仮想環境で実行し、Release Checklist にリンクを追記。
 
 ## 4. コーディングスタイル & 自動チェック

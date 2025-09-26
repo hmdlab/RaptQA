@@ -1,8 +1,8 @@
-data_dir = "./data/RAPT3/processed/counts"
+data_dir = "./data/RAPT3/processed/counts"  # same dataset as training
 checkpoint_dir = "./data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain1000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
-epoch = 999
+epoch = 999  # use the epoch-999 checkpoint from the 1000-epoch run
 
-weight_constraint = 2.5
+weight_constraint = 2.5  # mirrors legacy QUBO solver constraints
 top_k = 3000
 near_k = 10
 timeout_ms = 10000
@@ -10,13 +10,13 @@ max_hiddens = 0
 # Simulator validation converges within 200 solves (≈45 s wall) while providing
 # enough coverage to diff against the legacy ns1000 results. Override `--solver-mode`
 # and `--num-solves` on the CLI when running SQBM parity sweeps (see docs/development_plan.md).
-num_solves = 200
-beta_index = -1
+num_solves = 200          # simulator parity sweep; adjust via CLI for SQBM
+beta_index = -1           # default to last beta
 seed = 4321
 csv_encoding = "utf-8-sig"
 
 [solver]
 mode = "simulated"
-token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"
+token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"  # optional; required for SQBM/Fixstars
 simulation_samples = 2000
-simulation_device = "cpu"
+simulation_device = "auto"  # fall back to CPU when CUDA is unavailable

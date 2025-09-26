@@ -1,7 +1,7 @@
 [runtime]
-seed = 12345678
+seed = 4321             # separate seed to avoid clashing with prod artefacts
 resume = false
-save_config_copy = true
+save_config_copy = false # keep memory probe directories tiny
 
 [data]
 data_dir = "./data/RAPT3/processed/counts"
@@ -10,10 +10,10 @@ test_fraction = 0.1
 split_seed = 1234
 
 [pretrain]
-enable_E = true
+enable_E = true          # short warm-up for allocator pressure testing
 enable_G = false
-epochs_E = 100000
-epochs_G = 10000
+epochs_E = 10            # minimal epochs to populate caches
+epochs_G = 0
 lr_E = 0.001
 lr_G = 0.0001
 cd_k = 2
@@ -21,11 +21,11 @@ top_k = 100000000000
 samples = 10000
 hidden_factor_E = 4
 hidden_factor_G = 4
-light_interval = 1000
-heavy_interval = 10000
+light_interval = 5
+heavy_interval = 10
 
 [main]
-epochs = 200000
+epochs = 10             # focus on allocator snapshots, not convergence
 cd_steps = 2
 lr_main = 0.001
 lr_beta = 0.0001
@@ -40,10 +40,13 @@ diversity_lambda = 0.0
 use_non_negative = true
 samples_per_round = 10000
 samples_for_distribution = 10000
-light_interval = 1000
-heavy_interval = 10000
+light_interval = 5
+heavy_interval = 10
+enable_heavy_logging = false
 pct_start = 0.1
 div_factor = 10.0
 final_div_factor = 100.0
 three_phase = false
 use_gpu_sampling = true
+recycle_buffer_shards = false
+recycle_gpu_sampling_caches = false

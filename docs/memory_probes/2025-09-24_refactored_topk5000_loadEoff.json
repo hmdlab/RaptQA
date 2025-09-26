@@ -1,5 +1,5 @@
 {
-  "config_path": "config/rapt3_prod_memprobe.toml",
+  "config_path": "config/reference/rapt3_prod_memprobe.toml",
   "device_candidate": "cuda:1",
   "device_canonical": "cuda:0",
   "device_remapped_from": "cuda:1",
@@ -77,7 +77,7 @@
       "top_k": 5000
     },
     "runtime": {
-      "config_path": "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/config/rapt3_prod_memprobe.toml",
+      "config_path": "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/config/reference/rapt3_prod_memprobe.toml",
       "device": "cuda:1",
       "resume": false,
       "save_config_copy": false,

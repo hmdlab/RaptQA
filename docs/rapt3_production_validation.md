@@ -12,7 +12,7 @@ plan and should be kept in sync with the release readiness checklist.
 - Legacy artefacts for comparison: `/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM/RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.0005_l1_0.0_betaReg1e-06_div0.0_nonNegTrue_actSparse0.0_actTarget0_epMain200000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse`
 
 ## Configuration
-- Canonical config: `config/rapt3_prod.toml`
+- Canonical config: `config/reference/rapt3_prod.toml`
 - Key hyper-parameters (mirrors the legacy script defaults):
   - Pretrain E: 100,000 epochs, learning rate 1e-3, CD-k = 2, top-k cap effectively disabled (`1e11`)
   - Pretrain G: disabled
@@ -33,20 +33,20 @@ plan and should be kept in sync with the release readiness checklist.
 When benchmarking the refactored trainer against the legacy implementation, load the `pretrained_E_in_BetaPottsRBM.pth` checkpoint above (or generate an equivalent one via the refactored pretrain routine) before starting the main-phase-only 1000-epoch timing run.
 
 ## Main-Phase Benchmark (1000 epochs)
-- Config: `config/rapt3_main_1000.toml` (reuses the legacy E-pretrain checkpoint, disables further pretrain epochs, and mirrors the main-phase hyper-parameters).
-- Profiling configs: `config/rapt3_main_profile.toml` (50 epochs, `enable_heavy_logging=false`) and `config/rapt3_main_200.toml` (200 epochs, heavy diagnostics disabled) allow quick throughput checks without the expensive plotting/reporting stages.
-- Command: `python -m selex_rbm.cli.train --config config/rapt3_main_1000.toml --device cuda:0`
+- Config: `config/reference/rapt3_main_1000.toml` (reuses the legacy E-pretrain checkpoint, disables further pretrain epochs, and mirrors the main-phase hyper-parameters).
+- Profiling configs: `config/reference/rapt3_main_profile.toml` (50 epochs, `enable_heavy_logging=false`) and `config/reference/rapt3_main_200.toml` (200 epochs, heavy diagnostics disabled) allow quick throughput checks without the expensive plotting/reporting stages.
+- Command: `python -m selex_rbm.cli.train --config config/reference/rapt3_main_1000.toml --device cuda:0`
 - Result (2025-09-23, RTX-class GPU):
   - Before optimisation: 29m35s wall-clock for 1000 epochs (≈1.55 s/epoch from `metrics.jsonl`).
   - After disabling heavy diagnostics but before kernel fixes: 200-epoch dry run ≈3m24s wall-clock (≈1.02 s/epoch).
-  - After restoring the legacy vectorised pseudo-likelihood kernels: 50-epoch profile `python -m selex_rbm.cli.train --config config/rapt3_main_profile.toml --device cuda:0` completes in 45.99 s wall-clock. Epoch-to-epoch deltas in `metrics.jsonl` (epochs 30–48) average ≈0.10 s/epoch, consistent with the legacy ≈0.15 s/epoch baseline and within the target “tens of percent” budget. The remaining wall-clock overhead is dominated by the initial light evaluation (epoch 0) and final checkpoint fan-out.
-  - 1000-epoch production-scale sample with heavy diagnostics disabled (`config/rapt3_main_1000_fast.toml`, same seed/checkpoint): 2m32.8s wall-clock, steady ≈0.091 s/epoch using the metrics slice starting at `2025-09-23T09:03:28Z`; 1000 checkpoints + light evals persisted.
-  - 200-epoch heavy-diagnostics run (`config/rapt3_main_200_heavy.toml`): 5m04s wall-clock on a Tesla V100-SXM2-32GB (2025-09-25, persistent buffer shards enabled). Epoch 0 cache rebuild + heavy diagnostics held the loop for ≈130 s (≈75 s captured between metrics), the final heavy evaluation took ≈75 s, and steady-state epochs settled around 0.12 s.
+  - After restoring the legacy vectorised pseudo-likelihood kernels: 50-epoch profile `python -m selex_rbm.cli.train --config config/reference/rapt3_main_profile.toml --device cuda:0` completes in 45.99 s wall-clock. Epoch-to-epoch deltas in `metrics.jsonl` (epochs 30–48) average ≈0.10 s/epoch, consistent with the legacy ≈0.15 s/epoch baseline and within the target “tens of percent” budget. The remaining wall-clock overhead is dominated by the initial light evaluation (epoch 0) and final checkpoint fan-out.
+  - 1000-epoch production-scale sample with heavy diagnostics disabled (`config/reference/rapt3_main_1000_fast.toml`, same seed/checkpoint): 2m32.8s wall-clock, steady ≈0.091 s/epoch using the metrics slice starting at `2025-09-23T09:03:28Z`; 1000 checkpoints + light evals persisted.
+  - 200-epoch heavy-diagnostics run (`config/reference/rapt3_main_200_heavy.toml`): 5m04s wall-clock on a Tesla V100-SXM2-32GB (2025-09-25, persistent buffer shards enabled). Epoch 0 cache rebuild + heavy diagnostics held the loop for ≈130 s (≈75 s captured between metrics), the final heavy evaluation took ≈75 s, and steady-state epochs settled around 0.12 s.
 - Legacy baseline (file modification timestamps for `training_curves_epoch_0.png` → `_1000.png` in the 200k run directory): `≈0.15 s/epoch` during the first 1000 epochs.
 - Profiling shows the remaining gap is dominated by heavy diagnostics (`print_distribution_comparison*`, Matplotlib `savefig`). Plan follow-up profiling before modifying the plotting/reporting stack.
 
--### Profiling Summary (2025-09-23)
-- Tooling: `python -m cProfile -o rapt3_profile_main.prof -m selex_rbm.cli.train --config config/rapt3_main_profile.toml --device cuda:0` (50 epochs, legacy checkpoint loaded).
+### Profiling Summary (2025-09-23)
+- Tooling: `python -m cProfile -o rapt3_profile_main.prof -m selex_rbm.cli.train --config config/reference/rapt3_main_profile.toml --device cuda:0` (50 epochs, legacy checkpoint loaded).
 - Before optimisation: `compute_pseudo_likelihood_incr` consumed ≈59 s/50 epochs (≈26% runtime); heavy plotting (`print_distribution_comparison`, `savefig`) ≈44 s and ≈53 s respectively.
 - After gating pseudo-likelihood metrics to evaluation-only (`return_metrics=True` callers), runtime dropped from 305 s → 232 s (≈23% faster). Plotting/reporting remained the dominant hotspot (≈42–53 s per heavy evaluation).
 - After porting the legacy vectorised pseudo-likelihood kernels, the same 50-epoch profile reports ≤0.1 s per training epoch in `metrics.jsonl` while the naive implementation would have spent >3 s/epoch on the metric alone (≈2500× slowdown). The remaining wall-clock is now dominated by optional diagnostics; `main.enable_heavy_logging=false` keeps runtime close to the legacy baseline.
@@ -54,13 +54,13 @@ When benchmarking the refactored trainer against the legacy implementation, load
 - Heavy diagnostics impact: with persistent-buffer shards (2025-09-25 run), epoch-0 cache rebuild + diagnostics absorb ≈130 s wall-clock (≈75 s recorded post-metrics) and the final heavy interval consumes ≈75 s; between those events, per-epoch cadence stays near 0.12 s.
 
 ### Determinism & Metric Parity (2025-09-23)
-- Seed determinism: two independent 50-epoch runs (`config/rapt3_main_profile.toml`) produced identical `metrics.jsonl` contents apart from timestamps, confirming reproducibility under `runtime.seed=12345678` with the legacy E-pretrain checkpoint.
+- Seed determinism: two independent 50-epoch runs (`config/reference/rapt3_main_profile.toml`) produced identical `metrics.jsonl` contents apart from timestamps, confirming reproducibility under `runtime.seed=12345678` with the legacy E-pretrain checkpoint.
 - Legacy comparison: parsing `nohup.out` from the historical run (epochs 0–48) shows positive `train_loss` values (≈0.4–0.9), whereas the refactored pipeline reports negative CD loss (≈−1.2) because the modern `compute_loss` returns signed contrastive divergence. Averaged magnitude differs by ≈2.7 across the first 49 epochs. Subsequent parity checks should focus on invariant quantities (free-energy histograms, enrichment trends) rather than raw loss sign.
 
 ## Dry-Run Sanity Check (GPU or CPU)
-1. Copy the production config: `cp config/rapt3_prod.toml config/rapt3_prod_dryrun.toml`
+1. Copy the production config: `cp config/reference/rapt3_prod.toml config/reference/rapt3_prod_dryrun.toml`
 2. Edit the copy to reduce workload (e.g. `main.epochs=200`, optionally `batch_size=8192`).
-3. Launch: `python -m selex_rbm.cli.train --config config/rapt3_prod_dryrun.toml --device cuda:0`
+3. Launch: `python -m selex_rbm.cli.train --config config/reference/rapt3_prod_dryrun.toml --device cuda:0`
 4. Verify outputs: ensure the run directory is created, `run_metadata.json` captures the resolved config, and `metrics.jsonl` receives updates without errors.
 
 ## Full Production Run
@@ -68,7 +68,7 @@ When benchmarking the refactored trainer against the legacy implementation, load
 2. Export any required environment tokens before launching downstream Amplify/QUBO workflows (e.g. `export SQBM='SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF'`).
 3. Launch the job from the repository root:
    ```bash
-   python -m selex_rbm.cli.train --config config/rapt3_prod.toml --device cuda:0
+   python -m selex_rbm.cli.train --config config/reference/rapt3_prod.toml --device cuda:0
    ```
 4. Monitor GPU utilisation with `nvidia-smi` and tail `metrics.jsonl` to confirm steady progress. The logger records per-phase metrics, including loss snapshots and sampling diagnostics.
 5. Checkpoint files (`checkpoint_epoch_*.pt`) and diagnostic plots will accumulate under the `Result_*` directory. Ensure adequate disk space (>200 GB recommended).

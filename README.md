@@ -57,14 +57,18 @@ pip install -e .
 
 ```bash
 # toy データでのスモーク学習
-python -m selex_rbm.cli.train --config config/toy_smoke.toml --no-config-copy
+python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --no-config-copy
 
 # RAPT3 本番相当設定（1000 epoch / heavy logging 無効）
-python -m selex_rbm.cli.train --config config/rapt3_main_1000_fast.toml --device cuda:0
+python -m selex_rbm.cli.train --config config/reference/rapt3_main_1000_fast.toml --device cuda:0
 ```
 
-- heavy logging を伴う解析を行う場合は `config/rapt3_main_200_heavy.toml` などを参照してください。`performance_notes.md` に診断出力のコスト目安をまとめています。
-- 本番用の完全ジョブは `config/rapt3_prod.toml` をベースにします。E 事前学習のチェックポイントを `load_E_from` で指定してください。
+- `config/reference/` には本番・検証用のテンプレートを集約し、各オプションのコメントを記載しています。
+- `config/tests/` には `toy_*` などテスト専用の最小構成を配置しています。
+- `config/templates/` には全オプションを網羅した `default_config.toml` を用意しています。新規ジョブはここからコピーすると迷いません。
+
+- heavy logging を伴う解析を行う場合は `config/reference/rapt3_main_200_heavy.toml` などを参照してください。`performance_notes.md` に診断出力のコスト目安をまとめています。
+- 本番用の完全ジョブは `config/reference/rapt3_prod.toml` をベースにします。E 事前学習のチェックポイントを `load_E_from` で指定してください。
 
 ### 解析・評価・QUBO
 
@@ -72,13 +76,13 @@ python -m selex_rbm.cli.train --config config/rapt3_main_1000_fast.toml --device
 
 ```bash
 # 評価パイプライン
-python -m selex_rbm.cli.eval --config config/eval_toy.toml
+python -m selex_rbm.cli.eval --config config/reference/eval_toy.toml
 
 # サンプル生成
-python -m selex_rbm.cli.sample --config config/toy_smoke.toml
+python -m selex_rbm.cli.sample --config config/tests/toy_smoke.toml
 
 # QUBO 解析
-python -m selex_rbm.cli.qubo --config config/qubo_toy.toml
+python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml
 ```
 
 詳細は `docs/README.md` の CLI セクションを参照してください。
@@ -108,7 +112,7 @@ python tests/run_smoke_suite.py
 
 1. 作業開始時に [`docs/development_plan.md`](docs/development_plan.md) を確認し、担当フェーズを把握する。
 2. 変更を加えるたびに lint / type-check / unit-test / smoke を実行する。
-3. 実データを用いた検証が必要な場合は `config/rapt3_*` 系設定を利用し、結果を `docs/development_plan.md` の進捗ログに追記する。
+3. 実データを用いた検証が必要な場合は `config/reference/rapt3_*` 系設定を利用し、結果を `docs/development_plan.md` の進捗ログに追記する。
 4. 変更内容を `git diff` で確認し、意味のある単位で `git commit` → `git push`。
 
 ## ライセンス / 貢献

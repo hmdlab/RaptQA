@@ -2,7 +2,7 @@
 
 ## GPU Memory Footprint (2025-09-24)
 
-Short 10-epoch probes (`config/rapt3_prod_memprobe.toml`, `scripts/probe_memory.py`) were executed under `CUDA_VISIBLE_DEVICES=1` to reproduce the legacy “device 1” workflow. Key findings (full allocator dumps live under `docs/memory_probes/`):
+Short 10-epoch probes (`config/reference/rapt3_prod_memprobe.toml`, `scripts/probe_memory.py`) were executed under `CUDA_VISIBLE_DEVICES=1` to reproduce the legacy “device 1” workflow. Key findings (full allocator dumps live under `docs/memory_probes/`):
 
 - **Baseline (top_k = 1e11, no `load_E_from`).** Both the refactored CLI and `selex_rbm_core.py` peak at 21.8 GiB reserved / 22.5 GiB allocated; steady epochs take ≈0.52 s. (`2025-09-24_{refactored,legacy}_topk1e11_loadEoff.json`)
 - **Loading the legacy pretrain (`load_E_from=…/epMain200000…`).** VRAM drops to 2.93 GiB with identical per-epoch timing. (`…_topk1e11_loadEon.json`)
@@ -101,7 +101,7 @@ When extending or refactoring the metric in the future:
   in vectorised PyTorch operations.
 - Avoid cloning the full `v` tensor per category/site; instead, reuse the broadcasted
   deltas as in the current implementation.
-- Guard changes with the 50-epoch profile config (`config/rapt3_main_profile.toml`) so
+- Guard changes with the 50-epoch profile config (`config/reference/rapt3_main_profile.toml`) so
   regressions are caught quickly.
 - If functional modifications are required (e.g. multi-site or AIS-based likelihoods),
   prototype them in a separate helper but do not regress the main `compute_pseudo_
@@ -118,7 +118,7 @@ legacy deliverables, but be aware of the following costs on RAPT3:
 - The final heavy interval at epoch 199 now finishes in ≈75 s (previously ≈130 s) and the full 200-epoch job completed in 5m04s on a Tesla V100-SXM2-32GB.
 - Steady-state epochs (20–198) average ≈0.12 s per epoch (median 0.120 s, 95th percentile 0.136 s).
 
-Benchmarks above come from `python -m selex_rbm.cli.train --config config/rapt3_main_200_heavy.toml --device cuda:0` executed on 2025-09-25 (Tesla V100-SXM2-32GB, driver 545). Metrics were derived from the appended `metrics.jsonl` entries; wall-clock timing is from `time` output.
+Benchmarks above come from `python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0` executed on 2025-09-25 (Tesla V100-SXM2-32GB, driver 545). Metrics were derived from the appended `metrics.jsonl` entries; wall-clock timing is from `time` output.
 
 For long production runs, consider spacing heavy intervals more aggressively (e.g.
 10,000+) or triggering them manually after major checkpoints.
@@ -133,7 +133,7 @@ set (checkpoints, plots, distribution dumps). Candidate directions:
   reduces math bandwidth and typically yields a 1.2–1.4× speedup on Ampere+ GPUs. The
   blocker is ensuring `persistent_buffers` remain in full precision to avoid PCD drift.
   Suggested approach: keep buffers in `float32`, but cast activations/gradients inside
-  the optimizer step. Validate with `config/rapt3_main_profile.toml` before scaling up.
+  the optimizer step. Validate with `config/reference/rapt3_main_profile.toml` before scaling up.
 - **Half-precision persistent buffers** — Memory footprint is dominated by the
   `batch_size × num_betas × D × Q` persistent chains. Storing them in `torch.float16`
   (while accumulating gradients in `float32`) can save ~2× VRAM at the cost of slightly
@@ -190,5 +190,5 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
    場合は OneCycle のパラメータ (`pct_start`, `div_factor`, `final_div_factor`, `three_phase`) を調整してください。
 
 以上のフローは `selex_rbm/training/engine.py` の GPU パス（`use_gpu_sampling` ブロック）に実装されています。
-変更する際は 50 epoch プロファイル (`config/rapt3_main_profile.toml`) と 1000 epoch throughput ランでの再検証を
+変更する際は 50 epoch プロファイル (`config/reference/rapt3_main_profile.toml`) と 1000 epoch throughput ランでの再検証を
 必ず行ってください。
