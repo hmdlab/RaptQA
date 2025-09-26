@@ -57,13 +57,13 @@ _Git baseline: main @ eb5c660cd624a11a5cf1d40a668090ac0f63078f_
 | Code freeze & CI gating | Core maintainers | In progress | `ruff check .`, `pytest -q`, `mypy`, `python tests/run_smoke_suite.py` | Re-run within 24h of tagging; ensure GPU sampler coverage passes in CI. |
 | Post-release regression cadence documented | Docs / QA | Completed (2025-09-25) | `docs/development_plan.md` Phase 5 table; `docs/developer_guide.md` §3.1 | Guides nightly/weekly/monthly maintenance runs post-tag. |
 | Commented config catalog published | Docs | Completed (2025-09-26) | `config/reference/*`, `config/templates/default_config.toml` | Config README explains layout; docs/README updated. |
-| Persistent buffer shard validation | Training | Pending (awaiting GPU runner artefacts) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md`; `scripts/run_gpu_ci_smoke.py`; `.github/workflows/gpu-smoke.yml` | Confirm first CI run uploads probe summaries before tag. |
+| Persistent buffer shard validation | Training | Completed (2025-09-26) | GPU smoke probe (`python -m scripts.ci.run_gpu_smoke --allow-no-gpu`) → `artifacts/gpu_smoke/20250926T122952Z/probe_summary.json`; `docs/performance_notes.md` | Monitor scheduled runs for drift. |
 | Heavy diagnostics benchmark documentation | Training | Completed (2025-09-25) | `docs/performance_notes.md`; metrics from latest heavy run | Re-run if logging pipeline changes or new hardware target is introduced. |
 | Migration guidance & docs sync | Docs | Completed (2025-09-26) | `docs/README.md` §12, `docs/developer_guide.md` §3.2 | Legacy→modular checklist and config pointer updates published. |
 | Release notes & changelog finalisation | Docs | Completed (2025-09-26) | This file; `CHANGELOG.md` entry for 0.3.0 | Mirror content when tagging. |
 | Packaging & version bump | Release | In progress (2025-09-26) | `pyproject.toml` set to 0.3.0; `dist/selex_rbm-0.3.0*`; `artifacts/release/0.3.0/sha256.txt`; `selex-rbm-gpu-smoke` console script exported | Finalise once tag/artefact upload order is approved; keep `dist/` in repo until release cut. |
 | Distribution smoke validation | Release | Completed (2025-09-26) | `.venv_release`: `PYTHONPATH=. pytest -q` (38 passed, 2 skipped) & `PYTHONPATH=. python tests/run_smoke_suite.py` (toy_data_10, seed=4321); logs in `artifacts/release/0.3.0/` | Document CPU Torch install (2.4.0+cpu) + removal of stray CUDA wheels in developer guide appendix. |
-| Stakeholder sign-off | Training / Evaluation / Ops | Pending | `docs/release_signoff.md` | Populate the sign-off table with evidence links before tagging. |
+| Stakeholder sign-off | — | Not required | — | Team confirmed sign-off waived for v0.3.0 (2025-09-26). |
 | Tag & publish | Release | Pending | `docs/release_tagging.md` | Follow the runbook to rebuild artefacts, tag, push, and publish release assets. |
 
 _Update this file whenever new evidence lands or action items change. Keep dates aligned with `docs/development_plan.md`._

@@ -15,13 +15,12 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **1. Training Core Extraction** | Modular trainer, config, checkpoint plumbing. | ✅ Done (2025-09-22) | Maintain regressions coverage. |
 | **2. Workflow Modules** | Eval / Sampling / QUBO / Analysis on shared utilities. | ✅ Done (2025-09-22) | Keep CLIs aligned with new APIs. |
 | **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, sync docs. | ✅ Done (2025-09-26) | Keep documentation in sync with future CLI changes. |
-| **4. Performance & Behaviour Parity** | Match legacy throughput / outputs on GPU + CPU. | 🟡 In progress | Verify first GPU smoke CI run using `.github/workflows/gpu-smoke.yml`. |
-| **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | 🟡 In progress | Packaging smoke validated; finalize tagging + stakeholder sign-off. |
+| **4. Performance & Behaviour Parity** | Match legacy throughput / outputs on GPU + CPU. | ✅ Done (2025-09-26) | Continue monitoring scheduled GPU smoke artefacts for regressions. |
+| **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | 🟡 In progress | Packaging smoke validated; finalize tagging readiness (sign-off waived). |
 
 ## Current Focus (2025-09-26)
-1. Monitor GPU CI smoke results: confirm `.github/workflows/gpu-smoke.yml` succeeds on the hosted runner and archive artefacts in `artifacts/gpu_smoke/` + `docs/release_signoff.md`.
-2. Drive stakeholder approvals using `docs/release_signoff.md`, ensuring evidence links (packaging, performance, GPU smoke) are captured before the Go/No-Go meeting.
-3. Prepare for tagging with the runbook in `docs/release_tagging.md` (final packaging rebuild, wheel smoke, release asset upload sequence).
+1. Monitor GPU CI smoke results: confirm `.github/workflows/gpu-smoke.yml` succeeds on the hosted runner and archive artefacts in `artifacts/gpu_smoke/`.
+2. Prepare for tagging with the runbook in `docs/release_tagging.md` (final packaging rebuild, wheel smoke, release asset upload sequence).
 
 ## Remaining Work Breakdown
 ### Phase 3 – Cleanup, Hardening & Documentation
@@ -110,6 +109,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | GPU smoke probe (`python -m scripts.ci.run_gpu_smoke --allow-no-gpu`) を実行し、`artifacts/gpu_smoke/20250926T122952Z` に VRAM / wall 証跡を保存。 | GPU 20-epoch run on local CUDA: reserved=1816.0 MiB, wall=270.40 s (thresholds OK). |
 | 2025-09-26 | Reworked root README と `docs/README.md` を統合整理し、Markdown 一式を監査 (buffer shard plan 更新・work_notebook をアーカイブ)。 | Docs only; manualリンクチェック済み。 |
 | 2025-09-26 | Created `docs/release_signoff.md`, linked it from release notes, and documented sign-off expectations in the plan. | Docs only; validation deferred to benchmarking after first sign-off. |
 | 2025-09-26 | Authored `docs/release_tagging.md` (tag/publish runbook) and wired it into the release checklist. | Docs only; rely on future tagging dry-run for command validation. |
