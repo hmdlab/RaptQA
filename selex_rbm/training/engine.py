@@ -84,7 +84,11 @@ from selex_rbm.training.sampling import (
     create_weighted_subset_loader,
     prepare_sampling_resources,
 )
-from selex_rbm.training.services import run_trainer_with_services
+from selex_rbm.training.services import (
+    DatasetService,
+    TrainingServicesContext,
+    run_trainer_with_services,
+)
 from selex_rbm.utils import (
     format_bytes,
     init_seed,
@@ -213,106 +217,38 @@ class Trainer:
         # -----------------------------------
         # 2) Dataset materialisation
         # -----------------------------------
-        dataset = RnaSeqBetaDataset(data_dir)
-        D = dataset.get_mode_length()
-        Q = 4
-        num_betas = dataset.get_num_betas()
-        round_list = dataset.get_rounds_sorted()
-        print(f"[INFO] round_list={round_list}, num_betas={num_betas}")
-
-        # Train/test splits are sequence based (not sample index based) to ensure
-        # consistent comparisons when the same sequence appears in multiple
-        # rounds. The helper reuses cached metadata if it exists on disk.
-        train_seqs, test_seqs, split_metadata = prepare_train_test_split(
-            dataset=dataset,
-            split_file=split_file,
-            test_fraction=data_cfg.test_fraction,
-            random_seed=data_cfg.split_seed,
-        )
-        if split_metadata:
-            print(
-                f"[INFO] Split metadata -> seed={split_metadata.seed}, created_at={split_metadata.created_at}, "
-                f"files={len(split_metadata.dataset_files)}"
+        dataset_service = DatasetService(self.config)
+        dataset_ctx = dataset_service.build(
+            TrainingServicesContext(
+                config=self.config,
+                device=device,
             )
-
-        # Build concrete index lists that back the Dataset/Subsets used for
-        # loaders and GPU caches. We read the full record because round / read
-        # count / sequence id are all needed later for weighting.
-        train_indices = []
-        test_indices = []
-        for i in range(len(dataset)):
-            oh, bidx, rc, seq_id = dataset.get_full_record(i)
-            seq_str = dataset.id_to_seq[seq_id]
-            if seq_str in test_seqs:
-                test_indices.append(i)
-            else:
-                train_indices.append(i)
-
-        # `prepare_sampling_resources` returns CPU loaders plus optional GPU
-        # tensors that downstream sampling / evaluation code can reuse without
-        # repeatedly materialising tensors.
-        subset_recycling = main_cfg.recycle_gpu_sampling_caches
-        buffer_shard_recycling = main_cfg.recycle_buffer_shards
-
-        sampling = prepare_sampling_resources(
-            dataset,
-            train_indices=train_indices,
-            test_indices=test_indices,
-            batch_size=batch_size,
-            use_gpu_sampling=use_gpu_sampling,
-            device=device,
-            recycle_subsets=subset_recycling,
-            recycle_buffer_shards=buffer_shard_recycling,
         )
-        log_cuda_memory("trainer:after_sampling", device)
-
-        if sampling.fallback_reason:
-            print(f"[WARN] {sampling.fallback_reason}")
-        if use_gpu_sampling and sampling.gpu is None:
-            print(
-                "[WARN] Falling back to CPU sampling for the current run; GPU sampling caches "
-                "could not be initialised."
-            )
-            use_gpu_sampling = False
-
+        dataset = dataset_ctx.dataset
+        D = dataset_ctx.D
+        Q = dataset_ctx.Q
+        num_betas = dataset_ctx.num_betas
+        round_list = list(dataset_ctx.round_list)
+        train_indices = dataset_ctx.train_indices
+        test_indices = dataset_ctx.test_indices
+        train_seqs = dataset_ctx.train_sequences
+        test_seqs = dataset_ctx.test_sequences
+        sampling = dataset_ctx.sampling_resources
+        use_gpu_sampling = dataset_ctx.use_gpu_sampling
+        train_loader = dataset_ctx.train_loader
+        test_loader = dataset_ctx.test_loader
+        train_loader_eval = dataset_ctx.train_eval_loader
+        test_loader_eval = dataset_ctx.test_eval_loader
+        train_weights = dataset_ctx.train_weights
+        test_weights = dataset_ctx.test_weights
+        gpu_sampling = dataset_ctx.gpu_sampling
+        all_onehot = dataset_ctx.all_onehot
+        all_bidx = dataset_ctx.all_bidx
+        train_idx_tensor = dataset_ctx.train_idx_tensor
+        test_idx_tensor = dataset_ctx.test_idx_tensor
+        subset_recycling = dataset_ctx.subset_recycling
         ds_train = sampling.train_subset
         ds_test = sampling.test_subset
-        train_weights = sampling.train_weights
-        test_weights = sampling.test_weights
-        train_loader = sampling.train_loader
-        test_loader = sampling.test_loader
-
-        train_loader_eval = train_loader or create_weighted_subset_loader(
-            dataset,
-            indices=train_indices,
-            batch_size=batch_size,
-            sample_multiplier=5,
-            num_workers=0,
-            pin_memory=False,
-        )
-        test_loader_eval = test_loader or create_weighted_subset_loader(
-            dataset,
-            indices=test_indices,
-            batch_size=batch_size,
-            sample_multiplier=5,
-            num_workers=0,
-            pin_memory=False,
-        )
-
-        if sampling.gpu is not None:
-            gpu_sampling = sampling.gpu
-            all_onehot = gpu_sampling.all_onehot
-            all_bidx = gpu_sampling.all_bidx
-            train_idx_tensor = gpu_sampling.train_indices
-            test_idx_tensor = gpu_sampling.test_indices
-            if subset_recycling:
-                gpu_sampling.drop_subset_caches()
-        else:
-            gpu_sampling = None
-            all_onehot = None
-            all_bidx = None
-            train_idx_tensor = None
-            test_idx_tensor = None
 
         # -----------------------------
         # 3) Round-wise read-count totals (train / test)

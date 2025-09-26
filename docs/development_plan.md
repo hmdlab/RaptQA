@@ -55,7 +55,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### Objective A – Training Pipeline Modularisation
 - [x] **Hotspot inventory:** captured module metrics and risk notes in `docs/training_eval_hotspots.md` (2025-09-26) to motivate service boundary design.
 - [ ] **RFC & boundary doc (due 2025-10-03):** capture class diagrams, call flow, and migration plan; reviewers: Training, Ops, Docs. _Exit_: approved doc linked in Progress Log. _(Draft at `docs/rfcs/training_services_rfc.md`, status: collecting feedback.)_
-- [ ] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off). _(Initial scaffolding + flag guard landed in `training/services/` 2025-09-26; functional extraction pending.)_
+- [ ] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off). _(Initial scaffolding + flag guard landed in `training/services/` 2025-09-26; DatasetService now mirrors legacy split/sampling—sampler & main loop extraction pending.)_
 - [ ] **Shared RBM core & naming cleanup:** extract common base between `SingleBetaRBM` and `BetaPottsRBM`, rename classes to `SingleTemperatureRBM` / `MultiTemperatureRBM`, align `BetaSchedule` naming across configs, and update import paths + docs. _Owners_: Training (core refactor), Docs (terminology sweep). _Exit_: shared base module merged with regression tests passing.
 - [ ] **Test coverage:** unit tests per service (mock dependencies) plus integration regression (`python -m selex_rbm.cli.train` with flag on/off) stored under `tests/training_services/`.
 - [ ] **Docs & migration:** update developer guide §2 and `docs/README.md` architecture section with service map and deprecation timeline for direct `Trainer` access; add migration checklist entry.
@@ -105,6 +105,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | Extracted dataset preparation into `DatasetService.build` (train/test split, sampling caches) and kept Trainer flag defaulting to legacy path. | `PYTHONPATH=. pytest -q` |
 | 2025-09-26 | Added trainer services scaffolding + feature flag guard (`selex_rbm/training/services`), including tests for flag behaviour. | `PYTHONPATH=. pytest -q` |
 | 2025-09-26 | Drafted Training Services RFC (service boundaries, migration plan) at `docs/rfcs/training_services_rfc.md`. | `PYTHONPATH=. pytest -q` |
 | 2025-09-26 | Extracted shared random one-hot sampler helper (`selex_rbm.utils.random_one_hot_sequences`) to deduplicate training/eval/synthetic initialisation. | `PYTHONPATH=. pytest -q` |
