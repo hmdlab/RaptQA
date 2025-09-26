@@ -10,6 +10,7 @@ _Last updated: 2025-09-26_
 - Simulated QUBO solver now defaults to GPU-first auto selection (`solver.simulation_device = "auto"`) with graceful CPU fallback, keeping shared nodes safe while enabling effortless GPU validation.
 - RapidFuzz Levenshtein nearest-neighbour lookup now streams per-chunk, slashing memory spikes during QUBO post-processing; chunk size tunable via `SELEX_RBM_QUBO_CDIST_CHUNK`.
 - Config catalog reorganised into `config/reference/`, `config/tests/`, and `config/templates/`, with inline comments covering every option for release consumers.
+- Scheduled GPU smoke GitHub Action (`.github/workflows/gpu-smoke.yml`) runs the RAPT3 VRAM probe twice weekly to enforce ≤2 GiB / ≤300 s thresholds and uploads artefacts for release evidence.
 
 ## Breaking Changes (Effective 2025-10-05)
 - `selex_rbm.legacy` namespace and `scripts/legacy/*` wrappers will be removed in the v0.3.0 tag. Deprecation warnings now reference the target date explicitly.
@@ -34,7 +35,7 @@ _Last updated: 2025-09-26_
 - GPU CI smoke harness (2025-09-26): `selex-rbm-gpu-smoke` (`scripts/run_gpu_ci_smoke.py`, CI wrapper `python -m scripts.ci.run_gpu_smoke`) enforces VRAM (≤2 GiB) and runtime (≤300 s) thresholds around the RAPT3 heavy 20-epoch probe and stores JSON artefacts under `artifacts/gpu_smoke/` for CI upload; unit-tested skip/fail/pass flows.
 
 ## Open Work Before Tagging
-- GPU integration test automation and benchmark export for persistent buffer shards (implementation merged; GPU CI still pending). Follow the playbook in `docs/ci_gpu_smoke.md` when the hosted runner is ready.
+- GPU integration test automation for persistent buffer shards: `.github/workflows/gpu-smoke.yml` (Tue/Fri 06:00 UTC) now runs `python -m scripts.ci.run_gpu_smoke`; awaiting the first hosted runner execution and artefact upload per `docs/ci_gpu_smoke.md`.
 - Packaging, stakeholder approvals, and tagging mechanics tracked in the checklist below.
 
 ## Release Checklist (Detailed)
@@ -43,7 +44,7 @@ _Last updated: 2025-09-26_
 | Code freeze & CI gating | Core maintainers | In progress | `ruff check .`, `pytest -q`, `mypy`, `python tests/run_smoke_suite.py` | Re-run within 24h of tagging; ensure GPU sampler coverage passes in CI. |
 | Post-release regression cadence documented | Docs / QA | Completed (2025-09-25) | `docs/development_plan.md` Phase 5 table; `docs/developer_guide.md` §3.1 | Guides nightly/weekly/monthly maintenance runs post-tag. |
 | Commented config catalog published | Docs | Completed (2025-09-26) | `config/reference/*`, `config/templates/default_config.toml` | Config README explains layout; docs/README updated. |
-| Persistent buffer shard validation | Training | Blocked (waiting for CI GPU) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md`; `scripts/run_gpu_ci_smoke.py` smoke harness | Need hosted GPU runner + artefact upload to close the loop; script ready for CI wiring. |
+| Persistent buffer shard validation | Training | Pending (awaiting GPU runner artefacts) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md`; `scripts/run_gpu_ci_smoke.py` smoke harness; `.github/workflows/gpu-smoke.yml` | Confirm first CI run uploads probe summaries before tag. |
 | Heavy diagnostics benchmark documentation | Training | Completed (2025-09-25) | `docs/performance_notes.md`; metrics from latest heavy run | Re-run if logging pipeline changes or new hardware target is introduced. |
 | Migration guidance & docs sync | Docs | Completed (2025-09-26) | `docs/README.md` §12, `docs/developer_guide.md` §3.2 | Legacy→modular checklist and config pointer updates published. |
 | Release notes & changelog finalisation | Docs | In progress | This draft (`docs/release_notes_draft.md`) | Freeze content before tagging; mirror into `CHANGELOG.md`. |

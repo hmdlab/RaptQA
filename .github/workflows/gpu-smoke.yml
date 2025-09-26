@@ -1,0 +1,35 @@
+name: gpu-smoke
+
+on:
+  schedule:
+    - cron: '0 6 * * 2,5'
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: [self-hosted, gpu]
+    env:
+      GPU_SMOKE_ARTIFACT_ROOT: ${{ github.workspace }}/artifacts/gpu_smoke
+      GPU_SMOKE_ALLOW_NO_GPU: "false"
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CUDA-enabled PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cu124 --extra-index-url https://pypi.org/simple torch==2.4.0
+      - name: Install project dependencies
+        run: |
+          python -m pip install -e .
+      - name: Run GPU smoke probe
+        run: |
+          python -m scripts.ci.run_gpu_smoke
+      - name: Upload artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-smoke-${{ github.run_id }}
+          path: artifacts/gpu_smoke/

@@ -23,8 +23,10 @@ regressions in sampling-cache recycling are caught before release.
      with the repo; no additional corpus download is required.
 3. **Python environment**
    - Use Python 3.11 (matches the dev baseline).
-   - Install dependencies with `pip install -e .[dev]` or reuse the builder
-     virtualenv created during packaging smoke.
+   - Install a CUDA-enabled PyTorch wheel (`python -m pip install --index-url https://download.pytorch.org/whl/cu124 --extra-index-url https://pypi.org/simple torch==2.4.0`) before installing the project so `cuda:0` is available.
+   - Install the repository with `python -m pip install -e .`; reuse the builder
+     virtualenv created during packaging smoke if it already contains the
+     dependencies.
 4. **Job identity**
    - Reserve a label such as `self-hosted`, `gpu`, `cuda` so CI routes the job to
      the GPU runner.
@@ -48,7 +50,9 @@ Before wiring CI, validate locally on the GPU runner:
 ```bash
 python -m venv .venv_ci
 source .venv_ci/bin/activate
-pip install -e .[dev]
+python -m pip install --upgrade pip
+python -m pip install --index-url https://download.pytorch.org/whl/cu124 --extra-index-url https://pypi.org/simple torch==2.4.0
+python -m pip install -e .
 python -m scripts.ci.run_gpu_smoke --allow-no-gpu
 ```
 
@@ -89,7 +93,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e .[dev]
+          python -m pip install --index-url https://download.pytorch.org/whl/cu124 --extra-index-url https://pypi.org/simple torch==2.4.0
+          python -m pip install -e .
       - name: Run GPU smoke probe
         run: |
           python -m scripts.ci.run_gpu_smoke
@@ -118,9 +123,11 @@ jobs:
 3. If the job skips because CUDA is unavailable, investigate the runner pool and
    reschedule once hardware recovers.
 
+The repository provides this workflow at `.github/workflows/gpu-smoke.yml`; adjust
+the `runs-on` labels to match your GPU infrastructure.
+
 ## 7. Next Steps
-- Wire the workflow into the release checklist (Phase 5) once the GPU runner is
-  stable.
+- Ensure the scheduled workflow succeeds once the GPU runner is provisioned and
+  record the first CI run in the release checklist (Phase 5).
 - Extend the job to push artefacts to long-term storage (e.g., S3) if you need
   historical comparisons beyond the GitHub Actions retention window.
-
