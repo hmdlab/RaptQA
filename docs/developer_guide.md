@@ -44,6 +44,14 @@
 - **月初ビジネスデー** — `config/reference/rapt3_main_200_heavy.toml` を GPU で再実行し、Eval/QUBO も含めた完全回帰を行う。結果は `docs/rapt3_production_validation.md` と `artifacts/monthly/YYYYMM/` に保存。
 - **リリース前 24 時間以内** — 上記すべてに加え、`python -m build` → `pip install dist/*.whl` → `tests/run_smoke_suite.py` を新しい仮想環境で実行し、Release Checklist にリンクを追記。
 
+### 3.2 Legacy → Modular 移行チェックリスト
+
+1. **設定ファイルを整理する** — legacy `config/*.toml` から移行する場合は `config/reference/` のテンプレートをコピーし、コメントに従って値を移植します。全パラメータのデフォルトは `config/templates/default_config.toml` で確認できます。テスト専用の最小構成は `config/tests/` に集約されているため、本番設定と混在しません。
+2. **CLI 呼び出しを更新する** — 旧 `python scripts/legacy/<cmd>.py` 呼び出しは `python -m selex_rbm.cli.<cmd>`（または `selex-rbm-<cmd>` ラッパー）に置き換えます。GPU / デバイス指定は `--device cuda:0`、設定上書きは `--override main.lr_main=...` のように CLI フラグで対応します。
+3. **モジュール import を差し替える** — `import selex_rbm_core` を廃止し、`selex_rbm.training`, `selex_rbm.analysis`, `selex_rbm.qubo`, `selex_rbm.preprocess` など必要なサブモジュールを直接参照します。レガシー互換 API (`selex_rbm.legacy.*`, `scripts/legacy/*`) は v0.3.0 タグで削除される予定です。
+4. **互換性の確認** — 既存の自動化は `tests/run_smoke_suite.py` や `config/reference/rapt3_main_1000_fast.toml` 等を使ってリグレッションテストを実行し、`legacy_qubo_diff_summary.json` などの差分を確認してください。差異がある場合は `docs/development_plan.md` の Progress Log へ記録します。
+5. **ドキュメント更新** — 新しい運用手順を README / Runbook / Notebook に反映し、必要であれば `docs/release_notes_draft.md` のチェックリスト項目を更新します。
+
 ## 4. コーディングスタイル & 自動チェック
 
 - Python 3.11 / 型アノテーションを既定とします。公開関数・クラスはすべて型ヒントを付与してください。

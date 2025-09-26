@@ -40,7 +40,7 @@ _Last updated: 2025-09-25_
 | Commented config catalog published | Docs | Completed (2025-09-26) | `config/reference/*`, `config/templates/default_config.toml` | Config README explains layout; docs/README updated. |
 | Persistent buffer shard validation | Training | Blocked (waiting for CI GPU) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md` | Need automated GPU integration test + published benchmark export before sign-off. |
 | Heavy diagnostics benchmark documentation | Training | Completed (2025-09-25) | `docs/performance_notes.md`; metrics from latest heavy run | Re-run if logging pipeline changes or new hardware target is introduced. |
-| Migration guidance & docs sync | Docs | In progress | `docs/README.md` §12, `docs/developer_guide.md` | Migration appendix published; align runbooks/CHANGELOG before tagging. |
+| Migration guidance & docs sync | Docs | Completed (2025-09-26) | `docs/README.md` §12, `docs/developer_guide.md` §3.2 | Legacy→modular checklist and config pointer updates published. |
 | Release notes & changelog finalisation | Docs | In progress | This draft (`docs/release_notes_draft.md`) | Freeze content before tagging; mirror into `CHANGELOG.md`. |
 | Packaging & version bump | Release | Pending | `pyproject.toml` currently 0.1.0; `python -m build` | Update to 0.3.0, build sdist/wheel, capture SHA256, and verify install in clean venv. |
 | Distribution smoke validation | Release | Pending | `pip install dist/*.whl`; `tests/run_smoke_suite.py` | Record environment + seed, ensure offline instructions available. |

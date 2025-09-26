@@ -99,6 +99,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
 | 2025-09-26 | Expanded inline comments across template/reference configs (per-option guidance, legacy pointer clean-up). | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
+| 2025-09-26 | Finalised legacy→modular migration guidance (README appendix, developer guide §3.2, release checklist). | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
 | 2025-09-26 | Reorganised config templates (reference/tests/templates), added full inline commentary, and updated docs/release checklist. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
 | 2025-09-26 | Reviewed legacy vs modern QUBO outputs (ns200/ns1000 simulator + SQBM ns10/ns100) and summarised diff metrics in plan. | Analysis only; results stored under corresponding `legacy_qubo_diff_summary.json` |
 | 2025-09-25 | Documented post-release smoke/regression cadence (Phase 5 table + developer guide §3.1) and updated release checklist. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |

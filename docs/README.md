@@ -343,7 +343,13 @@ Phase 3 完了後に予定している 0.3 系リリースで削除対象とな�
 
 ## 12. レガシー CLI マッピング（付録）
 
-Phase 5 では `selex_rbm.legacy` と `scripts/legacy/` を 0.3.0 タグ後に廃止する予定です。下表は、既存の自動化やノートブックをモジュール化された CLI / API へ移行する際の対応表です。新しいコマンドはいずれも `python -m selex_rbm.cli.<command>` 形式で呼び出せ、必要に応じて `scripts/` 配下の薄いラッパーを利用できます。
+Phase 5 では `selex_rbm.legacy` と `scripts/legacy/` を 0.3.0 タグ後に廃止する予定です。移行時は以下の手順を推奨します。
+
+1. **設定ファイルを更新** — `config/reference/` から最も近いテンプレートをコピーし、コメントを読みながら legacy 設定値を反映します。全オプションのデフォルトは `config/templates/default_config.toml` を参照してください。テスト専用の `toy_*` は `config/tests/` に分離されています。
+2. **CLI へ置き換え** — 旧コマンドを `python -m selex_rbm.cli.<command>` 形式に更新し、必要に応じて `--device` や上書き引数を付与します。`selex-rbm-<command>` ラッパーも同等に使用できます。
+3. **スクリプト／ノートブックの import を整理** — `import selex_rbm_core` を廃止し、`selex_rbm.training`, `selex_rbm.analysis`, `selex_rbm.qubo` などのモジュールを直接参照します。レガシー互換 API は v0.3.0 で削除予定です。
+
+下表は、既存の自動化やノートブックをモジュール化された CLI / API へ移行する際の対応表です。新しいコマンドはいずれも `python -m selex_rbm.cli.<command>` 形式で呼び出せ、必要に応じて `scripts/` 配下の薄いラッパーを利用できます。
 
 ### 12.1 トレーニング / コアパイプライン
 
