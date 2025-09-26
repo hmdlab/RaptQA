@@ -52,6 +52,18 @@
 4. **互換性の確認** — 既存の自動化は `tests/run_smoke_suite.py` や `config/reference/rapt3_main_1000_fast.toml` 等を使ってリグレッションテストを実行し、`legacy_qubo_diff_summary.json` などの差分を確認してください。差異がある場合は `docs/development_plan.md` の Progress Log へ記録します。
 5. **ドキュメント更新** — 新しい運用手順を README / Runbook / Notebook に反映し、必要であれば `docs/release_notes_draft.md` のチェックリスト項目を更新します。
 
+### 3.3 パッケージング & 配布ワークフロー (v0.3.0 以降)
+
+1. **バージョン番号を更新** — `pyproject.toml` の `version` を次リリース値へ変更し、CHANGELOG/リリースノートを同期します。コミット前に `git status` で差分を確認してください。
+2. **ビルド成果物をクリーンアップ** — ルートで `rm -rf dist/ build/ *.egg-info` を実行し、前回の生成物を除去します。
+3. **パッケージを生成** — `python -m build` を実行し、`dist/*.whl` と `dist/*.tar.gz` を作成します。
+4. **チェックサムを取得** — `sha256sum dist/*` を記録し、リリースノートに貼り付けます（後で検証可能にするため）。
+5. **クリーン環境でインストール検証** — 新しい仮想環境を作成し、`pip install dist/<package>-<version>-py3-none-any.whl` でインストール。続けて `pytest -q` や `python tests/run_smoke_suite.py` を実行し、インストール済みパッケージから正常に動作することを確認します。検証コマンドと seed/環境情報を `docs/release_notes_draft.md` に追記します。
+6. **成果物を保存** — `dist/`、チェックサムログ、インストール検証ログを `artifacts/release/<version>/` などにコピーし、共有リポジトリ（またはリリースストレージ）にアップロードします。
+7. **タグ付け前の最終チェック** — 上記で得たコマンドと結果を Release Checklist に反映し、ステークホルダー承認後に `git tag v<version>` → `git push --tags` を実施します。
+
+> **Tip:** 既存の仮想環境が汚染されているとチェックに失敗するため、`python -m venv .venv-release` など専用環境で実施するとトラブルを避けられます。wheel のインストール確認時には `pip list --format=freeze | grep selex-rbm` でバージョンを確認し、ログに残してください。
+
 ## 4. コーディングスタイル & 自動チェック
 
 - Python 3.11 / 型アノテーションを既定とします。公開関数・クラスはすべて型ヒントを付与してください。

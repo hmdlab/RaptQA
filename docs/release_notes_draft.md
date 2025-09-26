@@ -42,7 +42,7 @@ _Last updated: 2025-09-25_
 | Heavy diagnostics benchmark documentation | Training | Completed (2025-09-25) | `docs/performance_notes.md`; metrics from latest heavy run | Re-run if logging pipeline changes or new hardware target is introduced. |
 | Migration guidance & docs sync | Docs | Completed (2025-09-26) | `docs/README.md` §12, `docs/developer_guide.md` §3.2 | Legacy→modular checklist and config pointer updates published. |
 | Release notes & changelog finalisation | Docs | In progress | This draft (`docs/release_notes_draft.md`) | Freeze content before tagging; mirror into `CHANGELOG.md`. |
-| Packaging & version bump | Release | Pending | `pyproject.toml` currently 0.1.0; `python -m build` | Update to 0.3.0, build sdist/wheel, capture SHA256, and verify install in clean venv. |
+| Packaging & version bump | Release | Pending | `docs/developer_guide.md` §3.3 | Follow documented build → checksum → clean install workflow before tagging. |
 | Distribution smoke validation | Release | Pending | `pip install dist/*.whl`; `tests/run_smoke_suite.py` | Record environment + seed, ensure offline instructions available. |
 | Stakeholder sign-off | Training / Evaluation / Ops | Pending | Shared sign-off doc (TBD) | Collect approvals + attach validation evidence prior to tag. |
 | Tag & publish | Release | Pending | `git tag v0.3.0`, `git push --tags`, artefact upload checklist | Ensure legacy removal follow-ups scheduled for v0.3.1 window. |
