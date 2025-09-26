@@ -13,6 +13,7 @@
   | `docs/performance_notes.md` | GPU メモリ/スループット計測と最適化メモ |
   | `docs/rapt3_production_validation.md` | RAPT3 データの完全再現手順 |
   | `docs/release_notes_draft.md` | v0.3.0 リリースサマリと未完タスク |
+  | `docs/post_release_runbook.md` | リリース直後の運用手順と次フェーズ準備 |
 
 ## 1. システム構成とモジュール
 | パス | 役割 | 主なエントリポイント |

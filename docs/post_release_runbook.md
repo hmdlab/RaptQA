@@ -1,0 +1,57 @@
+# Post-Release Operations Runbook (v0.3.0 ➜ v0.4.0 Cycle)
+
+_Last updated: 2025-09-26_
+
+This runbook defines the operational steps to execute immediately after cutting a
+release tag. Adapt the timelines if the release cadence changes.
+
+## A. Immediately (Release Day)
+1. **Verify published artefacts**
+   - Download wheels/tarballs from the release page and check against
+     `artifacts/release/0.3.0/sha256.txt`.
+   - Install the wheel in a clean environment and run
+     `PYTHONPATH=. pytest -q` + `PYTHONPATH=. python tests/run_smoke_suite.py`.
+2. **CI health check**
+   - Confirm the latest `.github/workflows/gpu-smoke.yml` run succeeded and store
+     the probe path in `docs/development_plan.md` (Progress Log).
+   - Ensure nightly CPU regression (`pytest` + smoke) completed after the tag.
+3. **Communications**
+   - Share release link and highlights with the team (Slack/email template).
+   - Update external changelog/knowledge base if applicable.
+
+## B. Week 1 After Release
+1. **Telemetry review**
+   - Collect GPU smoke artefacts from the scheduled jobs, diff against
+     `docs/memory_probes/2025-09-26_recycle_on_probe.json`.
+   - Check `artifacts/nightly/YYYYMMDD/` for failures and triage open issues.
+2. **Backlog grooming**
+   - Move unstarted v0.3.0 items into the v0.4.0 backlog.
+   - Prioritise Phase 4 follow-ups (training modularisation, sampler scaling).
+3. **Documentation sync**
+   - Archive the release docs (done for v0.3.0 under `docs/archive/v0.3.0/`).
+   - Update `pyproject.toml` and any `__version__` strings to the new
+     development version (completed: 0.4.0-dev).
+
+## C. Ongoing (v0.4.0 Cycle)
+1. **Cadence**
+   - Continue nightly CPU tests and Tue/Fri GPU smoke; log significant deltas in
+     `docs/development_plan.md`.
+   - Run monthly performance validation on RAPT3 (heavy config) per
+     `docs/developer_guide.md` §3.1.
+2. **Issue triage**
+   - Track customer/partner feedback from the release in an issue tracker; add
+     action items to the development plan.
+3. **Metrics**
+   - Record throughput/VRAM changes after major refactors in
+     `docs/performance_notes.md` with dates and configs.
+
+## D. Pre-Planning for v0.4.0 Scope (Target Kick-off: 2025-10-03)
+1. Conduct a design review for the training modularisation workstream:
+   prepare sequence diagrams, identify service boundaries, and collect feedback.
+2. Outline acceptance criteria for the SingleBeta pipeline (input assumptions,
+   output compatibility, regression tests) and circulate for sign-off.
+3. Define success metrics for sampler scalability (e.g., acceptable CPU fallback
+   throughput, VRAM thresholds) and encode them as tests or probes.
+
+Maintain this runbook alongside `docs/development_plan.md`. Update sections when
+processes change or new tooling becomes available.

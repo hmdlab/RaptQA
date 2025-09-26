@@ -115,6 +115,7 @@ PYTHONPATH=. python tests/run_smoke_suite.py
 | [`docs/release_notes_draft.md`](docs/release_notes_draft.md) | v0.3.0 リリース要約と未完タスク |
 | [`docs/release_signoff.md`](docs/release_signoff.md) | ステークホルダー承認テンプレート |
 | [`docs/release_tagging.md`](docs/release_tagging.md) | タグ付け・配布の手順 |
+| [`docs/post_release_runbook.md`](docs/post_release_runbook.md) | リリース直後〜次フェーズ開始までの運用チェックリスト |
 
 ## 7. ライセンスとコントリビューション
 - ライセンス: [CC BY-NC 4.0](LICENSE)。研究・非営利用途での利用と改変を許可し、商用利用は禁止です。

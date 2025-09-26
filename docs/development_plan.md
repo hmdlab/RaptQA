@@ -16,13 +16,16 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **2. Workflow Modules** | Eval / Sampling / QUBO / Analysis on shared utilities. | ✅ Done (2025-09-22) | Keep CLIs aligned with new APIs. |
 | **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, sync docs. | ✅ Done (2025-09-26) | Keep documentation in sync with future CLI changes. |
 | **4. Performance & Behaviour Parity** | Match legacy throughput / outputs on GPU + CPU. | ✅ Done (2025-09-26) | Continue monitoring scheduled GPU smoke artefacts for regressions. |
-| **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | 🟡 In progress | Packaging smoke validated; finalize tagging readiness (sign-off waived). |
+| **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | ✅ Done (2025-09-26) | Follow post-release runbook for telemetry & comms. |
+| **6. Post-Release & v0.4.0 Kick-off** | Transition to modular services and scalability improvements. | 🟡 In progress | Track progress via v0.4.0 objectives. |
 
 ## Current Focus (2025-09-26)
-1. Monitor GPU CI smoke results: confirm `.github/workflows/gpu-smoke.yml` succeeds on the hosted runner and archive artefacts in `artifacts/gpu_smoke/`.
-2. Prepare for tagging with the runbook in `docs/release_tagging.md` (final packaging rebuild, wheel smoke, release asset upload sequence).
+1. **Trainer modularisation design (Week of 2025-09-29)** — Finalise the service boundary proposal and stub the `selex_rbm/training/services/` package (Objective A.1/A.2).
+2. **Shared data utilities** — Draft the `data/shared.py` helper specification and enumerate required regression tests before refactoring evaluation/training (Objective B.1/B.2).
+3. **Sampler scalability heuristics** — Define VRAM thresholds and observability requirements for automatic CPU fallback, recording assumptions in `docs/performance_notes.md` (Objective C).
+4. **Post-release operations** — Execute the Week 1 checklist in `docs/post_release_runbook.md` (CI telemetry review, backlog grooming) and log outcomes here.
 
-## Remaining Work Breakdown
+## Completed Phases
 ### Phase 3 – Cleanup, Hardening & Documentation
 - [x] Merge docs/README.md restructure once cross-checked with development plan and developer guide. (2025-09-25)
 - [x] Complete legacy surface audit: confirm remaining `selex_rbm.legacy` shims emit deprecation guidance and identify removal date in docs. (2025-09-25)
@@ -30,70 +33,50 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   - _Status (2025-09-25)_: README/Developer Guide now document `main.recycle_gpu_sampling_caches`; release notes link back to the guidance.
 
 ### Phase 4 – Performance & Behaviour Parity
-- [x] Implement persistent buffer shard recycling (successor to "Phase 4 follow-up" backlog). Document configuration toggles and default behaviour.
- - [x] Add integration test (GPU-enabled) that executes trainer with `main.recycle_gpu_sampling_caches=true` once GPU CI resources are available; add deterministic seed documentation.
- - [x] Monitor heavy logging cost: capture updated benchmarks post-buffer work and publish in `docs/performance_notes.md`.
-  - _Status (2025-09-25)_: 200-epoch heavy run (`python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`) took 5m04s wall-clock; heavy diagnostics held the loop for ≈75 s per bundle (≈130 s including cache prep) and docs/performance_notes.md now reflects the updated numbers.
-  - _Status (2025-09-25)_: `BufferShardManager` landed with opt-in `main.recycle_buffer_shards`, CPU fallback (`torch.cuda.mem_get_info` + OOM) is wired through `SamplingResources.fallback_reason`, docs refreshed. Unit tests cover shard reuse + forced fallback. **New:** `tests/test_training_gpu_shards.py` now runs a CUDA smoke of `Trainer` with both recycling flags enabled; manual execution on V100 (CUDA 12.9) confirmed. Benchmarks (RAPT3 main/heavy VRAM deltas) captured; enforcement via `.github/workflows/gpu-smoke.yml` begins once the hosted runner is online.
-- [x] Evaluate switching SimulatedSolver default device to GPU-first auto mode. _Gate_: obtain ops sign-off for shared GPU nodes and confirm GPU-enabled smoke (`python tests/run_smoke_suite.py`) + targeted unit coverage once CUDA CI is available. Implementation steps: (a) change `SolverConfig.simulation_device` default to `"auto"`, (b) add auto → `cuda:0` / CPU fallback logic, (c) extend `tests/test_qubo_solver_backends.py`, (d) document observed resolver outputs in release notes.
-  - _Status (2025-09-25)_: Default switched to auto with defensive CUDA discovery, unit tests cover GPU detection, fallback, and explicit CPU overrides. Docs/release draft updated; scheduled GPU smoke workflow will verify the path when the runner is provisioned.
-- [x] Stream Levenshtein nearest-neighbour annotation to avoid dense distance matrices and document tunables. (2025-09-25)
-  - _Status (2025-09-25)_: `annotate_nearest_neighbours` now chunks RapidFuzz `cdist` calls (`SELEX_RBM_QUBO_CDIST_CHUNK`, default 2048) and keeps only top candidates in a heap. Synthetic 3k×5k run now increases RSS by <1 MiB (previously ≈+58 MiB with the dense matrix); production config `config/reference/qubo_rapt3.toml` pins the simulated solver to CPU to prevent GPU thrash.
+- [x] Implement persistent buffer shard recycling (successor to "Phase 4 follow-up" backlog).
+- [x] Evaluate switching SimulatedSolver default device to GPU-first auto mode.
+- [x] Stream Levenshtein nearest-neighbour annotation to avoid dense distance matrices and document tunables.
 - [x] Capture modern vs legacy QUBO parity evidence.
-  - _Status (2025-09-26)_: Diff summaries generated for the 1000-epoch simulator run (`ep999_k3000_wc2.5_mh0_to10000_ns1000_simulated`) and the 200k-epoch SQBM sweeps (`ep199999_k1000_wc2.5_mh0_to10000_ns{10,100}_sqbm`). Median objective deltas stay within ±0.72 (SQBM) and simulated runs retain consistent objective ordering despite solver-sample differences. Top-k intersections and Hamming statistics logged under each run directory.
-- [x] Provide GPU CI smoke runner for cache recycling parity (2025-09-26).
-  - _Status (2025-09-26)_: `scripts/run_gpu_ci_smoke.py` wraps `scripts/probe_memory.run_probe` with threshold checks (reserved ≤2 GiB, wall ≤300 s) and stores JSON artefacts under `artifacts/gpu_smoke/<timestamp>/`. Unit tests mock CUDA availability to cover skip/fail/pass paths; `.github/workflows/gpu-smoke.yml` now runs the probe on schedule once the GPU runner is available.
+- [x] Provide GPU CI smoke runner for cache recycling parity.
 
 ### Phase 5 – Release Preparation
 - [x] Draft v0.3.0 release checklist (artifacts, configs, documentation sign-off, regression evidence).
-  - _Status (2025-09-25)_: Detailed checklist with owners/status/evidence added to `docs/release_notes_draft.md` (Release Checklist section); packaging, sign-off, and tagging tasks now tracked there.
 - [x] Prepare migration guide appendix summarising legacy → modular CLI mapping.
-  - _Status (2025-09-25)_: `docs/README.md` に付録セクション (Section 12) を追加し、legacy CLI → modular CLI/スクリプト対応表を掲載。README/Release Draft から参照可能。
 - [x] Plan smoke + regression suite cadence for post-release maintenance.
-  - _Status (2025-09-25)_: Post-release maintenance cadence defined; owners listed below with commands and artefact locations. Scheduled GPU smoke workflow is committed; continue manual runs until the hosted runner begins producing CI artefacts.
-  - Cadence overview:
-    | Trigger | Scope & Commands | Owner | Artefacts / Notes |
-    |---------|------------------|-------|-------------------|
-    | Every PR / merge to `main` | `ruff check .` → `python -m black --check --fast .` → `mypy` → `PYTHONPATH=. pytest -q` | Author + Reviewer | Mandatory gate; CI mirrors the sequence once GPU runners are provisioned.
-    | Nightly (UTC 02:00) on CPU runner | `PYTHONPATH=. pytest -q`; `PYTHONPATH=. python tests/run_smoke_suite.py` | QA automation | Upload JUnit + smoke summaries to `artifacts/nightly/YYYYMMDD/`. Seeds recorded in log headers.
-    | Tuesdays & Fridays on dedicated GPU node | GitHub Actions `gpu-smoke` workflow (`.github/workflows/gpu-smoke.yml`, 06:00 UTC) running `python -m scripts.ci.run_gpu_smoke`; manual fallback: `CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python tests/run_smoke_suite.py` + `python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml --solver.simulation_device auto` | Training/Ops rotation | Capture VRAM/throughput via GPU smoke artefacts (≤2 GiB / ≤300 s thresholds). Upload JSON to `artifacts/gpu_smoke/` and block release if deltas >10% vs baseline.
-    | 1st business day of each month | `python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`; `python tests/run_smoke_suite.py`; `python -m selex_rbm.cli.eval --config config/reference/eval_rapt3.toml` | Performance WG | Append metrics to `docs/rapt3_production_validation.md` + `artifacts/monthly/YYYYMM`. Re-run RapidFuzz post-processing checks.
-    | Pre-release (within 24 h of tag) | Full suite above + packaging smoke (`python -m build`, `pip install dist/*.whl`) | Release lead | Results linked in `docs/release_notes_draft.md` Release Checklist.
 - [x] Rehearse packaging smoke in clean `.venv_release` (2025-09-26).
-  - _Status (2025-09-26)_: Recreated virtualenv, installed Torch 2.4.0 (CPU wheel) before `pip install dist/selex_rbm-0.3.0-py3-none-any.whl`, pruned unintended CUDA wheels, and captured `PYTHONPATH= pytest -q` / `PYTHONPATH= python tests/run_smoke_suite.py` output under `artifacts/release/0.3.0/`. `sha256.txt` regenerated for `dist/` artefacts; repo retains `dist/` copy for convenience ahead of tagging.
 - [x] Publish commented config catalog and reorganise templates/tests.
-  - _Status (2025-09-26)_: `config/reference/` now hosts production/eval/QUBO templates with per-option comments (legacy artefact links, tuning guidance); `config/templates/default_config.toml` enumerates every knob; test fixtures moved to `config/tests/`. Docs/README & developer guide updated; release checklist references the new structure.
 - [x] Finalise release notes & changelog for v0.3.0.
-  - _Status (2025-09-26)_: `docs/release_notes_draft.md` now captures upgrade steps, known issues, and pre-tag action items; `CHANGELOG.md` added with the 0.3.0 entry mirrored from the release notes.
 - [x] Prepare stakeholder sign-off tracking template.
-  - _Status (2025-09-26)_: `docs/release_signoff.md` introduced with role-based approval table, Go/No-Go criteria, and post-tag actions; release notes checklist now links to the template.
 - [x] Document tagging & artefact publication workflow.
-  - _Status (2025-09-26)_: `docs/release_tagging.md` describes pre-tag validations, tagging commands, release publishing, rollback, and post-release steps; release checklist references the runbook.
-- [x] Finalise release notes & changelog for v0.3.0.
-  - _Status (2025-09-26)_: `docs/release_notes_draft.md` now captures upgrade steps, known issues, and pre-tag action items; `CHANGELOG.md` added with the 0.3.0 entry mirrored from the release notes.
 
-## Post v0.3.0 Backlog (Scheduled)
-- **Training pipeline modularisation (kick-off after v0.3.0 tag, target 2025-10-06):**
-  1. Slice `selex_rbm.training.engine.Trainer` into services covering dataset prep, sampler management, pretrain orchestration, main loop execution, and diagnostics hooks under `selex_rbm/training/services/`.
-  2. Add focused unit tests per service (mocking dependencies where possible) and a thin orchestrator regression test to guard CLI behaviour during the 0.3.x series.
-  3. Preserve legacy CLI/`run_training` entry points by delegating to the new coordinator layer, documenting migration notes in `docs/developer_guide.md` as the surface stabilises.
-  4. Audit `selex_rbm.models` for shared RBM logic: extract a minimal base (e.g. `BasePottsRBM`) or helper mixins so `SingleBetaRBM` と `BetaPottsRBM` の共通処理（free energy 基礎計算、正則化スケルトン）を再利用し、両者の API 差異を整理する提案をまとめる（着手前に性能と互換性のリグレッション計画を明記）。
-  5. 命名改善タスクを実施（例は下記に限定せず包括的に精査する）：
-     - `BetaPottsRBM` を multi-β/背景結合を明示する名称（例: `MultiTemperatureRBM`）へリネームし、構造体フィールド (`hidden_units_e` など) も成分が分かる語へ統一。
-     - `BetaSchedule` を単調βスケジューラを想起させる名前 (`MonotoneBetaSchedule` 等) に変更し、`beta_schedule` 呼び出し部を含めて移行。
-     - `compute_pseudo_likelihood_incr*`/`sample_from_rbm` など意味不明瞭なサフィックスを持つ関数は、用途を反映した名前 (`compute_pseudo_likelihood_vectorized` 等) にリネーム。付随するテスト・ドキュメント・API surface を更新し、互換 shims が必要か検討。
-- **Data/evaluation integration hardening (start post-release, target 2025-10-09):**
-  1. Extract shared helpers for split handling and top-N sequence selection from `selex_rbm/eval/engine.py` into a reusable data module.
-  2. Re-wire training and evaluation flows to consume the shared utilities, add regression tests for split integrity, and document the API in `docs/developer_guide.md`.
-  3. Audit downstream analytics (analysis/QUBO) to ensure they rely on the common helpers instead of duplicating dataset logic, adding characterization tests where the behaviour differs today.
-- **Sampler scalability & adaptive VRAM fallback (schedule for 2025-10-13 after v0.3.0):**
-  1. Implement capacity checks in `prepare_sampling_resources` so large datasets automatically fall back to CPU loaders when GPU memory is insufficient (log the decision for observability).
-  2. Chunk `build_data_counts_map_gpu` (or redirect to a CPU implementation) when the dense tensor would exceed configured VRAM thresholds, ensuring parity in downstream metrics.
-  3. Add regression tests that simulate low-memory conditions (monkeypatching `torch.cuda.mem_get_info`) to exercise the fallback path without requiring large fixtures, and record follow-up documentation in `docs/performance_notes.md`.
-- **Single-round SingleBeta workflow (schedule for 2025-10-16 after v0.3.0):**
-  1. Draft requirements for a SingleBeta-only path that ingests one SELEX round, trains a `SingleBetaRBM`, and persists artefacts compatible with downstream analysis (eval, sampling, QUBO).
-  2. Extend CLI/config surfaces (new TOML template or runtime flag) to bypass BetaPotts training while wiring existing evaluation/analysis modules to consume SingleBeta checkpoints directly.
-  3. Add integration tests covering the single-round pipeline on `toy_data_10` (unit round subset) and document usage in `docs/README.md` / `docs/developer_guide.md`, including limitations relative to the multi-β flow.
+## v0.4.0 Objectives (Target: 2025-10-20 design freeze)
+
+### Objective A – Training Pipeline Modularisation
+- [ ] Produce an architectural RFC covering service boundaries and dependency graph.
+- [ ] Introduce `selex_rbm/training/services/` skeleton modules and route the CLI through a feature-flagged orchestrator.
+- [ ] Add unit coverage per service and an integration regression for the new orchestration path.
+- [ ] Update developer guide §2 with service interaction notes and timeline for retiring direct `Trainer` mutations.
+
+### Objective B – Data & Evaluation Integration Hardening
+- [ ] Extract shared helpers for split handling and top-N selection into `selex_rbm/data/shared.py`.
+- [ ] Add characterization tests guaranteeing legacy split determinism and evaluation parity.
+- [ ] Update `docs/rapt3_production_validation.md` with the new workflow.
+
+### Objective C – Sampler Scalability & Adaptive VRAM Fallback
+- [ ] Define VRAM thresholds/telemetry schema for automatic CPU fallback in `prepare_sampling_resources`.
+- [ ] Implement chunked `build_data_counts_map_gpu` fallback with low-memory regression tests.
+- [ ] Extend `docs/performance_notes.md` with before/after metrics and operational guidance.
+
+### Objective D – Single-Round SingleBeta Workflow
+- [ ] Finalise requirements and config schema for a SingleBeta-only pipeline.
+- [ ] Implement the SingleBeta training path and ensure evaluation/sampling/QUBO consumers accept generated artefacts.
+- [ ] Add integration tests on `toy_data_10` and document usage in README / developer guide.
+
+### Continuous – Post-Release Operations
+- Follow `docs/post_release_runbook.md` (telemetry review, backlog grooming, communication) and log notable findings in the Progress Log.
+
+## v0.3.0 Retrospective Archive
+- Refer to `docs/archive/v0.3.0/` for the frozen development plan, release notes, sign-off template, and tagging runbook as of the v0.3.0 tag (2025-09-26).
 
 ## Recently Completed
 - **2025-09-25:** Completed legacy surface audit; warning messaging updated with v0.3.0 (2025-10-05) removal date guidance.
@@ -103,12 +86,14 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **2025-09-23:** Restored vectorised pseudo-likelihood kernels, profiled RAPT3/CDga7 throughput (0.091 s/epoch steady), and updated RAPT3 validation notes.
 
 ## Risks & Follow-ups
-- GPU integration test coverage for cache recycling remains outstanding; prioritise verification once `.github/workflows/gpu-smoke.yml` produces artefacts from the hosted GPU runner.
-- Ensure release documentation highlights that `main.recycle_gpu_sampling_caches` defaults to `false` to avoid surprise memory usage changes.
+- Monitor `.github/workflows/gpu-smoke.yml` artefacts for ≥10% drift; trigger rollback if consecutive runs exceed thresholds.
+- Modularisation increases surface area for regressions—block merges until Objective A unit tests cover new services.
+- Sampler fallback heuristics may impact throughput; capture performance baselines before enabling automatic CPU/VRAM logic.
 
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | Tagged and published v0.3.0 (wheel rebuild, release upload, version bump to 0.4.0-dev). | `python -m build`; `.venv_release` smoke; `git tag v0.3.0`; `gh release create`; `git push origin v0.3.0`; `pyproject.toml` → 0.4.0-dev. |
 | 2025-09-26 | GPU smoke probe (`python -m scripts.ci.run_gpu_smoke --allow-no-gpu`) を実行し、`artifacts/gpu_smoke/20250926T122952Z` に VRAM / wall 証跡を保存。 | GPU 20-epoch run on local CUDA: reserved=1816.0 MiB, wall=270.40 s (thresholds OK). |
 | 2025-09-26 | Rebuilt dist/ artefacts, ran wheel smoke in `.venv_release`, and tagged `v0.3.0` (see GitHub release). | `python -m build`; `sha256sum dist/*`; `.venv_release`: install torch+cu124, install wheel, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py`; `git tag -a v0.3.0`; `gh release create`. |
 | 2025-09-26 | Reworked root README と `docs/README.md` を統合整理し、Markdown 一式を監査 (buffer shard plan 更新・work_notebook をアーカイブ)。 | Docs only; manualリンクチェック済み。 |
