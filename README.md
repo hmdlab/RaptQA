@@ -1,122 +1,125 @@
-# SELEX RBM プロジェクト
+# SELEX RBM Toolkit
 
-HT-SELEX 由来の配列データを対象に、マルチβ RBM モデルの学習・解析・QUBO 設計を一貫して実行できるよう、レガシー実装を近代化したリポジトリです。GPU 上での高速学習、再現性を担保したワークフロー、ならびにレガシーパイプラインとの後方互換性を重視しています。
+SELEX RBM は HT-SELEX 由来の配列データに対して、多温度 (multi-β) RBM の学習・解析・QUBO 設計を一貫して実行するための Python パッケージです。レガシー実装で得られていた性能と互換性を保ちつつ、モジュール化された CLI とドキュメントでオンボーディングを容易にしました。
 
-## 主要ドキュメント
+## 0. すぐに把握したいこと
+- **対応ワークフロー**: 前処理 → 学習 (pretrain + main) → 評価 → サンプリング → QUBO 設計 → 解析/可視化。
+- **主要 CLI**: `python -m selex_rbm.cli.{preprocess,train,eval,sample,qubo}`。すべて TOML ベースの設定で管理します。
+- **推奨ハードウェア**: CUDA 12 対応 GPU (VRAM 24 GiB 推奨)。toy データは CPU でも実行可能です。
+- **成果物**: `Result_*` ディレクトリにチェックポイント・ログ・図表を、`artifacts/` にテスト/リリース証跡を保存します。
 
-| ドキュメント | 概要 |
-| --- | --- |
-| [`docs/README.md`](docs/README.md) | パッケージ構成・コマンドラインインターフェース・データフローの詳細解説 |
-| [`docs/development_plan.md`](docs/development_plan.md) | 現行フェーズの計画と進捗ログ（旧 refactoring_plan を統合） |
-| [`docs/developer_guide.md`](docs/developer_guide.md) | コーディング規約・テストポリシー・コントリビューション手順 |
-| [`docs/performance_notes.md`](docs/performance_notes.md) | 主要な高速化テクニック（ベクトル化カーネル、heavy logging の扱いなど）の注意書き |
-| [`docs/rapt3_production_validation.md`](docs/rapt3_production_validation.md) | RAPT3 本番相当ジョブの再現手順と性能検証結果 |
-
-## セットアップ
-
+## 1. セットアップ
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -e .
+# GPU を使う場合は CUDA 対応版 PyTorch を追加インストール
+python -m pip install --index-url https://download.pytorch.org/whl/cu124 \
+  --extra-index-url https://pypi.org/simple torch==2.4.0
 ```
 
-- CUDA 対応 GPU を使用する場合は、PyTorch の公式手順に従って CUDA 対応版をインストールしてください。
-- データセットは `data/` 以下に配置します。RAPT3 などの前処理済みカウントは `data/<DATASET>/processed/counts` フォルダを前提としています。
+| ディレクトリ | 用途 |
+| --- | --- |
+| `config/reference/` | 本番・検証向けテンプレート (RAPT3, CDga7, eval, QUBO) |
+| `config/tests/` | toy スモークや単体テスト用の最小設定 |
+| `config/templates/` | すべてのオプションにコメントが入った `default_config.toml` |
+| `data/` | 入力データ (`toy_data_10` など)。独自データはここへ配置 |
 
-## クイックスタート
+詳細なオプションは `config/README.md` を参照してください。
 
-### FASTQ から `processed/counts` への前処理
-
-1. **FASTQ → CSV**: ランダム領域を含む FASTQ 群を CSV に変換します。`PREFIX`/`SUFFIX` には定常領域を指定してください。
-
+## 2. 10 分で試す toy_data_10 ワークフロー
+1. **環境を有効化**: `source .venv/bin/activate`
+2. **学習 & 評価 & QUBO を包括的に実行**:
    ```bash
-   python -m selex_rbm.cli.preprocess fastq-to-csv \
-     data/RAPT3/raw_fastq \
-     <PREFIX_SEQUENCE> \
-     <SUFFIX_SEQUENCE> \
-     --output-dir data/RAPT3/raw_csv
+   python tests/run_smoke_suite.py
+   ```
+   - `Result_*` ディレクトリに学習ログ、評価レポート、QUBO 出力が生成されます。
+   - スモーク完了後、`docs/development_plan.md` の進捗記録例を参考に結果を共有してください。
+3. **個別 CLI を試す**:
+   ```bash
+   python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --no-config-copy
+   python -m selex_rbm.cli.eval --config config/reference/eval_toy.toml
+   python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml
    ```
 
-   - 出力 CSV は `<round>R_counts.csv` 形式で保存されます。
-   - `prefix` / `suffix` を持たない場合は空文字列 `""` を渡してください。`<PREFIX_SEQUENCE>` / `<SUFFIX_SEQUENCE>` は実験系で使用した定常領域に置き換えてください（DNA の T は自動で U に変換されます）。
-
-2. **読み取り回数の整形**: 学習で使用する対数スケールのカウント表を作成します。
-
-   ```bash
-   python -m selex_rbm.cli.preprocess log-transform \
-     data/RAPT3/raw_csv \
-     data/RAPT3/processed/counts
-   ```
-
-   - ここで得られる `processed/counts/*.csv` が学習・解析の入力です。
-   - `metadata/` 配下に train/test split を保持したい場合は、学習を 1 度実行すると `split_info.json` が自動生成されます。
-
-詳細な前処理パイプライン（フィルタリング、HT-SELEX 抽出器の設定など）は `docs/README.md` を参照してください。
-
-### 学習
-
+## 3. 本番ワークフローの手順 (RAPT3 例)
+### 3.1 前処理
 ```bash
-# toy データでのスモーク学習
-python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --no-config-copy
+python -m selex_rbm.cli.preprocess fastq-to-csv \
+  data/RAPT3/raw_fastq \
+  <PREFIX_SEQUENCE> \
+  <SUFFIX_SEQUENCE> \
+  --output-dir data/RAPT3/raw_csv
 
-# RAPT3 本番相当設定（1000 epoch / heavy logging 無効）
-python -m selex_rbm.cli.train --config config/reference/rapt3_main_1000_fast.toml --device cuda:0
+python -m selex_rbm.cli.preprocess log-transform \
+  data/RAPT3/raw_csv \
+  data/RAPT3/processed/counts
 ```
+生成物: `data/RAPT3/processed/counts/*.csv` と必要に応じて `metadata/split_info.json`。
 
-- `config/reference/` には本番・検証用のテンプレートを集約し、各オプションのコメントを記載しています。
-- `config/tests/` には `toy_*` などテスト専用の最小構成を配置しています。
-- `config/templates/` には全オプションを網羅した `default_config.toml` を用意しています。新規ジョブはここからコピーすると迷いません。
-
-- heavy logging を伴う解析を行う場合は `config/reference/rapt3_main_200_heavy.toml` などを参照してください。`performance_notes.md` に診断出力のコスト目安をまとめています。
-- 本番用の完全ジョブは `config/reference/rapt3_prod.toml` をベースにします。E 事前学習のチェックポイントを `load_E_from` で指定してください。
-
-### 解析・評価・QUBO
-
-各ワークフローは CLI として提供されます。代表例:
-
+### 3.2 学習
 ```bash
-# 評価パイプライン
-python -m selex_rbm.cli.eval --config config/reference/eval_toy.toml
-
-# サンプル生成
-python -m selex_rbm.cli.sample --config config/tests/toy_smoke.toml
-
-# QUBO 解析
-python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml
+python -m selex_rbm.cli.train \
+  --config config/reference/rapt3_main_1000_fast.toml \
+  --device cuda:0
 ```
+- Pretrain + Main を通した学習。`Result_lrMain.../` 配下に checkpoints・ログが保存されます。
+- `config/reference/rapt3_main_200_heavy.toml` を使うと heavy logging を有効化できます。
+- GPU メモリの上限が厳しい場合は `main.recycle_gpu_sampling_caches=false` や `pretrain.top_k` を調整してください (`docs/performance_notes.md` 参照)。
 
-詳細は `docs/README.md` の CLI セクションを参照してください。
+### 3.3 評価・解析
+```bash
+python -m selex_rbm.cli.eval \
+  --config config/reference/eval_rapt3.toml
 
-## テストと検証
+python -m selex_rbm.cli.sample \
+  --config config/reference/rapt3_sampling.toml
 
-開発・コミット前の最低限のチェック:
+python -m selex_rbm.cli.qubo \
+  --config config/reference/qubo_rapt3.toml
+```
+- 評価 CLI はテストセットの再現性、AIS による対数尤度推定、モチーフ解析をまとめて実行します。
+- サンプリング CLI は RBM からの配列生成を行い、`samples/` ディレクトリに FASTA/CSV を出力します。
+- QUBO CLI は SQBM/デジタルアニーラ用の問題を生成し、`qubo/` にバイナリとメタデータを保存します。
 
+### 3.4 追加タスク
+- `scripts/probe_memory.py --config ...` で VRAM プローブを取得し、`docs/memory_probes/` へ保存。
+- 解析ノートブックや図表は `docs/rapt3_production_validation.md` の手順に従って更新してください。
+
+## 4. 成果物とディレクトリ構造
+| 出力 | 保存先 | 備考 |
+| --- | --- | --- |
+| 学習チェックポイント | `Result_*` | `config/` と `summary.json` を含む自己完結型ディレクトリ |
+| 評価レポート | `Result_*/reports/*.json` | AIS 指標、ROC、隠れユニット統計を格納 |
+| サンプル / QUBO | `Result_*/samples/`, `Result_*/qubo/` | QUBO はアニーラ投入用 JSON/CSV を同梱 |
+| テスト・リリース証跡 | `artifacts/` | `release/0.3.0/`, `gpu_smoke/`, `nightly/` など |
+
+## 5. 品質管理と CI
 ```bash
 ruff check .
 python -m black --check --fast .
 mypy
-python -m unittest discover tests
-python tests/run_smoke_suite.py
+PYTHONPATH=. pytest -q
+PYTHONPATH=. python tests/run_smoke_suite.py
 ```
+- GPU 環境では `python -m scripts.ci.run_gpu_smoke` を実行し、VRAM ≤2 GiB / wall ≤300 s を確認します。
+- 週次 GPU スモークは GitHub Actions (`.github/workflows/gpu-smoke.yml`) で自動化されています。
 
-- `tests/run_smoke_suite.py` は toy データ上で学習・解析・QUBO を一通り実行します。
-- RAPT3 などの実データ性能検証は `docs/rapt3_production_validation.md` を参照してください。
+## 6. ドキュメントマップ
+| ドキュメント | 内容 |
+| --- | --- |
+| [`docs/README.md`](docs/README.md) | アーキテクチャ、数学的背景、各モジュールの詳細 |
+| [`docs/developer_guide.md`](docs/developer_guide.md) | コーディング規約、テストカレンダー、運用フロー |
+| [`docs/performance_notes.md`](docs/performance_notes.md) | GPU メモリ/スループット計測、最適化メモ |
+| [`docs/rapt3_production_validation.md`](docs/rapt3_production_validation.md) | 実データ (RAPT3) 向けの完全な再現手順 |
+| [`docs/release_notes_draft.md`](docs/release_notes_draft.md) | v0.3.0 リリース要約と未完タスク |
+| [`docs/release_signoff.md`](docs/release_signoff.md) | ステークホルダー承認テンプレート |
+| [`docs/release_tagging.md`](docs/release_tagging.md) | タグ付け・配布の手順 |
 
-## パフォーマンスに関する注意
+## 7. ライセンスとコントリビューション
+- ライセンス: [CC BY-NC 4.0](LICENSE)。研究・非営利用途での利用と改変を許可し、商用利用は禁止です。
+- 依存ライブラリのライセンスは [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) を参照してください。
+- Issue や Pull Request は歓迎します。再現手順・使用した設定ファイル・検証結果 (`artifacts/` へのパス) を添えてください。
 
-- RBM の pseudo-likelihood 計算は必ず `selex_rbm.models.compute_pseudo_likelihood_incr` のベクトル化実装を利用してください。ループベースに戻すと 2〜3 桁の性能劣化が発生します（詳細は `docs/performance_notes.md`）。
-- heavy logging（free-energy ヒストグラムや分布比較テキスト）は `main.enable_heavy_logging` で制御します。長時間ジョブでは節目だけ有効にする運用を推奨します。
-- `pretrain.top_k` はシーケンス種類数の上限に合わせて調整してください。VRAM 12 GiB 未満の GPU では `top_k=10000` 程度に抑え、pseudo-likelihood 診断が必要な場合は chunk 化 fallback（`compute_pseudo_likelihood_incr` をサイトチャンク 2048 で実行）を利用すると peak allocation を ~50 MiB まで抑えられます。その代わりスループットが ~4x 低下するため、pre-train／本トレーニングとも軽量評価区間だけでの使用を推奨します。運用例は `docs/performance_notes.md` を参照してください。
-
-## 開発フロー
-
-1. 作業開始時に [`docs/development_plan.md`](docs/development_plan.md) を確認し、担当フェーズを把握する。
-2. 変更を加えるたびに lint / type-check / unit-test / smoke を実行する。
-3. 実データを用いた検証が必要な場合は `config/reference/rapt3_*` 系設定を利用し、結果を `docs/development_plan.md` の進捗ログに追記する。
-4. 変更内容を `git diff` で確認し、意味のある単位で `git commit` → `git push`。
-
-## ライセンス / 貢献
-
-- ライセンス: [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE)。研究利用や非営利での改変・再配布は可能ですが、商用利用は禁止されています。
-- 同梱ライブラリのライセンスは [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) を参照してください。
-- Issue や Pull Request は歓迎します。再現手順や使用した設定ファイルを添えて報告いただけると助かります。
+---
+より深い理論的背景や実験デザイン上の注意点は [`docs/README.md`](docs/README.md) の「背景と設計思想」セクションを参照してください。

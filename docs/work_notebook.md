@@ -1,4 +1,6 @@
-# Work Notebook – 2025-09-25
+# Work Notebook – 2025-09-25 _(Archived)_
+
+> **Note:** このノートは 2025-09-25 時点の検討ログを残すためのアーカイブです。現行タスクの最新状況は `docs/development_plan.md` および `docs/performance_notes.md` を参照してください。
 
 ## Current State Snapshot
 - Streaming pseudo-likelihood の最適化を記録済み（reserved VRAM ≈1.01 GiB、10-epoch runs ≈0.523 s/epoch）。

@@ -11,6 +11,7 @@ _Git baseline: main @ eb5c660cd624a11a5cf1d40a668090ac0f63078f_
 - Simulated QUBO solver now defaults to GPU-first auto selection (`solver.simulation_device = "auto"`) with graceful CPU fallback, keeping shared nodes safe while enabling effortless GPU validation.
 - RapidFuzz Levenshtein nearest-neighbour lookup now streams per-chunk, slashing memory spikes during QUBO post-processing; chunk size tunable via `SELEX_RBM_QUBO_CDIST_CHUNK`.
 - Config catalog reorganised into `config/reference/`, `config/tests/`, and `config/templates/`, with inline comments covering every option for release consumers.
+- Onboarding documentation refreshed (`README.md`, `docs/README.md`) to provide end-to-end workflows for new operators.
 - Scheduled GPU smoke GitHub Action (`.github/workflows/gpu-smoke.yml`) runs the RAPT3 VRAM probe twice weekly (Tue/Fri 06:00 UTC) to enforce ≤2 GiB / ≤300 s thresholds and uploads artefacts for release evidence.
 
 ## Upgrade Guide

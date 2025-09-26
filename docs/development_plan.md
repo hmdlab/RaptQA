@@ -14,16 +14,14 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **0. Baseline & Fixtures** | Freeze legacy behaviour and record reference smoke jobs. | ✅ Done (2025-09-21) | No additional work planned. |
 | **1. Training Core Extraction** | Modular trainer, config, checkpoint plumbing. | ✅ Done (2025-09-22) | Maintain regressions coverage. |
 | **2. Workflow Modules** | Eval / Sampling / QUBO / Analysis on shared utilities. | ✅ Done (2025-09-22) | Keep CLIs aligned with new APIs. |
-| **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, sync docs. | 🟡 In progress | Docs refresh + legacy surface audit, see below. |
+| **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, sync docs. | ✅ Done (2025-09-26) | Keep documentation in sync with future CLI changes. |
 | **4. Performance & Behaviour Parity** | Match legacy throughput / outputs on GPU + CPU. | 🟡 In progress | Verify first GPU smoke CI run using `.github/workflows/gpu-smoke.yml`. |
 | **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | 🟡 In progress | Packaging smoke validated; finalize tagging + stakeholder sign-off. |
 
 ## Current Focus (2025-09-26)
-1. Finalise documentation refresh (docs/README.md, developer guide, plan) so onboarding and legacy migration guidance are consistent with refactored CLIs. _Acceptance_: redundant sections removed, cross-links verified, and progress logged. _Status_: docs/README.md re-synced with plan/developer guide on 2025-09-25; monitor developer guide drift as CLI evolves.
-2. Close out Phase 4 GPU memory parity by implementing and validating persistent buffer shard handling for recycled caches. _Acceptance_: reproducible training runs show ≤10% VRAM delta vs legacy and tests cover recycling toggles once GPU CI is available. _Status (2025-09-26)_: implementation + unit tests merged; the short GPU smoke (`config/tests/rapt3_gpu_ci.toml`, `python scripts/probe_memory.py --config config/tests/rapt3_gpu_ci.toml --device cuda:0 --json-out docs/memory_probes/2025-09-26_recycle_on_probe.json`) recorded `max_reserved about 1.8 GiB` and `wall about 210 s`. `.github/workflows/gpu-smoke.yml` now schedules Tue/Fri probes and uploads artefacts; awaiting the first hosted runner execution.
-3. Stage Phase 5 release preparation: define release checklist scope, capture outstanding validation (integration test for `main.recycle_gpu_sampling_caches`) and document owners / dependencies.
-   _Acceptance_: reproducible packaging/build workflow documented, smoke evidence captured, and release checklist reflects owners + artefact locations.
-   _Status (2025-09-26)_: `.venv_release` を再構築し、Torch 2.4.0 (CPU) を固定した上で `dist/selex_rbm-0.3.0-*.whl` をインストール。`PYTHONPATH= pytest -q`（38 件成功, 2 件 skip, 26.71 s）と `PYTHONPATH= python tests/run_smoke_suite.py`（toy_data_10, seed=4321）を通過し、ログ/ハッシュを `artifacts/release/0.3.0/` に更新済み。進捗ログ（2025-09-26）にも記録し、`dist/` のローカルコピーをタグ付けまで保持する方針を明示。GPU CI 用のスモークスクリプト（`scripts/run_gpu_ci_smoke.py`）は準備済みで、実行環境側のスケジューリングと artefact 自動アップロード整備が残タスク。利害関係者サインオフ・タグ付け準備も継続。
+1. Monitor GPU CI smoke results: confirm `.github/workflows/gpu-smoke.yml` succeeds on the hosted runner and archive artefacts in `artifacts/gpu_smoke/` + `docs/release_signoff.md`.
+2. Drive stakeholder approvals using `docs/release_signoff.md`, ensuring evidence links (packaging, performance, GPU smoke) are captured before the Go/No-Go meeting.
+3. Prepare for tagging with the runbook in `docs/release_tagging.md` (final packaging rebuild, wheel smoke, release asset upload sequence).
 
 ## Remaining Work Breakdown
 ### Phase 3 – Cleanup, Hardening & Documentation
@@ -112,6 +110,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | Reworked root README と `docs/README.md` を統合整理し、Markdown 一式を監査 (buffer shard plan 更新・work_notebook をアーカイブ)。 | Docs only; manualリンクチェック済み。 |
 | 2025-09-26 | Created `docs/release_signoff.md`, linked it from release notes, and documented sign-off expectations in the plan. | Docs only; validation deferred to benchmarking after first sign-off. |
 | 2025-09-26 | Authored `docs/release_tagging.md` (tag/publish runbook) and wired it into the release checklist. | Docs only; rely on future tagging dry-run for command validation. |
 | 2025-09-26 | Finalised v0.3.0 release notes, introduced CHANGELOG.md 0.3.0 entry, and flipped release checklist status to completed. | Docs only; cross-checked links + artefact references. |

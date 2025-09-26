@@ -18,6 +18,7 @@
 ### Documentation
 - README, developer guide, development plan, and release notes refreshed to reflect modular CLIs, GPU memory guidance, and regression cadence.
 - New GPU CI integration guide (`docs/ci_gpu_smoke.md`) with installation hints, manual dry run, and workflow example.
+- Reworked onboarding docs (`README.md`, `docs/README.md`) to present the full preprocess→train→eval→QUBO pipeline for new users.
 
 ### Validation & Tooling
 - Recorded parity benchmarks for RAPT3 training, heavy logging diagnostics, and QUBO simulators (artefacts under `docs/performance_notes.md` and `docs/memory_probes/`).
