@@ -53,6 +53,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## v0.4.0 Objectives (Target: 2025-10-20 design freeze)
 
 ### Objective A – Training Pipeline Modularisation
+- [ ] **Hotspot inventory:** capture current module size metrics (`training/engine.py` ≈2010 LOC, `training/sampling.py` ≈530 LOC, `models.py` ≈640 LOC) and map them to the target service boundaries so reviewers understand the maintainability risks the refactor addresses.
 - [ ] **RFC & boundary doc (due 2025-10-03):** capture class diagrams, call flow, and migration plan; reviewers: Training, Ops, Docs. _Exit_: approved doc linked in Progress Log.
 - [ ] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off).
 - [ ] **Shared RBM core & naming cleanup:** extract common base between `SingleBetaRBM` and `BetaPottsRBM`, rename classes to `SingleTemperatureRBM` / `MultiTemperatureRBM`, align `BetaSchedule` naming across configs, and update import paths + docs. _Owners_: Training (core refactor), Docs (terminology sweep). _Exit_: shared base module merged with regression tests passing.
@@ -60,6 +61,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [ ] **Docs & migration:** update developer guide §2 and `docs/README.md` architecture section with service map and deprecation timeline for direct `Trainer` access; add migration checklist entry.
 
 ### Objective B – Data & Evaluation Integration Hardening
+- [ ] **Evaluation engine decomposition:** plan how `eval/engine.py` (≈790 LOC) and `eval/metrics.py` (≈550 LOC) split across shared helpers vs evaluation services so Objective B mirrors the training modularisation effort.
 - [ ] **Shared data helpers:** design + implement `selex_rbm/data/shared.py` (split persistence, top-N selection, metadata validation) with explicit type hints.
 - [ ] **Regression tests:** add characterization tests ensuring legacy split reproducibility and evaluation metrics parity; include fixtures for RAPT3 and toy datasets.
 - [ ] **Doc sync:** refresh `docs/rapt3_production_validation.md` and developer guide §3 with new helper usage; mention in README workflow.
@@ -106,4 +108,3 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | 2025-09-26 | GPU smoke probe archived (`artifacts/gpu_smoke/20250926T122952Z`), confirming thresholds reserve=1.816 GiB / wall=270.40 s. | `python -m scripts.ci.run_gpu_smoke --allow-no-gpu` |
 | 2025-09-26 | Consolidated onboarding docs (root README + docs/README) and archived v0.3.0 materials. | Manual link audit; see `docs/archive/v0.3.0/` snapshot |
 | 2025-09-26 | Introduced post-release runbook and v0.4.0 roadmap (Objectives A–D). | Docs only; pytest sanity check |
-
