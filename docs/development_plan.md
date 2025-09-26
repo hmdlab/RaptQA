@@ -23,7 +23,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 2. Close out Phase 4 GPU memory parity by implementing and validating persistent buffer shard handling for recycled caches. _Acceptance_: reproducible training runs show ≤10% VRAM delta vs legacy and tests cover recycling toggles once GPU CI is available. _Status (2025-09-25)_: implementation + unit tests merged; GPU integration test + benchmark reruns pending.
 3. Stage Phase 5 release preparation: define release checklist scope, capture outstanding validation (integration test for `main.recycle_gpu_sampling_caches`) and document owners / dependencies.
    _Acceptance_: reproducible packaging/build workflow documented, smoke evidence captured, and release checklist reflects owners + artefact locations.
-   _Status (2025-09-26)_: `.venv_release` を再構築し、Torch 2.4.0 (CPU) を固定した上で `dist/selex_rbm-0.3.0-*.whl` をインストール。`PYTHONPATH= pytest -q`（38 件成功, 2 件 skip, 26.71 s）と `PYTHONPATH= python tests/run_smoke_suite.py`（toy_data_10, seed=4321）を通過し、ログ/ハッシュを `artifacts/release/0.3.0/` に更新済み。残タスクは GPU CI 自動化・利害関係者サインオフ・タグ付け準備。
+   _Status (2025-09-26)_: `.venv_release` を再構築し、Torch 2.4.0 (CPU) を固定した上で `dist/selex_rbm-0.3.0-*.whl` をインストール。`PYTHONPATH= pytest -q`（38 件成功, 2 件 skip, 26.71 s）と `PYTHONPATH= python tests/run_smoke_suite.py`（toy_data_10, seed=4321）を通過し、ログ/ハッシュを `artifacts/release/0.3.0/` に更新済み。GPU CI 用のスモークスクリプト（`scripts/run_gpu_ci_smoke.py`）を追加済みだが、実行環境側のスケジューリングと自動アップロード整備が残タスク。利害関係者サインオフ・タグ付け準備も継続。
 
 ## Remaining Work Breakdown
 ### Phase 3 – Cleanup, Hardening & Documentation
@@ -44,6 +44,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   - _Status (2025-09-25)_: `annotate_nearest_neighbours` now chunks RapidFuzz `cdist` calls (`SELEX_RBM_QUBO_CDIST_CHUNK`, default 2048) and keeps only top candidates in a heap. Synthetic 3k×5k run now increases RSS by <1 MiB (previously ≈+58 MiB with the dense matrix); production config `config/reference/qubo_rapt3.toml` pins the simulated solver to CPU to prevent GPU thrash.
 - [x] Capture modern vs legacy QUBO parity evidence.
   - _Status (2025-09-26)_: Diff summaries generated for the 1000-epoch simulator run (`ep999_k3000_wc2.5_mh0_to10000_ns1000_simulated`) and the 200k-epoch SQBM sweeps (`ep199999_k1000_wc2.5_mh0_to10000_ns{10,100}_sqbm`). Median objective deltas stay within ±0.72 (SQBM) and simulated runs retain consistent objective ordering despite solver-sample differences. Top-k intersections and Hamming statistics logged under each run directory.
+- [x] Provide GPU CI smoke runner for cache recycling parity (2025-09-26).
+  - _Status (2025-09-26)_: `scripts/run_gpu_ci_smoke.py` wraps `scripts/probe_memory.run_probe` with threshold checks (reserved ≤2 GiB, wall ≤300 s) and stores JSON artefacts under `artifacts/gpu_smoke/<timestamp>/`. Unit tests mock CUDA availability to cover skip/fail/pass paths; integration with hosted GPU runners is pending infrastructure availability.
 
 ### Phase 5 – Release Preparation
 - [x] Draft v0.3.0 release checklist (artifacts, configs, documentation sign-off, regression evidence).
@@ -102,6 +104,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | GPU CI スモークスクリプトを追加し、CUDA 有無に応じたスキップや閾値判定（VRAM ≤2 GiB, wall ≤300 s）を実装。テストでモックしつつ artefact 書き込みを検証。 | `PYTHONPATH=. pytest -q`（新規 `tests/test_gpu_ci_smoke_script.py` 含む, 43 passed） |
 | 2025-09-26 | `.venv_release` を再構築し、Torch 2.4.0 (CPU) でパッケージングスモークを実施。Wheel を再インストールし、CUDA 依存物を削除した上で artefact ログ/ハッシュを更新。 | `source .venv_release/bin/activate && pip install --index-url https://download.pytorch.org/whl/cpu torch==2.4.0 --extra-index-url https://pypi.org/simple --force-reinstall --no-deps`; `pip install dist/selex_rbm-0.3.0-py3-none-any.whl`; `PYTHONPATH= pytest -q` (38 passed, 2 skipped); `PYTHONPATH= python tests/run_smoke_suite.py` (toy_data_10, seed=4321); `sha256sum dist/selex_rbm-0.3.0* > artifacts/release/0.3.0/sha256.txt`; `PYTHONPATH=. pytest -q` (40 passed). |
 | 2025-09-26 | Expanded inline comments across template/reference configs (per-option guidance, legacy pointer clean-up). | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
 | 2025-09-26 | Refined README/developer guide/migration docs for beginner readiness; pruned release checklist & logged packaging workflow. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |

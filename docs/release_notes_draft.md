@@ -27,6 +27,7 @@ _Last updated: 2025-09-25_
 - QUBO simulator regression (2025-09-24): ns200 run matches legacy objective distribution; SQBM delta captured for follow-up.
 - RAPT3 buffer shard probe (2025-09-25): reserved VRAM dropped 64 MiB (profile 10-epoch run) / 62 MiB (heavy 20-epoch run) when enabling `recycle_buffer_shards`, with heavy-run wall time +5.6% (262.7 s→277.6 s) on V100 32 GiB.
 - Packaging smoke rehearsal (2025-09-26): `.venv_release` rebuilt with Torch 2.4.0 (CPU wheel), `pip install dist/selex_rbm-0.3.0-py3-none-any.whl`, `PYTHONPATH= pytest -q` (38 passed, 2 skipped) および `PYTHONPATH= python tests/run_smoke_suite.py` (toy_data_10, seed=4321) captured under `artifacts/release/0.3.0/`.
+- GPU CI smoke harness (2025-09-26): `scripts/run_gpu_ci_smoke.py` enforces VRAM (≤2 GiB) and runtime (≤300 s) thresholds around the RAPT3 heavy 20-epoch probe and stores JSON artefacts under `artifacts/gpu_smoke/` for CI upload; unit-tested skip/fail/pass flows.
 
 ## Open Work Before Tagging
 - GPU integration test automation and benchmark export for persistent buffer shards (implementation merged; GPU CI still pending).
@@ -39,7 +40,7 @@ _Last updated: 2025-09-25_
 | Code freeze & CI gating | Core maintainers | In progress | `ruff check .`, `pytest -q`, `mypy`, `python tests/run_smoke_suite.py` | Re-run within 24h of tagging; ensure GPU sampler coverage passes in CI. |
 | Post-release regression cadence documented | Docs / QA | Completed (2025-09-25) | `docs/development_plan.md` Phase 5 table; `docs/developer_guide.md` §3.1 | Guides nightly/weekly/monthly maintenance runs post-tag. |
 | Commented config catalog published | Docs | Completed (2025-09-26) | `config/reference/*`, `config/templates/default_config.toml` | Config README explains layout; docs/README updated. |
-| Persistent buffer shard validation | Training | Blocked (waiting for CI GPU) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md` | Need automated GPU integration test + published benchmark export before sign-off. |
+| Persistent buffer shard validation | Training | Blocked (waiting for CI GPU) | Manual V100 heavy run (`python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`); `docs/performance_notes.md`; `scripts/run_gpu_ci_smoke.py` smoke harness | Need hosted GPU runner + artefact upload to close the loop; script ready for CI wiring. |
 | Heavy diagnostics benchmark documentation | Training | Completed (2025-09-25) | `docs/performance_notes.md`; metrics from latest heavy run | Re-run if logging pipeline changes or new hardware target is introduced. |
 | Migration guidance & docs sync | Docs | Completed (2025-09-26) | `docs/README.md` §12, `docs/developer_guide.md` §3.2 | Legacy→modular checklist and config pointer updates published. |
 | Release notes & changelog finalisation | Docs | In progress | This draft (`docs/release_notes_draft.md`) | Freeze content before tagging; mirror into `CHANGELOG.md`. |
