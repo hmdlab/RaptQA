@@ -20,6 +20,7 @@ class RuntimeConfig:
     resume: bool = False
     config_path: Optional[str] = None
     save_config_copy: bool = True
+    use_trainer_services: bool = False
 
 
 @dataclass

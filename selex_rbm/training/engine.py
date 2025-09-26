@@ -17,6 +17,7 @@ the engine apart.
 
 from __future__ import annotations
 
+import os
 import shutil
 import time
 from pathlib import Path
@@ -83,6 +84,7 @@ from selex_rbm.training.sampling import (
     create_weighted_subset_loader,
     prepare_sampling_resources,
 )
+from selex_rbm.training.services import run_trainer_with_services
 from selex_rbm.utils import (
     format_bytes,
     init_seed,
@@ -100,8 +102,24 @@ class Trainer:
     def __init__(self, config: Optional[TrainingConfig] = None) -> None:
         self.config = resolve_training_config(config)
 
+    def _should_use_services(self) -> bool:
+        """Return True when the modular trainer path should be used."""
+
+        runtime_flag = bool(getattr(self.config.runtime, "use_trainer_services", False))
+        env_value = os.getenv("SELEX_RBM_TRAINER_SERVICES")
+        if env_value is not None:
+            normalized = env_value.strip().lower()
+            if normalized in {"", "0", "false", "no", "off"}:
+                return False
+            return True
+        return runtime_flag
+
     def run(self) -> None:
         """Execute the end-to-end training routine."""
+
+        if self._should_use_services():
+            run_trainer_with_services(self.config)
+            return
 
         # A rough outline of the flow handled below:
         #   1. Resolve runtime/device/data configuration and initialise RNG.
