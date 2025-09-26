@@ -55,6 +55,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### Objective A – Training Pipeline Modularisation
 - [ ] **RFC & boundary doc (due 2025-10-03):** capture class diagrams, call flow, and migration plan; reviewers: Training, Ops, Docs. _Exit_: approved doc linked in Progress Log.
 - [ ] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off).
+- [ ] **Shared RBM core & naming cleanup:** extract common base between `SingleBetaRBM` and `BetaPottsRBM`, rename classes to `SingleTemperatureRBM` / `MultiTemperatureRBM`, align `BetaSchedule` naming across configs, and update import paths + docs. _Owners_: Training (core refactor), Docs (terminology sweep). _Exit_: shared base module merged with regression tests passing.
 - [ ] **Test coverage:** unit tests per service (mock dependencies) plus integration regression (`python -m selex_rbm.cli.train` with flag on/off) stored under `tests/training_services/`.
 - [ ] **Docs & migration:** update developer guide §2 and `docs/README.md` architecture section with service map and deprecation timeline for direct `Trainer` access; add migration checklist entry.
 
@@ -63,9 +64,10 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [ ] **Regression tests:** add characterization tests ensuring legacy split reproducibility and evaluation metrics parity; include fixtures for RAPT3 and toy datasets.
 - [ ] **Doc sync:** refresh `docs/rapt3_production_validation.md` and developer guide §3 with new helper usage; mention in README workflow.
 
-### Objective C – Sampler Scalability & Adaptive VRAM Fallback
+### Objective C – Sampler Scalability, Adaptive VRAM Fallback & Simulated Annealing
 - [ ] **Threshold policy:** define VRAM thresholds, sampling cache size heuristics, and logging schema; document in RFC + `docs/performance_notes.md`.
 - [ ] **Implementation:** add automatic CPU fallback with structured log messages when thresholds hit; implement chunked `build_data_counts_map_gpu` fallback; ensure configuration knobs exposed in TOML.
+- [ ] **Simulated annealing sampler:** add temperature-scheduled sampler leveraging fallback path, expose CLI/config controls, and validate convergence against baseline RBM sampler on toy + RAPT3 datasets. _Exit_: design note + implementation merged with documented schedule presets.
 - [ ] **Validation:** create low-memory regression tests (monkeypatch `torch.cuda.mem_get_info`) and benchmark runs (toy + RAPT3 profile) to compare throughput/VRAM before vs after; capture results in `docs/performance_notes.md`.
 
 ### Objective D – Single-Round SingleBeta Workflow
@@ -104,5 +106,4 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | 2025-09-26 | GPU smoke probe archived (`artifacts/gpu_smoke/20250926T122952Z`), confirming thresholds reserve=1.816 GiB / wall=270.40 s. | `python -m scripts.ci.run_gpu_smoke --allow-no-gpu` |
 | 2025-09-26 | Consolidated onboarding docs (root README + docs/README) and archived v0.3.0 materials. | Manual link audit; see `docs/archive/v0.3.0/` snapshot |
 | 2025-09-26 | Introduced post-release runbook and v0.4.0 roadmap (Objectives A–D). | Docs only; pytest sanity check |
-
 
