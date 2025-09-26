@@ -53,8 +53,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## v0.4.0 Objectives (Target: 2025-10-20 design freeze)
 
 ### Objective A – Training Pipeline Modularisation
-- [ ] **Hotspot inventory:** capture current module size metrics (`training/engine.py` ≈2010 LOC, `training/sampling.py` ≈530 LOC, `models.py` ≈640 LOC) and map them to the target service boundaries so reviewers understand the maintainability risks the refactor addresses.
-- [ ] **RFC & boundary doc (due 2025-10-03):** capture class diagrams, call flow, and migration plan; reviewers: Training, Ops, Docs. _Exit_: approved doc linked in Progress Log.
+- [x] **Hotspot inventory:** captured module metrics and risk notes in `docs/training_eval_hotspots.md` (2025-09-26) to motivate service boundary design.
+- [ ] **RFC & boundary doc (due 2025-10-03):** capture class diagrams, call flow, and migration plan; reviewers: Training, Ops, Docs. _Exit_: approved doc linked in Progress Log. _(Draft at `docs/rfcs/training_services_rfc.md`, status: collecting feedback.)_
 - [ ] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off).
 - [ ] **Shared RBM core & naming cleanup:** extract common base between `SingleBetaRBM` and `BetaPottsRBM`, rename classes to `SingleTemperatureRBM` / `MultiTemperatureRBM`, align `BetaSchedule` naming across configs, and update import paths + docs. _Owners_: Training (core refactor), Docs (terminology sweep). _Exit_: shared base module merged with regression tests passing.
 - [ ] **Test coverage:** unit tests per service (mock dependencies) plus integration regression (`python -m selex_rbm.cli.train` with flag on/off) stored under `tests/training_services/`.
@@ -105,7 +105,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | Drafted Training Services RFC (service boundaries, migration plan) at `docs/rfcs/training_services_rfc.md`. | `PYTHONPATH=. pytest -q` |
 | 2025-09-26 | Extracted shared random one-hot sampler helper (`selex_rbm.utils.random_one_hot_sequences`) to deduplicate training/eval/synthetic initialisation. | `PYTHONPATH=. pytest -q` |
+| 2025-09-26 | Recorded training/evaluation hotspot inventory for Objective A (`docs/training_eval_hotspots.md`). | Docs analysis only; pytest unchanged |
 | 2025-09-26 | Tagged and published v0.3.0 (wheel rebuild, release upload, version bump to 0.4.0-dev). | `python -m build`; `.venv_release` smoke; `git tag v0.3.0`; `gh release create`; `git push origin v0.3.0`; `pyproject.toml` → 0.4.0-dev. |
 | 2025-09-26 | GPU smoke probe archived (`artifacts/gpu_smoke/20250926T122952Z`), confirming thresholds reserve=1.816 GiB / wall=270.40 s. | `python -m scripts.ci.run_gpu_smoke --allow-no-gpu` |
 | 2025-09-26 | Consolidated onboarding docs (root README + docs/README) and archived v0.3.0 materials. | Manual link audit; see `docs/archive/v0.3.0/` snapshot |
