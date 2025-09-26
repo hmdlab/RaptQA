@@ -26,6 +26,7 @@ _Last updated: 2025-09-25_
 - Heavy logging regression (2025-09-24): steady 0.33 s/epoch with heavy eval cost recorded; documented in `docs/performance_notes.md`.
 - QUBO simulator regression (2025-09-24): ns200 run matches legacy objective distribution; SQBM delta captured for follow-up.
 - RAPT3 buffer shard probe (2025-09-25): reserved VRAM dropped 64 MiB (profile 10-epoch run) / 62 MiB (heavy 20-epoch run) when enabling `recycle_buffer_shards`, with heavy-run wall time +5.6% (262.7 s→277.6 s) on V100 32 GiB.
+- Packaging smoke rehearsal (2025-09-26): `.venv_release` rebuilt with Torch 2.4.0 (CPU wheel), `pip install dist/selex_rbm-0.3.0-py3-none-any.whl`, `PYTHONPATH= pytest -q` (38 passed, 2 skipped) および `PYTHONPATH= python tests/run_smoke_suite.py` (toy_data_10, seed=4321) captured under `artifacts/release/0.3.0/`.
 
 ## Open Work Before Tagging
 - GPU integration test automation and benchmark export for persistent buffer shards (implementation merged; GPU CI still pending).
@@ -42,8 +43,8 @@ _Last updated: 2025-09-25_
 | Heavy diagnostics benchmark documentation | Training | Completed (2025-09-25) | `docs/performance_notes.md`; metrics from latest heavy run | Re-run if logging pipeline changes or new hardware target is introduced. |
 | Migration guidance & docs sync | Docs | Completed (2025-09-26) | `docs/README.md` §12, `docs/developer_guide.md` §3.2 | Legacy→modular checklist and config pointer updates published. |
 | Release notes & changelog finalisation | Docs | In progress | This draft (`docs/release_notes_draft.md`) | Freeze content before tagging; mirror into `CHANGELOG.md`. |
-| Packaging & version bump | Release | Pending | `docs/developer_guide.md` §3.3 | Follow documented build → checksum → clean install workflow before tagging. |
-| Distribution smoke validation | Release | Pending | `pip install dist/*.whl`; `tests/run_smoke_suite.py` | Record environment + seed, ensure offline instructions available. |
+| Packaging & version bump | Release | In progress (2025-09-26) | `pyproject.toml` set to 0.3.0; `dist/selex_rbm-0.3.0*` with refreshed `artifacts/release/0.3.0/sha256.txt` | Finalise once tag/artefact upload order is approved; keep `dist/` in repo until release cut. |
+| Distribution smoke validation | Release | Completed (2025-09-26) | `.venv_release`: `PYTHONPATH= pytest -q` (38 passed, 2 skipped) & `PYTHONPATH= python tests/run_smoke_suite.py` (toy_data_10, seed=4321); logs in `artifacts/release/0.3.0/` | Document CPU Torch install (2.4.0+cpu) + removal of stray CUDA wheels in developer guide appendix. |
 | Stakeholder sign-off | Training / Evaluation / Ops | Pending | Shared sign-off doc (TBD) | Collect approvals + attach validation evidence prior to tag. |
 | Tag & publish | Release | Pending | `git tag v0.3.0`, `git push --tags`, artefact upload checklist | Ensure legacy removal follow-ups scheduled for v0.3.1 window. |
 

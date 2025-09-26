@@ -1,0 +1,196 @@
+[INFO] device=cpu
+[INFO] round_list=[6, 7, 8], num_betas=3
+[INFO] Found existing split file: data/toy_data_10/metadata/split_info.json. Loading...
+[INFO] Loaded train_size=1017, test_size=254 from data/toy_data_10/metadata/split_info.json
+[INFO] Split metadata -> seed=4321, created_at=2025-09-21T11:09:36.353918+00:00, files=3
+
+=== [Pre-training E in BetaPottsRBM with frozen G (Final Round)] ===
+[Pretrain-E Ep=0/2] avg_loss=0.1014
+[INFO] Saved training history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrainE_history_epoch_0.png
+[Pretrain-E Ep=1/2] avg_loss=0.0195
+[INFO] Saved training history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrainE_history_epoch_1.png
+[INFO] Saved free energy histogram (beta=2) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/free_energy_hist_beta_2_epoch_1.png
+[INFO] Saved distribution metrics history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/dist_metrics_history_E_epoch_1.png
+[INFO] saved E-in-BetaPottsRBM => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_BetaPottsRBM.pth
+[INFO] Copied E parameters from pretrained BetaPottsRBM to main model
+
+=== [Main Training BetaPottsRBM] ===
+
+== [Epoch 0/5] ==
+[DEBUG] Computing pre-update distribution diagnostics …
+[INFO] Saved free energy histogram (beta=0) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/debug_initial/free_energy_hist_beta_0_epoch_0.png
+[INFO] Saved free energy histogram (beta=1) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/debug_initial/free_energy_hist_beta_1_epoch_0.png
+[INFO] Saved free energy histogram (beta=2) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/debug_initial/free_energy_hist_beta_2_epoch_0.png
+[INFO] Start light eval at Epoch 0
+[INFO] Saved training history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/training_curves_epoch_0.png
+[INFO] Saved beta schedule history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/beta_schedule_history_epoch_0.png
+[INFO] Saved RBM params stats => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/rbm_params_stats_epoch_0.png
+[INFO] Saved round-wise metrics => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/round_wise_metrics_history_epoch_0.png
+[INFO] Start heavy eval at Epoch 0
+[INFO] Saved free energy histogram (beta=0) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/free_energy_hist_beta_0_epoch_0.png
+[INFO] Saved free energy histogram (beta=1) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/free_energy_hist_beta_1_epoch_0.png
+[INFO] Saved free energy histogram (beta=2) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/free_energy_hist_beta_2_epoch_0.png
+[INFO] Saved distribution metrics history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/distribution_metrics_history_epoch_0.png
+
+== [Epoch 1/5] ==
+(epoch=1) train_loss=-0.2149 [no test evaluation now]
+
+== [Epoch 2/5] ==
+[INFO] Start light eval at Epoch 2
+[INFO] Saved training history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/training_curves_epoch_2.png
+[INFO] Saved beta schedule history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/beta_schedule_history_epoch_2.png
+[INFO] Saved RBM params stats => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/rbm_params_stats_epoch_2.png
+[INFO] Saved round-wise metrics => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/round_wise_metrics_history_epoch_2.png
+
+== [Epoch 3/5] ==
+(epoch=3) train_loss=-0.5410 [no test evaluation now]
+
+== [Epoch 4/5] ==
+[INFO] Start light eval at Epoch 4
+[INFO] Saved training history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/training_curves_epoch_4.png
+[INFO] Saved beta schedule history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/beta_schedule_history_epoch_4.png
+[INFO] Saved RBM params stats => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/rbm_params_stats_epoch_4.png
+[INFO] Saved round-wise metrics => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/round_wise_metrics_history_epoch_4.png
+[INFO] Start heavy eval at Epoch 4
+[INFO] Saved free energy histogram (beta=0) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/free_energy_hist_beta_0_epoch_4.png
+[INFO] Saved free energy histogram (beta=1) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/free_energy_hist_beta_1_epoch_4.png
+[INFO] Saved free energy histogram (beta=2) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/free_energy_hist_beta_2_epoch_4.png
+[INFO] Saved distribution metrics history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/distribution_metrics_history_epoch_4.png
+
+=== Learned Beta values ===
+  round=6 -> beta_idx=0, Beta=0.0000
+  round=7 -> beta_idx=1, Beta=1.0000
+  round=8 -> beta_idx=2, Beta=1.6935
+[Done]
+[SMOKE] Ensuring training artefacts exist
+[SMOKE] Running: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/.venv_release/bin/python -m selex_rbm.cli.train --config /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/config/tests/toy_smoke.toml --no-config-copy
+[SMOKE] Running evaluation
+=== Evaluation Script Start ===
+Results dir: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/eval_smoke
+[INFO] Using data_dir=/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts
+[INFO] Using checkpoint_dir=/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse
+[INFO] Random seeds set to 1234.
+[INFO] Loaded dataset with 1844 samples; rounds=[6, 7, 8]
+[INFO] Model dimensions: D=10, H_E=20, H_G=20, num_betas=3
+[INFO] Using device: cpu
+[INFO] Total raw read count (final round, 281 entries): 368.30
+[INFO] Ignoring unexpected keys in single-β checkpoint: ['U', 'b_ht', 'beta_schedule.diff_params', 'beta_schedule.head', 'c_v']
+[INFO] Loaded single-β RBM from /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_BetaPottsRBM.pth
+[INFO] Loaded multi-β RBM epoch 1
+[INFO] Loaded split indices: train=1479, test=365
+
+
+Top-20 Sequences: Mean Performance Metrics
+------------------------------------------
+Model    | Recon Err (uw) | Recon Err (w) | Pseudo nll (uw) | Pseudo nll (w) | AIS neg-ll (uw) | AIS neg-ll (w)
+---------+----------------+---------------+-----------------+----------------+-----------------+---------------
+Single-β | 14.7000        | 14.5602       | 1.3703          | 1.3670         | N/A             | N/A           
+Multi-β  | 15.0000        | 14.8387       | 1.3512          | 1.3485         | N/A             | N/A           
+
+
+Correlation: Metrics vs. Read Count ( log10(RC+1) )
+---------------------------------------------------
+Metric                | Pearson r | p-value | Spearman ρ | p-value
+----------------------+-----------+---------+------------+--------
+Single ReconErr       | -0.091    | 0.703   | +0.033     | 0.889  
+Potts ReconErr        | -0.212    | 0.369   | -0.298     | 0.202  
+Single PseudoNegLogPL | -0.303    | 0.195   | -0.287     | 0.219  
+Potts PseudoNegLogPL  | -0.233    | 0.324   | -0.288     | 0.218  
+
+
+=== Shapiro-Wilk Test for Normality of Differences (Potts - Single) ===
+ Recon Error diff: p=0.309 -> Normality plausible
+ Pseudo neg-logPL diff: p=0.047 -> Reject normality
+ AIS neg-logLL diff: p=N/A -> Normality plausible
+
+=== Recommended Statistical Test ===
+ Reconstruction Error difference: Recommend Paired t-test. (weighted)
+ Pseudo neg-logPL difference: Recommend Wilcoxon signed-rank test. (weighted)
+
+Paired t-test (Unweighted)
+--------------------------
+Metric           | t      | p-value  | Cohen's d | Magnitude
+-----------------+--------+----------+-----------+----------
+Recon Error      | +0.396 | 0.697    | +0.089    | trivial  
+Pseudo neg-logPL | -4.801 | 1.24e-04 | -1.074    | large    
+
+
+Wilcoxon signed-rank (Unweighted)
+---------------------------------
+Metric           | W    | p-value  | Rank-biserial | Magnitude
+-----------------+------+----------+---------------+----------
+Recon Error      | 65.0 | 0.576    | +0.176        | small    
+Pseudo neg-logPL | 19.0 | 5.86e-04 | -0.800        | large    
+
+
+Weighted Paired t-test
+----------------------
+Metric           | t                | p-value | Cohen's d | Magnitude
+-----------------+------------------+---------+-----------+----------
+Recon Error      | +0.333 (df≈15.0) | 0.744   | +0.083    | trivial  
+Pseudo neg-logPL | -3.888 (df≈15.0) | 0.001   | -0.972    | large    
+
+
+Weighted Wilcoxon signed-rank
+-----------------------------
+Metric           | z      | p-value | Rank-biserial | Magnitude
+-----------------+--------+---------+---------------+----------
+Recon Error      | +0.803 | 0.422   | +0.256        | small    
+Pseudo neg-logPL | -2.811 | 0.005   | -0.797        | large    
+
+
+[INFO] Starting sequence generation and overlap analysis...
+Uniqueness of Novel Generated Sequences (excluded from training set):
+  single-β RBM: 200 unique / 200 generated (1.000)
+  multi-β RBM:  199 unique / 199 generated (1.000)
+[INFO] Evaluation summary written to /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/eval_smoke/evaluation_summary.txt
+[INFO] Evaluation finished successfully.
+[SMOKE] Running QUBO conversion
+[INFO] Wrote resolved config to /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/qubo_config_resolved.toml
+[INFO] Loaded RBM parameters (D=10, Q=4, H=20).
+[INFO] Using solver mode 'simulated'.
+[INFO] Simulated solver running on device 'cpu'.
+[INFO] Obtained 50 candidate solutions.
+[INFO] Annotated nearest neighbours using round index -1.
+[INFO] Saved solutions CSV to /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/qubo_solutions_20250926_130842.csv
+[INFO] Wrote metadata to /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/qubo_metadata.json
+[SMOKE] Sampling RBM
+[INFO] Wrote resolved config to /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/epoch_1/sample_config_resolved.toml
+[INFO] Using device: cpu
+[INFO] Selected round 8 (8R.csv), beta_idx=2
+[INFO] Saved CSV to /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/epoch_1/rbm_samples_20250926_130842.csv
+[INFO] Saved metadata to /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/epoch_1/rbm_samples_20250926_130842.json
+[SMOKE] Calculating QUBO contributions
+[SMOKE] Plotting energy vs enrichment
+[SMOKE] Plotting QUBO metrics
+[SMOKE] Plotting RBM hidden units
+[SMOKE] Visualising sequence diversity
+[SMOKE] Completed successfully
+  - training: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse
+  - evaluation: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/eval_smoke
+  - qubo: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke
+  - sampling: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/epoch_1
+  - contribution: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_contribution
+  - energy_vs_enrichment: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_energy
+  - qubo_metrics: QuboMetricsOutput(output_dir=PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_qubo'), metrics_csv=PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_qubo/energy_novelty_metrics.csv'), summary_json=PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_qubo/energy_metrics_summary.json'), top_sequences_csv=PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_qubo/top_generated_sequences.csv'), top_sequences_tex=PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_qubo/top_generated_sequences.tex'), figure_paths={'histogram': PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_qubo/energy_histogram.png'), 'violin': PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_qubo/energy_violin.png'), 'ridgeline': PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_qubo/energy_ridgeline.png'), 'energy_vs_novelty': PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/plots_qubo/energy_vs_novelty_hexbin.png')}, metrics=        sequence     energy   category  novelty
+0     AGGGGCUAUG -18.003399  Generated      4.0
+1     AUGGUGGAUC -18.377277  Generated      3.0
+2     UUGGGCACUG -17.728817  Generated      5.0
+3     AUGUGCCAUU -17.781565  Generated      3.0
+4     GUGGUUCAUA -18.272539  Generated      4.0
+...          ...        ...        ...      ...
+1553  CGGGGCAGGG -18.007944     Random      NaN
+1554  AAACGGGUAC -17.499378     Random      NaN
+1555  CUGAUCUUAA -17.623560     Random      NaN
+1556  AAGGAGCAAU -17.677786     Random      NaN
+1557  AGCUGCGGCC -17.994680     Random      NaN
+
+[1558 rows x 4 columns])
+  - hidden_units: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/hidden_units
+  - diversity: SequenceDiversityResult(output_dir=PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke'), summary_json=PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/diversity_smoke_summary.json'), pairwise_csv=PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/diversity_smoke_pairwise_distances.csv'), figure_paths={'sequence_logo': PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/diversity_smoke_sequence_logo.png'), 'heatmap_clustered': PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/diversity_smoke_heatmap_clustered.png'), 'heatmap_raw': PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/diversity_smoke_heatmap_raw.png'), 'histogram': PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/diversity_smoke_histogram.png'), 'tsne': PosixPath('/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/qubo_smoke/diversity_smoke_tsne.png')}, sequences=['AGGGGCUAUG', 'AUGGUGGAUC', 'UUGGGCACUG', 'AUGUGCCAUU', 'GUGGUUCAUA', 'ACGGCUGAUC', 'ACCGGCCAUG', 'GAGGCCAAUG', 'UAGAUUUAUG', 'UAGAGUAAUA', 'CGUGCGCCAA', 'AAGUGAAAUA', 'UCUUGGUGGU', 'UGUAGUCCCA', 'UCGACAUAUG', 'UUGAAUGAUU', 'UAGGGCGCUG', 'UUAGGUCUUG', 'CGUUGGCCCA', 'AGUGAUCUGA', 'AGUAGAAAUG', 'UGGGCUCACG', 'UACGUUUAUA', 'CGAGUUCCUC', 'AUGGAGCGUC', 'CGUGAUCGUG', 'AGUUGUAGCA', 'AUAGAUCGAA', 'GUCUGCUAUG', 'UGUGAAUGAU', 'GGAUGUCGAG', 'GCAAGAUAUG', 'CCAGAUCGGG', 'AUCUAUCAAG', 'GGAGUUCAAA', 'AGGUAUAGGG', 'UGAGGUCGAU', 'AGAAUUUGGG', 'AAGCGAUACC', 'AGGGGUCCGU', 'CGAUCGCGAA', 'CGCGAUGGGG', 'CGAGCUUCAG', 'CUAGGGCACU', 'ACGGUCUAAA', 'UGUAAGCCCA', 'CGUGAAUAUC', 'UGUCUAUAUG', 'CUAAUGCUGA', 'AGCGUACACG'], energies=[-0.2581899457145482, -0.2144165865611285, -0.1637623887509107, -0.1455309817101806, -0.1443650319706648, -0.1362311970442533, -0.1196197774261236, -0.1102735120803117, -0.1038617545273155, -0.1018765128683298, -0.0944489583489485, -0.087205255171284, -0.0780288991518318, -0.0725214427802711, -0.0672167153097689, -0.063454317394644, -0.0585295227356255, -0.0530782374553382, -0.0494071795255877, -0.0433217961108312, -0.040405910462141, -0.0396863119676709, -0.0394042108673602, -0.0319274450303055, -0.0279178048949688, -0.0276176173356361, -0.0237321015447378, -0.0230690389871597, -0.0210763274226337, -0.0196139351464808, -0.0187182186637073, -0.0151916535105556, -0.0147670864243991, -0.0126354759559035, -0.0125509398058056, -0.0125404414720833, -0.012522354023531, -0.0125059806741774, -0.0114651438780128, -0.0113216165918856, -0.0086023628828115, -0.0086009745136834, -0.0085693190922029, -0.0083971664425916, -0.0081931084860116, -0.0073660637717694, -0.007212295255158, -0.0068814670667052, -0.0066178930574096, -0.0065848499070852], distance_matrix=array([[0., 5., 4., ..., 5., 8., 5.],
+       [5., 0., 5., ..., 6., 7., 6.],
+       [4., 5., 0., ..., 6., 7., 6.],
+       ...,
+       [5., 6., 6., ..., 0., 7., 5.],
+       [8., 7., 7., ..., 7., 0., 8.],
+       [5., 6., 6., ..., 5., 8., 0.]], shape=(50, 50), dtype=float32))

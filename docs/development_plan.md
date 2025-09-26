@@ -16,12 +16,14 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **2. Workflow Modules** | Eval / Sampling / QUBO / Analysis on shared utilities. | ✅ Done (2025-09-22) | Keep CLIs aligned with new APIs. |
 | **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, sync docs. | 🟡 In progress | Docs refresh + legacy surface audit, see below. |
 | **4. Performance & Behaviour Parity** | Match legacy throughput / outputs on GPU + CPU. | 🟡 In progress | Persistent buffer shard workstream pending. |
-| **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | 🔴 Not started | Kick off once Phase 3/4 acceptance met. |
+| **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | 🟡 In progress | Packaging smoke validated; finalize tagging + stakeholder sign-off. |
 
-## Current Focus (2025-09-25)
+## Current Focus (2025-09-26)
 1. Finalise documentation refresh (docs/README.md, developer guide, plan) so onboarding and legacy migration guidance are consistent with refactored CLIs. _Acceptance_: redundant sections removed, cross-links verified, and progress logged. _Status_: docs/README.md re-synced with plan/developer guide on 2025-09-25; monitor developer guide drift as CLI evolves.
 2. Close out Phase 4 GPU memory parity by implementing and validating persistent buffer shard handling for recycled caches. _Acceptance_: reproducible training runs show ≤10% VRAM delta vs legacy and tests cover recycling toggles once GPU CI is available. _Status (2025-09-25)_: implementation + unit tests merged; GPU integration test + benchmark reruns pending.
 3. Stage Phase 5 release preparation: define release checklist scope, capture outstanding validation (integration test for `main.recycle_gpu_sampling_caches`) and document owners / dependencies.
+   _Acceptance_: reproducible packaging/build workflow documented, smoke evidence captured, and release checklist reflects owners + artefact locations.
+   _Status (2025-09-26)_: `.venv_release` を再構築し、Torch 2.4.0 (CPU) を固定した上で `dist/selex_rbm-0.3.0-*.whl` をインストール。`PYTHONPATH= pytest -q`（38 件成功, 2 件 skip, 26.71 s）と `PYTHONPATH= python tests/run_smoke_suite.py`（toy_data_10, seed=4321）を通過し、ログ/ハッシュを `artifacts/release/0.3.0/` に更新済み。残タスクは GPU CI 自動化・利害関係者サインオフ・タグ付け準備。
 
 ## Remaining Work Breakdown
 ### Phase 3 – Cleanup, Hardening & Documentation
@@ -58,6 +60,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
     | Tuesdays & Fridays on dedicated GPU node | `CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python tests/run_smoke_suite.py`; `python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml --solver.simulation_device auto` | Training/Ops rotation | Capture VRAM/throughput via `scripts/probe_memory.py ... --output artifacts/gpu_smoke/`; block release if deltas >10% vs baseline.
     | 1st business day of each month | `python -m selex_rbm.cli.train --config config/reference/rapt3_main_200_heavy.toml --device cuda:0`; `python tests/run_smoke_suite.py`; `python -m selex_rbm.cli.eval --config config/reference/eval_rapt3.toml` | Performance WG | Append metrics to `docs/rapt3_production_validation.md` + `artifacts/monthly/YYYYMM`. Re-run RapidFuzz post-processing checks.
     | Pre-release (within 24 h of tag) | Full suite above + packaging smoke (`python -m build`, `pip install dist/*.whl`) | Release lead | Results linked in `docs/release_notes_draft.md` Release Checklist.
+- [x] Rehearse packaging smoke in clean `.venv_release` (2025-09-26).
+  - _Status (2025-09-26)_: Recreated virtualenv, installed Torch 2.4.0 (CPU wheel) before `pip install dist/selex_rbm-0.3.0-py3-none-any.whl`, pruned unintended CUDA wheels, and captured `PYTHONPATH= pytest -q` / `PYTHONPATH= python tests/run_smoke_suite.py` output under `artifacts/release/0.3.0/`. `sha256.txt` regenerated for `dist/` artefacts; repo retains `dist/` copy for convenience ahead of tagging.
 - [x] Publish commented config catalog and reorganise templates/tests.
   - _Status (2025-09-26)_: `config/reference/` now hosts production/eval/QUBO templates with per-option comments (legacy artefact links, tuning guidance); `config/templates/default_config.toml` enumerates every knob; test fixtures moved to `config/tests/`. Docs/README & developer guide updated; release checklist references the new structure.
 
@@ -98,6 +102,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | `.venv_release` を再構築し、Torch 2.4.0 (CPU) でパッケージングスモークを実施。Wheel を再インストールし、CUDA 依存物を削除した上で artefact ログ/ハッシュを更新。 | `source .venv_release/bin/activate && pip install --index-url https://download.pytorch.org/whl/cpu torch==2.4.0 --extra-index-url https://pypi.org/simple --force-reinstall --no-deps`; `pip install dist/selex_rbm-0.3.0-py3-none-any.whl`; `PYTHONPATH= pytest -q` (38 passed, 2 skipped); `PYTHONPATH= python tests/run_smoke_suite.py` (toy_data_10, seed=4321); `sha256sum dist/selex_rbm-0.3.0* > artifacts/release/0.3.0/sha256.txt`; `PYTHONPATH=. pytest -q` (40 passed). |
 | 2025-09-26 | Expanded inline comments across template/reference configs (per-option guidance, legacy pointer clean-up). | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
 | 2025-09-26 | Refined README/developer guide/migration docs for beginner readiness; pruned release checklist & logged packaging workflow. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |
 | 2025-09-26 | Documented packaging workflow (developer guide §3.3, release checklist references) covering version bump → build → checksum → install smoke. | `ruff check .`, `python -m black --check --fast .`, `mypy`, `PYTHONPATH=. pytest -q`, `PYTHONPATH=. python tests/run_smoke_suite.py` |

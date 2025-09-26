@@ -1,0 +1,35 @@
+..........s.........................s...                                 [100%]
+=============================== warnings summary ===============================
+tests/test_contribution.py::ContributionAnalysisTests::test_analysis_generates_csv_and_logos
+tests/test_contribution.py::ContributionAnalysisTests::test_invalid_sequences_raise
+tests/test_energy_vs_enrichment.py::EnergyVsEnrichmentPipelineTests::test_pipeline_generates_expected_outputs
+  /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/.venv_release/lib/python3.11/site-packages/selex_rbm/qubo/builder.py:45: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+    raw_state = torch.load(checkpoint_path, map_location="cpu")
+
+tests/test_diversity.py::DiversityAnalyticsTests::test_cli_helper_returns_path
+tests/test_diversity.py::DiversityAnalyticsTests::test_cli_helper_returns_path
+tests/test_diversity.py::DiversityAnalyticsTests::test_run_from_config_produces_outputs
+tests/test_diversity.py::DiversityAnalyticsTests::test_run_from_config_produces_outputs
+  /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/.venv_release/lib/python3.11/site-packages/seaborn/matrix.py:530: ClusterWarning: The symmetric non-negative hollow observation matrix looks suspiciously like an uncondensed distance matrix
+    linkage = hierarchy.linkage(self.array, method=self.method,
+
+tests/test_hidden_units.py::HiddenUnitDiagnosticsTests::test_hidden_unit_diagnostics_outputs_expected_files
+tests/test_hidden_units.py::HiddenUnitDiagnosticsTests::test_legacy_shim_returns_path
+  /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/.venv_release/lib/python3.11/site-packages/selex_rbm/analysis/hidden_units.py:150: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+    payload = torch.load(ckpt_path, map_location="cpu")
+
+tests/test_preprocess_htselex.py::test_extract_htselex_dataset
+  /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/.venv_release/lib/python3.11/site-packages/selex_rbm/preprocess/htselex.py:47: DeprecationWarning: selex_rbm.legacy is deprecated and will be removed in v0.3.0 (target date 2025-10-05). Migrate to selex_rbm.cli / preprocess / analysis as documented in docs/README.md and docs/developer_guide.md.
+    from selex_rbm.legacy import fastq_htselex_dataset_extractor as legacy
+
+tests/test_preprocess_htselex.py::test_extract_htselex_dataset
+  /home/uno/.pyenv/versions/3.11.3/lib/python3.11/importlib/__init__.py:126: DeprecationWarning: selex_rbm.legacy modules are deprecated and scheduled for removal in v0.3.0 (target date 2025-10-05). Please migrate to selex_rbm.cli / selex_rbm.preprocess / selex_rbm.analysis entry points. (imported: selex_rbm.legacy.fastq_htselex_dataset_extractor)
+    return _bootstrap._gcd_import(name[level:], package, level)
+
+tests/test_qubo_metrics.py::QuboMetricsPipelineTests::test_legacy_runner_returns_path
+tests/test_qubo_metrics.py::QuboMetricsPipelineTests::test_pipeline_outputs
+  /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/.venv_release/lib/python3.11/site-packages/selex_rbm/analysis/qubo_metrics.py:154: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+    payload = torch.load(ckpt_path, map_location=device)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+38 passed, 2 skipped, 13 warnings in 26.71s
