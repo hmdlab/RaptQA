@@ -288,6 +288,17 @@ python tests/run_smoke_suite.py
 3. QUBO 生成
 4. 旧来解析 (サンプリング、貢献度解析、エネルギー vs エンリッチメント、QUBO 指標、隠れユニット解析、多様性可視化)
 
+#### GPU メモリ・スループットスモーク (RAPT3 short heavy)
+
+```
+python scripts/run_gpu_ci_smoke.py --device cuda:0 --artifact-dir artifacts/gpu_smoke
+```
+
+- 既定で `config/tests/rapt3_gpu_ci.toml` を実行し、Pre-train をスキップした 20 epoch heavy run で VRAM と wall-time を計測します。
+- 実行結果は `artifacts/gpu_smoke/<timestamp>/probe_summary.json` / `probe_details.json` に保存され、VRAM (MiB) と wall 秒数が 2 GiB / 300 s の閾値を超えると非ゼロ終了コードで失敗します。
+- GPU が利用できない環境でスキップしたい場合は `--allow-no-gpu` を付与してください (成功コード 0 が返ります)。
+- 手動実行時も JSON を `docs/performance_notes.md`・`docs/development_plan.md` の Progress Log から参照できるようリンクし、重度の変動があれば原因を調査します。
+
 ## 7. ソフトウェアアーキテクチャ
 
 - **`selex_rbm/training/engine.py`**: `Trainer` クラスが事前学習と multi-β 学習、軽量/重量評価、チェックポイント保存を調整します。ファイル出力はすべて `ArtifactManager` 経由で行います。

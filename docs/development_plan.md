@@ -104,6 +104,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-26 | README に GPU スモーク (`scripts/run_gpu_ci_smoke.py`) の手順と閾値管理を追加し、artefact 保存先とスキップ方法を明文化。 | `PYTHONPATH=. pytest -q` (43 passed) |
 | 2025-09-26 | Developer guide の GPU スモーク手順を `scripts/run_gpu_ci_smoke.py` ベースに更新し、artefact 収集ルールを整理。 | `PYTHONPATH=. pytest -q` (43 passed) |
 | 2025-09-26 | GPU CI スモークスクリプトを追加し、CUDA 有無に応じたスキップや閾値判定（VRAM ≤2 GiB, wall ≤300 s）を実装。テストでモックしつつ artefact 書き込みを検証。 | `PYTHONPATH=. pytest -q`（新規 `tests/test_gpu_ci_smoke_script.py` 含む, 43 passed） |
 | 2025-09-26 | `.venv_release` を再構築し、Torch 2.4.0 (CPU) でパッケージングスモークを実施。Wheel を再インストールし、CUDA 依存物を削除した上で artefact ログ/ハッシュを更新。 | `source .venv_release/bin/activate && pip install --index-url https://download.pytorch.org/whl/cpu torch==2.4.0 --extra-index-url https://pypi.org/simple --force-reinstall --no-deps`; `pip install dist/selex_rbm-0.3.0-py3-none-any.whl`; `PYTHONPATH= pytest -q` (38 passed, 2 skipped); `PYTHONPATH= python tests/run_smoke_suite.py` (toy_data_10, seed=4321); `sha256sum dist/selex_rbm-0.3.0* > artifacts/release/0.3.0/sha256.txt`; `PYTHONPATH=. pytest -q` (40 passed). |
