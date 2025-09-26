@@ -36,6 +36,7 @@ selex-rbm-train = "selex_rbm.cli.train:main"
 selex-rbm-preprocess = "selex_rbm.cli.preprocess:main"
 selex-rbm-qubo = "selex_rbm.cli.qubo:main"
 selex-rbm-eval = "selex_rbm.cli.eval:main"
+selex-rbm-gpu-smoke = "scripts.run_gpu_ci_smoke:main"
 
 [tool.setuptools.packages.find]
 include = ["selex_rbm", "selex_rbm.*"]
