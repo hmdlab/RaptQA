@@ -1,6 +1,6 @@
 # v0.3.0 Release Notes (Draft)
 
-_Last updated: 2025-09-25_
+_Last updated: 2025-09-26_
 
 ## Highlights
 - Modular CLI stack (`selex_rbm.cli.{train,eval,sample,qubo}`) replaces legacy monolithic entry points while preserving artefact schemas.
@@ -16,10 +16,14 @@ _Last updated: 2025-09-25_
 - All CI and user automation must switch to the modular CLI or the new service APIs before tagging.
 
 ## Migration Checklist
-- [ ] Replace `python scripts/legacy/*.py` calls with `python -m selex_rbm.cli.*` equivalents.
-- [ ] Audit notebooks and downstream packages for `import selex_rbm_core`; swap to scoped imports (`selex_rbm.training`, `selex_rbm.analysis`, etc.).
-- [ ] Update internal runbooks to reference the modular config files under `config/`.
-- [ ] Confirm GPU jobs specify `main.recycle_gpu_sampling_caches` according to the desired memory profile (see `docs/developer_guide.md` "GPU メモリ運用メモ").
+- [x] Replace `python scripts/legacy/*.py` calls with `python -m selex_rbm.cli.*` equivalents. (2025-09-26)
+  - README Appendix §12 now maps each legacy wrapper to its modular CLI or scripted successor; developer guide §3.1.2 mirrors the table. Only `scripts/legacy/inspect_rna_seq_beta.py` remains intentionally legacy pending Phase 5 backlog.
+- [x] Audit notebooks and downstream packages for `import selex_rbm_core`; swap to scoped imports (`selex_rbm.training`, `selex_rbm.analysis`, etc.). (2025-09-26)
+  - Repository-wide sweep (`rg "import selex_rbm_core"`) confirms only compatibility shims reference the legacy module. README §4 and developer guide §3.2 document the scoped import replacements.
+- [x] Update internal runbooks to reference the modular config files under `config/`. (2025-09-26)
+  - README §3 / §12 and developer guide §2 highlight `config/reference/`, `config/tests/`, and `config/templates/`; release checklist entries now point stakeholders to the commented catalog.
+- [x] Confirm GPU jobs specify `main.recycle_gpu_sampling_caches` according to the desired memory profile (see `docs/developer_guide.md` "GPU メモリ運用メモ"). (2025-09-26)
+  - GPU smoke probe (`docs/memory_probes/2025-09-26_recycle_on_probe.json`) and config comments describe when to enable the toggle. Developer guide §3.3 and README §5 caution that the default remains `false` for parity.
 
 ## Validation Evidence (to date)
 - RAPT3 main 1000-epoch benchmark parity (2025-09-24): 0.0896 s/epoch vs legacy 0.09 s/epoch.
@@ -31,7 +35,6 @@ _Last updated: 2025-09-25_
 
 ## Open Work Before Tagging
 - GPU integration test automation and benchmark export for persistent buffer shards (implementation merged; GPU CI still pending).
-- Migration guide appendix for legacy consumers (map CLI replacements; see development plan Phase 5 backlog).
 - Packaging, stakeholder approvals, and tagging mechanics tracked in the checklist below.
 
 ## Release Checklist (Detailed)
