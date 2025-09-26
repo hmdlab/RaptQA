@@ -70,6 +70,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   - _Status (2025-09-26)_: `docs/release_notes_draft.md` now captures upgrade steps, known issues, and pre-tag action items; `CHANGELOG.md` added with the 0.3.0 entry mirrored from the release notes.
 - [x] Prepare stakeholder sign-off tracking template.
   - _Status (2025-09-26)_: `docs/release_signoff.md` introduced with role-based approval table, Go/No-Go criteria, and post-tag actions; release notes checklist now links to the template.
+- [x] Document tagging & artefact publication workflow.
+  - _Status (2025-09-26)_: `docs/release_tagging.md` describes pre-tag validations, tagging commands, release publishing, rollback, and post-release steps; release checklist references the runbook.
 - [x] Finalise release notes & changelog for v0.3.0.
   - _Status (2025-09-26)_: `docs/release_notes_draft.md` now captures upgrade steps, known issues, and pre-tag action items; `CHANGELOG.md` added with the 0.3.0 entry mirrored from the release notes.
 
@@ -111,6 +113,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
 | 2025-09-26 | Created `docs/release_signoff.md`, linked it from release notes, and documented sign-off expectations in the plan. | Docs only; validation deferred to benchmarking after first sign-off. |
+| 2025-09-26 | Authored `docs/release_tagging.md` (tag/publish runbook) and wired it into the release checklist. | Docs only; rely on future tagging dry-run for command validation. |
 | 2025-09-26 | Finalised v0.3.0 release notes, introduced CHANGELOG.md 0.3.0 entry, and flipped release checklist status to completed. | Docs only; cross-checked links + artefact references. |
 | 2025-09-26 | `.github/workflows/gpu-smoke.yml` を追加し、CI ガイド (docs/ci_gpu_smoke.md)、developer guide、release draft、development plan を GPU 自動化に合わせて更新。 | `PYTHONPATH=. pytest -q` (46 passed; expected seaborn cluster warnings) |
 | 2025-09-26 | `selex-rbm-gpu-smoke` console script公開に合わせ、README / Developer Guide / Release Draft を更新（エイリアスと fallback コマンド、Artefact 保存先を明記）。 | `PYTHONPATH=. pytest -q` (43 passed) |
