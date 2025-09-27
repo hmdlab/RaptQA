@@ -22,7 +22,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ## Current Focus (2025-09-26)
 1. **Training services RFC (due 2025-10-03)** — Draft architecture note (service boundaries, data flow, migration plan) for review by Training/Ops/Docs. Prepare skeleton modules in `selex_rbm/training/services/` behind a feature flag.
-2. **Shared data utility plan** — Catalogue required helpers (split persistence, top‑N selection, metadata validation) and define regression tests to lock current behaviour before refactors. Produce design checklist for Objective B.
+2. **Shared data utility plan** — Catalogue required helpers (split persistence, top‑N selection, metadata validation) and define regression tests to lock current behaviour before refactors. Produce design checklist for Objective B. _Status (2025-09-27)_: Draft plan captured in `docs/shared_data_utility_plan.md`; circulate with Data/Eval WGs.
 3. **Sampler fallback heuristics** — Quantify VRAM thresholds and logging schema, prototype CPU fallback triggers on toy data, and record assumptions in `docs/performance_notes.md` for Objective C.
 4. **Post-release telemetry** — Execute Week‑1 tasks from `docs/post_release_runbook.md` (GPU smoke artefact review, nightly CI audit, backlog grooming) and capture notable results in the Progress Log.
 
@@ -52,7 +52,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ## v0.4.0 Objectives (Target: 2025-10-20 design freeze)
 
-- [ ] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off). _(DatasetService + SamplerService now reproduce legacy dataset/sampling flow behind the flag; main loop & diagnostics extraction pending.)_
+- [ ] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off). _(DatasetService + SamplerService are live; main loop + diagnostics extraction still pending — Trainer currently runs the legacy path only.)_
 - [ ] **Shared RBM core & naming cleanup:** extract common base between `SingleBetaRBM` and `BetaPottsRBM`, rename classes to `SingleTemperatureRBM` / `MultiTemperatureRBM`, align `BetaSchedule` naming across configs, and update import paths + docs. _Owners_: Training (core refactor), Docs (terminology sweep). _Exit_: shared base module merged with regression tests passing.
 - [ ] **Test coverage:** unit tests per service (mock dependencies) plus integration regression (`python -m selex_rbm.cli.train` with flag on/off) stored under `tests/training_services/`.
 - [ ] **Docs & migration:** update developer guide §2 and `docs/README.md` architecture section with service map and deprecation timeline for direct `Trainer` access; add migration checklist entry.
@@ -102,6 +102,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-27 | Documented shared data utility plan (`docs/shared_data_utility_plan.md`) and outlined characterization tests/checklist for Objective B. | `PYTHONPATH=. pytest -q` |
 | 2025-09-26 | Extracted dataset prep into `DatasetService.build` and moved sampling caches to `SamplerService.prepare`, keeping Trainer flag defaulting to legacy path. | `PYTHONPATH=. pytest -q` |
 | 2025-09-26 | Added trainer services scaffolding + feature flag guard (`selex_rbm/training/services`), including tests for flag behaviour. | `PYTHONPATH=. pytest -q` |
 | 2025-09-26 | Drafted Training Services RFC (service boundaries, migration plan) at `docs/rfcs/training_services_rfc.md`. | `PYTHONPATH=. pytest -q` |
