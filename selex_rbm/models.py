@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import List, Literal, Optional, Tuple, cast
 
 import torch
@@ -9,7 +10,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
-class SingleBetaRBM(nn.Module):
+class SingleTemperatureRBM(nn.Module):
     """Potts RBM with fixed beta=1."""
 
     def __init__(
@@ -83,7 +84,9 @@ class SingleBetaRBM(nn.Module):
         return self.l1_square_regularization() + self.l1_regularization()
 
 
-def single_beta_cd_loss(rbm: SingleBetaRBM, v0: torch.Tensor, cd_k: int = 1) -> torch.Tensor:
+def single_temperature_cd_loss(
+    rbm: SingleTemperatureRBM, v0: torch.Tensor, cd_k: int = 1
+) -> torch.Tensor:
     F0 = rbm.free_energy(v0).mean()
     vk = v0.clone()
     for _ in range(cd_k):
@@ -95,7 +98,7 @@ def single_beta_cd_loss(rbm: SingleBetaRBM, v0: torch.Tensor, cd_k: int = 1) -> 
 
 
 def sample_from_single_rbm(
-    rbm: SingleBetaRBM,
+    rbm: SingleTemperatureRBM,
     num_samples: int,
     burn_in: int = 100,
     device: torch.device = torch.device("cpu"),
@@ -115,13 +118,13 @@ def sample_from_single_rbm(
 
 
 def collapse_beta_potts_to_single(
-    potts: "BetaPottsRBM",
+    potts: "MultiTemperatureRBM",
     beta_idx: int,
     *,
     include_g: bool = True,
     device: Optional[torch.device] = None,
-) -> SingleBetaRBM:
-    """Collapse a :class:`BetaPottsRBM` into a :class:`SingleBetaRBM` at ``beta_idx``.
+) -> SingleTemperatureRBM:
+    """Collapse a :class:`MultiTemperatureRBM` into a :class:`SingleTemperatureRBM` at ``beta_idx``.
 
     This mirrors the legacy evaluation/sampling behaviour where the multi-β model is
     converted into a single-β RBM (optionally dropping the G-component) so that
@@ -146,7 +149,7 @@ def collapse_beta_potts_to_single(
         W_star = beta_final * potts.W
         hidden_total = hidden_e
 
-    single = SingleBetaRBM(D, Q, hidden_total).to(device)
+    single = SingleTemperatureRBM(D, Q, hidden_total).to(device)
     with torch.no_grad():
         single.W.copy_(W_star)
         single.b_v.copy_(bv_star)
@@ -176,7 +179,7 @@ class BetaSchedule(nn.Module):
         return betas
 
 
-class BetaPottsRBM(nn.Module):
+class MultiTemperatureRBM(nn.Module):
     def __init__(
         self,
         D: int,
@@ -328,7 +331,7 @@ class BetaPottsRBM(nn.Module):
 
 
 def sample_from_rbm(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     beta_idx: int,
     num_samples: int,
     burn_in: int = 100,
@@ -366,7 +369,7 @@ def _apply_reduction(values: torch.Tensor, reduction: str):
 
 
 def reconstruction_error(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     v: torch.Tensor,
     beta_idx: torch.Tensor,
     reduction: str = "mean",
@@ -379,7 +382,7 @@ def reconstruction_error(
 
 
 def reconstruction_error_single(
-    rbm: SingleBetaRBM,
+    rbm: SingleTemperatureRBM,
     v: torch.Tensor,
     reduction: str = "mean",
 ):
@@ -392,7 +395,7 @@ def reconstruction_error_single(
 
 @torch.no_grad()
 def compute_pseudo_likelihood_incr(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     v: torch.Tensor,
     beta_idx: torch.Tensor,
     *,
@@ -400,7 +403,7 @@ def compute_pseudo_likelihood_incr(
     reduction: Literal["mean", "sum", "none"] = "mean",
     chunk_size: int = 0,
 ) -> torch.Tensor:
-    """Vectorised negative log pseudo-likelihood for the BetaPottsRBM."""
+    """Vectorised negative log pseudo-likelihood for the MultiTemperatureRBM."""
 
     batch_size = v.size(0)
     if chunk_size > 0 and batch_size > chunk_size:
@@ -529,13 +532,13 @@ def compute_pseudo_likelihood_incr(
 
 @torch.no_grad()
 def compute_pseudo_likelihood_incr_single(
-    rbm: SingleBetaRBM,
+    rbm: SingleTemperatureRBM,
     v: torch.Tensor,
     *,
     single_random_site: bool = False,
     reduction: Literal["mean", "sum", "none"] = "mean",
 ) -> torch.Tensor:
-    """Vectorised negative log pseudo-likelihood for the SingleBetaRBM."""
+    """Vectorised negative log pseudo-likelihood for the SingleTemperatureRBM."""
 
     rbm.eval()
 
@@ -595,7 +598,7 @@ def compute_pseudo_likelihood_incr_single(
 
 
 def compute_loss(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     v_pos: torch.Tensor,
     beta_idx_pos: torch.Tensor,
     v_neg: torch.Tensor,
@@ -624,10 +627,40 @@ def compute_loss(
     return loss, recon_tensor, pl_tensor
 
 
+class SingleBetaRBM(SingleTemperatureRBM):  # pragma: no cover - shim
+    """Deprecated alias for :class:`SingleTemperatureRBM`."""
+
+    def __init__(self, *args, **kwargs):
+        warnings.warn(
+            "SingleBetaRBM is deprecated; use SingleTemperatureRBM",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        super().__init__(*args, **kwargs)
+
+
+class BetaPottsRBM(MultiTemperatureRBM):  # pragma: no cover - shim
+    """Deprecated alias for :class:`MultiTemperatureRBM`."""
+
+    def __init__(self, *args, **kwargs):
+        warnings.warn(
+            "BetaPottsRBM is deprecated; use MultiTemperatureRBM",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        super().__init__(*args, **kwargs)
+
+
+single_beta_cd_loss = single_temperature_cd_loss
+
+
 __all__ = [
-    "SingleBetaRBM",
+    "SingleTemperatureRBM",
     "BetaSchedule",
+    "MultiTemperatureRBM",
+    "SingleBetaRBM",
     "BetaPottsRBM",
+    "single_temperature_cd_loss",
     "single_beta_cd_loss",
     "sample_from_single_rbm",
     "sample_from_rbm",

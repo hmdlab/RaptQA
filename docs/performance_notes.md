@@ -1,5 +1,11 @@
 # Performance Notes
 
+## Telemetry outputs (2025-09-27)
+
+- `Result_*/telemetry/vram_decisions.jsonl` に VRAM ガードの判定履歴を追記する仕組みを追加。`--vram-threshold` で閾値を変えた場合も同ファイルに記録される。
+- アニーリングサンプラーを有効にすると `Result_*/telemetry/temperature_history.jsonl` にステップごとの温度が JSON Lines 形式で保存され、後段の可視化スクリプトからそのまま読み込める。
+- SingleBeta ワークフローは `Result_*/single_beta/` 配下に `single_beta_summary.json` と Markdown エクスポートを生成し、簡易サマリーを `docs/performance_notes.md` へ貼り付ける際のテンプレートとしても利用可能。
+
 ## GPU Memory Footprint (2025-09-24)
 
 Short 10-epoch probes (`config/reference/rapt3_prod_memprobe.toml`, `scripts/probe_memory.py`) were executed under `CUDA_VISIBLE_DEVICES=1` to reproduce the legacy “device 1” workflow. Key findings (full allocator dumps live under `docs/memory_probes/`):

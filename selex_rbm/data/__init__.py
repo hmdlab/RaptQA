@@ -305,7 +305,7 @@ __all__ = [
 ]
 
 
-from . import shared as shared_utils
+from . import shared as shared_utils  # noqa: E402
 
 SplitLoadResult = shared_utils.SplitLoadResult
 ValidationReport = shared_utils.ValidationReport

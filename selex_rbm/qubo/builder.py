@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from selex_rbm.models import SingleBetaRBM
+from selex_rbm.models import SingleTemperatureRBM
 
 
 @dataclass
@@ -90,11 +90,11 @@ def build_qubo_problem(
     )
 
 
-def initialise_single_rbm(params: RbmParameters) -> SingleBetaRBM:
-    """Return a :class:`SingleBetaRBM` initialised with ``params`` (CPU)."""
+def initialise_single_rbm(params: RbmParameters) -> SingleTemperatureRBM:
+    """Return a :class:`SingleTemperatureRBM` initialised with ``params`` (CPU)."""
 
     D, Q, H = params.weights.shape
-    model = SingleBetaRBM(D, Q, H)
+    model = SingleTemperatureRBM(D, Q, H)
     with torch.no_grad():
         model.W.copy_(torch.from_numpy(params.weights))
         model.b_v.copy_(torch.from_numpy(params.visible_bias))

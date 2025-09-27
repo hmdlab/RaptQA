@@ -15,8 +15,8 @@ from selex_rbm.config import write_toml_config
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data import shared as shared_utils
 from selex_rbm.models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     onehot_to_rna_seq,
     sample_from_rbm,
     sample_from_single_rbm,
@@ -254,7 +254,7 @@ class EvaluationEngine:
             f"[INFO] Total raw read count (final round, {count_final_round} entries): {rc_sum_final_round:.2f}"
         )
 
-        single_rbm = SingleBetaRBM(D_len, 4, H_E_units).to(device)
+        single_rbm = SingleTemperatureRBM(D_len, 4, H_E_units).to(device)
         ckpt_payload = torch.load(single_ckpt_path, map_location=device, weights_only=True)
         state_dict_full = ckpt_payload.get("model_state_dict", ckpt_payload)
         current_state = single_rbm.state_dict()
@@ -269,7 +269,7 @@ class EvaluationEngine:
         single_rbm.eval()
         reporter.log(f"[INFO] Loaded single-β RBM from {single_ckpt_path}")
 
-        potts_rbm = BetaPottsRBM(D_len, 4, H_E_units, num_betas, H_G_units).to(device)
+        potts_rbm = MultiTemperatureRBM(D_len, 4, H_E_units, num_betas, H_G_units).to(device)
         potts_state = torch.load(
             Path(cfg.checkpoint_dir) / f"checkpoint_epoch_{cfg.epoch}.pth", map_location=device
         )

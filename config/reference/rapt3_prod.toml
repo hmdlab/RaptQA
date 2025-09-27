@@ -19,7 +19,7 @@ split_seed = 1234        # kept for completeness; aligns with historical scripts
 [pretrain]
 enable_E = true          # legacy production loads the E checkpoint
 enable_G = false         # G pretrain disabled historically
-epochs_E = 100000        # matches the archived `pretrained_E_in_BetaPottsRBM.pth`
+epochs_E = 100000        # matches the archived `pretrained_E_in_MultiTemperatureRBM.pth`
 epochs_G = 10000         # ignored because enable_G=false; retained for clarity
 lr_E = 0.001
 lr_G = 0.0001

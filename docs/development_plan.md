@@ -52,9 +52,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ## v0.4.0 Objectives (Target: 2025-10-20 design freeze)
 
-- [ ] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off). _(DatasetService + SamplerService are live; main loop + diagnostics extraction still pending — Trainer currently runs the legacy path only.)_
-- [ ] **Shared RBM core & naming cleanup:** extract common base between `SingleBetaRBM` and `BetaPottsRBM`, rename classes to `SingleTemperatureRBM` / `MultiTemperatureRBM`, align `BetaSchedule` naming across configs, and update import paths + docs. _Owners_: Training (core refactor), Docs (terminology sweep). _Exit_: shared base module merged with regression tests passing.
-- [ ] **Test coverage:** unit tests per service (mock dependencies) plus integration regression (`python -m selex_rbm.cli.train` with flag on/off) stored under `tests/training_services/`.
+- [x] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off). _Status (2025-09-27)_: Main loop + diagnostics extracted with VRAM guard orchestration; trainer services flag now routes through `run_trainer_with_services` and SingleBeta adapter.
+- [ ] **Shared RBM core & naming cleanup:** extract common base between `SingleTemperatureRBM` and `MultiTemperatureRBM`, rename classes to `SingleTemperatureRBM` / `MultiTemperatureRBM`, align `BetaSchedule` naming across configs, and update import paths + docs. _Owners_: Training (core refactor), Docs (terminology sweep). _Exit_: shared base module merged with regression tests passing.
+- [x] **Test coverage:** unit tests per service (mock dependencies) plus integration regression (`python -m selex_rbm.cli.train` with flag on/off) stored under `tests/training_services/`. _Status (2025-09-27)_: Added targeted suites for VRAM guard, annealing sampler, dataset/main loop orchestration, CLI overrides, and SingleBeta adapter.
 - [ ] **Docs & migration:** update developer guide §2 and `docs/README.md` architecture section with service map and deprecation timeline for direct `Trainer` access; add migration checklist entry.
 
 ### Objective B – Data & Evaluation Integration Hardening
@@ -102,6 +102,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-27 | Hardened trainer services VRAM heuristics, chunked counts builder accumulation, and expanded CLI/SingleBeta test coverage. | `PYTHONPATH=. pytest tests/training_services -q`; `PYTHONPATH=. pytest -q` |
 | 2025-09-27 | Documented shared helper workflows in RAPT3 runbook + developer guide and reran shared Top-N/split tests. | `PYTHONPATH=. pytest tests/data/test_shared_topn_and_weights.py tests/eval/test_topn_integration.py` |
 | 2025-09-27 | Reviewed shared data helper implementation, corrected Top-N test assertions, and verified integration wiring for training/eval services. | `PYTHONPATH=. pytest tests/data tests/eval tests/training/test_reporting_shared.py tests/training_services/test_dataset_service.py`; `PYTHONPATH=. pytest` |
 | 2025-09-27 | Documented shared data utility plan (`docs/shared_data_utility_plan.md`) and outlined characterization tests/checklist for Objective B. | `PYTHONPATH=. pytest -q` |

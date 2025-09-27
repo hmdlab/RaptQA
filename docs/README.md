@@ -318,6 +318,12 @@ p_r(h_j = 1 \mid \mathbf v) &= \sigma\bigl(\beta_r A_j(\mathbf v)\bigr).
 | `python scripts/legacy/run_qubo.py --config <cfg>` | `python -m selex_rbm.cli.qubo --config <cfg>` | SQBM/DA/シミュレータを TOML で制御。 |
 | `python scripts/legacy/eval_selex_rbm.py --config <cfg>` | `python -m selex_rbm.cli.eval --config <cfg>` | AIS 設定や出力先を一元管理。 |
 
+`selex-rbm-train` は CLI オプションでも shared data utility のサービス層を直接制御できます。
+
+- `--vram-threshold <MiB>`: VRAM ガードの閾値を一時的に上書きし、低メモリ端末でも fallback ロジックを即座に評価。
+- `--annealing-schedule mode=linear,start=1.0,end=0.1,steps=5`: アニーリングサンプラーの温度スケジュールを key=value 形式で指定。`values=1.0|0.5|0.25` のようにリスト指定も可能。
+- `--single-beta <round_id>`: 指定ラウンド用の SingleBeta ワークフローを起動し、結果サマリーを `Result_*/single_beta/` に出力。
+
 ### 5.2 解析パイプライン対応表
 | Legacy invocation | Modular replacement | Notes |
 |-------------------|---------------------|-------|

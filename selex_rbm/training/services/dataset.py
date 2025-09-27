@@ -38,8 +38,6 @@ class DatasetService:
     def build(self, context: TrainingServicesContext) -> DatasetArtifacts:
         cfg = self.config
         data_cfg = cfg.data
-        main_cfg = cfg.main
-        device = context.device
 
         dataset = RnaSeqBetaDataset(data_cfg.data_dir)
         D = dataset.get_mode_length()

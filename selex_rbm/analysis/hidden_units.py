@@ -22,7 +22,7 @@ from logomaker import Logo
 from scipy.special import expit
 
 from selex_rbm.data import RnaSeqBetaDataset
-from selex_rbm.models import BetaPottsRBM, SingleBetaRBM
+from selex_rbm.models import MultiTemperatureRBM, SingleTemperatureRBM
 
 LOGGER = logging.getLogger(__name__)
 
@@ -158,7 +158,7 @@ def _load_scaled_parameters(
         u_param = next((v for k, v in state.items() if k.endswith("U")), None)
         hidden_g = u_param.shape[2] if u_param is not None else hidden_e
         num_betas = _infer_num_betas(state)
-        potts_model = BetaPottsRBM(
+        potts_model = MultiTemperatureRBM(
             D,
             Q,
             hidden_units=hidden_e,
@@ -176,13 +176,13 @@ def _load_scaled_parameters(
         beta = float(betas[idx])
         weight = (potts_model.W.detach().cpu().numpy()) * beta
         bias = (potts_model.b_h.detach().cpu().numpy()) * beta
-        return "BetaPottsRBM", weight, bias, idx, beta
+        return "MultiTemperatureRBM", weight, bias, idx, beta
 
-    single_model = SingleBetaRBM(D, Q, hidden_e).to(torch.device("cpu"))
+    single_model = SingleTemperatureRBM(D, Q, hidden_e).to(torch.device("cpu"))
     single_model.load_state_dict(state, strict=False)
     weight = single_model.W.detach().cpu().numpy()
     bias = single_model.b_h.detach().cpu().numpy()
-    return "SingleBetaRBM", weight, bias, 0, 1.0
+    return "SingleTemperatureRBM", weight, bias, 0, 1.0
 
 
 def _information_content(weight_matrix: np.ndarray) -> float:

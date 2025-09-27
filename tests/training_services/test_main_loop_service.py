@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import torch
+
+from selex_rbm.config import TrainingConfig
+from selex_rbm.data import SplitMetadata
+from selex_rbm.data.shared import SplitLoadResult, ValidationReport
+from selex_rbm.training.services import DatasetArtifacts
+from selex_rbm.training.services.context import TrainingRunContext
+from selex_rbm.training.services.diagnostics import DiagnosticsService
+from selex_rbm.training.services.main_loop import MainLoopService
+from selex_rbm.training.services.resource_guard import VRAMDecision
+from selex_rbm.training.services.sampler import SamplerArtifacts
+from selex_rbm.training.sampling import SamplingResources
+
+
+class _StubDataset:
+    def __init__(self) -> None:
+        self.identifier = "stub"
+        self.num_seqs = 4
+
+    def get_full_record(self, index: int) -> tuple[int, int, float, int]:  # pragma: no cover - helper for builder
+        return 0, index % 2, float(index + 1), index
+
+    def id_to_sequence(self, seq_id: int) -> str:
+        return f"SEQ{seq_id}"
+
+
+def _make_dataset_artifacts() -> DatasetArtifacts:
+    dataset = _StubDataset()
+    return DatasetArtifacts(
+        dataset=dataset,
+        train_indices=[0, 1, 2],
+        test_indices=[3],
+        train_sequences={"SEQ0", "SEQ1"},
+        test_sequences={"SEQ3"},
+        D=4,
+        Q=4,
+        num_betas=2,
+        round_list=[0, 1],
+        split_metadata=None,
+        split_report=None,
+    )
+
+
+def _make_sampler_artifacts() -> SamplerArtifacts:
+    sampling = SamplingResources(
+        train_subset=None,
+        test_subset=None,
+        train_weights=torch.ones(3),
+        test_weights=torch.ones(1),
+    )
+    return SamplerArtifacts(
+        sampling_resources=sampling,
+        use_gpu_sampling=False,
+        train_loader=None,
+        test_loader=None,
+        train_eval_loader=object(),
+        test_eval_loader=object(),
+        train_weights=torch.ones(3),
+        test_weights=torch.ones(1),
+        gpu_sampling=None,
+        all_onehot=None,
+        all_bidx=None,
+        train_idx_tensor=None,
+        test_idx_tensor=None,
+        subset_recycling=False,
+    )
+
+
+class _StubGuard:
+    def __init__(self) -> None:
+        self.calls: List[int] = []
+
+    def evaluate(
+        self,
+        *,
+        requested_mib: int,
+        chunk_candidates: Optional[List[int]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> VRAMDecision:
+        self.calls.append(requested_mib)
+        chunk = chunk_candidates[0] if chunk_candidates else None
+        return VRAMDecision(
+            status="chunked" if chunk else "ok",
+            chunk_size=chunk,
+            reason="stub-eval",
+            telemetry={"free_mib": 512, "required_mib": requested_mib},
+        )
+
+
+class _StubChunkBuilder:
+    def __init__(self) -> None:
+        self.calls: List[Any] = []
+
+    def build(self, indices: List[int], decision: VRAMDecision) -> Dict[str, Any]:
+        self.calls.append((tuple(indices), decision.status))
+        return {
+            "metadata": {"stage": "counts", "status": decision.status},
+            "decision": decision.status,
+        }
+
+
+def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
+    cfg = TrainingConfig()
+    cfg.main.epochs = 3
+    cfg.main.batch_size = 2
+
+    dataset_artifacts = _make_dataset_artifacts()
+    sampler_artifacts = _make_sampler_artifacts()
+
+    guard = _StubGuard()
+    builder = _StubChunkBuilder()
+    diagnostics = DiagnosticsService(output_dir=tmp_path)
+
+    split = SplitLoadResult(
+        train_indices=list(dataset_artifacts.train_indices),
+        test_indices=list(dataset_artifacts.test_indices),
+        metadata=SplitMetadata(
+            seed=123,
+            created_at="2025-09-01T00:00:00Z",
+            dataset_dir="/tmp",
+            dataset_files=["train.csv"],
+            num_train=len(dataset_artifacts.train_indices),
+            num_test=len(dataset_artifacts.test_indices),
+            split_fraction=0.2,
+            version=1,
+        ),
+        report=ValidationReport(passed=True, warnings=[], summary={}),
+    )
+
+    context = TrainingRunContext(
+        device=torch.device("cpu"),
+        dataset_ref=dataset_artifacts.dataset,
+        split=split,
+        vram_guard=guard,
+        temperature_schedule=None,
+    )
+
+    service = MainLoopService(
+        config=cfg,
+        diagnostics=diagnostics,
+        vram_guard=guard,
+        chunk_builder=builder,
+    )
+
+    summary = service.run(context, dataset_artifacts, sampler_artifacts)
+
+    assert summary["epochs_completed"] == 3
+    assert guard.calls  # Guard should have been invoked
+    assert builder.calls  # Chunk builder should have been used
+    assert diagnostics.epoch_history  # Diagnostics should have logged epochs
+    assert diagnostics.vram_history  # VRAM decisions recorded

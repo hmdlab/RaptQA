@@ -12,7 +12,7 @@ Services RFC due 2025-10-03.
 | `selex_rbm/training/sampling.py` | 528 | 13 | 3 | Gibbs/CD sampling utilities across CPU/GPU, negative phase batching, cache recycling. | Duplicated sampler logic vs evaluation; VRAM heuristics are embedded rather than configurable. |
 | `selex_rbm/training/metrics.py` | 340 | 10 | 0 | Free-energy probes, divergence metrics, sparsity penalties, timing capture. | Mixed BetaPotts/SingleBeta APIs; repeated random data generation (now centralised). |
 | `selex_rbm/training/plots.py` | 624 | 10 | 0 | Matplotlib export for diagnostics, history charts, energy profiles. | Slow imports and GPU-only assumptions intertwined with plotting defaults. |
-| `selex_rbm/models.py` | 641 | 31 | 3 | RBM model classes, shared forward routines, collapse helpers. | Cross-cutting concerns (sampling, AIS, naming) coupled; rename debt (BetaPottsRBM). |
+| `selex_rbm/models.py` | 641 | 31 | 3 | RBM model classes, shared forward routines, collapse helpers. | Cross-cutting concerns (sampling, AIS, naming) coupled; rename debt (MultiTemperatureRBM). |
 | `selex_rbm/eval/engine.py` | 792 | 9 | 2 | Evaluation pipeline (metrics aggregation, weighting, reports). | Shares logic with training engine (recon/pseudo stats) but reimplements helpers; difficult to modify without regressions. |
 | `selex_rbm/eval/metrics.py` | 561 | 21 | 3 | Statistical tests, AIS estimators, collapse helpers, weighted stats. | Heavy duplication with legacy eval and training metrics; AIS path mixes sampler init with math utilities. |
 
@@ -27,7 +27,7 @@ Services RFC due 2025-10-03.
 3. **Metrics overlap:** After the shared random one-hot helper extraction, remaining duplication
    centres on reconstruction/pseudo likelihood wrappers and AIS utilities. Consolidating them behind
    `training.services.metrics` will reduce drift.
-4. **Naming debt:** `SingleBetaRBM` vs `BetaPottsRBM` still exposes temperature-specific naming.
+4. **Naming debt:** `SingleTemperatureRBM` vs `MultiTemperatureRBM` still exposes temperature-specific naming.
    Converging on `SingleTemperatureRBM` / `MultiTemperatureRBM` plus a shared base class will unblock
    future schedule implementations.
 

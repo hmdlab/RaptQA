@@ -11,8 +11,8 @@ import torch
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data import shared as shared_utils
 from selex_rbm.models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     onehot_to_rna_seq,
     sample_from_rbm,
     sample_from_single_rbm,
@@ -140,7 +140,7 @@ def print_top_n_patterns_by_model(
 
 
 def print_distribution_comparison_singleBeta(
-    rbm: SingleBetaRBM,
+    rbm: SingleTemperatureRBM,
     round_list: List[int],
     data_counts_map: List[Dict[str, float]],
     train_data_counts_map: List[Dict[str, float]],
@@ -152,10 +152,10 @@ def print_distribution_comparison_singleBeta(
     epoch: int,
     id_to_seq: Optional[List[str]] = None,
 ) -> List[Dict[str, float]]:
-    """Compare empirical vs model distributions for SingleBetaRBM runs."""
+    """Compare empirical vs model distributions for SingleTemperatureRBM runs."""
 
     with open(output_file, "w") as fp:
-        fp.write("=== SingleBetaRBM Distribution Comparison ===\n\n")
+        fp.write("=== SingleTemperatureRBM Distribution Comparison ===\n\n")
         fp.write(f" Epoch={epoch}\n\n")
 
     model_counts_map: List[DefaultDict[str, float]] = [
@@ -190,7 +190,7 @@ def print_distribution_comparison_singleBeta(
         ]
         _write_lines(output_file, lines)
 
-        fig_title = f"SingleBetaRBM Round {round_id} (Epoch={epoch})"
+        fig_title = f"SingleTemperatureRBM Round {round_id} (Epoch={epoch})"
         hist_path = os.path.join(
             os.path.dirname(output_file),
             f"single_rbm_hist_top_{top_n}_round_{round_id}_epoch_{epoch}.png",
@@ -209,7 +209,7 @@ def print_distribution_comparison_singleBeta(
 
 
 def print_distribution_comparison(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     data_counts_map: torch.Tensor,
     round_list: List[int],
     output_file: str,
@@ -222,7 +222,7 @@ def print_distribution_comparison(
     id_to_seq: List[str],
     dataset: RnaSeqBetaDataset,
 ) -> List[Dict[str, float]]:
-    """Compare empirical vs model distributions for BetaPottsRBM runs."""
+    """Compare empirical vs model distributions for MultiTemperatureRBM runs."""
 
     data_counts_map = data_counts_map.to(device)
     train_data_counts_map = train_data_counts_map.to(device)

@@ -4,7 +4,7 @@ import unittest
 import torch
 import torch.nn.functional as F
 
-from selex_rbm.models import BetaPottsRBM, compute_loss, compute_pseudo_likelihood_incr
+from selex_rbm.models import MultiTemperatureRBM, compute_loss, compute_pseudo_likelihood_incr
 from selex_rbm.training.metrics import compute_distribution_metrics, compute_timing_memory
 
 
@@ -34,7 +34,7 @@ class MetricsTestCase(unittest.TestCase):
         hidden_G = 6
         num_betas = 2
 
-        rbm = BetaPottsRBM(
+        rbm = MultiTemperatureRBM(
             D=D,
             Q=Q,
             hidden_units=hidden_E,
@@ -89,7 +89,7 @@ class MetricsTestCase(unittest.TestCase):
 
     @staticmethod
     def _bruteforce_pseudo_likelihood(
-        rbm: BetaPottsRBM, v: torch.Tensor, beta_idx: torch.Tensor
+        rbm: MultiTemperatureRBM, v: torch.Tensor, beta_idx: torch.Tensor
     ) -> torch.Tensor:
         with torch.no_grad():
             B = v.size(0)

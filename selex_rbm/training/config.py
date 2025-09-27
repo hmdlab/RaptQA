@@ -5,15 +5,26 @@ from __future__ import annotations
 import copy
 from dataclasses import asdict
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from selex_rbm.config import (
+    AnnealingScheduleConfig,
     DataConfig,
     MainTrainingConfig,
     PretrainConfig,
+    RuntimeVRAMGuardConfig,
+    SingleBetaRuntimeConfig,
     TrainingConfig,
     load_training_config,
 )
+
+
+def _float_or_none(value: Optional[float | int | str | Any]) -> Optional[float]:
+    if value is None:
+        return None
+    if isinstance(value, str) and not value.strip():
+        return None
+    return float(value)
 
 __all__ = [
     "TrainingConfig",
@@ -30,6 +41,9 @@ def apply_runtime_overrides(
     device: Optional[str] = None,
     seed: Optional[int] = None,
     save_config_copy: Optional[bool] = None,
+    vram_threshold_mib: Optional[int] = None,
+    annealing_schedule: Optional[Dict[str, Any]] = None,
+    single_beta_round: Optional[str] = None,
 ) -> TrainingConfig:
     """Mutate runtime configuration fields according to CLI-style overrides."""
 
@@ -42,6 +56,35 @@ def apply_runtime_overrides(
         runtime.seed = int(seed)
     if save_config_copy is not None:
         runtime.save_config_copy = bool(save_config_copy)
+    if vram_threshold_mib is not None:
+        guard = runtime.vram_guard or RuntimeVRAMGuardConfig()
+        guard.threshold_mib = int(vram_threshold_mib)
+        runtime.vram_guard = guard
+    if annealing_schedule is not None:
+        schedule = runtime.annealing_schedule or AnnealingScheduleConfig()
+        schedule.mode = str(annealing_schedule.get("mode", schedule.mode))
+        schedule.start = _float_or_none(annealing_schedule.get("start", schedule.start))
+        schedule.end = _float_or_none(annealing_schedule.get("end", schedule.end))
+        if "steps" in annealing_schedule:
+            schedule.steps = int(annealing_schedule["steps"])
+        if "values" in annealing_schedule and annealing_schedule["values"] is not None:
+            values_raw = annealing_schedule["values"]
+            if isinstance(values_raw, str):
+                values = [float(part) for part in values_raw.split(",") if part]
+            else:
+                values = [float(part) for part in values_raw]
+            schedule.values = values
+            if schedule.steps == 0:
+                schedule.steps = len(values)
+        if "clamp" in annealing_schedule:
+            schedule.clamp = bool(annealing_schedule["clamp"])
+        runtime.annealing_schedule = schedule
+    if single_beta_round is not None:
+        single_beta = runtime.single_beta or SingleBetaRuntimeConfig()
+        single_beta.round_id = single_beta_round
+        if not single_beta.output_suffix:
+            single_beta.output_suffix = single_beta_round
+        runtime.single_beta = single_beta
     return config
 
 
@@ -126,6 +169,29 @@ def resolve_training_config(config: Optional[TrainingConfig]) -> TrainingConfig:
     runtime = cfg.runtime
     if runtime.config_path:
         runtime.config_path = str(Path(runtime.config_path).expanduser().resolve())
+    if runtime.vram_guard:
+        guard = runtime.vram_guard
+        if guard.threshold_mib <= 0:
+            raise ValueError("runtime.vram_guard.threshold_mib must be positive")
+        if guard.soft_margin_mib < 0:
+            raise ValueError("runtime.vram_guard.soft_margin_mib must be non-negative")
+        if guard.soft_margin_mib > guard.threshold_mib:
+            raise ValueError("runtime.vram_guard.soft_margin_mib cannot exceed threshold_mib")
+        if guard.fallback not in {"cpu", "skip", "error"}:
+            raise ValueError("runtime.vram_guard.fallback must be one of 'cpu', 'skip', or 'error'")
+    if runtime.annealing_schedule:
+        from selex_rbm.training.services.annealing import TemperatureScheduleSpec
+
+        schedule = runtime.annealing_schedule
+        payload = schedule.to_mapping()
+        TemperatureScheduleSpec.from_config(payload)
+    if runtime.single_beta:
+        if runtime.single_beta.round_id and not runtime.single_beta.output_suffix:
+            runtime.single_beta.output_suffix = runtime.single_beta.round_id
+        if runtime.single_beta.input_counts_path:
+            runtime.single_beta.input_counts_path = str(
+                Path(runtime.single_beta.input_counts_path).expanduser().resolve()
+            )
 
     # Running metadata snapshots expect `asdict` to be serialisable; perform a dry run
     # to surface nested dataclass issues early.

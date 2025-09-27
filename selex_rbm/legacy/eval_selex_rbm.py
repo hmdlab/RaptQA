@@ -3,9 +3,9 @@
 """
 eval_selex_rbm.py
 ==========================
-SELEX 用 Potts型 RBM (SingleBetaRBM / BetaPottsRBM) の性能評価スクリプト
+SELEX 用 Potts型 RBM (SingleTemperatureRBM / MultiTemperatureRBM) の性能評価スクリプト
 
-このスクリプトは、SELEXデータで学習されたSingleBetaRBMおよびBetaPottsRBMの
+このスクリプトは、SELEXデータで学習されたSingleTemperatureRBMおよびMultiTemperatureRBMの
 性能を評価します。read count (RC) を重みとした汎化性能評価に加え、
 Annealed Importance Sampling (AIS) を用いた対数尤度の近似値（標準誤差付き）も算出します。
 依存ライブラリ:
@@ -39,8 +39,8 @@ import matplotlib.ticker as mticker  # noqa: E402
 
 from selex_rbm import RnaSeqBetaDataset
 from selex_rbm.models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     compute_pseudo_likelihood_incr_single,
     onehot_to_rna_seq,
     reconstruction_error_single,
@@ -559,7 +559,7 @@ def _bootstrap_default_paths() -> None:
         f"[INFO] Extracted FAC_HIDDEN_UNIT_E={FAC_HIDDEN_UNIT_E}, FAC_HIDDEN_UNIT_G={FAC_HIDDEN_UNIT_G}"
     )
 
-    SINGLE_CKPT = CKPT_DIR_SINGLE / "pretrained_E_in_BetaPottsRBM.pth"
+    SINGLE_CKPT = CKPT_DIR_SINGLE / "pretrained_E_in_MultiTemperatureRBM.pth"
     POTTS_CKPT = CKPT_DIR / f"checkpoint_epoch_{EPOCH}.pth"
     SPLIT_JSON = DATA_DIR / "split_info.json"
     RESULT_DIR_SUFFIX_BASE = (
@@ -577,8 +577,8 @@ def _bootstrap_default_paths() -> None:
     SUMMARY_TXT = RESULT_DIR / "evaluation_summary.txt"
 
     REQUIRED_FILES_DICT = {
-        "SingleBetaRBM Ckpt": SINGLE_CKPT,
-        "BetaPottsRBM Ckpt": POTTS_CKPT,
+        "SingleTemperatureRBM Ckpt": SINGLE_CKPT,
+        "MultiTemperatureRBM Ckpt": POTTS_CKPT,
         "Split JSON": SPLIT_JSON,
     }
     missing_files = [name for name, path in REQUIRED_FILES_DICT.items() if not path.is_file()]
@@ -608,13 +608,13 @@ def _prepare_runtime() -> None:
 
 
 def collapse_potts_to_single(
-    potts: BetaPottsRBM,
+    potts: MultiTemperatureRBM,
     beta_idx: int,
     device: torch.device,
     include_g: bool = True,
-) -> SingleBetaRBM:
+) -> SingleTemperatureRBM:
     """
-    Collapse a trained BetaPottsRBM at round beta_idx into a SingleBetaRBM
+    Collapse a trained MultiTemperatureRBM at round beta_idx into a SingleTemperatureRBM
     whose energy is β_final * E + G, so we can reuse the SingleRBM AIS logic.
     """
     D, Q = potts.D, potts.Q
@@ -635,7 +635,7 @@ def collapse_potts_to_single(
         hidden_total = H_E
 
     # instantiate collapsed SingleRBM
-    single = SingleBetaRBM(D, Q, hidden_total).to(device)
+    single = SingleTemperatureRBM(D, Q, hidden_total).to(device)
 
     with torch.no_grad():
         single.W.copy_(W_star)
@@ -1269,14 +1269,14 @@ def _estimate_log_Z_ais_tempering(
 
 
 def _get_rbm_base_params_and_final_beta(
-    rbm_model_instance: SingleBetaRBM | BetaPottsRBM,
+    rbm_model_instance: SingleTemperatureRBM | MultiTemperatureRBM,
     beta_idx_for_potts_model: int | None,
     target_device: torch.device,
 ) -> Tuple[_RBMEnergyParams, float]:
 
     D_len, Q_alpha = rbm_model_instance.D, rbm_model_instance.Q
     # hidden_units_E / hidden_units_G をモデルから取得
-    if isinstance(rbm_model_instance, SingleBetaRBM):
+    if isinstance(rbm_model_instance, SingleTemperatureRBM):
         H_E_units = rbm_model_instance.hidden_units
         H_G_units = None
     else:
@@ -1289,7 +1289,7 @@ def _get_rbm_base_params_and_final_beta(
     vbias_flat = rbm_model_instance.b_v.view(vis_dim_flat)
     hbias = rbm_model_instance.b_h
     # G 系パラメータ (PottsRBM のみ)
-    if isinstance(rbm_model_instance, BetaPottsRBM):
+    if isinstance(rbm_model_instance, MultiTemperatureRBM):
         U_flat = rbm_model_instance.U.view(vis_dim_flat, H_G_units)
         cv_flat = rbm_model_instance.c_v.view(vis_dim_flat)
         bht = rbm_model_instance.b_ht
@@ -1324,7 +1324,7 @@ def _get_rbm_base_params_and_final_beta(
 
 
 def compute_ais_log_likelihood_temperature_annealing(
-    rbm_model_instance: SingleBetaRBM | BetaPottsRBM,
+    rbm_model_instance: SingleTemperatureRBM | MultiTemperatureRBM,
     v_data_batch_input: torch.Tensor,
     b_data_batch_for_potts_model: torch.Tensor | None,
     num_ais_chains: int,
@@ -1334,9 +1334,9 @@ def compute_ais_log_likelihood_temperature_annealing(
     target_device: torch.device,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     potts_beta_idx_for_data = None
-    if isinstance(rbm_model_instance, BetaPottsRBM):
+    if isinstance(rbm_model_instance, MultiTemperatureRBM):
         if b_data_batch_for_potts_model is None:
-            raise ValueError("b_data_batch_for_potts_model is required for BetaPottsRBM.")
+            raise ValueError("b_data_batch_for_potts_model is required for MultiTemperatureRBM.")
         if not (b_data_batch_for_potts_model[0] == b_data_batch_for_potts_model).all():
             log_message(
                 "[WARN] AIS for multi-β RBM (TempAnneal) called with varying beta_idx in batch. Using first sample's beta_idx for all."
@@ -1389,8 +1389,8 @@ def main():
     log_message(
         f"[INFO] Total raw read count (final round, for {count_final_round} entries): {rc_sum_final_round:.2f}"
     )
-    s_rbm = SingleBetaRBM(D_len, Q_alpha, H_E_units).to(dev)
-    # --- SingleBetaRBM: E 系パラメータのみ抜き出して読み込む ---
+    s_rbm = SingleTemperatureRBM(D_len, Q_alpha, H_E_units).to(dev)
+    # --- SingleTemperatureRBM: E 系パラメータのみ抜き出して読み込む ---
     # 将来の pickle 警告を避けるなら weights_only=True を設定
     ckpt = torch.load(SINGLE_CKPT, map_location=dev, weights_only=True)
     sd_full = ckpt.get("model_state_dict", ckpt)
@@ -1409,12 +1409,12 @@ def main():
     s_rbm.eval()
     log_message(f"[INFO] Loaded single-β RBM (E-part) from {SINGLE_CKPT}")
 
-    p_rbm = BetaPottsRBM(D_len, Q_alpha, H_E_units, num_betas, H_G_units).to(dev)
+    p_rbm = MultiTemperatureRBM(D_len, Q_alpha, H_E_units, num_betas, H_G_units).to(dev)
 
     p_rbm.load_state_dict(torch.load(POTTS_CKPT, map_location=dev)["model_state_dict"])
     p_rbm.eval()
     log_message(f"[INFO] Loaded multi-β RBM from {POTTS_CKPT} (Epoch {EPOCH})")
-    if COMPUTE_AIS and isinstance(p_rbm, BetaPottsRBM):
+    if COMPUTE_AIS and isinstance(p_rbm, MultiTemperatureRBM):
         if not (
             hasattr(p_rbm, "W")
             and hasattr(p_rbm, "b_v")
@@ -1423,7 +1423,7 @@ def main():
             and callable(p_rbm.beta_schedule)
         ):
             log_message(
-                "[FATAL ERROR] AIS v3.x requires BetaPottsRBM structure. Check selex_rbm_core.py."
+                "[FATAL ERROR] AIS v3.x requires MultiTemperatureRBM structure. Check selex_rbm_core.py."
             )
             sys.exit(1)
         log_message("[INFO] multi-β RBM structure appears compatible with AIS v3.x.")
@@ -1496,7 +1496,7 @@ def main():
             f"[INFO] Mean AIS neg-logLL (single-β RBM): {ais_neg_ll_s_mean:.4f} ± {ais_sem_s:.4f} (SEM for logZ)"
         )
         try:
-            # collapse the Potts RBM into a SingleBetaRBM and reuse the SingleRBM AIS logic
+            # collapse the Potts RBM into a SingleTemperatureRBM and reuse the SingleRBM AIS logic
             collapsed_p_rbm = collapse_potts_to_single(
                 p_rbm,
                 b_batch_test[0].item(),

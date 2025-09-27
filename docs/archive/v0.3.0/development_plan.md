@@ -77,9 +77,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   1. Slice `selex_rbm.training.engine.Trainer` into services covering dataset prep, sampler management, pretrain orchestration, main loop execution, and diagnostics hooks under `selex_rbm/training/services/`.
   2. Add focused unit tests per service (mocking dependencies where possible) and a thin orchestrator regression test to guard CLI behaviour during the 0.3.x series.
   3. Preserve legacy CLI/`run_training` entry points by delegating to the new coordinator layer, documenting migration notes in `docs/developer_guide.md` as the surface stabilises.
-  4. Audit `selex_rbm.models` for shared RBM logic: extract a minimal base (e.g. `BasePottsRBM`) or helper mixins so `SingleBetaRBM` と `BetaPottsRBM` の共通処理（free energy 基礎計算、正則化スケルトン）を再利用し、両者の API 差異を整理する提案をまとめる（着手前に性能と互換性のリグレッション計画を明記）。
+  4. Audit `selex_rbm.models` for shared RBM logic: extract a minimal base (e.g. `BasePottsRBM`) or helper mixins so `SingleTemperatureRBM` と `MultiTemperatureRBM` の共通処理（free energy 基礎計算、正則化スケルトン）を再利用し、両者の API 差異を整理する提案をまとめる（着手前に性能と互換性のリグレッション計画を明記）。
   5. 命名改善タスクを実施（例は下記に限定せず包括的に精査する）：
-     - `BetaPottsRBM` を multi-β/背景結合を明示する名称（例: `MultiTemperatureRBM`）へリネームし、構造体フィールド (`hidden_units_e` など) も成分が分かる語へ統一。
+     - `MultiTemperatureRBM` を multi-β/背景結合を明示する名称（例: `MultiTemperatureRBM`）へリネームし、構造体フィールド (`hidden_units_e` など) も成分が分かる語へ統一。
      - `BetaSchedule` を単調βスケジューラを想起させる名前 (`MonotoneBetaSchedule` 等) に変更し、`beta_schedule` 呼び出し部を含めて移行。
      - `compute_pseudo_likelihood_incr*`/`sample_from_rbm` など意味不明瞭なサフィックスを持つ関数は、用途を反映した名前 (`compute_pseudo_likelihood_vectorized` 等) にリネーム。付随するテスト・ドキュメント・API surface を更新し、互換 shims が必要か検討。
 - **Data/evaluation integration hardening (start post-release, target 2025-10-09):**
@@ -91,7 +91,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   2. Chunk `build_data_counts_map_gpu` (or redirect to a CPU implementation) when the dense tensor would exceed configured VRAM thresholds, ensuring parity in downstream metrics.
   3. Add regression tests that simulate low-memory conditions (monkeypatching `torch.cuda.mem_get_info`) to exercise the fallback path without requiring large fixtures, and record follow-up documentation in `docs/performance_notes.md`.
 - **Single-round SingleBeta workflow (schedule for 2025-10-16 after v0.3.0):**
-  1. Draft requirements for a SingleBeta-only path that ingests one SELEX round, trains a `SingleBetaRBM`, and persists artefacts compatible with downstream analysis (eval, sampling, QUBO).
+  1. Draft requirements for a SingleBeta-only path that ingests one SELEX round, trains a `SingleTemperatureRBM`, and persists artefacts compatible with downstream analysis (eval, sampling, QUBO).
   2. Extend CLI/config surfaces (new TOML template or runtime flag) to bypass BetaPotts training while wiring existing evaluation/analysis modules to consume SingleBeta checkpoints directly.
   3. Add integration tests covering the single-round pipeline on `toy_data_10` (unit round subset) and document usage in `docs/README.md` / `docs/developer_guide.md`, including limitations relative to the multi-β flow.
 

@@ -42,8 +42,8 @@ from selex_rbm.data import (
     build_data_counts_map_gpu,
 )
 from selex_rbm.models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     compute_loss,
     compute_pseudo_likelihood_incr_single,
     reconstruction_error,
@@ -79,10 +79,7 @@ from selex_rbm.training.reporting import (
     print_distribution_comparison,
     print_distribution_comparison_singleBeta,
 )
-from selex_rbm.training.sampling import (
-    create_weighted_subset_loader,
-    prepare_sampling_resources,
-)
+from selex_rbm.training.sampling import create_weighted_subset_loader
 from selex_rbm.training.services import (
     DatasetService,
     TrainingServicesContext,
@@ -130,14 +127,16 @@ class Trainer:
         #   2. Materialise dataset + train/test split and staging DataLoaders.
         #   3. Build weighted samplers / lookup tensors used by both pretrain and
         #      main training loops (incl. GPU caches when requested).
-        #   4. Optionally perform the SingleBeta (`G`) and BetaPotts (`E`) pretrain
+        #   4. Optionally perform the SingleTemperature (`G`) and MultiTemperature (`E`) pretrain
         #      phases, logging diagnostics and persisting intermediate artefacts.
-        #   5. Run the main BetaPottsRBM training loop with periodic "light"
+        #   5. Run the main MultiTemperatureRBM training loop with periodic "light"
         #      (cheap) and "heavy" (expensive) evaluation passes.
         #   6. Persist checkpoints, plots, tables, and console summaries for each
         #      milestone so downstream analysis scripts observe the same outputs
         #      as the legacy pipeline.
+        self._run_legacy()
 
+    def _run_legacy(self) -> None:
         cfg = self.config
         runtime_cfg = cfg.runtime
         data_cfg = cfg.data
@@ -296,7 +295,7 @@ class Trainer:
             test_data_counts_map[bidx, seq_id] += rc
 
         # -----------------------------
-        # 4) Build SingleBetaRBM pretrain subsets (final & first round views)
+        # 4) Build SingleTemperatureRBM pretrain subsets (final & first round views)
         # -----------------------------
         # Cache indexes for the first/last round — reused by both E/G pretrain.
         r_final = max(round_list)
@@ -435,10 +434,10 @@ class Trainer:
             )
 
         # -----------------------------
-        # 4-B. SingleBetaRBM pretrain evaluation helper
+        # 4-B. SingleTemperatureRBM pretrain evaluation helper
         # -----------------------------
         def pretrain_evaluation_singleRBM(
-            rbm: SingleBetaRBM,
+            rbm: SingleTemperatureRBM,
             epoch: int,
             train_loader_full: DataLoader,
             test_loader_full: DataLoader,
@@ -455,7 +454,7 @@ class Trainer:
             train_seqs: Set[str] = set(),
             test_seqs: Set[str] = set(),
         ):
-            """Run the expensive SingleBetaRBM diagnostics for the pretrain pass.
+            """Run the expensive SingleTemperatureRBM diagnostics for the pretrain pass.
 
             Outputs include:
               1. Free-energy histograms (train / test / random baselines).
@@ -554,10 +553,10 @@ class Trainer:
         experiment_logger = ExperimentLogger(artifact_mgr.base_dir)
 
         # -----------------------------
-        # 5) Run SingleBetaRBM pretraining (G/E)
+        # 5) Run SingleTemperatureRBM pretraining (G/E)
         # -----------------------------
         if pretrain_G:
-            single_rbm_G = SingleBetaRBM(
+            single_rbm_G = SingleTemperatureRBM(
                 D,
                 Q,
                 int(D * hidden_units_factor_G),
@@ -567,7 +566,7 @@ class Trainer:
             optimizer_pre_G = optim.AdamW(single_rbm_G.parameters(), lr=lr_preG)
 
         def compute_single_rbm_metrics(
-            rbm: SingleBetaRBM,
+            rbm: SingleTemperatureRBM,
             loader_subset: DataLoader,
             device: torch.device,
             cd_k: int = 1,
@@ -626,7 +625,7 @@ class Trainer:
                 device=device,
             )
 
-            print("\n=== [Pre-training SingleBetaRBM for G (First Round)] ===")
+            print("\n=== [Pre-training SingleTemperatureRBM for G (First Round)] ===")
             pretrainG_dir = artifact_mgr.subdir("pretrainG")
 
             ep_list_preG: List[int] = []
@@ -792,7 +791,7 @@ class Trainer:
                 print(f"[INFO] saved single_rbm_G => {pretrainG_path}")
 
         if pretrain_E:
-            print("\n=== [Pre-training E in BetaPottsRBM with frozen G (Final Round)] ===")
+            print("\n=== [Pre-training E in MultiTemperatureRBM with frozen G (Final Round)] ===")
 
             pretrainE_dir = artifact_mgr.subdir("pretrainE")
 
@@ -818,9 +817,9 @@ class Trainer:
                 )
                 log_cuda_memory("pretrainE:indices_weights", device, extra=extra)
 
-            # (1) Initialise the BetaPottsRBM and optionally seed it with the
+            # (1) Initialise the MultiTemperatureRBM and optionally seed it with the
             # `G` parameters produced by the SingleBeta pretrain.
-            pretrain_model_E = BetaPottsRBM(
+            pretrain_model_E = MultiTemperatureRBM(
                 D=D,
                 Q=Q,
                 hidden_units=int(D * hidden_units_factor_E),
@@ -866,7 +865,7 @@ class Trainer:
                 log_cuda_memory(
                     "pretrainE:model_init",
                     device,
-                    extra=f"BetaPottsRBM params={format_bytes(params_bytes)}",
+                    extra=f"MultiTemperatureRBM params={format_bytes(params_bytes)}",
                 )
 
             # Optimise the E-specific parameters only.
@@ -1086,7 +1085,7 @@ class Trainer:
             else:
                 print("[INFO] Skipping E pretrain (epochs_E <= 0)")
 
-            pretrainE_path = artifact_mgr.path("pretrainE", "pretrained_E_in_BetaPottsRBM.pth")
+            pretrainE_path = artifact_mgr.path("pretrainE", "pretrained_E_in_MultiTemperatureRBM.pth")
             if should_train_preE:
                 with torch.no_grad():
                     betas = pretrain_model_E.beta_schedule().detach()
@@ -1099,14 +1098,14 @@ class Trainer:
                     if pretrain_model_E.beta_schedule.K > 2:
                         pretrain_model_E.beta_schedule.diff_params.data.fill_(-50.0)
                 torch.save({"model_state_dict": pretrain_model_E.state_dict()}, str(pretrainE_path))
-                print(f"[INFO] saved E-in-BetaPottsRBM => {pretrainE_path}")
+                print(f"[INFO] saved E-in-MultiTemperatureRBM => {pretrainE_path}")
             elif load_pretrain_E_from:
                 if Path(load_pretrain_E_from).resolve() != pretrainE_path.resolve():
                     shutil.copy2(load_pretrain_E_from, pretrainE_path)
             else:
                 torch.save({"model_state_dict": pretrain_model_E.state_dict()}, str(pretrainE_path))
         # -----------------------------
-        # 6) Instantiate the main BetaPottsRBM and load pretrain weights
+        # 6) Instantiate the main MultiTemperatureRBM and load pretrain weights
         # -----------------------------
         if epochs_main <= 0:
             print("[INFO] No main training epochs specified, exiting.")
@@ -1117,7 +1116,7 @@ class Trainer:
             torch.cuda.empty_cache()
             log_cuda_memory("trainer:post_pretrain_cache_clear", device)
 
-        rbm = BetaPottsRBM(
+        rbm = MultiTemperatureRBM(
             D=D,
             Q=Q,
             hidden_units=int(D * hidden_units_factor_E),  # number of E units
@@ -1133,7 +1132,7 @@ class Trainer:
         # Copy the pretrained E parameters when available.
         if pretrain_E:
             checkpoint_E = torch.load(pretrainE_path, map_location=device)
-            # `pretrain_model_E` is the BetaPottsRBM used during the E pretrain phase.
+            # `pretrain_model_E` is the MultiTemperatureRBM used during the E pretrain phase.
             pretrain_model_E.load_state_dict(checkpoint_E["model_state_dict"])
             with torch.no_grad():
                 # Copy the E parameters scaled by beta_max back into the main model.
@@ -1141,7 +1140,7 @@ class Trainer:
                 rbm.W.copy_(pretrain_model_E.W / beta_max)
                 rbm.b_v.copy_(pretrain_model_E.b_v / beta_max)
                 rbm.b_h.copy_(pretrain_model_E.b_h / beta_max)
-            print("[INFO] Copied E parameters from pretrained BetaPottsRBM to main model")
+            print("[INFO] Copied E parameters from pretrained MultiTemperatureRBM to main model")
 
         # Copy over the pretrained G parameters when available.
         if pretrain_G:
@@ -1151,7 +1150,7 @@ class Trainer:
                 rbm.U.copy_(single_rbm_G.W)  # G parameters are not beta-scaled.
                 rbm.c_v.copy_(single_rbm_G.b_v)
                 rbm.b_ht.copy_(single_rbm_G.b_h)
-            print("[INFO] Copied G parameters from single_rbm_G to BetaPottsRBM")
+            print("[INFO] Copied G parameters from single_rbm_G to MultiTemperatureRBM")
 
         # Optimiser / scheduler mirror the legacy configuration: shared learning
         # rates for E/G parameters and optional beta schedule learning when the
@@ -1257,7 +1256,7 @@ class Trainer:
                 )
                 log_cuda_memory("trainer:persistent_buffers_init", device, extra=extra)
 
-        print("\n=== [Main Training BetaPottsRBM] ===")
+        print("\n=== [Main Training MultiTemperatureRBM] ===")
         # --------------------------------------
         # Main training loop
         # --------------------------------------

@@ -4,17 +4,17 @@
 [INFO] Loaded train_size=1017, test_size=254 from data/toy_data_10/metadata/split_info.json
 [INFO] Split metadata -> seed=4321, created_at=2025-09-21T11:09:36.353918+00:00, files=3
 
-=== [Pre-training E in BetaPottsRBM with frozen G (Final Round)] ===
+=== [Pre-training E in MultiTemperatureRBM with frozen G (Final Round)] ===
 [Pretrain-E Ep=0/2] avg_loss=0.1014
 [INFO] Saved training history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrainE_history_epoch_0.png
 [Pretrain-E Ep=1/2] avg_loss=0.0195
 [INFO] Saved training history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrainE_history_epoch_1.png
 [INFO] Saved free energy histogram (beta=2) => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/free_energy_hist_beta_2_epoch_1.png
 [INFO] Saved distribution metrics history => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/dist_metrics_history_E_epoch_1.png
-[INFO] saved E-in-BetaPottsRBM => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_BetaPottsRBM.pth
-[INFO] Copied E parameters from pretrained BetaPottsRBM to main model
+[INFO] saved E-in-MultiTemperatureRBM => data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_MultiTemperatureRBM.pth
+[INFO] Copied E parameters from pretrained MultiTemperatureRBM to main model
 
-=== [Main Training BetaPottsRBM] ===
+=== [Main Training MultiTemperatureRBM] ===
 
 == [Epoch 0/5] ==
 [DEBUG] Computing pre-update distribution diagnostics …
@@ -75,7 +75,7 @@ Results dir: /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/
 [INFO] Using device: cpu
 [INFO] Total raw read count (final round, 281 entries): 368.30
 [INFO] Ignoring unexpected keys in single-β checkpoint: ['U', 'b_ht', 'beta_schedule.diff_params', 'beta_schedule.head', 'c_v']
-[INFO] Loaded single-β RBM from /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_BetaPottsRBM.pth
+[INFO] Loaded single-β RBM from /home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_MultiTemperatureRBM.pth
 [INFO] Loaded multi-β RBM epoch 1
 [INFO] Loaded split indices: train=1479, test=365
 

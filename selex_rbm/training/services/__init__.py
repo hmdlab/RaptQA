@@ -2,13 +2,36 @@
 
 from __future__ import annotations
 
-from .context import TrainingServicesContext
+from .annealing import TemperatureScheduleSpec
+from .context import TrainingRunContext, TrainingServicesContext
 from .dataset import DatasetArtifacts, DatasetService
+from .diagnostics import DiagnosticsService
+from .main_loop import MainLoopService
 from .orchestrator import run_trainer_with_services
+from .resource_guard import (
+    ChunkedCountsBuilder,
+    VRAMDecision,
+    VRAMGuardConfig,
+    VRAMResourceGuard,
+    append_vram_decision_record,
+)
+from .single_beta import SingleBetaConfig, SingleBetaWorkflowAdapter, write_single_beta_summary
 
 __all__ = [
+    "TemperatureScheduleSpec",
+    "TrainingRunContext",
     "TrainingServicesContext",
     "DatasetArtifacts",
     "DatasetService",
+    "DiagnosticsService",
+    "MainLoopService",
+    "ChunkedCountsBuilder",
+    "VRAMResourceGuard",
     "run_trainer_with_services",
+    "VRAMDecision",
+    "VRAMGuardConfig",
+    "append_vram_decision_record",
+    "SingleBetaConfig",
+    "SingleBetaWorkflowAdapter",
+    "write_single_beta_summary",
 ]

@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 import pytest
 
@@ -78,4 +77,3 @@ def test_split_manager_bridge(shared_module, tmp_path):
     assert train == {"A"}
     assert test == set()
     assert loaded_metadata == metadata
-

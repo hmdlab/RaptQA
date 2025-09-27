@@ -18,8 +18,8 @@ from rapidfuzz.process import cdist
 
 from selex_rbm.config import write_toml_config
 from selex_rbm.models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     collapse_beta_potts_to_single,
     onehot_to_rna_seq,
     sample_from_rbm,
@@ -30,7 +30,7 @@ from selex_rbm.utils import pick_free_gpu
 from .config import SampleRunConfig, serialise_sample_config
 
 
-RbmModel = Union[BetaPottsRBM, SingleBetaRBM]
+RbmModel = Union[MultiTemperatureRBM, SingleTemperatureRBM]
 
 
 @dataclass
@@ -68,17 +68,17 @@ def _load_rbm(ckpt_path: Path, device: torch.device) -> Tuple[str, RbmModel, int
     beta_schedule_keys = [k for k in state if k.startswith("beta_schedule")]
     model: RbmModel
     if beta_schedule_keys:
-        mdl_type = "BetaPottsRBM"
+        mdl_type = "MultiTemperatureRBM"
         if "beta_schedule.fixed_betas" in state:
             num_betas = state["beta_schedule.fixed_betas"].shape[0]
         elif "beta_schedule.diff_params" in state:
             num_betas = state["beta_schedule.diff_params"].shape[0] + 2
         else:
             raise RuntimeError("Unable to infer number of betas from checkpoint.")
-        model = BetaPottsRBM(D, Q, hidden_e, num_betas, hidden_g).to(device)
+        model = MultiTemperatureRBM(D, Q, hidden_e, num_betas, hidden_g).to(device)
     else:
-        mdl_type = "SingleBetaRBM"
-        model = SingleBetaRBM(D, Q, hidden_e).to(device)
+        mdl_type = "SingleTemperatureRBM"
+        model = SingleTemperatureRBM(D, Q, hidden_e).to(device)
 
     model.load_state_dict(state, strict=False)
     model.eval()
@@ -243,12 +243,12 @@ class SamplingEngine:
         log(f"[INFO] Selected round {round_num} ({csv_round.name}), beta_idx={beta_idx}")
 
         rbm_model: RbmModel = rbm
-        if isinstance(rbm, BetaPottsRBM):
+        if isinstance(rbm, MultiTemperatureRBM):
             if cfg.ignore_g:
                 rbm_model = collapse_beta_potts_to_single(
                     rbm, beta_idx, include_g=False, device=device
                 )
-                mdl_type = "SingleBetaRBM"
+                mdl_type = "SingleTemperatureRBM"
                 log("[INFO] Collapsed multi-β RBM to single-β (IGNORE_G=True)")
             else:
                 rbm_model = rbm
@@ -257,7 +257,7 @@ class SamplingEngine:
         rank_map = _build_rank_map(orig_counts)
         orig_sequences = list(orig_counts.keys())
 
-        if isinstance(rbm_model, SingleBetaRBM):
+        if isinstance(rbm_model, SingleTemperatureRBM):
             vis = sample_from_single_rbm(rbm_model, cfg.num_samples, cfg.burn_in, device)
         else:
             vis = sample_from_rbm(rbm_model, beta_idx, cfg.num_samples, cfg.burn_in, device)

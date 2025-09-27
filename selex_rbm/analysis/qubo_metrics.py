@@ -22,8 +22,8 @@ from rapidfuzz.distance import Levenshtein
 
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     collapse_beta_potts_to_single,
 )
 
@@ -150,7 +150,7 @@ def _load_single_model(
     beta_idx: int,
     *,
     device: torch.device,
-) -> SingleBetaRBM:
+) -> SingleTemperatureRBM:
     payload = torch.load(ckpt_path, map_location=device)
     state = payload.get("model_state_dict", payload)
     state = {k.replace("rbm.", ""): v for k, v in state.items()}
@@ -161,7 +161,7 @@ def _load_single_model(
         u_param = next((v for k, v in state.items() if k.endswith("U")), None)
         hidden_g = u_param.shape[2] if u_param is not None else hidden_e
         num_betas = _infer_num_betas(state)
-        potts_model = BetaPottsRBM(
+        potts_model = MultiTemperatureRBM(
             D,
             Q,
             hidden_units=hidden_e,
@@ -179,7 +179,7 @@ def _load_single_model(
         )
         single_model.eval()
         return single_model
-    single_model = SingleBetaRBM(D, Q, hidden_e).to(device)
+    single_model = SingleTemperatureRBM(D, Q, hidden_e).to(device)
     single_model.load_state_dict(state, strict=False)
     single_model.eval()
     return single_model
@@ -194,7 +194,7 @@ def _infer_num_betas(state_dict: Dict[str, torch.Tensor]) -> int:
 
 
 def _compute_energies(
-    model: SingleBetaRBM,
+    model: SingleTemperatureRBM,
     sequences: Sequence[str],
     alphabet: str,
     device: torch.device,

@@ -142,14 +142,22 @@ __all__ = ["EvalRunConfig", "load_eval_config"]
 def discover_single_checkpoint(checkpoint_dir: Path) -> Path:
     """Locate the pretrained single-β checkpoint under ``checkpoint_dir``."""
 
-    candidate = checkpoint_dir / "pretrainE" / "pretrained_E_in_BetaPottsRBM.pth"
+    candidate = checkpoint_dir / "pretrainE" / "pretrained_E_in_MultiTemperatureRBM.pth"
     if candidate.is_file():
         return candidate
-    matches = list(checkpoint_dir.glob("**/pretrained_E_in_BetaPottsRBM.pth"))
+    matches = list(checkpoint_dir.glob("**/pretrained_E_in_MultiTemperatureRBM.pth"))
     if matches:
         return matches[0]
+    checkpoint_candidates = sorted(checkpoint_dir.glob("checkpoint_epoch_*.pth"))
+    if checkpoint_candidates:
+        print(
+            "[WARN] Single-temperature pretrain checkpoint not found; "
+            "falling back to latest training checkpoint.",
+            flush=True,
+        )
+        return checkpoint_candidates[-1]
     raise FileNotFoundError(
-        "Could not locate 'pretrained_E_in_BetaPottsRBM.pth' under "
+        "Could not locate 'pretrained_E_in_MultiTemperatureRBM.pth' or any training checkpoints under "
         f"{checkpoint_dir}. Please specify 'single_checkpoint' explicitly."
     )
 

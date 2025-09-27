@@ -15,6 +15,35 @@ resume = false
 save_config_copy = true
 # Device override ("auto" → prefer CUDA if available). CLI `--device` takes priority.
 device = "auto"
+# Toggle the modular trainer services path. Set to true to bypass the legacy engine.
+use_trainer_services = false
+
+# Optional VRAM guard overrides for the service path. CLI `--vram-threshold` updates
+# `threshold_mib` dynamically. Leave commented to keep defaults.
+[runtime.vram_guard]
+# threshold_mib = 4096
+# soft_margin_mib = 2048
+# retry = 2
+# fallback = "cpu"  # valid: "cpu", "skip", "error"
+
+# Temperature schedule configuration for the annealing sampler. Provide
+# `start`/`end`/`steps` for linear or exponential modes, or supply explicit
+# `values` when using list mode. CLI `--annealing-schedule` mirrors these keys.
+[runtime.annealing_schedule]
+# mode = "linear"
+# start = 1.0
+# end = 0.1
+# steps = 5
+# values = [1.0, 0.5, 0.25]
+# clamp = false
+
+# SingleBeta workflow settings. When `round_id` is set the CLI can drive the
+# SingleBeta adapter and persist summaries under `Result_*/single_beta/`.
+[runtime.single_beta]
+# round_id = "round1"
+# input_counts_path = "./data/RAPT3/processed/counts"
+# output_suffix = "round1"
+# inherit_eval = true
 
 [data]
 # Directory containing `processed/counts/*.csv` (one CSV per SELEX round).

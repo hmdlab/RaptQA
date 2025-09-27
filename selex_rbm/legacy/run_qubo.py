@@ -294,9 +294,9 @@ def load_rbm_params(
     Parameters
     ----------
     ckpt : Path
-        .pth ファイルへのパス（SingleRBM でも BetaPottsRBM でも可）
+        .pth ファイルへのパス（SingleRBM でも MultiTemperatureRBM でも可）
     use_beta_scaling : bool, optional
-        True の場合は BetaPottsRBM で β を掛けて E 項をスケールする。
+        True の場合は MultiTemperatureRBM で β を掛けて E 項をスケールする。
         近年の実装では **β 掛けは既に不要** なので既定は False。
     beta_idx : int, optional
         use_beta_scaling=True の場合に参照する β インデックス。

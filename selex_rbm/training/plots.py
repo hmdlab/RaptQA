@@ -13,7 +13,7 @@ from matplotlib import cm
 import numpy as np
 import torch
 
-from selex_rbm.models import BetaPottsRBM, SingleBetaRBM, sample_from_rbm, sample_from_single_rbm
+from selex_rbm.models import MultiTemperatureRBM, SingleTemperatureRBM, sample_from_rbm, sample_from_single_rbm
 from selex_rbm.training.metrics import compute_nucleotide_marginal_weighted
 
 
@@ -72,7 +72,7 @@ def plot_free_energy_histogram_singleBeta(
     out_dir: str,
     bins: int = 50,
 ) -> None:
-    """Plot free-energy histogram for SingleBetaRBM runs."""
+    """Plot free-energy histogram for SingleTemperatureRBM runs."""
 
     os.makedirs(out_dir, exist_ok=True)
     plt.figure(figsize=(8, 6))
@@ -108,7 +108,7 @@ def plot_free_energy_histogram_singleBeta(
 
     plt.xlabel("Free Energy", fontsize=10)
     plt.ylabel("Percentage (%)", fontsize=10)
-    plt.title(f"SingleBetaRBM Free Energy Dist. (Epoch={epoch})", fontsize=12)
+    plt.title(f"SingleTemperatureRBM Free Energy Dist. (Epoch={epoch})", fontsize=12)
     plt.legend()
     plt.grid(True)
     out_path = os.path.join(out_dir, f"single_rbm_free_energy_hist_epoch_{epoch}.png")
@@ -448,7 +448,7 @@ def plot_round_wise_metrics_history(
 
 @torch.no_grad()
 def plot_marginal_distribution_comparison_by_round(
-    rbm: BetaPottsRBM | SingleBetaRBM,
+    rbm: MultiTemperatureRBM | SingleTemperatureRBM,
     dataset,
     round_list: List[int],
     out_dir: str,
@@ -494,7 +494,7 @@ def plot_marginal_distribution_comparison_by_round(
         if data_marginal is None:
             continue
 
-        if isinstance(rbm, BetaPottsRBM):
+        if isinstance(rbm, MultiTemperatureRBM):
             v_samps3d = sample_from_rbm(
                 rbm,
                 beta_idx=beta_index,

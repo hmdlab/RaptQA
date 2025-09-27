@@ -8,6 +8,44 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 
+@dataclass
+class AnnealingScheduleConfig:
+    mode: str = "linear"
+    start: Optional[float] = None
+    end: Optional[float] = None
+    steps: int = 0
+    values: Optional[list[float]] = None
+    clamp: bool = False
+
+    def to_mapping(self) -> Dict[str, Any]:
+        payload: Dict[str, Any] = {
+            "mode": self.mode,
+            "start": self.start,
+            "end": self.end,
+            "steps": self.steps,
+            "clamp": self.clamp,
+        }
+        if self.values is not None:
+            payload["values"] = list(self.values)
+        return payload
+
+
+@dataclass
+class RuntimeVRAMGuardConfig:
+    threshold_mib: int = 4096
+    soft_margin_mib: int = 2048
+    retry: int = 2
+    fallback: str = "cpu"
+
+
+@dataclass
+class SingleBetaRuntimeConfig:
+    round_id: Optional[str] = None
+    input_counts_path: Optional[str] = None
+    output_suffix: Optional[str] = None
+    inherit_eval: bool = True
+
+
 def _filter_field_payload(cls, payload: Dict[str, Any]) -> Dict[str, Any]:
     allowed = {f.name for f in fields(cls)}
     return {k: v for k, v in payload.items() if k in allowed}
@@ -21,6 +59,9 @@ class RuntimeConfig:
     config_path: Optional[str] = None
     save_config_copy: bool = True
     use_trainer_services: bool = False
+    vram_guard: Optional[RuntimeVRAMGuardConfig] = None
+    annealing_schedule: Optional[AnnealingScheduleConfig] = None
+    single_beta: Optional[SingleBetaRuntimeConfig] = None
 
 
 @dataclass
@@ -90,7 +131,29 @@ class TrainingConfig:
 
     @staticmethod
     def from_dict(payload: Dict[str, Any]) -> "TrainingConfig":
-        runtime_section = _filter_field_payload(RuntimeConfig, payload.get("runtime", {}))
+        runtime_section_raw = dict(payload.get("runtime", {}))
+        runtime_section = _filter_field_payload(RuntimeConfig, runtime_section_raw)
+        if "vram_guard" in runtime_section_raw:
+            guard_payload = _filter_field_payload(RuntimeVRAMGuardConfig, runtime_section_raw["vram_guard"] or {})
+            runtime_section["vram_guard"] = RuntimeVRAMGuardConfig(**guard_payload)
+        if "annealing_schedule" in runtime_section_raw:
+            schedule_payload = runtime_section_raw["annealing_schedule"] or {}
+            if isinstance(schedule_payload, AnnealingScheduleConfig):
+                runtime_section["annealing_schedule"] = schedule_payload
+            else:
+                filtered_schedule = _filter_field_payload(AnnealingScheduleConfig, schedule_payload)
+                values = schedule_payload.get("values")
+                if values is not None and not isinstance(values, list):
+                    if isinstance(values, str):
+                        values = [float(part) for part in values.split(",") if part]
+                    else:
+                        values = list(values)
+                if values is not None:
+                    filtered_schedule["values"] = [float(v) for v in values]
+                runtime_section["annealing_schedule"] = AnnealingScheduleConfig(**filtered_schedule)
+        if "single_beta" in runtime_section_raw:
+            sb_payload = _filter_field_payload(SingleBetaRuntimeConfig, runtime_section_raw["single_beta"] or {})
+            runtime_section["single_beta"] = SingleBetaRuntimeConfig(**sb_payload)
         data_section = _filter_field_payload(DataConfig, payload.get("data", {}))
         pretrain_section = _filter_field_payload(PretrainConfig, payload.get("pretrain", {}))
         main_payload = payload.get("main", {})

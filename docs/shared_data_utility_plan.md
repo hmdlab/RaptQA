@@ -5,6 +5,10 @@
 - **Related Objectives:** Development Plan Objective B – Data & Evaluation Integration Hardening
 - **Scope:** Define the shared helpers and validation strategy needed to centralise dataset split
   handling, top-N sequence selection, and metadata validation ahead of the Objective B refactor.
+- **Interface updates (2025-09-27):** `selex-rbm-train` に `--vram-threshold` / `--annealing-schedule` /
+  `--single-beta` を追加。runtime セクションには `[runtime.vram_guard]` / `[runtime.annealing_schedule]` /
+  `[runtime.single_beta]` が加わり、SingleBeta ワークフローの artefact は `Result_*/single_beta/`、
+  テレメトリは `Result_*/telemetry/{vram_decisions,temperature_history}.jsonl` に保存される。
 
 ## 1. Background & Motivation
 

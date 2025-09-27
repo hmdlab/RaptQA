@@ -2,25 +2,186 @@
 
 from __future__ import annotations
 
-import textwrap
+from pathlib import Path
+from typing import Any, Callable, Dict, Optional, Sequence, Type
+
+import torch
 
 from selex_rbm.config import TrainingConfig
+from selex_rbm.data import SplitMetadata
+from selex_rbm.data.shared import SplitLoadResult, ValidationReport
+from selex_rbm.training.config import resolve_training_config
+from selex_rbm.training.services.context import TrainingRunContext, TrainingServicesContext
+from selex_rbm.training.services.dataset import DatasetArtifacts, DatasetService
+from selex_rbm.training.services.diagnostics import DiagnosticsService
+from selex_rbm.training.services.main_loop import MainLoopService
+from selex_rbm.training.services.resource_guard import (
+    ChunkedCountsBuilder,
+    VRAMGuardConfig,
+    VRAMResourceGuard,
+)
+from selex_rbm.training.services.single_beta import (
+    SingleBetaConfig,
+    SingleBetaWorkflowAdapter,
+    write_single_beta_summary,
+)
+from selex_rbm.training.services.sampler import SamplerService
+from selex_rbm.training.services.annealing import TemperatureScheduleSpec
+from selex_rbm.utils import normalise_device
+
+DEFAULT_GUARD_CONFIG = VRAMGuardConfig(
+    threshold_mib=4096,
+    soft_margin_mib=2048,
+    retry=2,
+    fallback="cpu",
+)
 
 
-def run_trainer_with_services(config: TrainingConfig) -> None:
-    """Placeholder implementation for the modular trainer path.
+def _default_output_dir(config: TrainingConfig) -> Path:
+    if config.runtime.config_path:
+        return Path(config.runtime.config_path).resolve().parent
+    return Path.cwd()
 
-    This function will delegate to the service orchestration once the
-    Dataset/Sampler/MainLoop services are fully extracted.
-    """
 
-    message = textwrap.dedent(
-        """
-        Trainer services mode is not yet implemented. Leave
-        `runtime.use_trainer_services` unset/false until Objective A merges
-        the service orchestrator. Refer to docs/rfcs/training_services_rfc.md
-        for the rollout timeline.
-        """
-    ).strip()
-    raise NotImplementedError(message)
+def _coerce_split(artifacts: DatasetArtifacts) -> SplitLoadResult:
+    metadata = artifacts.split_metadata or SplitMetadata(
+        seed=0,
+        created_at="",
+        dataset_dir="",
+        dataset_files=[],
+        num_train=len(artifacts.train_indices),
+        num_test=len(artifacts.test_indices),
+        split_fraction=0.0,
+        version=1,
+    )
+    report = artifacts.split_report or ValidationReport(passed=True, warnings=[], summary={})
+    return SplitLoadResult(
+        train_indices=list(artifacts.train_indices),
+        test_indices=list(artifacts.test_indices),
+        metadata=metadata,
+        report=report,
+    )
 
+
+def run_trainer_with_services(
+    config: TrainingConfig,
+    *,
+    output_dir: Optional[Path] = None,
+    dataset_service_cls: Type[DatasetService] = DatasetService,
+    sampler_service_cls: Type[SamplerService] = SamplerService,
+    diagnostics_cls: Type[DiagnosticsService] = DiagnosticsService,
+    main_loop_cls: Type[MainLoopService] = MainLoopService,
+    vram_guard_cls: Callable[[VRAMGuardConfig, torch.device], VRAMResourceGuard] = VRAMResourceGuard,
+    chunk_builder_factory: Callable[[Any, Sequence[int], torch.device], ChunkedCountsBuilder] | None = None,
+    guard_config: Optional[VRAMGuardConfig] = None,
+) -> Dict[str, Any]:
+    """Execute the modular trainer pipeline using service components."""
+
+    resolved = resolve_training_config(config)
+    device_str = resolved.runtime.device or "cpu"
+    device_str, remapped_from = normalise_device(device_str)
+    if remapped_from is not None:
+        print(
+            f"[WARN] Requested device '{remapped_from}' not visible; remapped to '{device_str}'."
+        )
+    resolved.runtime.device = device_str
+    device = torch.device(device_str)
+
+    context = TrainingServicesContext(config=resolved, device=device)
+    context.metadata["service_mode"] = True
+
+    dataset_service = dataset_service_cls(resolved)
+    dataset_artifacts = dataset_service.build(context)
+
+    sampler_service = sampler_service_cls(resolved)
+    sampler_artifacts = sampler_service.prepare(context, dataset_artifacts)
+
+    guard_cfg = guard_config or DEFAULT_GUARD_CONFIG
+    if resolved.runtime.vram_guard:
+        guard_data = resolved.runtime.vram_guard
+        guard_cfg = VRAMGuardConfig(
+            threshold_mib=int(guard_data.threshold_mib),
+            soft_margin_mib=int(guard_data.soft_margin_mib),
+            retry=int(guard_data.retry),
+            fallback=str(guard_data.fallback),
+        )
+    vram_guard = vram_guard_cls(guard_cfg, device)
+
+    builder_factory = chunk_builder_factory or (
+        lambda dataset_obj, round_list, device_obj: ChunkedCountsBuilder(dataset_obj, round_list, device_obj)
+    )
+    chunk_builder = builder_factory(
+        dataset_artifacts.dataset,
+        dataset_artifacts.round_list,
+        device,
+    )
+
+    diagnostics_output = Path(output_dir) if output_dir is not None else _default_output_dir(resolved)
+    diagnostics = diagnostics_cls(output_dir=diagnostics_output)
+
+    main_loop = main_loop_cls(
+        config=resolved,
+        diagnostics=diagnostics,
+        vram_guard=vram_guard,
+        chunk_builder=chunk_builder,
+    )
+
+    split = _coerce_split(dataset_artifacts)
+    schedule = None
+    if resolved.runtime.annealing_schedule:
+        schedule = TemperatureScheduleSpec.from_config(
+            resolved.runtime.annealing_schedule.to_mapping()
+        )
+
+    run_context = TrainingRunContext(
+        device=device,
+        dataset_ref=dataset_artifacts.dataset,
+        split=split,
+        vram_guard=vram_guard,
+        temperature_schedule=schedule,
+    )
+
+    summary = main_loop.run(run_context, dataset_artifacts, sampler_artifacts)
+    context.metadata["output_dir"] = str(diagnostics_output)
+    context.metadata["last_summary"] = summary
+
+    sb_runtime = resolved.runtime.single_beta
+    if sb_runtime and sb_runtime.round_id:
+        counts_path = Path(sb_runtime.input_counts_path or resolved.data.data_dir)
+        counts_path.mkdir(parents=True, exist_ok=True)
+        single_beta_cfg = SingleBetaConfig(
+            round_id=sb_runtime.round_id,
+            input_counts_path=counts_path,
+            output_suffix=sb_runtime.output_suffix or sb_runtime.round_id,
+            inherit_eval=sb_runtime.inherit_eval,
+        )
+        adapter = SingleBetaWorkflowAdapter(
+            config=single_beta_cfg,
+            output_dir=diagnostics_output,
+            summary_writer=write_single_beta_summary,
+        )
+
+        def _collect_train(**_: Any) -> Dict[str, Any]:
+            return {
+                "epochs_completed": summary.get("epochs_completed"),
+                "epochs_requested": summary.get("epochs_requested"),
+            }
+
+        def _noop_stage(name: str) -> Callable[..., Dict[str, Any]]:
+            def _inner(**_: Any) -> Dict[str, Any]:
+                return {"status": "skipped", "stage": name}
+
+            return _inner
+
+        single_beta_summary = adapter.run(
+            train_callable=_collect_train,
+            eval_callable=_noop_stage("eval"),
+            sample_callable=_noop_stage("sample"),
+            qubo_callable=_noop_stage("qubo"),
+        )
+        context.metadata["single_beta_summary"] = single_beta_summary
+
+    return summary
+
+
+__all__ = ["run_trainer_with_services"]

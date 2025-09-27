@@ -11,8 +11,8 @@ import torch.nn.functional as F
 from scipy.stats import norm, t
 
 from selex_rbm.models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     collapse_beta_potts_to_single,
     compute_pseudo_likelihood_incr,
     compute_pseudo_likelihood_incr_single,
@@ -71,7 +71,7 @@ class AggregatedMetrics:
 
 
 def compute_single_metrics(
-    model: SingleBetaRBM,
+    model: SingleTemperatureRBM,
     sequences: torch.Tensor,
     *,
     reduction: Literal["none", "mean", "sum"] = "none",
@@ -93,7 +93,7 @@ def compute_single_metrics(
 
 
 def compute_beta_metrics(
-    model: BetaPottsRBM,
+    model: MultiTemperatureRBM,
     sequences: torch.Tensor,
     beta_indices: torch.Tensor,
     *,
@@ -461,12 +461,12 @@ def _estimate_log_Z_ais_tempering(
 
 
 def _get_rbm_base_params_and_final_beta(
-    rbm_model_instance: SingleBetaRBM | BetaPottsRBM,
+    rbm_model_instance: SingleTemperatureRBM | MultiTemperatureRBM,
     beta_idx_for_potts_model: Optional[int],
     target_device: torch.device,
 ) -> Tuple[_RBMEnergyParams, float]:
     D_len, Q_alpha = rbm_model_instance.D, rbm_model_instance.Q
-    if isinstance(rbm_model_instance, SingleBetaRBM):
+    if isinstance(rbm_model_instance, SingleTemperatureRBM):
         hidden_e_units = rbm_model_instance.hidden_units
         hidden_g_units = 0
     else:
@@ -478,7 +478,7 @@ def _get_rbm_base_params_and_final_beta(
     vbias_flat = rbm_model_instance.b_v.view(vis_dim_flat)
     hbias = rbm_model_instance.b_h
 
-    if isinstance(rbm_model_instance, BetaPottsRBM):
+    if isinstance(rbm_model_instance, MultiTemperatureRBM):
         if hidden_g_units > 0:
             U_flat = rbm_model_instance.U.view(vis_dim_flat, hidden_g_units)
             cv_flat = rbm_model_instance.c_v.view(vis_dim_flat)
@@ -489,7 +489,7 @@ def _get_rbm_base_params_and_final_beta(
             bht = None
         beta_schedule_all_values = rbm_model_instance.beta_schedule()
         if beta_idx_for_potts_model is None:
-            raise ValueError("beta_idx_for_potts_model must be provided for BetaPottsRBM")
+            raise ValueError("beta_idx_for_potts_model must be provided for MultiTemperatureRBM")
         beta_E_final = beta_schedule_all_values[beta_idx_for_potts_model].item()
         W_base_flat = W_base_flat * beta_E_final
         vbias_flat = vbias_flat * beta_E_final
@@ -518,7 +518,7 @@ def _get_rbm_base_params_and_final_beta(
 
 
 def compute_ais_log_likelihood_temperature_annealing(
-    rbm_model_instance: SingleBetaRBM | BetaPottsRBM,
+    rbm_model_instance: SingleTemperatureRBM | MultiTemperatureRBM,
     v_data_batch_input: torch.Tensor,
     b_data_batch_for_potts_model: Optional[torch.Tensor],
     num_ais_chains: int,
@@ -531,9 +531,9 @@ def compute_ais_log_likelihood_temperature_annealing(
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     log = log_fn or (lambda msg: None)
     potts_beta_idx_for_data: Optional[int] = None
-    if isinstance(rbm_model_instance, BetaPottsRBM):
+    if isinstance(rbm_model_instance, MultiTemperatureRBM):
         if b_data_batch_for_potts_model is None:
-            raise ValueError("b_data_batch_for_potts_model is required for BetaPottsRBM.")
+            raise ValueError("b_data_batch_for_potts_model is required for MultiTemperatureRBM.")
         if not (b_data_batch_for_potts_model[0] == b_data_batch_for_potts_model).all():
             log(
                 "[WARN] AIS called with varying beta indices; using first sample's beta_idx for all."

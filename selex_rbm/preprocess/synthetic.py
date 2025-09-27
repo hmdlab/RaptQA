@@ -9,7 +9,7 @@ from typing import List, Sequence
 import numpy as np
 import torch
 
-from selex_rbm.models import SingleBetaRBM
+from selex_rbm.models import SingleTemperatureRBM
 from selex_rbm.utils import random_one_hot_sequences
 
 
@@ -73,7 +73,7 @@ def generate_toy_dataset(config: ToyDatasetConfig) -> List[Path]:
 
     config.output_dir.mkdir(parents=True, exist_ok=True)
 
-    rbm = SingleBetaRBM(
+    rbm = SingleTemperatureRBM(
         D=config.sequence_length,
         Q=config.alphabet_size,
         hidden_units=config.hidden_units,

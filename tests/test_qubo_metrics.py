@@ -34,7 +34,7 @@ class QuboMetricsPipelineTests(unittest.TestCase):
             writer.writerow(["CCCC", 5])
             writer.writerow(["AAAA", 3])
 
-        # Minimal checkpoint (SingleBetaRBM)
+        # Minimal checkpoint (SingleTemperatureRBM)
         self.ckpt_dir = self.base / "checkpoints"
         self.ckpt_dir.mkdir()
         checkpoint_path = self.ckpt_dir / "checkpoint_epoch_1.pth"

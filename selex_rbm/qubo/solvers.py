@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 import torch
 
-from selex_rbm.models import SingleBetaRBM, onehot_to_rna_seq, sample_from_single_rbm
+from selex_rbm.models import SingleTemperatureRBM, onehot_to_rna_seq, sample_from_single_rbm
 
 from .builder import QuboProblem, RbmParameters, initialise_single_rbm
 from .config import SolverConfig
@@ -325,7 +325,7 @@ class SimulatedSolver(BaseSolver):
         np.random.seed(seed)
 
         rbm = initialise_single_rbm(problem.rbm)
-        rbm = cast(SingleBetaRBM, rbm.to(self.device))
+        rbm = cast(SingleTemperatureRBM, rbm.to(self.device))
         num_samples = max(simulation_samples, top_k * 10, 100)
         vis = sample_from_single_rbm(
             rbm,

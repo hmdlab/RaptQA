@@ -7,6 +7,7 @@ import torch
 from selex_rbm.config import TrainingConfig
 from selex_rbm.training.config import resolve_training_config
 from selex_rbm.training.services.context import TrainingServicesContext
+from selex_rbm.training.services.dataset import DatasetService
 
 
 class _CallTracker:
@@ -19,7 +20,6 @@ class _CallTracker:
             return func(*args, **kwargs)
 
         return _wrapper
-from selex_rbm.training.services.dataset import DatasetService
 
 
 def _toy_data_dir() -> Path:

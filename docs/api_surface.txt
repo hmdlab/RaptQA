@@ -292,7 +292,7 @@ selex_rbm.legacy.plot_rbm_hidden
   - main
 
 selex_rbm.legacy.rbm
-  - BetaPottsRBM
+  - MultiTemperatureRBM
   - BetaSchedule
   - GeneratedBetaDataset
   - TestDataPottsRBM
@@ -368,9 +368,9 @@ selex_rbm.logging.checkpoints
   - find_latest_checkpoints
 
 selex_rbm.models
-  - BetaPottsRBM
+  - MultiTemperatureRBM
   - BetaSchedule
-  - SingleBetaRBM
+  - SingleTemperatureRBM
   - collapse_beta_potts_to_single
   - compute_loss
   - compute_pseudo_likelihood_incr

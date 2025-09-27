@@ -7,12 +7,11 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
-from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
 from selex_rbm.models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     compute_loss,
     compute_pseudo_likelihood_incr,
     reconstruction_error,
@@ -23,7 +22,7 @@ BatchTuple = Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]
 
 
 def compute_beta_metrics(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     loader_subset: DataLoader[BatchTuple],
     device: torch.device,
     beta_idx: int,
@@ -72,12 +71,12 @@ def compute_beta_metrics(
 
 
 def compute_free_energy_for_loader_singleRBM(
-    rbm: SingleBetaRBM,
+    rbm: SingleTemperatureRBM,
     data_loader: Optional[DataLoader[Sequence[torch.Tensor]]],
     device: torch.device,
     max_samples: int = 1_000,
 ) -> List[float]:
-    """Collect free-energy samples from a SingleBetaRBM dataloader."""
+    """Collect free-energy samples from a SingleTemperatureRBM dataloader."""
 
     if data_loader is None:
         return []
@@ -103,7 +102,7 @@ def compute_free_energy_for_loader_singleRBM(
 
 
 def compute_free_energy_for_random_data_singleRBM(
-    rbm: SingleBetaRBM,
+    rbm: SingleTemperatureRBM,
     D: int,
     Q: int,
     device: torch.device,
@@ -169,7 +168,7 @@ def compute_distribution_metrics(
 
 
 def compute_free_energy_for_loader_by_beta_subset(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     data_loader: Optional[DataLoader[BatchTuple]],
     device: torch.device,
     max_samples_per_beta: int = 1_000,
@@ -193,7 +192,7 @@ def compute_free_energy_for_loader_by_beta_subset(
 
 
 def compute_free_energy_for_random_data_by_beta(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     num_samples: int,
     D: int,
     Q: int,
@@ -250,7 +249,7 @@ def compute_timing_memory(device: torch.device) -> Tuple[float, float]:
 
 @torch.no_grad()
 def compute_round_wise_recon_and_pl(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     onehot_tensor: torch.Tensor,
     bidx_tensor: torch.Tensor,
     device: torch.device,

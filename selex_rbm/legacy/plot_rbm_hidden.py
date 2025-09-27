@@ -3,7 +3,7 @@
 """
 plot_rbm_hidden.py
 ==================
-SingleBetaRBM／BetaPottsRBM の **全隠れユニット** を
+SingleTemperatureRBM／MultiTemperatureRBM の **全隠れユニット** を
   1 PNG / ユニットで可視化 + 主要指標を CSV 出力。
 
 表示・保存する統計（小数 2 桁）：
@@ -39,7 +39,7 @@ from matplotlib import gridspec
 from scipy.special import expit
 
 from selex_rbm import RnaSeqBetaDataset
-from selex_rbm.models import BetaPottsRBM, SingleBetaRBM
+from selex_rbm.models import MultiTemperatureRBM, SingleTemperatureRBM
 
 warn_legacy_module(__name__)
 from selex_rbm.utils import pick_free_gpu
@@ -261,7 +261,7 @@ EPOCH: int = 99999
 
 CKPT_PATH = CKPT_DIR / f"checkpoint_epoch_{EPOCH}.pth"
 
-BETA_IDX = -1  # BetaPottsRBM 用 β index（巡回）
+BETA_IDX = -1  # MultiTemperatureRBM 用 β index（巡回）
 BIN_HIST = 20
 OUT_DPI = 600
 CSV_ENCODING = "utf-8-sig"
@@ -307,7 +307,7 @@ def load_rbm(ckpt: Path, device) -> Tuple[str, torch.nn.Module]:
 
     # ---------- モデル種別 ----------
     if any(k.startswith("beta_schedule") for k in st):
-        mdl = "BetaPottsRBM"
+        mdl = "MultiTemperatureRBM"
 
         # G 系ユニット数を推定（無い場合は H_E と同じに揃える）
         U_param = next((v for k, v in st.items() if k.endswith("U")), None)
@@ -316,7 +316,7 @@ def load_rbm(ckpt: Path, device) -> Tuple[str, torch.nn.Module]:
         K = _infer_num_betas(st)
 
         # 新 API: hidden_units (E) と hidden_units_g (G) を明示
-        model = BetaPottsRBM(
+        model = MultiTemperatureRBM(
             D,
             Q,
             hidden_units=H_E,  # --- E 系 ---
@@ -326,7 +326,7 @@ def load_rbm(ckpt: Path, device) -> Tuple[str, torch.nn.Module]:
             beta_reg_lambda=0.0,
         ).to(device)
     else:
-        mdl, model = "SingleBetaRBM", SingleBetaRBM(D, Q, H_E).to(device)
+        mdl, model = "SingleTemperatureRBM", SingleTemperatureRBM(D, Q, H_E).to(device)
 
     # ---------- strict=False でロードし、G 系パラメータの欠落を許容 ----------
     model.load_state_dict(st, strict=False)
@@ -418,7 +418,7 @@ def main() -> None:
     mdl_type, rbm = load_rbm(CKPT_PATH, device)
 
     # β 反映
-    if mdl_type == "BetaPottsRBM":
+    if mdl_type == "MultiTemperatureRBM":
         beta_idx = BETA_IDX % rbm.beta_schedule().shape[0]
         beta = float(rbm.beta_schedule()[beta_idx])
         W = rbm.W.detach().cpu().numpy() * beta

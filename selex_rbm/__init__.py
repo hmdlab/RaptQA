@@ -22,8 +22,8 @@ from .logging import (
     persist_run_metadata,
 )
 from .models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     compute_loss,
     compute_pseudo_likelihood_incr,
     compute_pseudo_likelihood_incr_single,
@@ -32,6 +32,7 @@ from .models import (
     reconstruction_error_single,
     sample_from_rbm,
     sample_from_single_rbm,
+    single_temperature_cd_loss,
     single_beta_cd_loss,
 )
 from .utils import init_seed, pick_free_gpu
@@ -61,8 +62,8 @@ __all__ = [
     "SplitMetadata",
     "SplitManager",
     "prepare_train_test_split",
-    "BetaPottsRBM",
-    "SingleBetaRBM",
+    "MultiTemperatureRBM",
+    "SingleTemperatureRBM",
     "compute_loss",
     "compute_pseudo_likelihood_incr",
     "compute_pseudo_likelihood_incr_single",
@@ -71,6 +72,7 @@ __all__ = [
     "reconstruction_error_single",
     "sample_from_rbm",
     "sample_from_single_rbm",
+    "single_temperature_cd_loss",
     "single_beta_cd_loss",
     "init_seed",
     "pick_free_gpu",

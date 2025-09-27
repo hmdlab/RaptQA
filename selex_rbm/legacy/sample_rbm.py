@@ -31,8 +31,8 @@ from rapidfuzz.distance import Levenshtein
 from rapidfuzz.process import cdist
 
 from selex_rbm.models import (
-    BetaPottsRBM,
-    SingleBetaRBM,
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
     onehot_to_rna_seq,
     sample_from_rbm,
     sample_from_single_rbm,
@@ -125,7 +125,7 @@ def load_rbm(ckpt_path: Path, device: torch.device) -> Tuple[str, torch.nn.Modul
 
     # ------------------- βスケジュールから K を決定 -------------------
     if any(k.startswith("beta_schedule") for k in state):
-        mdl_type = "BetaPottsRBM"
+        mdl_type = "MultiTemperatureRBM"
         if "beta_schedule.fixed_betas" in state:  # K<=2 のケース
             K = state["beta_schedule.fixed_betas"].shape[0]
         elif "beta_schedule.diff_params" in state:  # K>2
@@ -133,7 +133,7 @@ def load_rbm(ckpt_path: Path, device: torch.device) -> Tuple[str, torch.nn.Modul
         else:
             raise RuntimeError("Could not infer K for BetaSchedule.")
 
-        model = BetaPottsRBM(
+        model = MultiTemperatureRBM(
             D,
             Q,
             hidden_units=H_E,
@@ -143,8 +143,8 @@ def load_rbm(ckpt_path: Path, device: torch.device) -> Tuple[str, torch.nn.Modul
             beta_reg_lambda=0.0,
         ).to(device)
     else:
-        mdl_type = "SingleBetaRBM"
-        model = SingleBetaRBM(D, Q, H_E).to(device)
+        mdl_type = "SingleTemperatureRBM"
+        model = SingleTemperatureRBM(D, Q, H_E).to(device)
 
     model.load_state_dict(state, strict=False)
     model.to(device)
@@ -195,7 +195,7 @@ def gibbs_generate(
     burn_in: int,
     device: torch.device,
 ) -> List[str]:
-    if mdl_type == "SingleBetaRBM":
+    if mdl_type == "SingleTemperatureRBM":
         vis = sample_from_single_rbm(model, n_samples, burn_in, device)
     else:
         vis = sample_from_rbm(model, beta_idx, n_samples, burn_in, device)
@@ -278,10 +278,10 @@ def main() -> None:
         round_num, csv_round, beta_idx = pick_round_file(DATA_DIR, BETA_IDX)
 
         # ----------------- (Option) G を無視して SingleRBM へ畳み込み -----------------
-        if IGNORE_G and mdl_type == "BetaPottsRBM":
+        if IGNORE_G and mdl_type == "MultiTemperatureRBM":
             rbm = collapse_potts_to_single(rbm, beta_idx=beta_idx, device=device, include_g=False)
-            mdl_type = "SingleBetaRBM"
-            print(f"[INFO] IGNORE_G=True → Collapsed to SingleBetaRBM (β_idx={beta_idx})")
+            mdl_type = "SingleTemperatureRBM"
+            print(f"[INFO] IGNORE_G=True → Collapsed to SingleTemperatureRBM (β_idx={beta_idx})")
 
         orig_cnt = load_mode_length_sequences(csv_round, D)
         rank_map = build_rank_map(orig_cnt)

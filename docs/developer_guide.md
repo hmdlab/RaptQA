@@ -21,7 +21,7 @@
 > **Config layout:**
 > - `config/reference/` … リリース向けテンプレート (RAPT3/CDga7/Eval/QUBO)。必要な差分のみ残し、コメントで背景を記載。
 > - `config/tests/` … `toy_*` などテスト専用の最小構成。
-> - `config/templates/` … すべてのオプションを列挙したひな型 (`default_config.toml`)。新規実験はここからコピーして開始する。
+> - `config/templates/` … すべてのオプションを列挙したひな型 (`default_config.toml`)。新規実験はここからコピーして開始する。`[runtime.vram_guard]`・`[runtime.annealing_schedule]`・`[runtime.single_beta]` など Objective B で追加されたセクションもここで管理し、CLI からの上書き (`--vram-threshold`, `--annealing-schedule`, `--single-beta`) と整合を取る。
 
 ## 3. テストコマンドの一覧
 

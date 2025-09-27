@@ -19,7 +19,7 @@ import sys
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from selex_rbm.models import BetaPottsRBM, compute_pseudo_likelihood_incr
+from selex_rbm.models import MultiTemperatureRBM, compute_pseudo_likelihood_incr
 
 
 @dataclass
@@ -45,7 +45,7 @@ class BenchmarkResult:
 
 
 def _legacy_compute_pseudo_likelihood(
-    rbm: BetaPottsRBM, v: torch.Tensor, beta_idx: torch.Tensor
+    rbm: MultiTemperatureRBM, v: torch.Tensor, beta_idx: torch.Tensor
 ) -> torch.Tensor:
     B, DQ = v.shape
     D = rbm.D
@@ -120,7 +120,7 @@ def _iter_slices(total: int, chunk_size: int) -> Iterable[Tuple[int, int]]:
 
 def _time_compute(
     fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     v: torch.Tensor,
     beta_idx: torch.Tensor,
     *,
@@ -163,7 +163,7 @@ def run_benchmark(
     hidden_E = 160
     hidden_G = 160
 
-    rbm = BetaPottsRBM(
+    rbm = MultiTemperatureRBM(
         D=D,
         Q=Q,
         hidden_units=hidden_E,

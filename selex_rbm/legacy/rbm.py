@@ -233,7 +233,7 @@ class BetaSchedule(nn.Module):
 # --------------------------------------------------
 # 学習RBM (W shape=(D,Q,hidden_units)) + L^2_1 regularization
 # --------------------------------------------------
-class BetaPottsRBM(nn.Module):
+class MultiTemperatureRBM(nn.Module):
     """
     - W: (D,Q,hidden)
     - b_v: (D,Q)
@@ -344,7 +344,7 @@ class BetaPottsRBM(nn.Module):
 # --------------------------------------------------
 # CD & PCD
 # --------------------------------------------------
-def cd_k_sampling(rbm: BetaPottsRBM, v0: torch.Tensor, bidx: torch.Tensor, k: int):
+def cd_k_sampling(rbm: MultiTemperatureRBM, v0: torch.Tensor, bidx: torch.Tensor, k: int):
     """
     通常CD-k: ミニバッチ v0 からk-step Gibbs
     """
@@ -355,7 +355,7 @@ def cd_k_sampling(rbm: BetaPottsRBM, v0: torch.Tensor, bidx: torch.Tensor, k: in
 
 
 def compute_loss(
-    rbm: BetaPottsRBM,
+    rbm: MultiTemperatureRBM,
     v0: torch.Tensor,
     bidx0: torch.Tensor,
     vk: torch.Tensor,
@@ -376,7 +376,7 @@ def compute_loss(
 # 再構成誤差 (サイトレベルでのミスマッチ率)
 # --------------------------------------------------
 def reconstruction_error(
-    rbm: BetaPottsRBM, v_batch: torch.Tensor, bidx_batch: torch.Tensor
+    rbm: MultiTemperatureRBM, v_batch: torch.Tensor, bidx_batch: torch.Tensor
 ) -> float:
     """
     1-step再構成: v -> h -> v_recon
@@ -424,7 +424,7 @@ def main():
     # (B) 学習モデル
     # --------------------------
     hidden_units_learn = 80
-    rbm = BetaPottsRBM(D, Q, hidden_units_learn, num_betas=len(betas_list), reg_lambda=1e-2).to(
+    rbm = MultiTemperatureRBM(D, Q, hidden_units_learn, num_betas=len(betas_list), reg_lambda=1e-2).to(
         device
     )
 
@@ -610,7 +610,7 @@ def main():
     # (F) 学習前 vs 学習後 分布比較 (上位Nパターンを割合で表示)
     # ---------------------------
     def sample_from_learned_rbm(
-        rbm: BetaPottsRBM, beta_idx: int, num_samples: int = 2000, burn_in: int = 50
+        rbm: MultiTemperatureRBM, beta_idx: int, num_samples: int = 2000, burn_in: int = 50
     ):
         device = rbm.W.device
         init_list = []
