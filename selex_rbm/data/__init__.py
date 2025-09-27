@@ -203,16 +203,9 @@ class SplitManager:
         meta_payload = payload.get("metadata")
         metadata = None
         if meta_payload:
-            metadata = SplitMetadata(
-                seed=meta_payload.get("seed", 0),
-                created_at=meta_payload.get("created_at", ""),
-                dataset_dir=meta_payload.get("dataset_dir", ""),
-                dataset_files=meta_payload.get("dataset_files", []),
-                num_train=meta_payload.get("num_train", len(train_seqs)),
-                num_test=meta_payload.get("num_test", len(test_seqs)),
-                split_fraction=meta_payload.get("split_fraction", 0.0),
-                version=meta_payload.get("version", 1),
-            )
+            from . import shared as shared_utils
+
+            metadata = shared_utils.metadata_from_payload(meta_payload)
         return train_seqs, test_seqs, metadata
 
     def save(
@@ -221,23 +214,10 @@ class SplitManager:
         test_seqs: Set[str],
         metadata: SplitMetadata,
     ) -> None:
-        payload = {
-            "train_seqs": sorted(train_seqs),
-            "test_seqs": sorted(test_seqs),
-            "metadata": {
-                "seed": metadata.seed,
-                "created_at": metadata.created_at,
-                "dataset_dir": metadata.dataset_dir,
-                "dataset_files": metadata.dataset_files,
-                "num_train": metadata.num_train,
-                "num_test": metadata.num_test,
-                "split_fraction": metadata.split_fraction,
-                "version": metadata.version,
-            },
-        }
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.path, "w", encoding="utf-8") as fp:
-            json.dump(payload, fp, indent=2)
+        from . import shared as shared_utils
+
+        payload = shared_utils.build_split_payload(train_seqs, test_seqs, metadata)
+        shared_utils.write_split_payload(self.path, payload)
 
 
 def build_data_counts_map_gpu(
@@ -323,3 +303,41 @@ __all__ = [
     "build_data_counts_map_gpu",
     "prepare_train_test_split",
 ]
+
+
+from . import shared as shared_utils
+
+SplitLoadResult = shared_utils.SplitLoadResult
+ValidationReport = shared_utils.ValidationReport
+TopNEntry = shared_utils.TopNEntry
+CountsTensorBundle = shared_utils.CountsTensorBundle
+SharedSplitError = shared_utils.SharedSplitError
+CountsTensorError = shared_utils.CountsTensorError
+load_or_prepare_split = shared_utils.load_or_prepare_split
+metadata_to_payload = shared_utils.metadata_to_payload
+metadata_from_payload = shared_utils.metadata_from_payload
+build_split_payload = shared_utils.build_split_payload
+write_split_payload = shared_utils.write_split_payload
+top_n_sequences = shared_utils.top_n_sequences
+counts_tensor = shared_utils.counts_tensor
+sequence_weight_vector = shared_utils.sequence_weight_vector
+
+__all__.extend(
+    [
+        "SplitLoadResult",
+        "ValidationReport",
+        "TopNEntry",
+        "CountsTensorBundle",
+        "SharedSplitError",
+        "CountsTensorError",
+        "load_or_prepare_split",
+        "metadata_to_payload",
+        "metadata_from_payload",
+        "build_split_payload",
+        "write_split_payload",
+        "top_n_sequences",
+        "counts_tensor",
+        "sequence_weight_vector",
+        "shared_utils",
+    ]
+)

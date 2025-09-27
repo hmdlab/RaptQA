@@ -7,6 +7,18 @@ import torch
 from selex_rbm.config import TrainingConfig
 from selex_rbm.training.config import resolve_training_config
 from selex_rbm.training.services.context import TrainingServicesContext
+
+
+class _CallTracker:
+    def __init__(self) -> None:
+        self.called = False
+
+    def wrap(self, func):
+        def _wrapper(*args, **kwargs):
+            self.called = True
+            return func(*args, **kwargs)
+
+        return _wrapper
 from selex_rbm.training.services.dataset import DatasetService
 
 
@@ -20,7 +32,7 @@ def _toy_data_dir() -> Path:
     )
 
 
-def test_dataset_service_produces_expected_artifacts() -> None:
+def test_dataset_service_produces_expected_artifacts(monkeypatch) -> None:
     cfg = TrainingConfig()
     cfg.data.data_dir = str(_toy_data_dir())
     cfg.main.batch_size = 128
@@ -33,6 +45,14 @@ def test_dataset_service_produces_expected_artifacts() -> None:
     context = TrainingServicesContext(config=resolved, device=torch.device("cpu"))
 
     service = DatasetService(resolved)
+    from selex_rbm.data import shared as shared_utils
+
+    tracker = _CallTracker()
+    monkeypatch.setattr(
+        shared_utils,
+        "load_or_prepare_split",
+        tracker.wrap(shared_utils.load_or_prepare_split),
+    )
     try:
         artifacts = service.build(context)
 
@@ -41,6 +61,7 @@ def test_dataset_service_produces_expected_artifacts() -> None:
         assert artifacts.num_betas == artifacts.dataset.get_num_betas()
         assert artifacts.train_sequences
         assert artifacts.test_sequences
+        assert tracker.called
     finally:
         if not split_existed and split_path.exists():
             split_path.unlink()

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import random
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +13,7 @@ from scipy.stats import pearsonr, shapiro, spearmanr, ttest_rel, wilcoxon
 
 from selex_rbm.config import write_toml_config
 from selex_rbm.data import RnaSeqBetaDataset
+from selex_rbm.data import shared as shared_utils
 from selex_rbm.models import (
     BetaPottsRBM,
     SingleBetaRBM,
@@ -66,32 +66,29 @@ class EvaluationResult:
 def _load_split_indices_and_seqs(
     dataset: RnaSeqBetaDataset, split_json_path: Path
 ) -> Tuple[List[int], List[int], set[str], set[str]]:
-    with split_json_path.open("r", encoding="utf-8") as f_json:
-        split_data_info = json.load(f_json)
+    if not split_json_path.exists():
+        raise FileNotFoundError(split_json_path)
 
-    train_sequences_set = set(split_data_info["train_seqs"])
-    test_sequences_set = set(split_data_info["test_seqs"])
+    split_result = shared_utils.load_or_prepare_split(
+        dataset,
+        split_json_path,
+        test_fraction=0.0,
+        random_seed=0,
+    )
 
-    train_data_indices: List[int] = []
-    test_data_indices: List[int] = []
+    def _indices_to_sequences(indices: Sequence[int]) -> set[str]:
+        sequences: set[str] = set()
+        for idx in indices:
+            _, _, _, seq_id = dataset.get_full_record(idx)
+            sequences.add(dataset.id_to_sequence(seq_id))
+        return sequences
 
-    for idx in range(len(dataset)):
-        onehot_vis, _, _, _ = dataset.get_full_record(idx)
-        if onehot_vis.dim() == 1:
-            D_len = dataset.get_mode_length()
-            Q_alpha = onehot_vis.numel() // D_len
-            onehot_vis = onehot_vis.view(D_len, Q_alpha)
-        seq_str = onehot_to_rna_seq(onehot_vis)
-        if seq_str in test_sequences_set:
-            test_data_indices.append(idx)
-        elif seq_str in train_sequences_set:
-            train_data_indices.append(idx)
-        else:
-            raise ValueError(
-                f"Sequence '{seq_str}' at index {idx} not found in train or test sets."
-            )
-
-    return train_data_indices, test_data_indices, train_sequences_set, test_sequences_set
+    return (
+        split_result.train_indices,
+        split_result.test_indices,
+        _indices_to_sequences(split_result.train_indices),
+        _indices_to_sequences(split_result.test_indices),
+    )
 
 
 def _get_top_n_sequences_from_indices(
@@ -99,17 +96,20 @@ def _get_top_n_sequences_from_indices(
     data_indices: Sequence[int],
     n_top_sequences: int,
 ) -> List[Tuple[int, str, float]]:
-    candidates: List[Tuple[int, float, str]] = []
-    for original_idx in data_indices:
-        onehot_vis, _, read_count, _ = dataset.get_full_record(original_idx)
-        if onehot_vis.dim() == 1:
-            D_len = dataset.get_mode_length()
-            Q_alpha = onehot_vis.numel() // D_len
-            onehot_vis = onehot_vis.view(D_len, Q_alpha)
-        seq_str = onehot_to_rna_seq(onehot_vis)
-        candidates.append((original_idx, float(read_count), seq_str))
-    candidates.sort(key=lambda item: item[1], reverse=True)
-    return [(idx, seq, rc) for idx, rc, seq in candidates[:n_top_sequences]]
+    entries = shared_utils.top_n_sequences(
+        dataset,
+        data_indices,
+        n_top=n_top_sequences,
+        source="data",
+    )
+    return [
+        (
+            int(entry.metadata["dataset_index"]),
+            entry.sequence,
+            float(entry.weight),
+        )
+        for entry in entries
+    ]
 
 
 def _get_tensors_from_indices(

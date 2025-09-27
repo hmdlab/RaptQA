@@ -152,3 +152,16 @@ contamination.
    migration steps above.
 4. Update `docs/development_plan.md` Objective B section with this checklist and progress entries.
 
+---
+
+### Implementation Notes (2025-09-27)
+
+- ✅ `tests/data/test_shared_data_models.py`, `tests/data/test_shared_split_facade.py`,
+  `tests/data/test_shared_topn_and_weights.py`, `tests/data/test_shared_errors.py` を追加し、shared
+  helper の挙動 (split ラウンドトリップ、Top-N 安定性、例外ラップ) を固定。
+- ✅ `tests/training_services/test_dataset_service.py` と `tests/eval/test_topn_integration.py` で既存
+  モジュールが shared API を経由することを検証。`pytest` 実行例:
+  `PYTHONPATH=. pytest tests/data/test_shared_* tests/training_services/test_dataset_service.py`
+- ✅ `tests/training/test_reporting_shared.py` により `print_top_n_patterns*` が `TopNEntry`
+  ベースで整形されることを確認し、出力フォーマットを更新した。
+- ✅ `docs` 本ファイルを更新し、受入基準の検証コマンドを記録。

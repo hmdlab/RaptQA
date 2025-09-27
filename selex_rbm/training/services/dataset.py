@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Sequence, Set
+from typing import List, Optional, Sequence, Set
 
 from selex_rbm.config import TrainingConfig
-from selex_rbm.data import RnaSeqBetaDataset, prepare_train_test_split
+from selex_rbm.data import RnaSeqBetaDataset
+from selex_rbm.data import shared as shared_utils
+from selex_rbm.data.shared import SplitLoadResult
 from selex_rbm.training.services.context import TrainingServicesContext
 
 
@@ -23,6 +25,8 @@ class DatasetArtifacts:
     Q: int
     num_betas: int
     round_list: Sequence[int]
+    split_metadata: Optional[shared_utils.SplitMetadata] = None
+    split_report: Optional[shared_utils.ValidationReport] = None
 
 
 class DatasetService:
@@ -44,36 +48,45 @@ class DatasetService:
         round_list = dataset.get_rounds_sorted()
         print(f"[INFO] round_list={round_list}, num_betas={num_betas}")
 
-        train_seqs, test_seqs, split_metadata = prepare_train_test_split(
-            dataset=dataset,
-            split_file=data_cfg.split_file,
+        split_result: SplitLoadResult = shared_utils.load_or_prepare_split(
+            dataset,
+            data_cfg.split_file,
             test_fraction=data_cfg.test_fraction,
             random_seed=data_cfg.split_seed,
         )
+        split_metadata = split_result.metadata
         if split_metadata:
             print(
                 f"[INFO] Split metadata -> seed={split_metadata.seed}, created_at={split_metadata.created_at}, "
                 f"files={len(split_metadata.dataset_files)}"
             )
+        if split_result.report.warnings:
+            for warning in split_result.report.warnings:
+                print(f"[WARN] shared-split: {warning}")
 
-        train_indices: List[int] = []
-        test_indices: List[int] = []
-        for idx in range(len(dataset)):
-            _, _, _, seq_id = dataset.get_full_record(idx)
-            seq_str = dataset.id_to_seq[seq_id]
-            if seq_str in test_seqs:
-                test_indices.append(idx)
-            else:
-                train_indices.append(idx)
+        train_indices = split_result.train_indices
+        test_indices = split_result.test_indices
+
+        def _indices_to_sequences(indices: Sequence[int]) -> Set[str]:
+            seqs: Set[str] = set()
+            for idx in indices:
+                _, _, _, seq_id = dataset.get_full_record(idx)
+                seqs.add(dataset.id_to_sequence(seq_id))
+            return seqs
+
+        train_sequences = _indices_to_sequences(train_indices)
+        test_sequences = _indices_to_sequences(test_indices)
 
         return DatasetArtifacts(
             dataset=dataset,
             train_indices=train_indices,
             test_indices=test_indices,
-            train_sequences=set(train_seqs),
-            test_sequences=set(test_seqs),
+            train_sequences=train_sequences,
+            test_sequences=test_sequences,
             D=D,
             Q=Q,
             num_betas=num_betas,
             round_list=round_list,
+            split_metadata=split_metadata,
+            split_report=split_result.report,
         )

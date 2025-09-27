@@ -9,6 +9,7 @@ from typing import DefaultDict, Dict, List, Optional
 import torch
 
 from selex_rbm.data import RnaSeqBetaDataset
+from selex_rbm.data import shared as shared_utils
 from selex_rbm.models import (
     BetaPottsRBM,
     SingleBetaRBM,
@@ -19,6 +20,8 @@ from selex_rbm.models import (
 from selex_rbm.training.metrics import compute_distribution_metrics
 from selex_rbm.training.plots import plot_top_n_patterns_bar_chart
 
+_EPS = 1e-12
+
 
 def _write_lines(path: str, lines: List[str]) -> None:
     """Append lines to a UTF-8 text file."""
@@ -28,36 +31,85 @@ def _write_lines(path: str, lines: List[str]) -> None:
             fp.write(line)
 
 
+def _topn_entries(
+    vec: torch.Tensor,
+    id_to_seq: List[str],
+    top_n: int,
+    source: str,
+) -> List[shared_utils.TopNEntry]:
+    top_n = min(top_n, vec.numel())
+    if top_n <= 0:
+        return []
+    cpu_vec = vec.detach().cpu()
+    values, indices = torch.topk(cpu_vec, top_n)
+    entries: List[shared_utils.TopNEntry] = []
+    rank = 1
+    for val, idx in zip(values.tolist(), indices.tolist()):
+        if val <= 0:
+            continue
+        entries.append(
+            shared_utils.TopNEntry(
+                sequence=id_to_seq[idx],
+                weight=float(val),
+                source=source,
+                rank=rank,
+                metadata={"dataset_index": int(idx)},
+            )
+        )
+        rank += 1
+    return entries
+
+
+def _write_topn_lines(
+    header: str,
+    entries: List[shared_utils.TopNEntry],
+    *,
+    total_primary: float,
+    other_vector: torch.Tensor,
+    total_other: float,
+    primary_label: str,
+    other_label: str,
+    out_file: str,
+) -> None:
+    lines = [header]
+    other_cpu = other_vector.detach().cpu()
+    for entry in entries:
+        idx = int(entry.metadata["dataset_index"])
+        other_val = float(other_cpu[idx].item())
+        rate_primary = (entry.weight / (total_primary + _EPS)) * 100.0
+        rate_other = (other_val / (total_other + _EPS)) * 100.0
+        lines.append(
+            f"  {entry.sequence}, {primary_label}={entry.weight:.2f} ({rate_primary:.2f}%), "
+            f"{other_label}={other_val:.2f} ({rate_other:.2f}%)\n"
+        )
+    _write_lines(out_file, lines)
+
+
 def print_top_n_patterns(
     data_vec: torch.Tensor,
     model_vec: torch.Tensor,
     id_to_seq: List[str],
     top_n: int,
     out_file: str,
-) -> None:
+) -> List[shared_utils.TopNEntry]:
     """Write top-N data patterns alongside model frequencies."""
 
-    top_n = min(top_n, data_vec.numel())
-    if top_n <= 0:
-        return
-    data_cpu = data_vec.detach().cpu()
-    model_cpu = model_vec.detach().cpu()
-    total_data = float(data_cpu.sum().item())
-    total_model = float(model_cpu.sum().item())
-
-    values, indices = torch.topk(data_cpu, top_n)
-    lines = [f"[Top {top_n} by Data freq]\n"]
-    for val, idx in zip(values.tolist(), indices.tolist()):
-        if val <= 0:
-            continue
-        seq = id_to_seq[idx]
-        model_val = model_cpu[idx].item()
-        rate_d = (val / (total_data + 1e-12)) * 100.0
-        rate_m = (model_val / (total_model + 1e-12)) * 100.0
-        lines.append(
-            f"  {seq}, data={val:.2f} ({rate_d:.2f}%), model={model_val:.2f} ({rate_m:.2f}%)\n"
-        )
-    _write_lines(out_file, lines)
+    entries = _topn_entries(data_vec, id_to_seq, top_n, source="data")
+    if not entries:
+        return []
+    total_data = float(data_vec.detach().cpu().sum().item())
+    total_model = float(model_vec.detach().cpu().sum().item())
+    _write_topn_lines(
+        f"[Top {len(entries)} by Data freq]\n",
+        entries,
+        total_primary=total_data,
+        other_vector=model_vec,
+        total_other=total_model,
+        primary_label="data",
+        other_label="model",
+        out_file=out_file,
+    )
+    return entries
 
 
 def print_top_n_patterns_by_model(
@@ -66,30 +118,25 @@ def print_top_n_patterns_by_model(
     id_to_seq: List[str],
     top_n: int,
     out_file: str,
-) -> None:
+) -> List[shared_utils.TopNEntry]:
     """Write top-N model patterns alongside data frequencies."""
 
-    top_n = min(top_n, model_vec.numel())
-    if top_n <= 0:
-        return
-    model_cpu = model_vec.detach().cpu()
-    data_cpu = data_vec.detach().cpu()
-    total_model = float(model_cpu.sum().item())
-    total_data = float(data_cpu.sum().item())
-
-    values, indices = torch.topk(model_cpu, top_n)
-    lines = [f"[Top {top_n} by Model freq]\n"]
-    for val, idx in zip(values.tolist(), indices.tolist()):
-        if val <= 0:
-            continue
-        seq = id_to_seq[idx]
-        data_val = data_cpu[idx].item()
-        rate_m = (val / (total_model + 1e-12)) * 100.0
-        rate_d = (data_val / (total_data + 1e-12)) * 100.0
-        lines.append(
-            f"  {seq}, model={val:.2f} ({rate_m:.2f}%), data={data_val:.2f} ({rate_d:.2f}%)\n"
-        )
-    _write_lines(out_file, lines)
+    entries = _topn_entries(model_vec, id_to_seq, top_n, source="model")
+    if not entries:
+        return []
+    total_model = float(model_vec.detach().cpu().sum().item())
+    total_data = float(data_vec.detach().cpu().sum().item())
+    _write_topn_lines(
+        f"[Top {len(entries)} by Model freq]\n",
+        entries,
+        total_primary=total_model,
+        other_vector=data_vec,
+        total_other=total_data,
+        primary_label="model",
+        other_label="data",
+        out_file=out_file,
+    )
+    return entries
 
 
 def print_distribution_comparison_singleBeta(
