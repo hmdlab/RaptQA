@@ -131,3 +131,16 @@ recycle_buffer_shards = true
 - Buffer Shard あり / なし、GPU サンプリング有効 / 無効の4パターンを回す単体テスト（`tests/test_sampling_resources.py`）を維持し、回帰前には GPU ノードでの統合テスト（`python -m selex_rbm.cli.train --config ... recycle_buffer_shards=true`）を実施すること。
 - QUBO シミュレータ (`selex_rbm.cli.qubo`, `solver.mode = "simulated"`) は `simulation_device = "auto"` を既定とし、CUDA が利用可能かつ初期化できる場合は `cuda:0` を自動選択します。GPU が不可用・初期化失敗の場合は CPU へ即座にフォールバックします。常に CPU を使いたい環境では TOML や CLI で `simulation_device = "cpu"` を指定してください。Resolved config / summary へ最終的なデバイスが記録されます。
 - QUBO ソリューションの近傍マッチングは RapidFuzz `cdist` をチャンク化して実行します。チャンクサイズは `SELEX_RBM_QUBO_CDIST_CHUNK`（既定 2048）で調整可能ですが、過度に大きくすると再びメモリ使用量が跳ね上がるので注意。
+
+## 4. データ共有ユーティリティ (`selex_rbm.data.shared`)
+
+Objective B の一環として、データ分割・Top-N 抽出・メタデータ整合性チェックを `selex_rbm.data.shared` に集約しました。トレーニング／評価コードからは `from selex_rbm.data import load_or_prepare_split` のように再エクスポート経由で利用できます。
+
+- **分割再現 (`load_or_prepare_split`)** — 既存の `split_info.json` を読み込み、存在しない場合は `prepare_train_test_split` と同じ処理で生成します。戻り値には `train_indices` / `test_indices`、`SplitMetadata`、警告を含む `ValidationReport` が含まれます。`report.passed` をアサートして差分検知を行い、警告が出た場合は `report.warnings` をログへ昇格させてください。
+- **メタデータ検証 (`validate_split_metadata`)** — データセットのソース CSV 名称やシーケンス数がメタデータと一致するか確認します。RAPT3 など長期運用データセットではファイル改名が即座に検知できるよう、サービス層でこの結果を INFO/WARN ログとして出力します。
+- **Top-N ランキング (`top_n_sequences`)** — トレーニング報告 (`print_top_n_patterns*`) と評価エンジンの両方がこの関数を経由します。安定ソート（read count 降順 + 元の出現順）で順位付けされ、`TopNEntry` には `dataset_index` と `read_count` が保持されます。新しい可視化を追加する際はこの構造体をそのまま受け渡すとフォーマット差異が生まれません。
+- **カウントテンソル (`counts_tensor`)** / **重みベクトル (`sequence_weight_vector`)** — GPU キャッシュ挙動を維持したまま、評価・報告両方で共通化しました。`CountsTensorError` / `SharedSplitError` をキャッチしてログへ流せるようにすることで、下層の RuntimeError を利用者へ直接漏らさないようになっています。
+
+> **テストガイドライン**
+> - 新規ロジックを追加する際は `tests/data/test_shared_*` 系のキャラクタリゼーションテストを更新し、既存の回帰を破壊しないことを必ず確認してください。
+> - サービス層の利用箇所（例: `DatasetService.build`）へ変更を加えた場合は `tests/training_services/test_dataset_service.py` を併せて変更し、shared API を通ることを明示的に検証します。

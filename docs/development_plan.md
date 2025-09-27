@@ -61,7 +61,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [ ] **Evaluation engine decomposition:** plan how `eval/engine.py` (≈790 LOC) and `eval/metrics.py` (≈550 LOC) split across shared helpers vs evaluation services so Objective B mirrors the training modularisation effort.
 - [x] **Shared data helpers:** design + implement `selex_rbm/data/shared.py` (split persistence, top-N selection, metadata validation) with explicit type hints. _Status (2025-09-27)_: Helper module landed with validation reports and `TopNEntry` abstraction consumed by training/eval paths.
 - [x] **Regression tests:** add characterization tests ensuring legacy split reproducibility and evaluation metrics parity; include fixtures for RAPT3 and toy datasets. _Status (2025-09-27)_: Added `tests/data/test_shared_*`, `tests/eval/test_topn_integration.py`, and `tests/training/test_reporting_shared.py`.
-- [ ] **Doc sync:** refresh `docs/rapt3_production_validation.md` and developer guide §3 with new helper usage; mention in README workflow.
+- [x] **Doc sync:** refresh `docs/rapt3_production_validation.md` and developer guide §3 with new helper usage; mention in README workflow. _Status (2025-09-27)_: Runbook now references `load_or_prepare_split` parity checks、developer guide §4 に shared helper 指針を追加し、`docs/README.md` へワークフロー概要を追記。
 
 ### Objective C – Sampler Scalability, Adaptive VRAM Fallback & Simulated Annealing
 - [ ] **Threshold policy:** define VRAM thresholds, sampling cache size heuristics, and logging schema; document in RFC + `docs/performance_notes.md`.
@@ -102,6 +102,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-27 | Documented shared helper workflows in RAPT3 runbook + developer guide and reran shared Top-N/split tests. | `PYTHONPATH=. pytest tests/data/test_shared_topn_and_weights.py tests/eval/test_topn_integration.py` |
 | 2025-09-27 | Reviewed shared data helper implementation, corrected Top-N test assertions, and verified integration wiring for training/eval services. | `PYTHONPATH=. pytest tests/data tests/eval tests/training/test_reporting_shared.py tests/training_services/test_dataset_service.py`; `PYTHONPATH=. pytest` |
 | 2025-09-27 | Documented shared data utility plan (`docs/shared_data_utility_plan.md`) and outlined characterization tests/checklist for Objective B. | `PYTHONPATH=. pytest -q` |
 | 2025-09-26 | Extracted dataset prep into `DatasetService.build` and moved sampling caches to `SamplerService.prepare`, keeping Trainer flag defaulting to legacy path. | `PYTHONPATH=. pytest -q` |

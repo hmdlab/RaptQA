@@ -9,6 +9,20 @@ plan and should be kept in sync with the release readiness checklist.
 - Sequence length mode: 40 nt
 - Number of unique sequences: 117,423
 - Total weighted records: 125,156 across rounds `[3, 4, 5, 6]`
+- Split management: always access train/test sets via `selex_rbm.data.shared.load_or_prepare_split`, which reproduces the legacy `split_info.json` semantics and surfaces validation warnings (dataset file drift, cardinality mismatch). Example parity check:
+  ```bash
+  python - <<'PY'
+  from pathlib import Path
+  from selex_rbm.data import RnaSeqBetaDataset, shared
+
+  dataset = RnaSeqBetaDataset("data/RAPT3/processed/counts")
+  split_path = Path("data/RAPT3/processed/counts/split_info.json")
+  result = shared.load_or_prepare_split(dataset, split_path, test_fraction=0.1, random_seed=1234)
+  assert result.report.passed, result.report.warnings
+  print(f"train={len(result.train_indices)} test={len(result.test_indices)}")
+  PY
+  ```
+- Top-N reporting: use `shared.top_n_sequences` (training/evaluation already depend on it) when comparing against the legacy artefacts to ensure identical ordering/tie-breaking.
 - Legacy artefacts for comparison: `/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM/RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.0005_l1_0.0_betaReg1e-06_div0.0_nonNegTrue_actSparse0.0_actTarget0_epMain200000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse`
 
 ## Configuration

@@ -102,6 +102,10 @@ artifacts/
   nightly/YYYYMMDD/        # テストスイートの証跡
 ```
 
+> **共有データユーティリティ**
+> - `selex_rbm.data.shared.load_or_prepare_split` を経由して `split_info.json` を扱うと、トレーニングと評価の両方で共通のメタデータ検証・警告が有効になります。
+> - Top-N 可視化や報告では `selex_rbm.data.shared.top_n_sequences` を利用するとソート順・tie break が揃い、`TopNEntry` 構造体に `dataset_index` 等の補助情報が付与されます。
+
 ### 3.1 収録データセット
 | データセット | ラウンド数 | FASTQ | 備考 |
 |--------------|:---------:|:-----:|------|
