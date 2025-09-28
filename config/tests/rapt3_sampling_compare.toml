@@ -1,0 +1,12 @@
+data_dir = "./data/RAPT3/processed/counts"
+checkpoint_dir = "./RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.0005_l1_0.0_betaReg1e-06_div0.0_nonNegTrue_actSparse0.0_actTarget0_epMain200000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+epoch = 200000
+beta_index = -1
+num_samples = 50000
+top_x = 1000
+top_y = 10
+burn_in = 200
+csv_encoding = "utf-8-sig"
+save_config_copy = true
+ignore_g = false
+sampler_mode = "gibbs"

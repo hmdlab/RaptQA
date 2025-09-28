@@ -32,10 +32,14 @@
 - Gibbs vs annealing comparison (`python -m scripts.performance.compare_sampling_modes --config config/tests/toy_sampling.toml`):
   - Top-200 overlap on `toy_data_10` was 0 (Gibbs total count 224 vs annealing 269), indicating the annealing
     sampler explores additional sequences under the same sample budget.
-  - Reducing to Top-50 yielded the same pattern (0 overlap; totals 72 vs 102). Follow-up: rerun on RAPT3
-    checkpoints and quantify enrichment metrics before adjusting schedules. RAPT3 run currently blocked by
-    missing `checkpoint_epoch_200000.pth` under
-    `RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.0005_l1_0.0_betaReg1e-06_div0.0_nonNegTrue_actSparse0.0_actTarget0_epMain200000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/`.
+  - Reducing to Top-50 yielded the same pattern (0 overlap; totals 72 vs 102). A deeper RAPT3 test is now
+    available using a freshly generated 200-epoch checkpoint (see below).
+- RAPT3 comparison (local checkpoint `checkpoint_epoch_150.pth` generated 2025-09-28): Gibbs vs annealing on
+  50k samples
+  - Top-1000 overlap: 164 sequences (16.4%). Annealing total counts 9,603 vs Gibbs 1,523; mean count delta −41.6
+    (annealing assigns higher frequency to shared sequences).
+  - Top-200 overlap: 98 sequences (49.0%). Annealing total counts 8,153 vs Gibbs 667. Many motif variants appear
+    exclusively in annealing outputs, suggesting deeper exploration when temperature schedule is applied.
 
 ### Benchmarks (2025-09-28)
 - `config/tests/toy_lowmem_policy.toml` (CPU): 3 main epochs with chunk candidates (`[4]`) completed in **35.7 s** (max RSS ≈ **716 MiB**). VRAM guard remained within threshold on CPU, confirming no spurious chunking despite aggressive sampler headroom (warning-free run).
