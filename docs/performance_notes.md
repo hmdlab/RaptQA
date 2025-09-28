@@ -34,6 +34,8 @@
     sampler explores additional sequences under the same sample budget.
   - Reducing to Top-50 yielded the same pattern (0 overlap; totals 72 vs 102). A deeper RAPT3 test is now
     available using a freshly generated 200-epoch checkpoint (see below).
+  - Summary JSON now records reference coverage and KL divergence between Gibbs/annealing distributions; toy run
+    shows coverage≈1% because the round counts are dominated by sequences not sampled within 50 draws.
 - RAPT3 comparison (local checkpoint `checkpoint_epoch_150.pth` generated 2025-09-28): Gibbs vs annealing on
   50k samples
   - Top-1000 overlap: 164 sequences (16.4%). Annealing total counts 9,603 vs Gibbs 1,523; mean count delta −41.6

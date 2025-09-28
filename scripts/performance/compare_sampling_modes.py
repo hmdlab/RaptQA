@@ -5,16 +5,16 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Optional
+from typing import Dict, Optional
 
 from selex_rbm.sampling import (
     SamplingComparison,
     SamplingEngine,
     SampleRunConfig,
     compare_top_sequences,
+    load_reference_counts,
     load_sample_config,
     load_top_sequences,
-    run_from_config,
 )
 
 
@@ -84,6 +84,20 @@ def _make_engine(cfg: SampleRunConfig) -> SamplingEngine:
     return SamplingEngine(cfg)
 
 
+def _load_reference_counts(cfg: SampleRunConfig, metadata_path: Path) -> Optional[Dict[str, float]]:
+    try:
+        meta = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    round_csv = meta.get("round_csv")
+    if not round_csv:
+        return None
+    csv_path = Path(cfg.data_dir) / round_csv
+    if not csv_path.exists():
+        return None
+    return load_reference_counts(csv_path)
+
+
 def _comparison_summary(
     gibbs_csv: Path,
     anneal_csv: Path,
@@ -106,6 +120,9 @@ def _comparison_summary(
         "intersection_details": comparison.intersection_details,
         "only_gibbs": comparison.only_gibbs,
         "only_annealing": comparison.only_annealing,
+        "gibbs_reference_coverage": comparison.gibbs_reference_coverage,
+        "annealing_reference_coverage": comparison.annealing_reference_coverage,
+        "kl_divergence": comparison.kl_divergence,
     }
 
 
@@ -135,7 +152,14 @@ def main() -> int:
     gibbs_top = load_top_sequences(gibbs_result.csv_path, limit=top_x)
     anneal_top = load_top_sequences(anneal_result.csv_path, limit=top_x)
 
-    comparison = compare_top_sequences(gibbs_top, anneal_top, top_x=top_x)
+    reference_counts = _load_reference_counts(gibbs_cfg, gibbs_result.metadata_path)
+
+    comparison = compare_top_sequences(
+        gibbs_top,
+        anneal_top,
+        top_x=top_x,
+        reference_counts=reference_counts,
+    )
 
     summary = _comparison_summary(
         gibbs_result.csv_path,

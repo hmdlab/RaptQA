@@ -76,6 +76,8 @@ python -m selex_rbm.cli.sample --config config/reference/rapt3_sampling.toml
 - 出力サンプルは CSV (`generated_sequences.csv`) とメタデータ JSON (`rbm_samples_*.json`) として `samples/` に保存されます。
 - Gibbs/annealing の比較は `python -m scripts.performance.compare_sampling_modes --config ...` を使用すると
   top-X シーケンスの重複率やカウント差分が `comparison_summary.json` に出力されます。
+  出力には重み付きカバレッジ（ラウンド read count に対する割合）と KL ダイバージェンスも含まれ、
+  サンプラー探索範囲の違いを定量化できます。
 
 ### 2.5 QUBO 生成 (`selex_rbm.cli.qubo`)
 ```bash

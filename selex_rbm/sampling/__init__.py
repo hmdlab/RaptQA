@@ -5,7 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from .annealing import AnnealingSchedule, default_schedule, simulated_annealing_samples
-from .compare import SamplingComparison, compare_top_sequences, load_top_sequences
+from .compare import (
+    SamplingComparison,
+    compare_top_sequences,
+    load_reference_counts,
+    load_top_sequences,
+)
 from .config import SampleRunConfig, load_sample_config, serialise_sample_config
 from .engine import SamplingEngine, SamplingResult
 
@@ -28,5 +33,6 @@ __all__ = [
     "simulated_annealing_samples",
     "SamplingComparison",
     "compare_top_sequences",
+    "load_reference_counts",
     "load_top_sequences",
 ]
