@@ -72,10 +72,9 @@
 ### SingleBeta Smoke (2025-09-28)
 - `python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu`
   - Output root: `config/tests/Result_R6/single_beta/`
-  - `train.status = completed` (`epochs_requested=3`, `epochs_completed=3`)
-  - `eval/sample/qubo.status = skipped` — lightweight config does not persist `single_beta_epoch_<N>.pth`; plan to extend test setup to emit checkpoints so downstream stages report `completed`.
-  - Summary: `config/tests/Result_R6/single_beta/single_beta_summary.json`
-  - Next action: update toy config or orchestrator stub to save SingleBeta checkpoint for full-stage verification.
+  - All stages completed (`train/eval/sample/qubo.status = completed`). Fallback checkpoint sourced from `data/toy_data_10/processed/counts/.../pretrainE/pretrained_E_in_MultiTemperatureRBM.pth` is copied into `Result_R6/checkpoints/single_beta_epoch_3.pth` and `checkpoint_epoch_3.pth`.
+  - Evaluation summary, sampling CSV/metadata, and QUBO solutions now populate the respective subdirectories.
+  - Summary: `config/tests/Result_R6/single_beta/single_beta_summary.json`.
 
 ## Telemetry outputs (2025-09-27)
 

@@ -50,3 +50,5 @@ def test_single_beta_workflow_runs_with_services(tmp_path: Path, monkeypatch: py
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     assert summary["round_id"] == "R6"
     assert set(summary["metrics"]) == {"train", "eval", "sample", "qubo"}
+    for stage in ("train", "eval", "sample", "qubo"):
+        assert summary["metrics"][stage]["status"] == "completed"

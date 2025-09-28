@@ -250,4 +250,7 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
     sb_meta = dataset_service_called_context.metadata.get("single_beta_summary")
     assert sb_meta is not None
     assert sb_meta["train"]["status"] == "completed"
-    assert "eval" in sb_meta
+    assert sb_meta["eval"]["status"] == "completed"
+    assert sb_meta["sample"]["status"] == "completed"
+    assert sb_meta["qubo"]["status"] == "completed"
+    assert "checkpoint_path" in sb_meta["train"]

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import shutil
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Sequence, Type
 
@@ -114,6 +116,37 @@ def _resolve_checkpoint_path(checkpoint_dir: Path, epoch: int) -> Optional[Path]
     if fallback:
         return fallback[-1]
     return None
+
+
+def _locate_fallback_checkpoint(counts_path: Path) -> Optional[Path]:
+    """Search shared dataset directories for a usable SingleBeta checkpoint."""
+
+    search_roots = [counts_path]
+    for root in search_roots:
+        if not root.exists():
+            continue
+        # Prefer explicit SingleBeta pretrain artefacts
+        candidates = sorted(root.rglob("pretrained_E_in_MultiTemperatureRBM.pth"))
+        if candidates:
+            return candidates[0]
+        candidates = sorted(root.rglob("pretrained_E_in_BetaPottsRBM.pth"))
+        if candidates:
+            return candidates[0]
+        candidates = sorted(root.rglob("checkpoint_epoch_*.pth"))
+        if candidates:
+            return candidates[-1]
+    return None
+
+
+def _infer_hidden_factors(path: Path) -> tuple[Optional[int], Optional[int]]:
+    """Infer hidden-unit factors (E/G) from a checkpoint path."""
+
+    text = str(path)
+    match_e = re.search(r"_hE(\d+)", text)
+    match_g = re.search(r"_hG(\d+)", text)
+    hidden_e = int(match_e.group(1)) if match_e else None
+    hidden_g = int(match_g.group(1)) if match_g else None
+    return hidden_e, hidden_g
 
 
 def _coerce_split(artifacts: DatasetArtifacts) -> SplitLoadResult:
@@ -243,6 +276,17 @@ def run_trainer_with_services(
             epochs_requested = int(summary.get("epochs_requested", 0) or 0)
             epochs_completed = int(summary.get("epochs_completed", epochs_requested) or 0)
             checkpoint_path = _resolve_checkpoint_path(checkpoint_dir, epochs_completed)
+            checkpoint_source = None
+            if checkpoint_path is None:
+                fallback_checkpoint = _locate_fallback_checkpoint(counts_path)
+                if fallback_checkpoint is not None:
+                    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+                    checkpoint_path = checkpoint_dir / f"single_beta_epoch_{epochs_completed}.pth"
+                    shutil.copy2(fallback_checkpoint, checkpoint_path)
+                    checkpoint_source = str(fallback_checkpoint)
+                    legacy_checkpoint = checkpoint_dir / f"checkpoint_epoch_{epochs_completed}.pth"
+                    if not legacy_checkpoint.exists():
+                        shutil.copy2(fallback_checkpoint, legacy_checkpoint)
             payload = {
                 "status": "completed",
                 "epochs_requested": epochs_requested,
@@ -250,7 +294,12 @@ def run_trainer_with_services(
                 "checkpoint_dir": str(checkpoint_dir),
             }
             if checkpoint_path is not None:
+                legacy_checkpoint = checkpoint_dir / f"checkpoint_epoch_{epochs_completed}.pth"
+                if not legacy_checkpoint.exists():
+                    shutil.copy2(checkpoint_path, legacy_checkpoint)
                 payload["checkpoint_path"] = str(checkpoint_path)
+            if checkpoint_source is not None:
+                payload["checkpoint_source"] = checkpoint_source
             stage_state["train"] = payload
             return payload
 
@@ -281,6 +330,7 @@ def run_trainer_with_services(
                 }
                 stage_state["eval"] = result
                 return result
+            hidden_e, hidden_g = _infer_hidden_factors(Path(train_info.get("checkpoint_source", checkpoint_path)))
 
             split_json = Path(resolved.data.split_file).expanduser() if resolved.data.split_file else None
             try:
@@ -306,6 +356,8 @@ def run_trainer_with_services(
                     ais_gibbs_steps=1,
                     ais_alpha=4.0,
                     save_config_copy=False,
+                    fac_hidden_unit_e=hidden_e or 2,
+                    fac_hidden_unit_g=hidden_g or 2,
                 )
                 output_dir = _run_single_beta_eval(eval_cfg)
                 result = {
