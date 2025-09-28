@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import pytest
 import torch
 
 from selex_rbm.config import SingleBetaRuntimeConfig, TrainingConfig
@@ -77,7 +78,37 @@ def _make_sampler_artifacts() -> SamplerArtifacts:
     )
 
 
-def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path) -> None:
+def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import selex_rbm.training.services.orchestrator as orchestrator
+
+    result_root = tmp_path / "Result_round1"
+    checkpoint_dir = result_root / "checkpoints"
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    fake_checkpoint = checkpoint_dir / "single_beta_epoch_0.pth"
+    fake_checkpoint.write_text("stub")
+
+    def _stub_eval(cfg):
+        out_dir = cfg.output_dir or (result_root / "single_beta" / "eval")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "metrics_summary.csv").write_text("metric,value\n")
+        return out_dir
+
+    def _stub_sampling(cfg):
+        out_dir = cfg.output_dir or (result_root / "single_beta" / "samples")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "samples.csv").write_text("seq,count\n")
+        return out_dir
+
+    def _stub_qubo(cfg):
+        out_dir = cfg.output_dir or (result_root / "single_beta" / "qubo")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "qubo_results.json").write_text("{}\n")
+        return out_dir
+
+    monkeypatch.setattr(orchestrator, "_run_single_beta_eval", _stub_eval)
+    monkeypatch.setattr(orchestrator, "_run_single_beta_sampling", _stub_sampling)
+    monkeypatch.setattr(orchestrator, "_run_single_beta_qubo", _stub_qubo)
+
     cfg = TrainingConfig()
     cfg.runtime.device = "cpu"
     cfg.runtime.use_trainer_services = True
@@ -211,9 +242,12 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path) -> None:
     assert isinstance(main_loop_calls.get("context"), TrainingRunContext)
     assert main_loop_calls["dataset"] is dataset_artifacts
     assert main_loop_calls["sampler"] is sampler_artifacts
-    summary_dir = tmp_path / "single_beta"
+    summary_dir = result_root / "single_beta"
     assert summary_dir.exists()
     assert (summary_dir / "single_beta_summary.json").exists()
     dataset_service_called_context = FakeDatasetService.last_context
     assert dataset_service_called_context is not None
-    assert dataset_service_called_context.metadata.get("single_beta_summary") is not None
+    sb_meta = dataset_service_called_context.metadata.get("single_beta_summary")
+    assert sb_meta is not None
+    assert sb_meta["train"]["status"] == "completed"
+    assert "eval" in sb_meta

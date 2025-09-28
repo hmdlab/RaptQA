@@ -10,6 +10,9 @@ import torch
 from selex_rbm.config import TrainingConfig
 from selex_rbm.data import SplitMetadata
 from selex_rbm.data.shared import SplitLoadResult, ValidationReport
+from selex_rbm.eval import EvalRunConfig, discover_single_checkpoint, run_from_config as run_eval_from_config
+from selex_rbm.qubo import QuboRunConfig, run_from_config as run_qubo_from_config
+from selex_rbm.qubo.config import SolverConfig
 from selex_rbm.training.config import resolve_training_config
 from selex_rbm.training.services.context import TrainingRunContext, TrainingServicesContext
 from selex_rbm.training.services.dataset import DatasetArtifacts, DatasetService
@@ -27,6 +30,7 @@ from selex_rbm.training.services.single_beta import (
 )
 from selex_rbm.training.services.sampler import SamplerService
 from selex_rbm.training.services.annealing import TemperatureScheduleSpec
+from selex_rbm.sampling import SampleRunConfig, run_from_config as run_sampling_from_config
 from selex_rbm.utils import normalise_device
 
 DEFAULT_GUARD_CONFIG = VRAMGuardConfig(
@@ -37,10 +41,79 @@ DEFAULT_GUARD_CONFIG = VRAMGuardConfig(
 )
 
 
+def _run_single_beta_eval(cfg: EvalRunConfig) -> Path:
+    """Execute the evaluation stage for the SingleBeta workflow."""
+
+    return run_eval_from_config(cfg)
+
+
+def _run_single_beta_sampling(cfg: SampleRunConfig) -> Path:
+    """Execute the sampling stage for the SingleBeta workflow."""
+
+    return run_sampling_from_config(cfg)
+
+
+def _run_single_beta_qubo(cfg: QuboRunConfig) -> Path:
+    """Execute the QUBO stage for the SingleBeta workflow."""
+
+    return run_qubo_from_config(cfg)
+
+
 def _default_output_dir(config: TrainingConfig) -> Path:
     if config.runtime.config_path:
         return Path(config.runtime.config_path).resolve().parent
     return Path.cwd()
+
+
+def _prepare_single_beta_root(base_output: Path, cfg: SingleBetaConfig) -> Dict[str, Path]:
+    """Return important directories required for the SingleBeta workflow."""
+
+    suffix = cfg.output_suffix or cfg.round_id or "single_beta"
+    expected_suffix = f"Result_{suffix}"
+    result_root = base_output
+    if result_root.name != expected_suffix:
+        result_root = base_output / expected_suffix
+    result_root.mkdir(parents=True, exist_ok=True)
+
+    single_beta_root = result_root / "single_beta"
+    single_beta_root.mkdir(parents=True, exist_ok=True)
+
+    checkpoint_dir = result_root / "checkpoints"
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+
+    eval_dir = single_beta_root / "eval"
+    sample_dir = single_beta_root / "samples"
+    qubo_dir = single_beta_root / "qubo"
+    logs_dir = single_beta_root / "logs"
+
+    return {
+        "result_root": result_root,
+        "single_beta_root": single_beta_root,
+        "checkpoint_dir": checkpoint_dir,
+        "eval_dir": eval_dir,
+        "sample_dir": sample_dir,
+        "qubo_dir": qubo_dir,
+        "logs_dir": logs_dir,
+    }
+
+
+def _resolve_checkpoint_path(checkpoint_dir: Path, epoch: int) -> Optional[Path]:
+    """Discover a checkpoint path suitable for SingleBeta evaluation."""
+
+    specific = checkpoint_dir / f"single_beta_epoch_{epoch}.pth"
+    if specific.exists():
+        return specific
+    candidates = sorted(checkpoint_dir.glob("single_beta_epoch_*.pth"))
+    if candidates:
+        return candidates[-1]
+    try:
+        return discover_single_checkpoint(checkpoint_dir)
+    except FileNotFoundError:
+        pass
+    fallback = sorted(checkpoint_dir.glob("checkpoint_epoch_*.pth"))
+    if fallback:
+        return fallback[-1]
+    return None
 
 
 def _coerce_split(artifacts: DatasetArtifacts) -> SplitLoadResult:
@@ -156,31 +229,223 @@ def run_trainer_with_services(
             output_suffix=sb_runtime.output_suffix or sb_runtime.round_id,
             inherit_eval=sb_runtime.inherit_eval,
         )
+        path_bundle = _prepare_single_beta_root(diagnostics_output, single_beta_cfg)
         adapter = SingleBetaWorkflowAdapter(
             config=single_beta_cfg,
-            output_dir=diagnostics_output,
+            output_dir=path_bundle["result_root"],
             summary_writer=write_single_beta_summary,
         )
 
-        def _collect_train(**_: Any) -> Dict[str, Any]:
-            return {
-                "epochs_completed": summary.get("epochs_completed"),
-                "epochs_requested": summary.get("epochs_requested"),
+        stage_state: Dict[str, Any] = {}
+
+        def _train_stage(**_: Any) -> Dict[str, Any]:
+            checkpoint_dir = path_bundle["checkpoint_dir"]
+            epochs_requested = int(summary.get("epochs_requested", 0) or 0)
+            epochs_completed = int(summary.get("epochs_completed", epochs_requested) or 0)
+            checkpoint_path = _resolve_checkpoint_path(checkpoint_dir, epochs_completed)
+            payload = {
+                "status": "completed",
+                "epochs_requested": epochs_requested,
+                "epochs_completed": epochs_completed,
+                "checkpoint_dir": str(checkpoint_dir),
             }
+            if checkpoint_path is not None:
+                payload["checkpoint_path"] = str(checkpoint_path)
+            stage_state["train"] = payload
+            return payload
 
-        def _noop_stage(name: str) -> Callable[..., Dict[str, Any]]:
-            def _inner(**_: Any) -> Dict[str, Any]:
-                return {"status": "skipped", "stage": name}
+        def _should_inherit(directory: Path) -> bool:
+            if not single_beta_cfg.inherit_eval:
+                return False
+            if not directory.exists():
+                return False
+            return any(directory.iterdir())
 
-            return _inner
+        def _eval_stage(**_: Any) -> Dict[str, Any]:
+            eval_dir = path_bundle["eval_dir"]
+            if _should_inherit(eval_dir):
+                result = {"status": "inherited", "output_dir": str(eval_dir)}
+                stage_state["eval"] = result
+                return result
+            eval_dir.mkdir(parents=True, exist_ok=True)
+            train_info = stage_state.get("train", {})
+            checkpoint_dir = Path(train_info.get("checkpoint_dir", path_bundle["checkpoint_dir"]))
+            checkpoint_epoch = int(train_info.get("epochs_completed", 0) or 0)
+            checkpoint_path_str = train_info.get("checkpoint_path")
+            checkpoint_path = Path(checkpoint_path_str) if checkpoint_path_str else _resolve_checkpoint_path(checkpoint_dir, checkpoint_epoch)
+            if checkpoint_path is None:
+                result = {
+                    "status": "skipped",
+                    "reason": "checkpoint_missing",
+                    "checkpoint_dir": str(checkpoint_dir),
+                }
+                stage_state["eval"] = result
+                return result
+
+            split_json = Path(resolved.data.split_file).expanduser() if resolved.data.split_file else None
+            try:
+                eval_cfg = EvalRunConfig(
+                    data_dir=counts_path,
+                    checkpoint_dir=checkpoint_dir,
+                    epoch=checkpoint_epoch,
+                    single_checkpoint=checkpoint_path,
+                    split_json=split_json,
+                    output_dir=eval_dir,
+                    summary_path=eval_dir / "evaluation_summary.txt",
+                    ignore_g=True,
+                    weighted_stats=True,
+                    unweighted_stats=True,
+                    top_n=50,
+                    overlap_max_n=100,
+                    num_samples=200,
+                    burn_in=20,
+                    seed=resolved.runtime.seed or 1234,
+                    compute_ais=False,
+                    ais_chains=10,
+                    ais_intermediates=50,
+                    ais_gibbs_steps=1,
+                    ais_alpha=4.0,
+                    save_config_copy=False,
+                )
+                output_dir = _run_single_beta_eval(eval_cfg)
+                result = {
+                    "status": "completed",
+                    "output_dir": str(output_dir),
+                    "checkpoint": str(checkpoint_path),
+                }
+            except Exception as exc:  # pragma: no cover - defensive path
+                result = {
+                    "status": "failed",
+                    "reason": "evaluation_error",
+                    "message": str(exc),
+                    "checkpoint": str(checkpoint_path),
+                }
+            stage_state["eval"] = result
+            return result
+
+        def _sampling_stage(**_: Any) -> Dict[str, Any]:
+            sample_dir = path_bundle["sample_dir"]
+            if _should_inherit(sample_dir):
+                result = {"status": "inherited", "output_dir": str(sample_dir)}
+                stage_state["sample"] = result
+                return result
+            sample_dir.mkdir(parents=True, exist_ok=True)
+            train_info = stage_state.get("train", {})
+            checkpoint_dir = Path(train_info.get("checkpoint_dir", path_bundle["checkpoint_dir"]))
+            checkpoint_epoch = int(train_info.get("epochs_completed", 0) or 0)
+            checkpoint_path_str = train_info.get("checkpoint_path")
+            checkpoint_path = Path(checkpoint_path_str) if checkpoint_path_str else _resolve_checkpoint_path(checkpoint_dir, checkpoint_epoch)
+            if checkpoint_path is None:
+                result = {
+                    "status": "skipped",
+                    "reason": "checkpoint_missing",
+                    "checkpoint_dir": str(checkpoint_dir),
+                }
+                stage_state["sample"] = result
+                return result
+
+            sample_cfg = SampleRunConfig(
+                data_dir=counts_path,
+                checkpoint_dir=checkpoint_dir,
+                epoch=checkpoint_epoch,
+                beta_index=-1,
+                num_samples=5000,
+                top_x=200,
+                top_y=10,
+                burn_in=50,
+                csv_encoding="utf-8-sig",
+                output_dir=sample_dir,
+                save_config_copy=False,
+                sampler_mode="gibbs",
+                annealing_temperatures=None,
+                annealing_steps_per_temp=10,
+                annealing_burn_in=None,
+                ignore_g=True,
+            )
+            try:
+                output_dir = _run_single_beta_sampling(sample_cfg)
+                result = {
+                    "status": "completed",
+                    "output_dir": str(output_dir),
+                }
+            except Exception as exc:  # pragma: no cover - defensive path
+                result = {
+                    "status": "failed",
+                    "reason": "sampling_error",
+                    "message": str(exc),
+                }
+            stage_state["sample"] = result
+            return result
+
+        def _qubo_stage(**_: Any) -> Dict[str, Any]:
+            qubo_dir = path_bundle["qubo_dir"]
+            if _should_inherit(qubo_dir):
+                result = {"status": "inherited", "output_dir": str(qubo_dir)}
+                stage_state["qubo"] = result
+                return result
+            qubo_dir.mkdir(parents=True, exist_ok=True)
+            train_info = stage_state.get("train", {})
+            checkpoint_dir = Path(train_info.get("checkpoint_dir", path_bundle["checkpoint_dir"]))
+            checkpoint_epoch = int(train_info.get("epochs_completed", 0) or 0)
+            checkpoint_path_str = train_info.get("checkpoint_path")
+            checkpoint_path = Path(checkpoint_path_str) if checkpoint_path_str else _resolve_checkpoint_path(checkpoint_dir, checkpoint_epoch)
+            if checkpoint_path is None:
+                result = {
+                    "status": "skipped",
+                    "reason": "checkpoint_missing",
+                    "checkpoint_dir": str(checkpoint_dir),
+                }
+                stage_state["qubo"] = result
+                return result
+
+            qubo_cfg = QuboRunConfig(
+                data_dir=counts_path,
+                checkpoint_dir=checkpoint_dir,
+                epoch=checkpoint_epoch,
+                output_dir=qubo_dir,
+            )
+            qubo_cfg.top_k = 200
+            qubo_cfg.near_k = 10
+            qubo_cfg.seed = resolved.runtime.seed or 1234
+            qubo_cfg.solver = SolverConfig(
+                mode="simulated",
+                token=None,
+                simulation_samples=500,
+                simulation_device="cpu",
+                fixstars_num_gpus=None,
+                fixstars_num_outputs=None,
+                fujitsu_time_limit_sec=None,
+                fujitsu_one_way_one_hot=None,
+            )
+            try:
+                output_dir = _run_single_beta_qubo(qubo_cfg)
+                result = {
+                    "status": "completed",
+                    "output_dir": str(output_dir),
+                }
+            except Exception as exc:  # pragma: no cover - defensive path
+                result = {
+                    "status": "failed",
+                    "reason": "qubo_error",
+                    "message": str(exc),
+                }
+            stage_state["qubo"] = result
+            return result
+
+        ctx_payload: Dict[str, Any] = {
+            "run_id": context.metadata.get("run_id"),
+            "result_root": str(path_bundle["result_root"]),
+        }
 
         single_beta_summary = adapter.run(
-            train_callable=_collect_train,
-            eval_callable=_noop_stage("eval"),
-            sample_callable=_noop_stage("sample"),
-            qubo_callable=_noop_stage("qubo"),
+            train_callable=_train_stage,
+            eval_callable=_eval_stage,
+            sample_callable=_sampling_stage,
+            qubo_callable=_qubo_stage,
+            context=ctx_payload,
         )
-        context.metadata["single_beta_summary"] = single_beta_summary
+        stage_state["summary"] = single_beta_summary
+        context.metadata["single_beta_summary"] = stage_state
 
     return summary
 
