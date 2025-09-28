@@ -144,3 +144,33 @@ def test_prepare_sampling_resources_fallback_to_cpu():
     assert sampling.test_loader is not None
     assert sampling.fallback_reason is not None
     assert "Forced test fallback" in sampling.fallback_reason
+
+
+def test_prepare_sampling_resources_low_memory_gpu(monkeypatch):
+    if not torch.cuda.is_available():
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+
+    class _Dataset(TinyDataset):
+        def to_gpu_tensors(self, device):  # type: ignore[override]
+            onehots = torch.stack([rec[0] for rec in self.records])
+            bidx = torch.stack([rec[1] for rec in self.records])
+            seq_ids = torch.tensor([rec[3] for rec in self.records])
+            return onehots, bidx, seq_ids
+
+    dataset = _Dataset(torch.device("cpu"))
+
+    monkeypatch.setattr(torch.cuda, "mem_get_info", lambda device=None: (8 * 1024 * 1024, 16 * 1024 * 1024))
+
+    sampling = prepare_sampling_resources(
+        dataset,
+        train_indices=[0],
+        test_indices=[1],
+        batch_size=1,
+        use_gpu_sampling=True,
+        device=torch.device("cuda:0"),
+        recycle_buffer_shards=False,
+    )
+
+    assert sampling.gpu is None
+    assert sampling.fallback_reason is not None
+    assert "policy" in sampling.fallback_reason

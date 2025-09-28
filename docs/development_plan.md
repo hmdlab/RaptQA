@@ -68,6 +68,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [x] **Implementation:** add automatic CPU fallback with structured log messages when thresholds hit; implement chunked `build_data_counts_map_gpu` fallback; ensure configuration knobs exposed in TOML. _Status (2025-09-28)_: Runtime config now accepts `[runtime.sampler_memory]` and `chunk_candidates`; trainer and services share the policy via `selex_rbm/training/heuristics.py`, with counts map chunking delegated to `VRAMResourceGuard` and `ChunkedCountsBuilder`.
 - [ ] **Simulated annealing sampler:** add temperature-scheduled sampler leveraging fallback path, expose CLI/config controls, and validate convergence against baseline RBM sampler on toy + RAPT3 datasets. _Exit_: design note + implementation merged with documented schedule presets.
 - [ ] **Validation:** create low-memory regression tests (monkeypatch `torch.cuda.mem_get_info`) and benchmark runs (toy + RAPT3 profile) to compare throughput/VRAM before vs after; capture results in `docs/performance_notes.md`.
+  - _Status (2025-09-28)_: Low-memory regression tests added (`tests/test_sampling_resources.py`) to monkeypatch `torch.cuda.mem_get_info` and assert sampler fallback/VRAM guard chunks; benchmark configs captured in `config/tests/*.toml`. Pending GPU profiling runs for throughput comparison.
 
 ### Objective D – Single-Round SingleBeta Workflow
 - [ ] **Requirements & schema:** specify supported inputs, config keys, CLI entry point (`selex_rbm.cli.train --single-beta`), and acceptance metrics; capture in design note ASAP.
@@ -103,6 +104,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
 | 2025-09-28 | Ran toy + RAPT3 tiny training benchmarks with new VRAM policy configs; captured timings and guard behaviour. | Python script invoking `Trainer(...)` for `toy_lowmem_policy` and `rapt3_tiny_smoke` |
+| 2025-09-28 | Added low-memory regression tests exercising sampler fallback and VRAM guard chunk decisions. | `PYTHONPATH=. pytest tests/test_sampling_resources.py tests/training_services/test_heuristics.py -q` |
 | 2025-09-28 | Wired sampler policy config + VRAM guard chunking into trainer/services; updated docs and config parsing. | `PYTHONPATH=. pytest tests/training_services/test_heuristics.py tests/test_sampling_resources.py tests/training/test_config_parsing.py tests/training_services/test_resource_guard_logic.py -q` |
 | 2025-09-28 | Implemented sampler VRAM policy helper with structured logging and tests; documented thresholds in RFC + performance notes. | `PYTHONPATH=. pytest tests/training_services/test_heuristics.py tests/test_sampling_resources.py -q` |
 | 2025-09-28 | Removed hard execution dates from current plan so pending work proceeds immediately as instructed. | Docs update only |
