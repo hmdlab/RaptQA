@@ -10,7 +10,45 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
-class SingleTemperatureRBM(nn.Module):
+class _BaseRBM(nn.Module):
+    """Shared scaffolding for RBM variants."""
+
+    def __init__(
+        self,
+        D: int,
+        Q: int,
+        hidden_units: int,
+        *,
+        l1_square_lambda: float = 0.0,
+        l1_lambda: float = 0.0,
+        reg_lambda: Optional[float] = None,
+    ) -> None:
+        super().__init__()
+        self.D = D
+        self.Q = Q
+        self.hidden_units = hidden_units
+        if reg_lambda is not None:
+            l1_square_lambda = reg_lambda
+        self.l1_square_lambda = l1_square_lambda
+        self.l1_lambda = l1_lambda
+
+    def l1_square_regularization(self) -> torch.Tensor:
+        if self.l1_square_lambda <= 0:
+            return torch.tensor(0.0, device=self.W.device)
+        W_abs = self.W.abs()
+        reg = (W_abs.sum(dim=(0, 1)) ** 2).sum()
+        return 0.5 * self.l1_square_lambda * reg
+
+    def l1_regularization(self) -> torch.Tensor:
+        if self.l1_lambda <= 0:
+            return torch.tensor(0.0, device=self.W.device)
+        return self.l1_lambda * self.W.abs().sum()
+
+    def regularization_loss(self) -> torch.Tensor:
+        return self.l1_square_regularization() + self.l1_regularization()
+
+
+class SingleTemperatureRBM(_BaseRBM):
     """Potts RBM with fixed beta=1."""
 
     def __init__(
@@ -22,14 +60,14 @@ class SingleTemperatureRBM(nn.Module):
         l1_lambda: float = 0.0,
         reg_lambda: Optional[float] = None,
     ):
-        super().__init__()
-        self.D = D
-        self.Q = Q
-        self.hidden_units = hidden_units
-        if reg_lambda is not None:
-            l1_square_lambda = reg_lambda
-        self.l1_square_lambda = l1_square_lambda
-        self.l1_lambda = l1_lambda
+        super().__init__(
+            D,
+            Q,
+            hidden_units,
+            l1_square_lambda=l1_square_lambda,
+            l1_lambda=l1_lambda,
+            reg_lambda=reg_lambda,
+        )
 
         scale = 0.1
         self.W = nn.Parameter(torch.randn(D, Q, hidden_units) * scale)
@@ -67,21 +105,6 @@ class SingleTemperatureRBM(nn.Module):
         lin = v @ W2d + self.b_h
         hidden_term = F.softplus(lin).sum(dim=1)
         return -(vbias_term + hidden_term)
-
-    def l1_square_regularization(self) -> torch.Tensor:
-        if self.l1_square_lambda <= 0:
-            return torch.tensor(0.0, device=self.W.device)
-        W_abs = self.W.abs()
-        reg = (W_abs.sum(dim=(0, 1)) ** 2).sum()
-        return 0.5 * self.l1_square_lambda * reg
-
-    def l1_regularization(self) -> torch.Tensor:
-        if self.l1_lambda <= 0:
-            return torch.tensor(0.0, device=self.W.device)
-        return self.l1_lambda * self.W.abs().sum()
-
-    def regularization_loss(self) -> torch.Tensor:
-        return self.l1_square_regularization() + self.l1_regularization()
 
 
 def single_temperature_cd_loss(
@@ -157,7 +180,7 @@ def collapse_beta_potts_to_single(
     return single
 
 
-class BetaSchedule(nn.Module):
+class TemperatureSchedule(nn.Module):
     def __init__(self, K: int):
         super().__init__()
         self.K = K
@@ -179,7 +202,7 @@ class BetaSchedule(nn.Module):
         return betas
 
 
-class MultiTemperatureRBM(nn.Module):
+class MultiTemperatureRBM(_BaseRBM):
     def __init__(
         self,
         D: int,
@@ -194,16 +217,16 @@ class MultiTemperatureRBM(nn.Module):
         use_non_negative: bool = False,
         reg_lambda: Optional[float] = None,
     ):
-        super().__init__()
-        self.D = D
-        self.Q = Q
-        self.hidden_units = hidden_units
+        super().__init__(
+            D,
+            Q,
+            hidden_units,
+            l1_square_lambda=l1_square_lambda,
+            l1_lambda=l1_lambda,
+            reg_lambda=reg_lambda,
+        )
         self.hidden_units_g = hidden_units_g or hidden_units
-        if reg_lambda is not None:
-            l1_square_lambda = reg_lambda
-        self.l1_square_lambda = l1_square_lambda
         self.beta_reg_lambda = beta_reg_lambda
-        self.l1_lambda = l1_lambda
         self.diversity_lambda = diversity_lambda
         self.use_non_negative = use_non_negative
         self.num_betas = num_betas
@@ -222,7 +245,7 @@ class MultiTemperatureRBM(nn.Module):
         self.U = nn.Parameter(torch.randn(D, Q, self.hidden_units_g) * scale)
         self.c_v = nn.Parameter(torch.zeros(D, Q))
         self.b_ht = nn.Parameter(-torch.ones(self.hidden_units_g))
-        self.beta_schedule = BetaSchedule(num_betas)
+        self.beta_schedule = TemperatureSchedule(num_betas)
 
     def sample_h(
         self, v: torch.Tensor, beta_idx: torch.Tensor
@@ -306,18 +329,6 @@ class MultiTemperatureRBM(nn.Module):
         else:
             return -(vbias_G + hidden_G)
 
-    def l1_square_regularization(self) -> torch.Tensor:
-        if self.l1_square_lambda <= 0:
-            return torch.tensor(0.0, device=self.W.device)
-        W_abs = self.W.abs()
-        reg = (W_abs.sum(dim=(0, 1)) ** 2).sum()
-        return 0.5 * self.l1_square_lambda * reg
-
-    def l1_regularization(self) -> torch.Tensor:
-        if self.l1_lambda <= 0:
-            return torch.tensor(0.0, device=self.W.device)
-        return self.l1_lambda * self.W.abs().sum()
-
     def diversity_loss(self) -> torch.Tensor:
         if self.diversity_lambda <= 0 or not self.use_E:
             return torch.tensor(0.0, device=self.W.device)
@@ -327,7 +338,7 @@ class MultiTemperatureRBM(nn.Module):
         return self.diversity_lambda * diff.abs().sum()
 
     def regularization_loss(self) -> torch.Tensor:
-        return self.l1_square_regularization() + self.l1_regularization() + self.diversity_loss()
+        return super().regularization_loss() + self.diversity_loss()
 
 
 def sample_from_rbm(
@@ -610,7 +621,7 @@ def compute_loss(
     pos_fe = rbm.free_energy(v_pos, beta_idx_pos)
     neg_fe = rbm.free_energy(v_neg, beta_idx_neg)
     contrastive_divergence = (pos_fe - neg_fe).mean()
-    reg_loss = rbm.l1_square_regularization() + rbm.l1_regularization() + rbm.diversity_loss()
+    reg_loss = rbm.regularization_loss()
     loss = contrastive_divergence + reg_loss
     recon_tensor = torch.tensor(0.0, device=v_pos.device)
     pl_tensor = torch.tensor(0.0, device=v_pos.device)
@@ -653,9 +664,13 @@ class BetaPottsRBM(MultiTemperatureRBM):  # pragma: no cover - shim
 
 single_beta_cd_loss = single_temperature_cd_loss
 
+# Backwards compatibility with legacy imports.
+BetaSchedule = TemperatureSchedule
+
 
 __all__ = [
     "SingleTemperatureRBM",
+    "TemperatureSchedule",
     "BetaSchedule",
     "MultiTemperatureRBM",
     "SingleBetaRBM",

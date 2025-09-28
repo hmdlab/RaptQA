@@ -27,9 +27,10 @@ Services RFC due 2025-10-03.
 3. **Metrics overlap:** After the shared random one-hot helper extraction, remaining duplication
    centres on reconstruction/pseudo likelihood wrappers and AIS utilities. Consolidating them behind
    `training.services.metrics` will reduce drift.
-4. **Naming debt:** `SingleTemperatureRBM` vs `MultiTemperatureRBM` still exposes temperature-specific naming.
-   Converging on `SingleTemperatureRBM` / `MultiTemperatureRBM` plus a shared base class will unblock
-   future schedule implementations.
+4. **Naming debt:** `SingleTemperatureRBM` vs `MultiTemperatureRBM` historically diverged on shared logic.
+   _Update (2025-09-28)_: `_BaseRBM` now centralises the shared contract and `TemperatureSchedule`
+   replaces the legacy `BetaSchedule` name (backed by a compatibility alias) so future schedule
+   implementations can evolve independently of the main classes.
 
 ## Proposed Decomposition (Objective A Alignment)
 
@@ -50,4 +51,3 @@ parity against the existing engine while we carve pieces out incrementally.
 3. Mirror the approach for evaluation (`eval.services.*`) so Objective B can share helpers without
    copying logic.
 4. Schedule RAPT3 short-run validation (≤50 epochs) once sampler service integration begins.
-

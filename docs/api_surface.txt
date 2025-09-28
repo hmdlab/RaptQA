@@ -369,6 +369,7 @@ selex_rbm.logging.checkpoints
 
 selex_rbm.models
   - MultiTemperatureRBM
+  - TemperatureSchedule
   - BetaSchedule
   - SingleTemperatureRBM
   - collapse_beta_potts_to_single

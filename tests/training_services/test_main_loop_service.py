@@ -12,7 +12,7 @@ from selex_rbm.training.services import DatasetArtifacts
 from selex_rbm.training.services.context import TrainingRunContext
 from selex_rbm.training.services.diagnostics import DiagnosticsService
 from selex_rbm.training.services.main_loop import MainLoopService
-from selex_rbm.training.services.resource_guard import VRAMDecision
+from selex_rbm.training.services.resource_guard import VRAMDecision, VRAMGuardConfig
 from selex_rbm.training.services.sampler import SamplerArtifacts
 from selex_rbm.training.sampling import SamplingResources
 
@@ -74,6 +74,13 @@ def _make_sampler_artifacts() -> SamplerArtifacts:
 class _StubGuard:
     def __init__(self) -> None:
         self.calls: List[int] = []
+        self.config = VRAMGuardConfig(
+            threshold_mib=1024,
+            soft_margin_mib=256,
+            retry=1,
+            fallback="cpu",
+            chunk_candidates=(512, 256),
+        )
 
     def evaluate(
         self,
