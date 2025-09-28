@@ -1,0 +1,7 @@
+[INFO] Copied config to artifacts/sampling_compare/20250928T095000Z/toy_batch/cool_annealing/toy_sampling.toml
+[INFO] Wrote resolved config to artifacts/sampling_compare/20250928T095000Z/toy_batch/cool_annealing/sample_config_resolved.toml
+[INFO] Using device: cuda:1
+[INFO] Selected round 8 (8R.csv), beta_idx=2
+[INFO] Using simulated annealing sampler: temps=1.8,1.2,0.9,0.7,0.5, steps_per_temp=6, burn_in=300
+[INFO] Saved CSV to artifacts/sampling_compare/20250928T095000Z/toy_batch/cool_annealing/rbm_samples_20250928_183528.csv
+[INFO] Saved metadata to artifacts/sampling_compare/20250928T095000Z/toy_batch/cool_annealing/rbm_samples_20250928_183528.json

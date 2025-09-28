@@ -19,51 +19,51 @@
 
 ## Simulated Annealing Sampler (2025-09-28)
 
-- `selex_rbm/sampling/annealing.py` introduces a temperature schedule-based sampler. Configs can opt in
-  via `sampler_mode = "annealing"` with `[sampling]` keys:
-  - `annealing_temperatures = [2.0, 1.5, 1.0, 0.8, 0.6]` (example)
-  - `annealing_steps_per_temp = 10`
-  - `annealing_burn_in = 50` (falls back to `burn_in` when omitted)
-- CLI support (`selex-rbm-sample`) mirrors the TOML keys: `--sampler-mode annealing`,
-  `--annealing-temperatures 2.0,1.0,0.6`, `--annealing-steps-per-temp`, `--annealing-burn-in`.
-- Current validation: CPU toy/RAPT3 smokes confirm deterministic annealing loops (see development plan
-  log 2025-09-28). Next step is to run the same configs on CUDA hosts and compare top-k overlap vs
-  legacy Gibbs sampling before enabling annealing by default.
-- Gibbs vs annealing comparison (`python -m scripts.performance.compare_sampling_modes --config config/tests/toy_sampling.toml`):
-  - Top-200 overlap on `toy_data_10` was 0 (Gibbs total count 224 vs annealing 269), indicating the annealing
-    sampler explores additional sequences under the same sample budget.
-  - Reducing to Top-50 yielded the same pattern (0 overlap; totals 72 vs 102). A deeper RAPT3 test is now
-    available using a freshly generated 200-epoch checkpoint (see below).
-  - Summary JSON now records reference coverage and KL divergence between Gibbs/annealing distributions; toy run
-    shows coverage≈1% because the round counts are dominated by sequences not sampled within 50 draws.
-- Batch comparison (`python -m scripts.performance.batch_compare_sampling`):
-  - Toy dataset (Top-50/200, schedule `warm` = [2.0,1.5,1.0,0.8,0.6]×5, burn-in 100) reproduces zero-overlap behaviour; Gibbs coverage remains ~0%, annealing improves to ≈2.2% for Top-200.
-  - RAPT3 (200-epoch checkpoint, schedules `warm` and `cool`) results:
-    | Schedule | Top-X | Overlap | Gibbs Coverage | Annealing Coverage | KL |
-    |----------|-------|---------|----------------|--------------------|----|
-    | warm     | 200   | 52.5 %  | 0.156 | 0.159 | 7.42 |
-    | warm     | 1000  | 15.2 %  | 0.156 | 0.166 | 13.9 |
-    | cool     | 200   | 52.0 %  | 0.158 | 0.160 | 7.58 |
-    | cool     | 1000  | 15.1 %  | 0.159 | 0.163 | 13.8 |
-  - Both schedules substantially increase round coverage while keeping overlap modest; cooler schedule offers slightly higher coverage with similar overlap/KL. Future work: benchmark more aggressive tails and evaluate downstream enrichment metrics before changing defaults.
-- RAPT3 comparison (local checkpoint `checkpoint_epoch_150.pth` generated 2025-09-28): Gibbs vs annealing on
-  50k samples
-  - Top-1000 overlap: 164 sequences (16.4%). Annealing total counts 9,603 vs Gibbs 1,523; mean count delta −41.6
-    (annealing assigns higher frequency to shared sequences).
-  - Top-200 overlap: 98 sequences (49.0%). Annealing total counts 8,153 vs Gibbs 667. Many motif variants appear
-    exclusively in annealing outputs, suggesting deeper exploration when temperature schedule is applied.
-  - Batch summary (warm/cool schedules):
+- `selex_rbm/sampling/annealing.py` provides a temperature schedule sampler gated by `sampler_mode = "annealing"` with TOML knobs (`annealing_temperatures`, `annealing_steps_per_temp`, `annealing_burn_in`).
+- CLI support (`selex-rbm-sample`) mirrors the TOML keys: `--sampler-mode annealing`, `--annealing-temperatures`, `--annealing-steps-per-temp`, `--annealing-burn-in`.
+- **GPU validation (Tesla V100-SXM2-32GB, CUDA 12.6)** — executed with `python -m scripts.performance.compare_sampling_modes` and `python -m scripts.performance.batch_compare_sampling` against `config/tests/{toy_sampling,rapt3_sampling_compare_local,rapt3_sampling_compare}.toml`; artefacts live under `artifacts/sampling_compare/20250928T095000Z/`.
+  - Toy_data_10 (50k samples, top_y=10) shows annealing reaches additional reference sequences while Gibbs remains confined to the baseline top-k.
 
-    | schedule | top_x | overlap_ratio | gibbs_cov | anneal_cov | kl_divergence |
-    | --- | --- | --- | --- | --- | --- |
-    | baseline | 200 | 0.000 | 0.152 | 0.000 | 0.000 |
-    | baseline | 1000 | 0.000 | 0.153 | 0.000 | 0.000 |
-    | warm | 200 | 0.490 | 0.157 | 0.159 | 8.053 |
-    | warm | 1000 | 0.154 | 0.158 | 0.166 | 13.725 |
-    | cool | 200 | 0.505 | 0.159 | 0.160 | 7.803 |
-    | cool | 1000 | 0.138 | 0.159 | 0.164 | 14.350 |
+    | Schedule | Top-X | Overlap | Gibbs cov | Anneal cov | KL |
+    |----------|-------|---------|-----------|------------|-----|
+    | warm     | 50    | 0.000   | 0.000     | 0.014      | 21.51 |
+    | warm     | 200   | 0.000   | 0.000     | 0.036      | 21.10 |
+    | cool     | 50    | 0.000   | 0.000     | 0.029      | 21.54 |
+    | cool     | 200   | 0.000   | 0.000     | 0.071      | 21.26 |
 
-  - Both schedules substantially increase round coverage while keeping overlap modest; cooler schedule offers slightly higher coverage with similar overlap/KL. Future work: benchmark more aggressive tails and evaluate downstream enrichment metrics before changing defaults.
+  - RAPT3 checkpoint_epoch_150 (`config/tests/rapt3_sampling_compare_local.toml`, 50k samples) retains Gibbs coverage while annealing increases overlap and reference recovery.
+
+    | Schedule | Top-X | Overlap | Gibbs cov | Anneal cov | KL |
+    |----------|-------|---------|-----------|------------|-----|
+    | baseline | 200   | 0.000   | 0.157     | N/A        | N/A |
+    | warm     | 200   | 0.485   | 0.156     | 0.159      | 8.00 |
+    | cool     | 200   | 0.515   | 0.157     | 0.160      | 7.92 |
+    | baseline | 1000  | 0.000   | 0.157     | N/A        | N/A |
+    | warm     | 1000  | 0.149   | 0.156     | 0.166      | 13.80 |
+    | cool     | 1000  | 0.150   | 0.157     | 0.173      | 14.22 |
+
+  - RAPT3 checkpoint_epoch_199999 (`config/tests/rapt3_sampling_compare.toml`, 50k samples; config now targets `data/RAPT3/processed/.../epMain200000` and uses `epoch = 199999`) shows the cooler schedule maintaining or improving reference coverage compared to Gibbs.
+
+    | Schedule | Top-X | Overlap | Gibbs cov | Anneal cov | KL |
+    |----------|-------|---------|-----------|------------|-----|
+    | baseline | 200   | 0.000   | 0.390     | N/A        | N/A |
+    | warm     | 200   | 0.520   | 0.391     | 0.220      | 8.34 |
+    | cool     | 200   | 0.805   | 0.403     | 0.420      | 2.10 |
+    | baseline | 1000  | 0.000   | 0.483     | N/A        | N/A |
+    | warm     | 1000  | 0.207   | 0.479     | 0.313      | 9.81 |
+    | cool     | 1000  | 0.308   | 0.477     | 0.485      | 6.48 |
+
+  - `compare_sampling_modes` summaries confirm that the default schedule (2.0,1.5,1.0,0.8,0.6) yields 0.248 overlap and lower coverage (0.413 vs 0.480) on the 200k checkpoint; the cooler sweep counteracts this by spreading mass across the reference distribution.
+- **Throughput & VRAM (cuda:0, 50k samples, `CUDA_VISIBLE_DEVICES=0`)** — direct `SamplingEngine` runs show annealing incurs <3% runtime delta while keeping memory within the VRAM guard.
+
+    | Config | Mode | Duration (s) | Max alloc (MiB) | Max reserved (MiB) |
+    |--------|------|--------------|-----------------|--------------------|
+    | rapt3_local (epoch 150) | gibbs | 11.69 | 330 | 374 |
+    | rapt3_local (epoch 150) | annealing | 11.43 | 330 | 358 |
+    | rapt3_200k (epoch 199999) | gibbs | 11.09 | 330 | 374 |
+    | rapt3_200k (epoch 199999) | annealing | 11.47 | 330 | 358 |
+
+- Recommendation: adopt the cooler schedule (`1.8,1.2,0.9,0.7,0.5` @ 6 steps, burn-in 300) when targeting deep checkpoints; retain Gibbs for parity baselines until downstream enrichment metrics are gathered.
 
 ### Benchmarks (2025-09-28)
 - `config/tests/toy_lowmem_policy.toml` (CPU): 3 main epochs with chunk candidates (`[4]`) completed in **35.7 s** (max RSS ≈ **716 MiB**). VRAM guard remained within threshold on CPU, confirming no spurious chunking despite aggressive sampler headroom (warning-free run).

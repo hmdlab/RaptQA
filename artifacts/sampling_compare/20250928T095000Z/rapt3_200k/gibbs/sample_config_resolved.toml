@@ -1,0 +1,20 @@
+[paths]
+data_dir = "data/RAPT3/processed/counts"
+checkpoint_dir = "data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE100000_epG_10000_cdPre2_epMain200000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+output_dir = "artifacts/sampling_compare/20250928T095000Z/rapt3_200k/gibbs"
+
+[sampling]
+epoch = 199999
+beta_index = -1
+num_samples = 50000
+top_x = 1000
+top_y = 10
+burn_in = 200
+ignore_g = false
+csv_encoding = "utf-8-sig"
+sampler_mode = "gibbs"
+annealing_steps_per_temp = 10
+
+[runtime]
+config_path = "config/tests/rapt3_sampling_compare.toml"
+save_config_copy = true

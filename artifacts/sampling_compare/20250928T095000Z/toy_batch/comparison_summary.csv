@@ -1,0 +1,7 @@
+schedule,top_x,overlap_count,overlap_ratio,gibbs_unique,annealing_unique,gibbs_total_count,annealing_total_count,gibbs_reference_coverage,annealing_reference_coverage,kl_divergence,gibbs_csv,anneal_csv
+baseline,50,0,0.0,50,0,69,0,0.0,0.0,,artifacts/sampling_compare/20250928T095000Z/toy_batch/baseline_gibbs/rbm_samples_20250928_183526.csv,
+baseline,200,0,0.0,200,0,219,0,0.0,0.0,,artifacts/sampling_compare/20250928T095000Z/toy_batch/baseline_gibbs/rbm_samples_20250928_183526.csv,
+warm,50,0,0.0,50,50,78,103,0.0,0.014275116547037559,21.50563841055483,artifacts/sampling_compare/20250928T095000Z/toy_batch/warm_gibbs/rbm_samples_20250928_183527.csv,artifacts/sampling_compare/20250928T095000Z/toy_batch/warm_annealing/rbm_samples_20250928_183527.csv
+warm,200,0,0.0,200,200,228,281,0.0,0.035926580707665,21.104816464980054,artifacts/sampling_compare/20250928T095000Z/toy_batch/warm_gibbs/rbm_samples_20250928_183527.csv,artifacts/sampling_compare/20250928T095000Z/toy_batch/warm_annealing/rbm_samples_20250928_183527.csv
+cool,50,0,0.0,50,50,72,105,0.0,0.02946647054038172,21.53868465298493,artifacts/sampling_compare/20250928T095000Z/toy_batch/cool_gibbs/rbm_samples_20250928_183527.csv,artifacts/sampling_compare/20250928T095000Z/toy_batch/cool_annealing/rbm_samples_20250928_183528.csv
+cool,200,0,0.0,200,200,222,330,0.0,0.07058436315074369,21.26177554143165,artifacts/sampling_compare/20250928T095000Z/toy_batch/cool_gibbs/rbm_samples_20250928_183527.csv,artifacts/sampling_compare/20250928T095000Z/toy_batch/cool_annealing/rbm_samples_20250928_183528.csv

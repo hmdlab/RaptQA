@@ -1,0 +1,6 @@
+[INFO] Copied config to artifacts/sampling_compare/20250928T095000Z/toy_batch/baseline_gibbs/toy_sampling.toml
+[INFO] Wrote resolved config to artifacts/sampling_compare/20250928T095000Z/toy_batch/baseline_gibbs/sample_config_resolved.toml
+[INFO] Using device: cuda:1
+[INFO] Selected round 8 (8R.csv), beta_idx=2
+[INFO] Saved CSV to artifacts/sampling_compare/20250928T095000Z/toy_batch/baseline_gibbs/rbm_samples_20250928_183526.csv
+[INFO] Saved metadata to artifacts/sampling_compare/20250928T095000Z/toy_batch/baseline_gibbs/rbm_samples_20250928_183526.json
