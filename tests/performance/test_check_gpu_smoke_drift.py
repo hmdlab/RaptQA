@@ -22,7 +22,7 @@ def probe_root(tmp_path: Path) -> Path:
         (dir_path / "probe_summary.json").write_text(json.dumps(summary), encoding="utf-8")
 
     _write("20250101T000000Z", reserved=1800.0, wall=200.0)
-    _write("20250102T000000Z", reserved=1818.0, wall=204.0)
+    _write("20250102T000000Z", reserved=1791.0, wall=196.0)
     return tmp_path
 
 
@@ -41,11 +41,30 @@ def test_check_gpu_smoke_drift_within_threshold(probe_root: Path, capsys: pytest
     )
     assert exit_code == 0
     out = capsys.readouterr().out
-    assert "delta=+1.00%" in out
+    assert "delta=-0.50%" in out
     assert "All fields within ±5.0%" in out
 
 
 def test_check_gpu_smoke_drift_exceeds_threshold(probe_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    exit_code = check_gpu_smoke_drift.main(
+        [
+            "--artifact-root",
+            str(probe_root),
+            "--baseline",
+            "20250102T000000Z",
+            "--target",
+            "20250101T000000Z",
+            "--max-drift",
+            "0.5",
+        ]
+    )
+    assert exit_code == 1
+    out = capsys.readouterr().out
+    assert "DRIFT" in out
+    assert "Exceeded drift threshold" in out
+
+
+def test_check_gpu_smoke_drift_allows_improvement(probe_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
     exit_code = check_gpu_smoke_drift.main(
         [
             "--artifact-root",
@@ -56,12 +75,13 @@ def test_check_gpu_smoke_drift_exceeds_threshold(probe_root: Path, capsys: pytes
             "20250102T000000Z",
             "--max-drift",
             "0.5",
+            "--allow-improvement",
         ]
     )
-    assert exit_code == 1
+    assert exit_code == 0
     out = capsys.readouterr().out
-    assert "DRIFT" in out
-    assert "Exceeded drift threshold" in out
+    assert "IMPROVED" in out
+    assert "All fields within +0.5% drift threshold" in out
 
 
 def test_check_gpu_smoke_drift_rejects_missing_target(tmp_path: Path) -> None:

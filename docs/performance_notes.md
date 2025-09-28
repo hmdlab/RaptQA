@@ -10,14 +10,14 @@
 
 - `python -m scripts.ci.run_gpu_smoke --device cuda:0` を再実行し、`artifacts/gpu_smoke/20250928T011049Z` を取得。`max_reserved_mib = 1816.0`, `max_allocated_mib = 1379.7`, `wall_time_seconds = 196.19` と 2025-09-27 ランとほぼ同一の VRAM 指標を維持しつつ、2025-09-26 の初期ベースライン (270.40 s) からは大幅に短縮された。
 - `python -m scripts.performance.check_gpu_smoke_drift --artifact-root artifacts/gpu_smoke --baseline 20250926T122952Z --target 20250928T011049Z` はウォールタイムの改善が ±10% を超えたため `DRIFT` 判定。実際には性能向上なので承認済みとして扱い、今後の比較基準を 20250927T155640Z に更新。
-- `python -m scripts.performance.check_gpu_smoke_drift --artifact-root artifacts/gpu_smoke --baseline 20250927T155640Z --target 20250928T011049Z` はすべて `OK`。火/金の定期ランでは直近成功ランをベースラインとして運用し、ドリフト検知後に `docs/performance_notes.md` へ記録する。
+- `python -m scripts.performance.check_gpu_smoke_drift --artifact-root artifacts/gpu_smoke --baseline 20250927T155640Z --target 20250928T011049Z --allow-improvement` はすべて `OK`。火/金の定期ランでは直近成功ランをベースラインとして運用し、改善は `--allow-improvement` で許容しつつ、ドリフト検知後に `docs/performance_notes.md` へ記録する。
 
 ## GPU smoke (2025-09-27)
 
 - `python -m scripts.ci.run_gpu_smoke --device cuda:0` を実行し、`config/tests/rapt3_gpu_ci.toml` の 20-epoch RAPT3 プローブを `cuda:0` で計測。`artifacts/gpu_smoke/20250927T155640Z` に `probe_summary.json` / `probe_details.json` を保存した。
 - 結果: `max_reserved_mib = 1816.0`, `max_allocated_mib = 1379.7`, `wall_time_seconds = 191.36`。閾値 (≤ 2048 MiB, ≤ 300 s) を十分下回り、2025-09-26 のリファレンス (reserved 1816.0 MiB, wall 270.40 s) と比較してウォールタイムが約 29% 改善。
 - 旧 pretrain アーティファクトが欠損していたため、`/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM/RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.001_l1_0.0_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE100000_epG_100000_cdPre2_epMain0_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_BetaPottsRBM.pth` を同ディレクトリ内の `pretrained_E_in_MultiTemperatureRBM.pth` にシンボリックリンクし、GPU スモークの初期化を復旧した。アーティファクトはリードオンリーで運用すること。
-- ドリフト監視用に `python -m scripts.performance.check_gpu_smoke_drift` を追加。`--artifact-root artifacts/gpu_smoke --baseline 20250927T155640Z --target 20250928T011049Z` のように実行し、閾値 (既定: ±10%) を超えた場合は終了コード 1 で検知できる。次回 CI スモーク (火/金) 後も直近成功ランを基準として差分を記録する。
+- ドリフト監視用に `python -m scripts.performance.check_gpu_smoke_drift` を追加。`--artifact-root artifacts/gpu_smoke --baseline 20250927T155640Z --target 20250928T011049Z --allow-improvement` のように実行し、閾値 (既定: +10%) を超えた場合は終了コード 1 で検知できる。`--allow-improvement` を付けない場合は ±10% 評価となるため、性能低下の検知や比較対象の更新時に使い分ける。
 
 ## GPU Memory Footprint (2025-09-24)
 

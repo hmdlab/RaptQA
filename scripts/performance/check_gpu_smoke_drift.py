@@ -75,6 +75,7 @@ def check_drift(
     target_ts: Optional[str],
     fields: Iterable[str],
     max_drift: float,
+    allow_improvement: bool,
 ) -> int:
     baseline_dir = _select_probe(root, baseline_ts, pick="baseline")
     target_dir = _select_probe(root, target_ts, pick="target")
@@ -96,7 +97,9 @@ def check_drift(
         target_val = target.values[field]
         delta = _compute_percentage_delta(target_val, base_val)
         status = "OK"
-        if abs(delta) > max_drift:
+        if delta < 0 and allow_improvement:
+            status = "IMPROVED"
+        elif abs(delta) > max_drift:
             status = "DRIFT"
             failures += 1
         print(
@@ -108,7 +111,12 @@ def check_drift(
         print(f"Exceeded drift threshold {max_drift}% on {failures} field(s)")
         return 1
 
-    print(f"All fields within ±{max_drift}% drift threshold")
+    if allow_improvement:
+        print(
+            f"All fields within +{max_drift}% drift threshold (improvements allowed)"
+        )
+    else:
+        print(f"All fields within ±{max_drift}% drift threshold")
     return 0
 
 
@@ -145,6 +153,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=10.0,
         help="Maximum allowed percentage drift before failing (default: 10.0)",
     )
+    parser.add_argument(
+        "--allow-improvement",
+        action="store_true",
+        help="Treat negative deltas as improvements and exclude them from drift accounting.",
+    )
 
     args = parser.parse_args(argv)
 
@@ -155,6 +168,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             target_ts=args.target,
             fields=args.fields,
             max_drift=args.max_drift,
+            allow_improvement=args.allow_improvement,
         )
     except ValueError as exc:
         parser.error(str(exc))
