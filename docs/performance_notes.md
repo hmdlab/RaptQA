@@ -52,6 +52,18 @@
     (annealing assigns higher frequency to shared sequences).
   - Top-200 overlap: 98 sequences (49.0%). Annealing total counts 8,153 vs Gibbs 667. Many motif variants appear
     exclusively in annealing outputs, suggesting deeper exploration when temperature schedule is applied.
+  - Batch summary (warm/cool schedules):
+
+    | schedule | top_x | overlap_ratio | gibbs_cov | anneal_cov | kl_divergence |
+    | --- | --- | --- | --- | --- | --- |
+    | baseline | 200 | 0.000 | 0.152 | 0.000 | 0.000 |
+    | baseline | 1000 | 0.000 | 0.153 | 0.000 | 0.000 |
+    | warm | 200 | 0.490 | 0.157 | 0.159 | 8.053 |
+    | warm | 1000 | 0.154 | 0.158 | 0.166 | 13.725 |
+    | cool | 200 | 0.505 | 0.159 | 0.160 | 7.803 |
+    | cool | 1000 | 0.138 | 0.159 | 0.164 | 14.350 |
+
+  - Both schedules substantially increase round coverage while keeping overlap modest; cooler schedule offers slightly higher coverage with similar overlap/KL. Future work: benchmark more aggressive tails and evaluate downstream enrichment metrics before changing defaults.
 
 ### Benchmarks (2025-09-28)
 - `config/tests/toy_lowmem_policy.toml` (CPU): 3 main epochs with chunk candidates (`[4]`) completed in **35.7 s** (max RSS ≈ **716 MiB**). VRAM guard remained within threshold on CPU, confirming no spurious chunking despite aggressive sampler headroom (warning-free run).
