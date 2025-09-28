@@ -103,6 +103,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
 | 2025-09-27 | Ran GPU smoke probe (`cuda:0`) and restored missing MultiTemperature pretrain artefact via symlink; confirmed VRAM/wall thresholds remain within limits. | `python -m scripts.ci.run_gpu_smoke --device cuda:0` |
+| 2025-09-28 | Added GPU smoke drift checker (`scripts.performance.check_gpu_smoke_drift`) to monitor Tue/Fri CI runs against the 20250926 baseline. | `python -m scripts.performance.check_gpu_smoke_drift --artifact-root artifacts/gpu_smoke --baseline 20250926T122952Z --target 20250927T155640Z` |
 | 2025-09-27 | Hardened trainer services VRAM heuristics, chunked counts builder accumulation, and expanded CLI/SingleBeta test coverage. | `PYTHONPATH=. pytest tests/training_services -q`; `PYTHONPATH=. pytest -q` |
 | 2025-09-27 | Documented shared helper workflows in RAPT3 runbook + developer guide and reran shared Top-N/split tests. | `PYTHONPATH=. pytest tests/data/test_shared_topn_and_weights.py tests/eval/test_topn_integration.py` |
 | 2025-09-27 | Reviewed shared data helper implementation, corrected Top-N test assertions, and verified integration wiring for training/eval services. | `PYTHONPATH=. pytest tests/data tests/eval tests/training/test_reporting_shared.py tests/training_services/test_dataset_service.py`; `PYTHONPATH=. pytest` |

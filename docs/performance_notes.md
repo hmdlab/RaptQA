@@ -11,6 +11,7 @@
 - `python -m scripts.ci.run_gpu_smoke --device cuda:0` を実行し、`config/tests/rapt3_gpu_ci.toml` の 20-epoch RAPT3 プローブを `cuda:0` で計測。`artifacts/gpu_smoke/20250927T155640Z` に `probe_summary.json` / `probe_details.json` を保存した。
 - 結果: `max_reserved_mib = 1816.0`, `max_allocated_mib = 1379.7`, `wall_time_seconds = 191.36`。閾値 (≤ 2048 MiB, ≤ 300 s) を十分下回り、2025-09-26 のリファレンス (reserved 1816.0 MiB, wall 270.40 s) と比較してウォールタイムが約 29% 改善。
 - 旧 pretrain アーティファクトが欠損していたため、`/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM/RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.001_l1_0.0_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE100000_epG_100000_cdPre2_epMain0_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_BetaPottsRBM.pth` を同ディレクトリ内の `pretrained_E_in_MultiTemperatureRBM.pth` にシンボリックリンクし、GPU スモークの初期化を復旧した。アーティファクトはリードオンリーで運用すること。
+- ドリフト監視用に `python -m scripts.performance.check_gpu_smoke_drift` を追加。`--artifact-root artifacts/gpu_smoke --baseline 20250926T122952Z --target 20250927T155640Z` のように実行し、閾値 (既定: ±10%) を超えた場合は終了コード 1 で検知できる。次回 CI スモーク (火/金) 後に最新ランを比較して差分をログへ追記する。
 
 ## GPU Memory Footprint (2025-09-24)
 
