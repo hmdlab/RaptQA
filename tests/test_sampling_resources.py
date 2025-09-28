@@ -1,6 +1,7 @@
 import torch
 
 from selex_rbm.training.sampling import prepare_sampling_resources
+from selex_rbm.training.heuristics import MemoryDecision
 
 
 class TinyDataset:
@@ -119,7 +120,13 @@ def test_prepare_sampling_resources_fallback_to_cpu():
 
     original_should = sampling_mod._should_fallback_due_to_memory
     try:
-        sampling_mod._should_fallback_due_to_memory = lambda *args, **kwargs: True
+        sampling_mod._should_fallback_due_to_memory = lambda *args, **kwargs: MemoryDecision(
+            should_fallback=True,
+            required_bytes=10,
+            free_bytes=5,
+            safety_margin=2,
+            reason="Forced test fallback",
+        )
         sampling = prepare_sampling_resources(
             dataset,
             train_indices=[0],
@@ -136,3 +143,4 @@ def test_prepare_sampling_resources_fallback_to_cpu():
     assert sampling.train_loader is not None
     assert sampling.test_loader is not None
     assert sampling.fallback_reason is not None
+    assert "Forced test fallback" in sampling.fallback_reason

@@ -9,6 +9,11 @@ import torch
 from torch.utils.data import DataLoader, Dataset, Subset, WeightedRandomSampler
 
 from selex_rbm.data import RnaSeqBetaDataset, SeqSubset
+from selex_rbm.training.heuristics import (
+    MemoryDecision,
+    estimate_sampling_bytes,
+    should_fallback_to_cpu,
+)
 from selex_rbm.utils import (
     format_bytes,
     log_cuda_memory,
@@ -389,8 +394,15 @@ def _prepare_gpu_sampling_resources(
         )
         log_cuda_memory("sampling:post_gpu_cache", device, extra=extra)
 
-    if _should_fallback_due_to_memory(device, all_onehot, all_bidx, train_indices, test_indices):
-        fallback_reason = "Insufficient free GPU memory for sampling shards (mem_get_info); reverting to CPU loaders."
+    decision = _should_fallback_due_to_memory(
+        device,
+        all_onehot,
+        all_bidx,
+        train_indices,
+        test_indices,
+    )
+    if decision.should_fallback:
+        fallback_reason = f"{decision.reason}; {decision.as_log_message()}"
         dataset.clear_gpu_cache()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -497,20 +509,20 @@ def _should_fallback_due_to_memory(
     all_bidx: torch.Tensor,
     train_indices: Sequence[int],
     test_indices: Sequence[int],
-) -> bool:
-    if device.type != "cuda" or not torch.cuda.is_available():
-        return False
-    try:
-        free_mem, _ = torch.cuda.mem_get_info(device)
-    except RuntimeError:
-        return False
-
-    total_subset = len(train_indices) + len(test_indices)
-    onehot_bytes = total_subset * all_onehot.shape[1] * all_onehot.element_size()
-    bidx_bytes = total_subset * all_bidx.element_size()
-    required = onehot_bytes + bidx_bytes
-    safety = max(int(required * 0.1), 128 * 1024 * 1024)
-    return free_mem < required + safety
+) -> MemoryDecision:
+    feature_dim = all_onehot.shape[1] if all_onehot.dim() > 1 else 1
+    required = estimate_sampling_bytes(
+        train_size=len(train_indices),
+        test_size=len(test_indices),
+        feature_dim=feature_dim,
+        onehot_element_size=all_onehot.element_size(),
+        index_element_size=all_bidx.element_size(),
+    )
+    decision = should_fallback_to_cpu(
+        device=device,
+        required_bytes=required,
+    )
+    return decision
 
 
 def _is_cuda_oom(exc: RuntimeError) -> bool:

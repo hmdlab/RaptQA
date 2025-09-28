@@ -1,5 +1,18 @@
 # Performance Notes
 
+## Sampler VRAM Policy (2025-09-28)
+
+- VRAM heuristics for GPU sampling now live in `selex_rbm/training/heuristics.py`. The
+  default policy requires **256 MiB** of free headroom, adds at least **128 MiB** absolute slack, and
+  otherwise enforces a **10% safety ratio** relative to the estimated sampling tensor footprint.
+- Decisions are logged via the sampler fallback warning with structured metrics, e.g.
+  `[WARN] ... Insufficient free GPU memory for sampling shards (policy); free=256.00 MiB, required=3.20 GiB, safety=320.00 MiB -> Insufficient free GPU memory for sampling shards (policy)`.
+  These payloads align with `docs/post_release_runbook.md` VRAM audit steps and can be scraped by
+  telemetry collectors. Whenever the decision stays on GPU the logger emits `free=…` / `required=…`
+  lines in the debug channel when `SELEX_RBM_MEMORY_DEBUG=1`.
+- Policy parameters expose a single entry point for future tuning (e.g. low-memory hosts). Update the
+  dataclass defaults in the helper and add a matching regression test before deploying changes.
+
 ## Telemetry outputs (2025-09-27)
 
 - `Result_*/telemetry/vram_decisions.jsonl` に VRAM ガードの判定履歴を追記する仕組みを追加。`--vram-threshold` で閾値を変えた場合も同ファイルに記録される。

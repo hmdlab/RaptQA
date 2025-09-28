@@ -101,8 +101,10 @@ encapsulates static config, dataset handles, device placement, and hooks for eva
   (`use_services = true`) enables the modular path. CLI addition: `--trainer-services` alias.
 - **Artefact Parity:** Checkpoint layouts, metrics CSVs, JSON diagnostics remain unchanged; service
   path must emit identical schema. Add regression tests comparing snapshot outputs.
-- **GPU/VRAM Safeguards:** SamplerService centralises VRAM threshold logic and logs decisions via the
-  existing memory debug channel (`log_cuda_memory`). VRAM fallback uses the shared
+- **GPU/VRAM Safeguards:** SamplerService centralises VRAM threshold logic in
+  `selex_rbm/training/heuristics.py`, enforcing ≥256 MiB of headroom, ≥10% slack, and an absolute
+  128 MiB guard. Decisions emit structured warnings (free/required/safety) and feed the existing
+  memory debug channel (`log_cuda_memory`). VRAM fallback uses the shared
   `random_one_hot_sequences` helper to ensure reproducibility.
 - **RAPT3 Validation:** For every service milestone, execute `python -m selex_rbm.cli.train --config
   config/rapt3/production.toml --epochs 50 --trainer-services` on a production-equivalent GPU (V100 or
@@ -158,4 +160,3 @@ Reviewers should confirm:
 
 Feedback should be recorded via PR comments or `docs/work_notebook.md` meeting notes. Once the
 checkboxes are satisfied, update development plan Objective A to reflect RFC approval.
-
