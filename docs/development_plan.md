@@ -17,11 +17,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, sync docs. | ✅ Done (2025-09-26) | Keep documentation in sync with future CLI changes. |
 | **4. Performance & Behaviour Parity** | Match legacy throughput / outputs on GPU + CPU. | ✅ Done (2025-09-26) | Monitor scheduled GPU smoke artefacts for regressions. |
 | **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | ✅ Done (2025-09-26) | Follow post-release runbook for telemetry & comms. |
-| **6. Operational Stabilisation (v0.3.0 Post-Release)** | Ensure telemetry, docs, and artefacts remain healthy after the tag. | 🟡 In progress | Week‑1 check: telemetry + backlog review (2025-10-03). |
-| **7. v0.4.0 Execution** | Deliver modular training services, data/eval harmonisation, sampler scalability, SingleBeta flow. | ⚪ Planned | Design freeze 2025-10-20. |
+| **6. Operational Stabilisation (v0.3.0 Post-Release)** | Ensure telemetry, docs, and artefacts remain healthy after the tag. | 🟡 In progress | Week‑1 check: telemetry + backlog review (as soon as practical). |
+| **7. v0.4.0 Execution** | Deliver modular training services, data/eval harmonisation, sampler scalability, SingleBeta flow. | ⚪ Planned | Design freeze once prerequisites complete. |
 
 ## Current Focus (2025-09-26)
-1. **Training services RFC (due 2025-10-03)** — Draft architecture note (service boundaries, data flow, migration plan) for review by Training/Ops/Docs. Prepare skeleton modules in `selex_rbm/training/services/` behind a feature flag.
+1. **Training services RFC** — Draft architecture note (service boundaries, data flow, migration plan) for review by Training/Ops/Docs. Prepare skeleton modules in `selex_rbm/training/services/` behind a feature flag.
 2. **Shared data utility plan** — Catalogue required helpers (split persistence, top‑N selection, metadata validation) and define regression tests to lock current behaviour before refactors. Produce design checklist for Objective B. _Status (2025-09-27)_: Draft plan captured in `docs/shared_data_utility_plan.md`; circulate with Data/Eval WGs.
 3. **Sampler fallback heuristics** — Quantify VRAM thresholds and logging schema, prototype CPU fallback triggers on toy data, and record assumptions in `docs/performance_notes.md` for Objective C.
 4. **Post-release telemetry** — Execute Week‑1 tasks from `docs/post_release_runbook.md` (GPU smoke artefact review, nightly CI audit, backlog grooming) and capture notable results in the Progress Log.
@@ -50,7 +50,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [x] Prepare stakeholder sign-off tracking template.
 - [x] Document tagging & artefact publication workflow.
 
-## v0.4.0 Objectives (Target: 2025-10-20 design freeze)
+## v0.4.0 Objectives (Design freeze once prerequisites complete)
 
 - [x] **Service scaffolding:** create `selex_rbm/training/services/{dataset.py,sampler.py,pretrain.py,main_loop.py,diagnostics.py}` with concrete APIs; add feature flag to `Trainer` orchestrator to call new services (default off). _Status (2025-09-27)_: Main loop + diagnostics extracted with VRAM guard orchestration; trainer services flag now routes through `run_trainer_with_services` and SingleBeta adapter.
 - [ ] **Shared RBM core & naming cleanup:** extract common base between `SingleTemperatureRBM` and `MultiTemperatureRBM`, rename classes to `SingleTemperatureRBM` / `MultiTemperatureRBM`, align `BetaSchedule` naming across configs, and update import paths + docs. _Owners_: Training (core refactor), Docs (terminology sweep). _Exit_: shared base module merged with regression tests passing.
@@ -70,7 +70,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - [ ] **Validation:** create low-memory regression tests (monkeypatch `torch.cuda.mem_get_info`) and benchmark runs (toy + RAPT3 profile) to compare throughput/VRAM before vs after; capture results in `docs/performance_notes.md`.
 
 ### Objective D – Single-Round SingleBeta Workflow
-- [ ] **Requirements & schema:** specify supported inputs, config keys, CLI entry point (`selex_rbm.cli.train --single-beta`), and acceptance metrics; capture in design note by 2025-10-08.
+- [ ] **Requirements & schema:** specify supported inputs, config keys, CLI entry point (`selex_rbm.cli.train --single-beta`), and acceptance metrics; capture in design note ASAP.
 - [ ] **Implementation:** add SingleBeta trainer path, reuse evaluation/sampling/QUBO modules with minimal branching; ensure artefacts are compatible with existing analysis scripts.
 - [ ] **Testing & docs:** add integration tests on `toy_data_10` subset, update README / docs/README / developer guide with usage instructions and caveats; provide migration guidance for legacy single-round scripts.
 
@@ -102,6 +102,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-28 | Removed hard execution dates from current plan so pending work proceeds immediately as instructed. | Docs update only |
 | 2025-09-28 | Extracted correlation reporting into `selex_rbm.eval.services` and refactored EvaluationEngine to use it; added correlation table unit coverage. | `PYTHONPATH=. pytest tests/eval -q` |
 | 2025-09-27 | Ran GPU smoke probe (`cuda:0`) and restored missing MultiTemperature pretrain artefact via symlink; confirmed VRAM/wall thresholds remain within limits. | `python -m scripts.ci.run_gpu_smoke --device cuda:0` |
 | 2025-09-28 | Ran GPU smoke again (`cuda:0`), compared against both 20250926 and 20250927 baselines, and confirmed sustained improvements (wall -27% vs 20250926). | `python -m scripts.ci.run_gpu_smoke --device cuda:0`; `python -m scripts.performance.check_gpu_smoke_drift --artifact-root artifacts/gpu_smoke --baseline 20250926T122952Z --target 20250928T011049Z`; `python -m scripts.performance.check_gpu_smoke_drift --artifact-root artifacts/gpu_smoke --baseline 20250927T155640Z --target 20250928T011049Z` |
