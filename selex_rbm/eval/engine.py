@@ -46,7 +46,7 @@ from .metrics import (
     weighted_wilcoxon_signedrank_test,
 )
 from .reporting import EvalReporter
-from .services import dataset_top_n_sequences, load_split_artifacts
+from .services import dataset_top_n_sequences, load_split_artifacts, prepare_count_tensors
 from .visuals import (
     plot_difference_histogram,
     plot_model_scatter,
@@ -249,7 +249,14 @@ class EvaluationEngine:
 
         top_indices = [t[0] for t in top_n_tuples]
         rc_weights = np.array([t[2] for t in top_n_tuples], dtype=np.float64)
-        v_batch, b_batch = _get_tensors_from_indices(dataset, top_indices, device)
+        counts_bundle = prepare_count_tensors(
+            dataset=dataset,
+            indices=top_indices,
+            device=device,
+            round_count=num_betas,
+        )
+        v_batch = counts_bundle.onehot
+        b_batch = counts_bundle.beta_indices
 
         recon_single, pseudo_single = compute_single_metrics(single_rbm, v_batch)
         collapsed_potts = collapse_potts_to_single(

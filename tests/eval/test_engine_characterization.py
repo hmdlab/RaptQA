@@ -7,8 +7,8 @@ import torch
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data import shared as shared_utils
 from selex_rbm.eval.config import EvalRunConfig
-from selex_rbm.eval.engine import EvaluationEngine, _get_tensors_from_indices
-from selex_rbm.eval.services import dataset_top_n_sequences
+from selex_rbm.eval.engine import EvaluationEngine
+from selex_rbm.eval.services import dataset_top_n_sequences, prepare_count_tensors
 
 DATASET_DIR = Path("data/toy_data_10/processed/counts")
 
@@ -40,7 +40,13 @@ def test_get_tensors_from_indices_batches_in_dataset_order() -> None:
     dataset = RnaSeqBetaDataset(str(DATASET_DIR))
     indices = [5, 6, 7]
 
-    vis, beta = _get_tensors_from_indices(dataset, indices, torch.device("cpu"))
+    bundle = prepare_count_tensors(
+        dataset=dataset,
+        indices=indices,
+        device=torch.device("cpu"),
+        round_count=len(dataset.get_rounds_sorted()),
+    )
+    vis, beta = bundle.onehot, bundle.beta_indices
 
     assert vis.shape[0] == len(indices)
     assert beta.shape == (len(indices),)
