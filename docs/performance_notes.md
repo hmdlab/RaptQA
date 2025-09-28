@@ -76,6 +76,13 @@
   - Evaluation summary, sampling CSV/metadata, and QUBO solutions now populate the respective subdirectories.
   - Summary: `config/tests/Result_R6/single_beta/single_beta_summary.json`.
 
+- `python -m selex_rbm.cli.train --config config/reference/rapt3_single_beta.toml --single-beta 6R --device cuda:0`
+  - Output root: `config/reference/Result_R6_single_beta_smoke/single_beta/`
+  - Checkpoint sourced from `data/RAPT3/.../pretrainE/pretrained_E_in_MultiTemperatureRBM.pth`; orchestrator persisted `single_beta_epoch_10.pth` + legacy alias.
+  - Eval metrics (top-50 mean, weighted): recon error 13.084 vs multi-β 12.804; pseudo-NLL identical (0.385). Correlation (recon vs read count) ≈ -0.36.
+  - Sampling produced 191/191 unique sequences; QUBO simulated solver returned 200 candidates with metadata logged.
+  - Summary: `config/reference/Result_R6_single_beta_smoke/single_beta/single_beta_summary.json` (all stages `completed`).
+
 ## Telemetry outputs (2025-09-27)
 
 - `Result_*/telemetry/vram_decisions.jsonl` に VRAM ガードの判定履歴を追記する仕組みを追加。`--vram-threshold` で閾値を変えた場合も同ファイルに記録される。
