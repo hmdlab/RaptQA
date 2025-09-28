@@ -46,7 +46,12 @@ from .metrics import (
     weighted_wilcoxon_signedrank_test,
 )
 from .reporting import EvalReporter
-from .services import dataset_top_n_sequences, load_split_artifacts, prepare_count_tensors
+from .services import (
+    aggregate_metric_samples,
+    dataset_top_n_sequences,
+    load_split_artifacts,
+    prepare_count_tensors,
+)
 from .visuals import (
     plot_difference_histogram,
     plot_model_scatter,
@@ -311,40 +316,20 @@ class EvaluationEngine:
             ais_neg_loglik=ais_neg_potts,
         )
 
-        agg_single = AggregatedMetrics(
-            recon_error_unweighted=float(np.nanmean(metric_samples_single.reconstruction)),
-            recon_error_weighted=weighted_mean(metric_samples_single.reconstruction, rc_weights),
-            pseudo_neglog_unweighted=float(np.nanmean(metric_samples_single.pseudo_neg_loglik)),
-            pseudo_neglog_weighted=weighted_mean(
-                metric_samples_single.pseudo_neg_loglik, rc_weights
-            ),
-            ais_neglog_unweighted=(
-                float(np.nanmean(metric_samples_single.ais_neg_loglik))
-                if metric_samples_single.ais_neg_loglik is not None
-                else None
-            ),
-            ais_neglog_weighted=(
-                ais_neg_single_weighted
-                if metric_samples_single.ais_neg_loglik is not None
-                else None
-            ),
-        )
-        agg_potts = AggregatedMetrics(
-            recon_error_unweighted=float(np.nanmean(metric_samples_potts.reconstruction)),
-            recon_error_weighted=weighted_mean(metric_samples_potts.reconstruction, rc_weights),
-            pseudo_neglog_unweighted=float(np.nanmean(metric_samples_potts.pseudo_neg_loglik)),
-            pseudo_neglog_weighted=weighted_mean(
-                metric_samples_potts.pseudo_neg_loglik, rc_weights
-            ),
-            ais_neglog_unweighted=(
-                float(np.nanmean(metric_samples_potts.ais_neg_loglik))
-                if metric_samples_potts.ais_neg_loglik is not None
-                else None
-            ),
-            ais_neglog_weighted=(
-                ais_neg_potts_weighted if metric_samples_potts.ais_neg_loglik is not None else None
-            ),
-        )
+        agg_single = aggregate_metric_samples(
+            metric_samples_single,
+            rc_weights,
+            ais_weighted_value=ais_neg_single_weighted
+            if metric_samples_single.ais_neg_loglik is not None
+            else None,
+        ).metrics
+        agg_potts = aggregate_metric_samples(
+            metric_samples_potts,
+            rc_weights,
+            ais_weighted_value=ais_neg_potts_weighted
+            if metric_samples_potts.ais_neg_loglik is not None
+            else None,
+        ).metrics
 
         reporter.log("")
         reporter.log_table(
