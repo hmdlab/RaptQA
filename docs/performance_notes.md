@@ -29,6 +29,11 @@
 - Current validation: CPU toy/RAPT3 smokes confirm deterministic annealing loops (see development plan
   log 2025-09-28). Next step is to run the same configs on CUDA hosts and compare top-k overlap vs
   legacy Gibbs sampling before enabling annealing by default.
+- Gibbs vs annealing comparison (`python -m scripts.performance.compare_sampling_modes --config config/tests/toy_sampling.toml`):
+  - Top-200 overlap on `toy_data_10` was 0 (Gibbs total count 224 vs annealing 269), indicating the annealing
+    sampler explores additional sequences under the same sample budget.
+  - Reducing to Top-50 yielded the same pattern (0 overlap; totals 72 vs 102). Follow-up: rerun on RAPT3
+    checkpoints and quantify enrichment metrics before adjusting schedules.
 
 ### Benchmarks (2025-09-28)
 - `config/tests/toy_lowmem_policy.toml` (CPU): 3 main epochs with chunk candidates (`[4]`) completed in **35.7 s** (max RSS ≈ **716 MiB**). VRAM guard remained within threshold on CPU, confirming no spurious chunking despite aggressive sampler headroom (warning-free run).
