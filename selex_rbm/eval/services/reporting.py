@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy.stats import shapiro, ttest_rel, wilcoxon
+from scipy.stats import pearsonr, shapiro, spearmanr, ttest_rel, wilcoxon
 
 from selex_rbm.eval.metrics import (
     AggregatedMetrics,
@@ -25,6 +25,15 @@ from selex_rbm.eval.metrics import (
 @dataclass(slots=True)
 class MetricTable:
     """Structured representation of the top-N metric summary table."""
+
+    title: str
+    headers: List[str]
+    rows: List[List[str]]
+
+
+@dataclass(slots=True)
+class CorrelationTable:
+    """Structured representation of metric vs read count correlations."""
 
     title: str
     headers: List[str]
@@ -97,6 +106,60 @@ def build_metric_table(
         ],
     ]
     return MetricTable(title=title, headers=headers, rows=rows)
+
+
+def build_correlation_table(
+    *,
+    rc_weights: Sequence[float],
+    metrics_single: MetricSamples,
+    metrics_potts: MetricSamples,
+    freq_already_log: bool,
+) -> CorrelationTable:
+    """Create correlation summary rows mirroring the legacy evaluation output."""
+
+    rc_array = np.asarray(rc_weights, dtype=float)
+    log_counts = rc_array if freq_already_log else np.log10(rc_array + 1)
+
+    def _formatted_value(value: float) -> str:
+        return "N/A" if np.isnan(value) else f"{value:+.3f}"
+
+    metrics: Sequence[Tuple[Optional[np.ndarray], str]] = [
+        (metrics_single.reconstruction, "Single ReconErr"),
+        (metrics_potts.reconstruction, "Potts ReconErr"),
+        (metrics_single.pseudo_neg_loglik, "Single PseudoNegLogPL"),
+        (metrics_potts.pseudo_neg_loglik, "Potts PseudoNegLogPL"),
+    ]
+    if metrics_single.ais_neg_loglik is not None:
+        metrics += ((metrics_single.ais_neg_loglik, "Single AIS neg-logLL"),)
+    if metrics_potts.ais_neg_loglik is not None:
+        metrics += ((metrics_potts.ais_neg_loglik, "Potts AIS neg-logLL"),)
+
+    rows: List[List[str]] = []
+    for values, label in metrics:
+        if values is None:
+            continue
+        arr = np.asarray(values, dtype=float)
+        valid = ~np.isnan(arr) & ~np.isnan(log_counts)
+        if valid.sum() < 3:
+            pearson_r = pearson_p = np.nan
+            spearman_r = spearman_p = np.nan
+        else:
+            pearson_r, pearson_p = pearsonr(log_counts[valid], arr[valid])
+            spearman_r, spearman_p = spearmanr(log_counts[valid], arr[valid])
+        rows.append(
+            [
+                label,
+                _formatted_value(pearson_r),
+                format_p_value(pearson_p),
+                _formatted_value(spearman_r),
+                format_p_value(spearman_p),
+            ]
+        )
+
+    title_suffix = "log10(RC+1)" if not freq_already_log else "RC (log10-transformed)"
+    title = f"Correlation: Metrics vs. Read Count ( {title_suffix} )"
+    headers = ["Metric", "Pearson r", "p-value", "Spearman ρ", "p-value"]
+    return CorrelationTable(title=title, headers=headers, rows=rows)
 
 
 def _format_shapiro_line(name: str, p_value: float) -> str:
@@ -260,7 +323,9 @@ def compute_statistical_summary(
 
 __all__ = [
     "MetricTable",
+    "CorrelationTable",
     "StatisticalSummary",
     "build_metric_table",
+    "build_correlation_table",
     "compute_statistical_summary",
 ]

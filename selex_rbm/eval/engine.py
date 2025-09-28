@@ -9,8 +9,6 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
-from scipy.stats import pearsonr, shapiro, spearmanr, ttest_rel, wilcoxon
-
 from selex_rbm.config import write_toml_config
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.models import (
@@ -29,25 +27,17 @@ from .config import (
     serialise_eval_config,
 )
 from .metrics import (
-    AggregatedMetrics,
     MetricSamples,
     calculate_overlap_ratio,
     collapse_potts_to_single,
     compute_ais_log_likelihood_temperature_annealing,
     compute_single_metrics,
-    d_cohen_z,
-    format_p_value,
-    get_magnitude_description,
-    rank_biserial,
-    recommend_statistical_test,
-    weighted_cohens_d,
     weighted_mean,
-    weighted_paired_ttest,
-    weighted_wilcoxon_signedrank_test,
 )
 from .reporting import EvalReporter
 from .services import (
     aggregate_metric_samples,
+    build_correlation_table,
     build_metric_table,
     compute_statistical_summary,
     dataset_top_n_sequences,
@@ -343,43 +333,16 @@ class EvaluationEngine:
         reporter.log("")
         reporter.log_table(metric_table.title, metric_table.headers, metric_table.rows)
 
-        log_rc_for_corr = rc_weights if freq_already_log else np.log10(rc_weights + 1)
-        correlation_rows: List[List[str]] = []
-        metrics_for_corr = [
-            (metric_samples_single.reconstruction, "Single ReconErr"),
-            (metric_samples_potts.reconstruction, "Potts ReconErr"),
-            (metric_samples_single.pseudo_neg_loglik, "Single PseudoNegLogPL"),
-            (metric_samples_potts.pseudo_neg_loglik, "Potts PseudoNegLogPL"),
-        ]
-        if metric_samples_single.ais_neg_loglik is not None:
-            metrics_for_corr.append((metric_samples_single.ais_neg_loglik, "Single AIS neg-logLL"))
-        if metric_samples_potts.ais_neg_loglik is not None:
-            metrics_for_corr.append((metric_samples_potts.ais_neg_loglik, "Potts AIS neg-logLL"))
-
-        for values, label in metrics_for_corr:
-            if values is None:
-                continue
-            valid = ~np.isnan(values) & ~np.isnan(log_rc_for_corr)
-            if valid.sum() < 3:
-                pearson_r = spearman_r = np.nan
-                pearson_p = spearman_p = np.nan
-            else:
-                pearson_r, pearson_p = pearsonr(log_rc_for_corr[valid], values[valid])
-                spearman_r, spearman_p = spearmanr(log_rc_for_corr[valid], values[valid])
-            correlation_rows.append(
-                [
-                    label,
-                    f"{pearson_r:+.3f}" if not np.isnan(pearson_r) else "N/A",
-                    format_p_value(pearson_p),
-                    f"{spearman_r:+.3f}" if not np.isnan(spearman_r) else "N/A",
-                    format_p_value(spearman_p),
-                ]
-            )
-
+        correlation_table = build_correlation_table(
+            rc_weights=rc_weights,
+            metrics_single=metric_samples_single,
+            metrics_potts=metric_samples_potts,
+            freq_already_log=freq_already_log,
+        )
         reporter.log_table(
-            f"Correlation: Metrics vs. Read Count ( {'log10(RC+1)' if not freq_already_log else 'RC (log10-transformed)'} )",
-            ["Metric", "Pearson r", "p-value", "Spearman ρ", "p-value"],
-            correlation_rows,
+            correlation_table.title,
+            correlation_table.headers,
+            correlation_table.rows,
         )
 
         scatter_plot_metrics_vs_rc(
