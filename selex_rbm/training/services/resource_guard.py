@@ -110,6 +110,26 @@ class VRAMDecision:
         }
         return payload
 
+    def as_log_message(self) -> str:
+        free = self.telemetry.get("free_mib")
+        total = self.telemetry.get("total_mib")
+        requested = self.telemetry.get("requested_mib")
+        parts = [
+            f"status={self.status}",
+            f"free={free:.1f}MiB" if isinstance(free, (int, float)) else f"free={free}",
+            f"requested={requested:.1f}MiB" if isinstance(requested, (int, float)) else f"requested={requested}",
+        ]
+        if total is not None:
+            parts.append(
+                f"total={total:.1f}MiB" if isinstance(total, (int, float)) else f"total={total}"
+            )
+        if self.chunk_size is not None:
+            parts.append(f"chunk_size={self.chunk_size}")
+        for key, value in self.telemetry.items():
+            if str(key).startswith("meta_"):
+                parts.append(f"{key}={value}")
+        return ", ".join(parts)
+
 
 def append_vram_decision_record(base_dir: Path, decision: VRAMDecision, *, filename: str = "vram_decisions.jsonl") -> Path:
     """Append a VRAM decision to the telemetry JSONL file under the base directory."""

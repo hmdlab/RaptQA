@@ -17,6 +17,10 @@
   chunk_candidates`, allowing explicit shard sizes when the dense counts tensor approaches the
   threshold; chunked or CPU fallbacks emit `stage=trainer_counts_global` telemetry entries.
 
+### Benchmarks (2025-09-28)
+- `config/tests/toy_lowmem_policy.toml` (CPU): 3 main epochs with chunk candidates (`[4]`) completed in **35.7 s** (max RSS ≈ **716 MiB**). VRAM guard remained within threshold on CPU, confirming no spurious chunking despite aggressive sampler headroom (warning-free run).
+- `config/tests/rapt3_tiny_smoke.toml` (CPU): 2 main epochs finished in **76.8 s** (max RSS ≈ **996 MiB**). VRAM guard emitted `soft-margin-chunk` with chunk size 256, validating chunked count building + structured warning payload on non-GPU hosts (`status=chunked, free=16384 MiB, requested=128 MiB`).
+
 ## Telemetry outputs (2025-09-27)
 
 - `Result_*/telemetry/vram_decisions.jsonl` に VRAM ガードの判定履歴を追記する仕組みを追加。`--vram-threshold` で閾値を変えた場合も同ファイルに記録される。
