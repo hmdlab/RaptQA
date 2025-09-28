@@ -70,8 +70,10 @@ python -m selex_rbm.cli.eval --config config/reference/eval_rapt3.toml
 ```bash
 python -m selex_rbm.cli.sample --config config/reference/rapt3_sampling.toml
 ```
-- `sampler.mode` で PCD チェーン再利用 (`persistent`)、独立 Gibbs (`independent`)、温度スケジュール (`annealed`) を切り替え。
-- 出力サンプルは FASTA/CSV の両方を `samples/` に保存し、メタデータ (`summary.json`) に seed や β を記録します。
+- TOML `sampler_mode` (CLI `--sampler-mode`) で Gibbs (`gibbs`, 既定) とシミュレーテッドアニーリング (`annealing`) を切り替え。
+- アニーリング時は `annealing_temperatures = [2.0, 1.5, 1.0, 0.8, 0.6]`、`annealing_steps_per_temp`、`annealing_burn_in`
+  を設定可能。CLI からは `--annealing-temperatures`, `--annealing-steps-per-temp`, `--annealing-burn-in` で上書きできます。
+- 出力サンプルは CSV (`generated_sequences.csv`) とメタデータ JSON (`rbm_samples_*.json`) として `samples/` に保存されます。
 
 ### 2.5 QUBO 生成 (`selex_rbm.cli.qubo`)
 ```bash

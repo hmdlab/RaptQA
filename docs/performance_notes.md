@@ -17,6 +17,19 @@
   chunk_candidates`, allowing explicit shard sizes when the dense counts tensor approaches the
   threshold; chunked or CPU fallbacks emit `stage=trainer_counts_global` telemetry entries.
 
+## Simulated Annealing Sampler (2025-09-28)
+
+- `selex_rbm/sampling/annealing.py` introduces a temperature schedule-based sampler. Configs can opt in
+  via `sampler_mode = "annealing"` with `[sampling]` keys:
+  - `annealing_temperatures = [2.0, 1.5, 1.0, 0.8, 0.6]` (example)
+  - `annealing_steps_per_temp = 10`
+  - `annealing_burn_in = 50` (falls back to `burn_in` when omitted)
+- CLI support (`selex-rbm-sample`) mirrors the TOML keys: `--sampler-mode annealing`,
+  `--annealing-temperatures 2.0,1.0,0.6`, `--annealing-steps-per-temp`, `--annealing-burn-in`.
+- Current validation: CPU toy/RAPT3 smokes confirm deterministic annealing loops (see development plan
+  log 2025-09-28). Next step is to run the same configs on CUDA hosts and compare top-k overlap vs
+  legacy Gibbs sampling before enabling annealing by default.
+
 ### Benchmarks (2025-09-28)
 - `config/tests/toy_lowmem_policy.toml` (CPU): 3 main epochs with chunk candidates (`[4]`) completed in **35.7 s** (max RSS ≈ **716 MiB**). VRAM guard remained within threshold on CPU, confirming no spurious chunking despite aggressive sampler headroom (warning-free run).
 - `config/tests/rapt3_tiny_smoke.toml` (CPU): 2 main epochs finished in **76.8 s** (max RSS ≈ **996 MiB**). VRAM guard emitted `soft-margin-chunk` with chunk size 256, validating chunked count building + structured warning payload on non-GPU hosts (`status=chunked, free=16384 MiB, requested=128 MiB`).

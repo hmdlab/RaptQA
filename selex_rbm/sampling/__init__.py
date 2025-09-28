@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .annealing import AnnealingSchedule, default_schedule, simulated_annealing_samples
 from .config import SampleRunConfig, load_sample_config, serialise_sample_config
 from .engine import SamplingEngine, SamplingResult
 
@@ -21,4 +22,7 @@ __all__ = [
     "load_sample_config",
     "serialise_sample_config",
     "run_from_config",
+    "AnnealingSchedule",
+    "default_schedule",
+    "simulated_annealing_samples",
 ]

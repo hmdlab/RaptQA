@@ -28,6 +28,7 @@ from selex_rbm.models import (
 from selex_rbm.utils import pick_free_gpu
 
 from .config import SampleRunConfig, serialise_sample_config
+from .annealing import AnnealingSchedule, default_schedule, simulated_annealing_samples
 
 
 RbmModel = Union[MultiTemperatureRBM, SingleTemperatureRBM]
@@ -257,10 +258,39 @@ class SamplingEngine:
         rank_map = _build_rank_map(orig_counts)
         orig_sequences = list(orig_counts.keys())
 
-        if isinstance(rbm_model, SingleTemperatureRBM):
-            vis = sample_from_single_rbm(rbm_model, cfg.num_samples, cfg.burn_in, device)
+        sampler_mode = (cfg.sampler_mode or "gibbs").lower()
+        if sampler_mode not in {"gibbs", "annealing"}:
+            raise ValueError(f"Unsupported sampler_mode '{cfg.sampler_mode}'")
+
+        schedule: AnnealingSchedule | None = None
+        if sampler_mode == "annealing":
+            schedule = self._build_annealing_schedule(cfg)
+            log(
+                "[INFO] Using simulated annealing sampler: temps="
+                + ",".join(f"{t:.3g}" for t in schedule.temperatures)
+                + f", steps_per_temp={schedule.steps_per_temp}, burn_in={schedule.burn_in}"
+            )
+            if isinstance(rbm_model, SingleTemperatureRBM):
+                vis = simulated_annealing_samples(
+                    rbm_model,
+                    beta_idx=0,
+                    num_samples=cfg.num_samples,
+                    schedule=schedule,
+                    device=device,
+                )
+            else:
+                vis = simulated_annealing_samples(
+                    rbm_model,
+                    beta_idx=beta_idx,
+                    num_samples=cfg.num_samples,
+                    schedule=schedule,
+                    device=device,
+                )
         else:
-            vis = sample_from_rbm(rbm_model, beta_idx, cfg.num_samples, cfg.burn_in, device)
+            if isinstance(rbm_model, SingleTemperatureRBM):
+                vis = sample_from_single_rbm(rbm_model, cfg.num_samples, cfg.burn_in, device)
+            else:
+                vis = sample_from_rbm(rbm_model, beta_idx, cfg.num_samples, cfg.burn_in, device)
         generated = [onehot_to_rna_seq(vis[i].cpu()) for i in range(vis.size(0))]
         top_samples = Counter(generated).most_common(cfg.top_x)
 
@@ -286,7 +316,16 @@ class SamplingEngine:
             "ignore_g": cfg.ignore_g,
             "csv": csv_path.name,
             "round_csv": csv_round.name,
+            "sampler_mode": sampler_mode,
         }
+        if sampler_mode == "annealing":
+            metadata.update(
+                {
+                    "annealing_temperatures": list(schedule.temperatures if schedule else []),
+                    "annealing_steps_per_temp": schedule.steps_per_temp if schedule else None,
+                    "annealing_burn_in": schedule.burn_in if schedule else None,
+                }
+            )
         metadata_path = output_dir / f"rbm_samples_{timestamp}.json"
         metadata_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False))
         log(f"[INFO] Saved metadata to {metadata_path}")
@@ -299,6 +338,20 @@ class SamplingEngine:
             csv_path=csv_path,
             metadata_path=metadata_path,
             summary_path=summary_path,
+        )
+
+    def _build_annealing_schedule(self, cfg: SampleRunConfig) -> AnnealingSchedule:
+        if cfg.annealing_temperatures and len(cfg.annealing_temperatures) > 0:
+            temps = [float(t) for t in cfg.annealing_temperatures]
+        else:
+            temps = list(default_schedule().temperatures)
+
+        steps_per_temp = cfg.annealing_steps_per_temp or default_schedule().steps_per_temp
+        burn_in = cfg.annealing_burn_in if cfg.annealing_burn_in is not None else cfg.burn_in
+        return AnnealingSchedule(
+            temperatures=temps,
+            steps_per_temp=int(steps_per_temp),
+            burn_in=int(burn_in),
         )
 
 

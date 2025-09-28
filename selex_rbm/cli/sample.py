@@ -51,6 +51,27 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Do not copy the input config into the output directory.",
     )
+    parser.add_argument(
+        "--sampler-mode",
+        type=str,
+        choices=["gibbs", "annealing"],
+        help="Sampler mode: 'gibbs' (default) or 'annealing'.",
+    )
+    parser.add_argument(
+        "--annealing-temperatures",
+        type=str,
+        help="Comma-separated list of annealing temperatures (e.g. '2.0,1.5,1.0').",
+    )
+    parser.add_argument(
+        "--annealing-steps-per-temp",
+        type=int,
+        help="Number of Gibbs steps per annealing temperature level.",
+    )
+    parser.add_argument(
+        "--annealing-burn-in",
+        type=int,
+        help="Burn-in iterations before annealing (overrides --burn-in for annealing mode).",
+    )
     return parser
 
 
@@ -80,6 +101,15 @@ def _apply_overrides(cfg: SampleRunConfig, args: argparse.Namespace) -> SampleRu
         updates["ignore_g"] = True
     if args.no_config_copy:
         updates["save_config_copy"] = False
+    if args.sampler_mode:
+        updates["sampler_mode"] = args.sampler_mode
+    if args.annealing_temperatures:
+        temps = [float(part) for part in args.annealing_temperatures.split(",") if part.strip()]
+        updates["annealing_temperatures"] = temps
+    if args.annealing_steps_per_temp is not None:
+        updates["annealing_steps_per_temp"] = args.annealing_steps_per_temp
+    if args.annealing_burn_in is not None:
+        updates["annealing_burn_in"] = args.annealing_burn_in
     if updates:
         cfg = cfg.with_updates(**updates)
     return cfg

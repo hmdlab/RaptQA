@@ -23,6 +23,10 @@ class SampleRunConfig:
     output_dir: Optional[Path] = None
     config_path: Optional[Path] = None
     save_config_copy: bool = True
+    sampler_mode: str = "gibbs"
+    annealing_temperatures: Optional[list[float]] = None
+    annealing_steps_per_temp: int = 10
+    annealing_burn_in: Optional[int] = None
 
     def with_updates(self, **overrides: Any) -> "SampleRunConfig":
         payload = {f.name: getattr(self, f.name) for f in fields(self)}
@@ -48,6 +52,11 @@ def load_sample_config(path: str | Path) -> SampleRunConfig:
             continue
         if name in {"data_dir", "checkpoint_dir", "output_dir"}:
             init_kwargs[name] = _ensure_path(value)
+        elif name == "annealing_temperatures" and value is not None:
+            if isinstance(value, str):
+                init_kwargs[name] = [float(part) for part in value.split(",") if part]
+            else:
+                init_kwargs[name] = [float(part) for part in value]
         else:
             init_kwargs[name] = value
 
@@ -84,6 +93,10 @@ def serialise_sample_config(cfg: SampleRunConfig) -> Dict[str, Dict[str, object]
                 "burn_in",
                 "ignore_g",
                 "csv_encoding",
+                "sampler_mode",
+                "annealing_temperatures",
+                "annealing_steps_per_temp",
+                "annealing_burn_in",
             )
         },
         "runtime": {
