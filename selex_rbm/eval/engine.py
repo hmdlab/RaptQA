@@ -48,6 +48,8 @@ from .metrics import (
 from .reporting import EvalReporter
 from .services import (
     aggregate_metric_samples,
+    build_metric_table,
+    compute_statistical_summary,
     dataset_top_n_sequences,
     load_split_artifacts,
     prepare_count_tensors,
@@ -403,6 +405,8 @@ class EvaluationEngine:
             and metric_samples_potts.ais_neg_loglik is not None
         ):
             diff_ais = metric_samples_potts.ais_neg_loglik - metric_samples_single.ais_neg_loglik
+        ais_single_vals = metric_samples_single.ais_neg_loglik
+        ais_potts_vals = metric_samples_potts.ais_neg_loglik
 
         stats_summary = compute_statistical_summary(
             diff_re=diff_re,

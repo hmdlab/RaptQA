@@ -1,10 +1,11 @@
 [paths]
 data_dir = "./data/toy_data_10/processed/counts"
 split_json = "./data/toy_data_10/metadata/split_info.json"
-checkpoint_dir = "./data/toy_data_10/Result_lrMain0.001_lrBeta0.0001_reg0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE5_epG_5_cdPre1_epMain20_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+checkpoint_dir = "./data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+single_checkpoint = "./data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_MultiTemperatureRBM.pth"
 
 [evaluation]
-epoch = 19                # use the final toy checkpoint
+epoch = 4                 # use the final toy checkpoint
 ignore_g = false
 weighted_stats = true
 unweighted_stats = true
