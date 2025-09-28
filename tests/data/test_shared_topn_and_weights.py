@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from selex_rbm.data import RnaSeqBetaDataset, build_data_counts_map_gpu
-from selex_rbm.eval.engine import _get_top_n_sequences_from_indices
+from selex_rbm.eval.services import dataset_top_n_sequences
 
 
 def _dataset():
@@ -17,7 +17,7 @@ def test_top_n_sequences_matches_eval_helper():
 
     from selex_rbm.data import shared as shared_utils
 
-    expected = _get_top_n_sequences_from_indices(dataset, indices, 10)
+    expected = dataset_top_n_sequences(dataset, indices, 10)
     result = shared_utils.top_n_sequences(
         dataset,
         indices,

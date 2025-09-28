@@ -13,7 +13,6 @@ from scipy.stats import pearsonr, shapiro, spearmanr, ttest_rel, wilcoxon
 
 from selex_rbm.config import write_toml_config
 from selex_rbm.data import RnaSeqBetaDataset
-from selex_rbm.data import shared as shared_utils
 from selex_rbm.models import (
     MultiTemperatureRBM,
     SingleTemperatureRBM,
@@ -47,6 +46,7 @@ from .metrics import (
     weighted_wilcoxon_signedrank_test,
 )
 from .reporting import EvalReporter
+from .services import dataset_top_n_sequences, load_split_artifacts
 from .visuals import (
     plot_difference_histogram,
     plot_model_scatter,
@@ -61,55 +61,6 @@ class EvaluationResult:
 
     output_dir: Path
     summary_path: Path
-
-
-def _load_split_indices_and_seqs(
-    dataset: RnaSeqBetaDataset, split_json_path: Path
-) -> Tuple[List[int], List[int], set[str], set[str]]:
-    if not split_json_path.exists():
-        raise FileNotFoundError(split_json_path)
-
-    split_result = shared_utils.load_or_prepare_split(
-        dataset,
-        split_json_path,
-        test_fraction=0.0,
-        random_seed=0,
-    )
-
-    def _indices_to_sequences(indices: Sequence[int]) -> set[str]:
-        sequences: set[str] = set()
-        for idx in indices:
-            _, _, _, seq_id = dataset.get_full_record(idx)
-            sequences.add(dataset.id_to_sequence(seq_id))
-        return sequences
-
-    return (
-        split_result.train_indices,
-        split_result.test_indices,
-        _indices_to_sequences(split_result.train_indices),
-        _indices_to_sequences(split_result.test_indices),
-    )
-
-
-def _get_top_n_sequences_from_indices(
-    dataset: RnaSeqBetaDataset,
-    data_indices: Sequence[int],
-    n_top_sequences: int,
-) -> List[Tuple[int, str, float]]:
-    entries = shared_utils.top_n_sequences(
-        dataset,
-        data_indices,
-        n_top=n_top_sequences,
-        source="data",
-    )
-    return [
-        (
-            int(entry.metadata["dataset_index"]),
-            entry.sequence,
-            float(entry.weight),
-        )
-        for entry in entries
-    ]
 
 
 def _get_tensors_from_indices(
@@ -277,9 +228,11 @@ class EvaluationEngine:
         potts_rbm.eval()
         reporter.log(f"[INFO] Loaded multi-β RBM epoch {cfg.epoch}")
 
-        train_indices, test_indices, train_seq_set, test_seq_set = _load_split_indices_and_seqs(
-            dataset, Path(cfg.split_json)
-        )
+        split_artifacts = load_split_artifacts(dataset, Path(cfg.split_json))
+        train_indices = split_artifacts.train_indices
+        test_indices = split_artifacts.test_indices
+        train_seq_set = split_artifacts.train_sequences
+        test_seq_set = split_artifacts.test_sequences
         reporter.log(
             f"[INFO] Loaded split indices: train={len(train_indices)}, test={len(test_indices)}"
         )
@@ -290,9 +243,7 @@ class EvaluationEngine:
         if not final_round_test_indices:
             raise RuntimeError("No test data found for final round.")
 
-        top_n_tuples = _get_top_n_sequences_from_indices(
-            dataset, final_round_test_indices, cfg.top_n
-        )
+        top_n_tuples = dataset_top_n_sequences(dataset, final_round_test_indices, cfg.top_n)
         if not top_n_tuples:
             raise RuntimeError(f"No Top-{cfg.top_n} sequences available.")
 

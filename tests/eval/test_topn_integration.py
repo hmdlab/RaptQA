@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from selex_rbm.data import RnaSeqBetaDataset
-from selex_rbm.eval.engine import _get_top_n_sequences_from_indices, _load_split_indices_and_seqs
+from selex_rbm.eval.services import dataset_top_n_sequences, load_split_artifacts
 
 DATASET_DIR = "data/toy_data_10/processed/counts"
 
@@ -24,7 +24,7 @@ def test_eval_topn_routes_through_shared(monkeypatch):
 
     dataset = RnaSeqBetaDataset(DATASET_DIR)
 
-    result = _get_top_n_sequences_from_indices(dataset, list(range(10)), 3)
+    result = dataset_top_n_sequences(dataset, list(range(10)), 3)
 
     assert tracker.called
     assert len(result) == 3
@@ -51,5 +51,5 @@ def test_eval_split_loader_uses_shared(monkeypatch, tmp_path):
     tracker = _CallTracker(shared_utils.load_or_prepare_split)
     monkeypatch.setattr(shared_utils, "load_or_prepare_split", tracker)
 
-    _load_split_indices_and_seqs(dataset, split_path)
+    load_split_artifacts(dataset, split_path)
     assert tracker.called

@@ -7,11 +7,8 @@ import torch
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data import shared as shared_utils
 from selex_rbm.eval.config import EvalRunConfig
-from selex_rbm.eval.engine import (
-    EvaluationEngine,
-    _get_tensors_from_indices,
-    _get_top_n_sequences_from_indices,
-)
+from selex_rbm.eval.engine import EvaluationEngine, _get_tensors_from_indices
+from selex_rbm.eval.services import dataset_top_n_sequences
 
 DATASET_DIR = Path("data/toy_data_10/processed/counts")
 
@@ -29,7 +26,7 @@ def test_get_top_n_sequences_respects_readcount_and_stable_ties() -> None:
     indices = [0, 1, 2, 3, 4, 9, 10]
 
     n = 6
-    results = _get_top_n_sequences_from_indices(dataset, indices, n_top_sequences=n)
+    results = dataset_top_n_sequences(dataset, indices, n_top_sequences=n)
 
     assert len(results) == n
     weights = [entry[2] for entry in results]

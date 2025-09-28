@@ -17,9 +17,9 @@ parallel but independent modules. Examples include:
 
 - `selex_rbm/data.py` – owns `prepare_train_test_split`, `SplitManager`, and the JSON payload
   schema for split persistence.
-- `selex_rbm/eval/engine.py::_load_split_indices_and_seqs` – re-derives train/test index sets and
+- `selex_rbm/eval/services/dataset.py::load_split_artifacts` – re-derives train/test index sets and
   converts them into tensors for metric computation.
-- `selex_rbm/eval/engine.py::_get_top_n_sequences_from_indices` and
+- `selex_rbm/eval/services/dataset.py::dataset_top_n_sequences` and
   `selex_rbm/training/reporting.py::print_top_n_patterns` – each reimplements top-N selection
   semantics for reporting, with subtle differences in sorting and tie-breaking.
 
@@ -91,7 +91,7 @@ Tests precede any refactor; they will live under `tests/data/` and `tests/eval/`
 
 3. **`tests/data/test_top_n_sequences.py`**
    - Derive a subset of indices with tied read counts to check stable ordering.
-   - Compare helper output against legacy evaluation (`_get_top_n_sequences_from_indices`) and
+      - Compare helper output against shared evaluation helper (`dataset_top_n_sequences`) and
      training (`print_top_n_patterns`) reference values.
    - Verify optional weighting modes (data vs model frequencies) maintain existing formatting.
 
