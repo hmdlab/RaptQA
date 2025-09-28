@@ -57,6 +57,17 @@ release tag. Adapt the timelines if the release cadence changes.
 - **Weekly (Mon)** — Run `python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu` on a CI host. This lightweight probe validates stage wiring and produces artefacts under `artifacts/single_beta/<timestamp>/`.
 - **Monthly (first business day)** — Execute a production-adjacent SingleBeta run using the latest RAPT3 counts. Record summary metrics, sample overlap, and QUBO outputs in `docs/performance_notes.md` and archive artefacts under `artifacts/single_beta/prod/<YYYYMM>/`.
 - **Telemetry capture** — After each run, append the command, artefact path, and observed statuses (`completed`/`inherited`) to `docs/development_plan.md` Progress Log. Investigate any `failed`/`skipped` stages and document remediation.
+- **Acceptance thresholds** — Flag the run for investigation when any of the following holds:
+  1. Weighted top-50 reconstruction error increases by >10% vs. the latest multi-β baseline (captured in performance notes).
+  2. Unique sample ratio falls below 0.95 for the single-β sampler.
+  3. QUBO stage returns <150 solutions or fails to annotate neighbours.
+  4. Any stage reports `failed`/`skipped` in `single_beta_summary.json`.
+
+- **Reporting template** — Update `docs/performance_notes.md` with:
+  - Command executed and timestamp.
+  - Summary of metrics vs. thresholds (e.g., recon error delta, unique sample ratio).
+  - Artefact root path.
+  - Follow-up actions when thresholds are exceeded.
 
 Maintain this runbook alongside `docs/development_plan.md`. Update sections when
 processes change or new tooling becomes available.
