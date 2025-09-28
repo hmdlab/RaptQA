@@ -1,0 +1,44 @@
+name: eval-smoke
+
+on:
+  schedule:
+    - cron: '0 7 * * 2,5'
+  workflow_dispatch:
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Run toy evaluation smoke
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m selex_rbm.cli.eval --config config/tests/eval_toy_ci.toml
+
+      - name: Run RAPT3 evaluation smoke
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m selex_rbm.cli.eval --config config/tests/eval_rapt3_ci.toml
+
+      - name: Upload evaluation summaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-smoke-${{ github.run_id }}
+          path: |
+            artifacts/eval_smoke/
+            data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/eval_epoch_4_topN_20_samples_500
+            data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain1000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/eval_epoch_999_topN_200_samples_5000_AIS_K2000_M256_S2_alpha4.0
