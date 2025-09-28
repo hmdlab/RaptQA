@@ -32,6 +32,26 @@
 4. 外部ユーザ向けドキュメント (`README.md`, Release notes) にサービス移行ステータスと切替手順を追記し、`docs/development_plan.md` の Progress Log と同期する。
 5. 互換レイヤー (`selex_rbm.legacy.*`) に依存する場合は今後のサンセット日を `docs/development_plan.md` に記載し、移行ブロッカーを明文化する。
 
+### 2.2 SingleBeta ワークフローの検証
+
+SingleBeta パイプラインは単一ラウンドの SELEX データを対象に `SingleTemperatureRBM` を学習し、評価・サンプリング・QUBO の各ステージを自動実行します。開発時のチェックポイントは以下の通りです。
+
+1. **設定テンプレート** — `config/tests/toy_single_beta.toml` を参照し、`[runtime.single_beta]` に `round_id` / `input_counts_path` / `output_suffix` / `inherit_eval` を必須で設定します。新しい実験はこのファイルをコピーして開始してください。
+2. **手動実行** — 少なくとも以下のコマンドで artefact が生成されることを確認します。
+   ```bash
+   python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu
+   ```
+   成功時は `Result_R6/single_beta/` に `eval/`, `samples/`, `qubo/`, `single_beta_summary.{json,md}` が作成されます。
+3. **ステージ結果の確認** — `single_beta_summary.json` の `metrics` キーに `train` / `eval` / `sample` / `qubo` が揃っていること、`inherit_eval = true` の場合は既存 artefact を再利用したステージに `status: "inherited"` が記録されることを確認します。
+4. **自動テスト** — パイプライン変更時は次のテストを実行し、サービス層と統合テストがグリーンであることを保証します。
+   ```bash
+   PYTHONPATH=. pytest \
+     tests/training_services/test_orchestrator_service.py \
+     tests/integration/test_single_beta_workflow.py \
+     tests/training_services/test_single_beta_adapter.py -q
+   ```
+5. **ドキュメント同期** — 手順や出力レイアウトを更新した際は `docs/README.md`、本ガイド、`docs/development_plan.md` の Progress Log を同時に更新し、ステークホルダー通知も忘れないでください。
+
 ## 3. テストコマンドの一覧
 
 | コマンド | 目的 |

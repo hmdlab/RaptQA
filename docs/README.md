@@ -333,6 +333,42 @@ p_r(h_j = 1 \mid \mathbf v) &= \sigma\bigl(\beta_r A_j(\mathbf v)\bigr).
 - `--annealing-schedule mode=linear,start=1.0,end=0.1,steps=5`: アニーリングサンプラーの温度スケジュールを key=value 形式で指定。`values=1.0|0.5|0.25` のようにリスト指定も可能。
 - `--single-beta <round_id>`: 指定ラウンド用の SingleBeta ワークフローを起動し、結果サマリーを `Result_*/single_beta/` に出力。
 
+#### SingleBeta ワークフローの実行手順
+
+SingleBeta パイプラインは **単一ラウンド** の SELEX カウントから `SingleTemperatureRBM` を学習し、評価・サンプリング・QUBO の各ステージを自動で実行します。最小構成のサンプルは `config/tests/toy_single_beta.toml` に用意しています。
+
+```bash
+python -m selex_rbm.cli.train \
+  --config config/tests/toy_single_beta.toml \
+  --single-beta R6 \
+  --device cpu
+```
+
+`[runtime.single_beta]` セクションでは以下を指定します。
+
+| キー | 説明 |
+|------|------|
+| `round_id` | 対象ラウンド (例: `R6`)。CLI `--single-beta` でも指定可能。 |
+| `input_counts_path` | ラウンド別カウント CSV が存在するディレクトリ。省略時は `data.data_dir` を利用。 |
+| `output_suffix` | `Result_<suffix>/` ディレクトリ名。未設定時は `round_id` を使用。 |
+| `inherit_eval` | 既存の評価/サンプリング/QU BO artefact が存在する場合に再利用するか (`true` で再計算スキップ)。 |
+
+実行後のディレクトリ構成:
+
+```
+Result_<suffix>/
+├── checkpoints/
+│   └── single_beta_epoch_<N>.pth
+└── single_beta/
+    ├── single_beta_summary.json / .md
+    ├── eval/
+    ├── samples/
+    ├── qubo/
+    └── logs/
+```
+
+`single_beta_summary.json` には `train` / `eval` / `sample` / `qubo` 各ステージの状態・出力パスが記録されます。`inherit_eval = true` の状態で既存 artefact が見つかると `status: "inherited"` として記録され、再実行した場合は `status: "completed"` になります。
+
 ### 5.2 解析パイプライン対応表
 | Legacy invocation | Modular replacement | Notes |
 |-------------------|---------------------|-------|
