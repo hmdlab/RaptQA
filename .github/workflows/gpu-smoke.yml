@@ -27,6 +27,11 @@ jobs:
       - name: Run GPU smoke probe
         run: |
           python -m scripts.ci.run_gpu_smoke
+      - name: Check drift against baseline
+        run: |
+          python -m scripts.performance.check_gpu_smoke_drift \
+            --artifact-root artifacts/gpu_smoke \
+            --allow-improvement
       - name: Upload artefacts
         if: always()
         uses: actions/upload-artifact@v4
