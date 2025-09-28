@@ -53,5 +53,10 @@ release tag. Adapt the timelines if the release cadence changes.
 3. Define success metrics for sampler scalability (e.g., acceptable CPU fallback
    throughput, VRAM thresholds) and encode them as tests or probes.
 
+### D.1 SingleBeta Operational Checks
+- **Weekly (Mon)** — Run `python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu` on a CI host. This lightweight probe validates stage wiring and produces artefacts under `artifacts/single_beta/<timestamp>/`.
+- **Monthly (first business day)** — Execute a production-adjacent SingleBeta run using the latest RAPT3 counts. Record summary metrics, sample overlap, and QUBO outputs in `docs/performance_notes.md` and archive artefacts under `artifacts/single_beta/prod/<YYYYMM>/`.
+- **Telemetry capture** — After each run, append the command, artefact path, and observed statuses (`completed`/`inherited`) to `docs/development_plan.md` Progress Log. Investigate any `failed`/`skipped` stages and document remediation.
+
 Maintain this runbook alongside `docs/development_plan.md`. Update sections when
 processes change or new tooling becomes available.

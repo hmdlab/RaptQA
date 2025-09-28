@@ -69,6 +69,14 @@
 - `config/tests/toy_lowmem_policy.toml` (CPU): 3 main epochs with chunk candidates (`[4]`) completed in **35.7 s** (max RSS ≈ **716 MiB**). VRAM guard remained within threshold on CPU, confirming no spurious chunking despite aggressive sampler headroom (warning-free run).
 - `config/tests/rapt3_tiny_smoke.toml` (CPU): 2 main epochs finished in **76.8 s** (max RSS ≈ **996 MiB**). VRAM guard emitted `soft-margin-chunk` with chunk size 256, validating chunked count building + structured warning payload on non-GPU hosts (`status=chunked, free=16384 MiB, requested=128 MiB`).
 
+### SingleBeta Smoke (2025-09-28)
+- `python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu`
+  - Output root: `config/tests/Result_R6/single_beta/`
+  - `train.status = completed` (`epochs_requested=3`, `epochs_completed=3`)
+  - `eval/sample/qubo.status = skipped` — lightweight config does not persist `single_beta_epoch_<N>.pth`; plan to extend test setup to emit checkpoints so downstream stages report `completed`.
+  - Summary: `config/tests/Result_R6/single_beta/single_beta_summary.json`
+  - Next action: update toy config or orchestrator stub to save SingleBeta checkpoint for full-stage verification.
+
 ## Telemetry outputs (2025-09-27)
 
 - `Result_*/telemetry/vram_decisions.jsonl` に VRAM ガードの判定履歴を追記する仕組みを追加。`--vram-threshold` で閾値を変えた場合も同ファイルに記録される。

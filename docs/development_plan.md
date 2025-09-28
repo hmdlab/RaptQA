@@ -104,6 +104,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-28 | Ran toy SingleBeta smoke (`config/tests/toy_single_beta.toml`) and captured summary in docs/performance_notes.md. | `python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu` |
 | 2025-09-28 | Documented SingleBeta workflow usage (README/developer guide) and noted validation commands. | Docs update; see README §5.1 and developer guide §2.2 |
 | 2025-09-28 | Implemented SingleBeta orchestrator pipeline (evaluation/sampling/QUBO integration) and added toy SingleBeta config/tests. | `PYTHONPATH=. pytest tests/training_services/test_orchestrator_service.py tests/integration/test_single_beta_workflow.py tests/training_services/test_single_beta_adapter.py -q` |
 | 2025-09-28 | Authored SingleBeta workflow requirements RFC (schema, artefacts, acceptance metrics) under `docs/rfcs/single_beta_workflow_requirements.md`. | Docs update (requirements only); see RFC for implementation checklist. |

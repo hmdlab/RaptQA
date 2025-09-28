@@ -42,15 +42,16 @@ SingleBeta パイプラインは単一ラウンドの SELEX データを対象�
    python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu
    ```
    成功時は `Result_R6/single_beta/` に `eval/`, `samples/`, `qubo/`, `single_beta_summary.{json,md}` が作成されます。
-3. **ステージ結果の確認** — `single_beta_summary.json` の `metrics` キーに `train` / `eval` / `sample` / `qubo` が揃っていること、`inherit_eval = true` の場合は既存 artefact を再利用したステージに `status: "inherited"` が記録されることを確認します。
-4. **自動テスト** — パイプライン変更時は次のテストを実行し、サービス層と統合テストがグリーンであることを保証します。
+3. **ステージ結果の確認** — `single_beta_summary.json` の `metrics` キーに `train` / `eval` / `sample` / `qubo` が揃っていること、`inherit_eval = true` の場合は既存 artefact を再利用したステージに `status: "inherited"` が記録されることを確認します。`status: "skipped"` が残っている場合はチェックポイント欠損や入力パス誤りを疑ってください。
+4. **トラブルシュート** — eval/sampling/qubo が `failed` を返した場合は summary の `message` を確認し、必要であれば `inherit_eval = false` で再実行します。`Result_<suffix>/checkpoints/` に `single_beta_epoch_<N>.pth` が無い場合は main loop の epoch 数や `output_suffix` 衝突を見直してください。
+5. **自動テスト** — パイプライン変更時は次のテストを実行し、サービス層と統合テストがグリーンであることを保証します。
    ```bash
    PYTHONPATH=. pytest \
      tests/training_services/test_orchestrator_service.py \
      tests/integration/test_single_beta_workflow.py \
      tests/training_services/test_single_beta_adapter.py -q
    ```
-5. **ドキュメント同期** — 手順や出力レイアウトを更新した際は `docs/README.md`、本ガイド、`docs/development_plan.md` の Progress Log を同時に更新し、ステークホルダー通知も忘れないでください。
+6. **ドキュメント同期** — 手順や出力レイアウトを更新した際は `docs/README.md`、本ガイド、`docs/development_plan.md` の Progress Log を同時に更新し、ステークホルダー通知も忘れないでください。運用上の変更は `docs/post_release_runbook.md` にも反映させます。
 
 ## 3. テストコマンドの一覧
 

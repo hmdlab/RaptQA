@@ -369,6 +369,12 @@ Result_<suffix>/
 
 `single_beta_summary.json` には `train` / `eval` / `sample` / `qubo` 各ステージの状態・出力パスが記録されます。`inherit_eval = true` の状態で既存 artefact が見つかると `status: "inherited"` として記録され、再実行した場合は `status: "completed"` になります。
 
+**トラブルシュート**
+
+- **チェックポイント不足**: `Result_<suffix>/checkpoints/` に `single_beta_epoch_<N>.pth` が存在しないと eval / sample / QUBO が `status: "skipped"` になります。必要に応じて `inherit_eval = false` で再実行し、チェックポイントが生成されることを確認してください。
+- **eval/samples が再利用されない**: `inherit_eval = true` でも artefact ディレクトリが空の場合は再計算されます。再利用したい場合は既存ファイルを残したままにするか、`inherit_eval = false` で整合性を確保してください。
+- **出力先の衝突**: 既存の `Result_<suffix>` を再利用する際は、実験ごとに `output_suffix` を切り替えるか、完了後に不要な artefact をアーカイブしてください。まとめて削除する場合は `Result_<suffix>/single_beta/` を空にしてから実行すると `status: "completed"` に更新されます。
+
 ### 5.2 解析パイプライン対応表
 | Legacy invocation | Modular replacement | Notes |
 |-------------------|---------------------|-------|
