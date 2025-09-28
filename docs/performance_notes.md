@@ -36,6 +36,16 @@
     available using a freshly generated 200-epoch checkpoint (see below).
   - Summary JSON now records reference coverage and KL divergence between Gibbs/annealing distributions; toy run
     shows coverage≈1% because the round counts are dominated by sequences not sampled within 50 draws.
+- Batch comparison (`python -m scripts.performance.batch_compare_sampling`):
+  - Toy dataset (Top-50/200, schedule `warm` = [2.0,1.5,1.0,0.8,0.6]×5, burn-in 100) reproduces zero-overlap behaviour; Gibbs coverage remains ~0%, annealing improves to ≈2.2% for Top-200.
+  - RAPT3 (200-epoch checkpoint, schedules `warm` and `cool`) results:
+    | Schedule | Top-X | Overlap | Gibbs Coverage | Annealing Coverage | KL |
+    |----------|-------|---------|----------------|--------------------|----|
+    | warm     | 200   | 52.5 %  | 0.156 | 0.159 | 7.42 |
+    | warm     | 1000  | 15.2 %  | 0.156 | 0.166 | 13.9 |
+    | cool     | 200   | 52.0 %  | 0.158 | 0.160 | 7.58 |
+    | cool     | 1000  | 15.1 %  | 0.159 | 0.163 | 13.8 |
+  - Both schedules substantially increase round coverage while keeping overlap modest; cooler schedule offers slightly higher coverage with similar overlap/KL. Future work: benchmark more aggressive tails and evaluate downstream enrichment metrics before changing defaults.
 - RAPT3 comparison (local checkpoint `checkpoint_epoch_150.pth` generated 2025-09-28): Gibbs vs annealing on
   50k samples
   - Top-1000 overlap: 164 sequences (16.4%). Annealing total counts 9,603 vs Gibbs 1,523; mean count delta −41.6
