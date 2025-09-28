@@ -104,6 +104,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-28 | Added SingleBeta smoke automation (run_single_beta_smoke.py + GitHub workflow) with summary validation thresholds. | Documentation & workflow update |
 | 2025-09-28 | Ran RAPT3 SingleBeta smoke (`config/reference/rapt3_single_beta.toml`) producing full eval/sample/qubo artefacts; results logged in performance notes. | `python -m selex_rbm.cli.train --config config/reference/rapt3_single_beta.toml --single-beta 6R --device cuda:0` |
 | 2025-09-28 | Ran toy SingleBeta smoke (`config/tests/toy_single_beta.toml`) with completed eval/sample/qubo outputs; logged results in performance notes. | `python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu` |
 | 2025-09-28 | Documented SingleBeta workflow usage (README/developer guide) and noted validation commands. | Docs update; see README §5.1 and developer guide §2.2 |

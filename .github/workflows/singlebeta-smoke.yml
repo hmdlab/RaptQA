@@ -1,0 +1,39 @@
+name: singlebeta-smoke
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+jobs:
+  singlebeta:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Run toy SingleBeta smoke
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/ci/run_single_beta_smoke.py \
+            --config config/tests/toy_single_beta.toml \
+            --round-id R6 \
+            --device cpu
+
+      - name: Upload SingleBeta artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: singlebeta-smoke-${{ github.run_id }}
+          path: |
+            config/tests/Result_R6/single_beta/
