@@ -19,6 +19,7 @@
 | パス | 役割 | 主なエントリポイント |
 | --- | --- | --- |
 | `selex_rbm/training/` | Trainer、設定ローダー、サンプリング資源、可視化 | `Trainer`, `load_training_config`, `prepare_sampling_resources` |
+| `selex_rbm/training/services/` | Feature flag 付きモジュラーサービス (Dataset/MainLoop/Sampler/Diagnostics) | `DatasetService`, `SamplerService`, `run_trainer_with_services` |
 | `selex_rbm/eval/` | 評価フローと AIS 推定、レポート生成 | `EvaluationRunner`, `EvaluationConfig` |
 | `selex_rbm/analysis/` | エネルギー解析、隠れユニット統計、レポート組み立て | `motif`, `plots`, `reports` |
 | `selex_rbm/qubo/` | QUBO 生成とシミュレータ/アニーラ連携 | `QuboBuilder`, `SimulatedSolver` |
@@ -52,10 +53,12 @@ python -m selex_rbm.cli.train \
 ```
 - TOML は `[data]`, `[pretrain]`, `[main]`, `[logging]`, `[artifact]` などのセクションで構成されます。完全な項目一覧は `config/templates/default_config.toml`。
 - 主要オプション:
+  - `runtime.use_trainer_services` — モジュラーサービス経由で `DatasetService` / `SamplerService` / `MainLoopService` を有効化します。デフォルト `false`。Objective A 完了後は `true` が既定ルートになる予定で、legacy `Trainer` 呼び出しは v0.4.0 で段階的に非推奨化します。
   - `main.recycle_gpu_sampling_caches` — GPU キャッシュを必要時に再構築して VRAM を節約。デフォルト `false` (legacy 同等)。
   - `main.recycle_buffer_shards` — Buffer shard を保持して再アロケーションを抑制。VRAM 使用量とウォールタイムのトレードオフは `docs/performance_notes.md` を参照。
   - `pretrain.top_k` — ラウンド別上位シーケンス数の制限。VRAM 12 GiB 未満なら 10 000 以下を推奨。
   - `use_non_negative`, `l1_square_lambda`, `beta_reg_lambda` などの正則化パラメータ。
+  - `[runtime.annealing_schedule]` — `TemperatureSchedule` に基づく温度列。`mode=linear`/`exponential` や `values=[...]` を指定し、CLI `--annealing-schedule` でも同じキーを渡せます。旧 `BetaSchedule` は互換エイリアスのみ残っているため、新規実装は `TemperatureSchedule` を参照してください。
 - 出力: `Result_*` ディレクトリに `config/`, `checkpoints/`, `reports/`, `samples/` などを保存します。
 
 ### 2.3 評価 (`selex_rbm.cli.eval`)
@@ -352,6 +355,12 @@ p_r(h_j = 1 \mid \mathbf v) &= \sigma\bigl(\beta_r A_j(\mathbf v)\bigr).
 | Legacy invocation | 現状 | Notes |
 |-------------------|------|-------|
 | `python scripts/legacy/inspect_rna_seq_beta.py` | 未移行 | PWM 可視化ツール。Phase 5 backlog にてモジュール化予定。 |
+
+### 5.5 Trainer サービス移行ロードマップ
+- v0.3.x では `runtime.use_trainer_services = false` が既定ですが、Objective A 完了後はサービス経由 (`true`) を標準化します。CI（`eval-smoke`, `gpu-smoke`）では 2025-10-05 以降、サービス経路のみを実行対象にする予定です。
+- 直接 `Trainer` クラスをインスタンス化しているスクリプトは `selex_rbm.training.services.run_trainer_with_services` へ切り替えてください。データローダやメトリクスフックは `DatasetService` / `DiagnosticsService` で注入できます。
+- 温度スケジュールは `TemperatureSchedule` へ移行済みです。従来の `BetaSchedule` インポートは互換エイリアスですが、v0.5.0 で削除予定のため、ドキュメント・コードともに新名称へ置き換えてください。
+- 互換 API が見つからない場合は `docs/development_plan.md` の Progress Log に記載し、削除スケジュールを調整してください。
 
 ## 6. 参考リソース
 - **性能最適化**: `docs/performance_notes.md` — VRAM プローブ、chunk 化、buffer shard の効果を記録。

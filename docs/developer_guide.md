@@ -22,6 +22,15 @@
 > - `config/reference/` … リリース向けテンプレート (RAPT3/CDga7/Eval/QUBO)。必要な差分のみ残し、コメントで背景を記載。
 > - `config/tests/` … `toy_*` などテスト専用の最小構成。
 - `config/templates/` … すべてのオプションを列挙したひな型 (`default_config.toml`)。新規実験はここからコピーして開始する。`[runtime.vram_guard]`・`[runtime.annealing_schedule]`・`[runtime.single_beta]` など Objective B で追加されたセクションもここで管理し、CLI からの上書き (`--vram-threshold`, `--annealing-schedule`, `--single-beta`) と整合を取る。サンプリング系は `sampler_mode`/`annealing_*` を追記済み (`config/reference/rapt3_sampling.toml` など) なので、温度スケジュールを切り替える際は TOML + CLI の両方に注意する。
+- `[runtime.annealing_schedule]` は `TemperatureSchedule`（旧 `BetaSchedule`）にマッピングされます。コードでは `from selex_rbm.models import TemperatureSchedule` を利用し、レガシー名の直接 import は避けてください。
+- 学習フローは段階的に `runtime.use_trainer_services = true` へ移行します。`Trainer` 直呼びの拡張は避け、`selex_rbm.training.services` で公開されている `DatasetService` / `SamplerService` / `MainLoopService` を組み合わせてください。
+
+### 2.1 Trainer サービス移行チェックリスト
+1. Config に `runtime.use_trainer_services = true` を追加し、CI スモーク（`config/tests/eval_*`, `config/tests/rapt3_*`）で両パスの差分を確認する。
+2. 既存コードが `Trainer(...)` を直接生成している場合は `run_trainer_with_services(config, overrides=...)` へ書き換え、必要なカスタムフックは `DiagnosticsService` で差し込む。
+3. Temperature スケジュールを操作するユーティリティは `TemperatureSchedule` API に合わせる。旧 `BetaSchedule` の属性 (`diff_params`, `fixed_betas`) は互換 alias 経由で参照できるが、2025-Q1 の削除予定とする。
+4. 外部ユーザ向けドキュメント (`README.md`, Release notes) にサービス移行ステータスと切替手順を追記し、`docs/development_plan.md` の Progress Log と同期する。
+5. 互換レイヤー (`selex_rbm.legacy.*`) に依存する場合は今後のサンセット日を `docs/development_plan.md` に記載し、移行ブロッカーを明文化する。
 
 ## 3. テストコマンドの一覧
 
