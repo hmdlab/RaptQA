@@ -331,55 +331,15 @@ class EvaluationEngine:
             else None,
         ).metrics
 
-        reporter.log("")
-        reporter.log_table(
-            f"Top-{cfg.top_n} Sequences: Mean Performance Metrics",
-            [
-                "Model",
-                "Recon Err (uw)",
-                "Recon Err (w)",
-                "Pseudo nll (uw)",
-                "Pseudo nll (w)",
-                "AIS neg-ll (uw)",
-                "AIS neg-ll (w)",
-            ],
-            [
-                [
-                    "Single-β",
-                    f"{agg_single.recon_error_unweighted:.4f}",
-                    f"{agg_single.recon_error_weighted:.4f}",
-                    f"{agg_single.pseudo_neglog_unweighted:.4f}",
-                    f"{agg_single.pseudo_neglog_weighted:.4f}",
-                    (
-                        f"{agg_single.ais_neglog_unweighted:.4f} ± {ais_sem_single:.4f}"
-                        if agg_single.ais_neglog_unweighted is not None
-                        else "N/A"
-                    ),
-                    (
-                        f"{agg_single.ais_neglog_weighted:.4f}"
-                        if agg_single.ais_neglog_weighted is not None
-                        else "N/A"
-                    ),
-                ],
-                [
-                    "Multi-β",
-                    f"{agg_potts.recon_error_unweighted:.4f}",
-                    f"{agg_potts.recon_error_weighted:.4f}",
-                    f"{agg_potts.pseudo_neglog_unweighted:.4f}",
-                    f"{agg_potts.pseudo_neglog_weighted:.4f}",
-                    (
-                        f"{agg_potts.ais_neglog_unweighted:.4f} ± {ais_sem_potts:.4f}"
-                        if agg_potts.ais_neglog_unweighted is not None
-                        else "N/A"
-                    ),
-                    (
-                        f"{agg_potts.ais_neglog_weighted:.4f}"
-                        if agg_potts.ais_neglog_weighted is not None
-                        else "N/A"
-                    ),
-                ],
-            ],
+        metric_table = build_metric_table(
+            top_n=cfg.top_n,
+            single=agg_single,
+            potts=agg_potts,
+            ais_sem_single=ais_sem_single,
+            ais_sem_potts=ais_sem_potts,
         )
+        reporter.log("")
+        reporter.log_table(metric_table.title, metric_table.headers, metric_table.rows)
 
         log_rc_for_corr = rc_weights if freq_already_log else np.log10(rc_weights + 1)
         correlation_rows: List[List[str]] = []
@@ -444,153 +404,33 @@ class EvaluationEngine:
         ):
             diff_ais = metric_samples_potts.ais_neg_loglik - metric_samples_single.ais_neg_loglik
 
-        _, p_shapiro_re = shapiro(diff_re) if len(diff_re) >= 3 else (np.nan, np.nan)
-        _, p_shapiro_pl = shapiro(diff_pl) if len(diff_pl) >= 3 else (np.nan, np.nan)
-        p_shapiro_ais = np.nan
-        if diff_ais is not None and len(diff_ais) >= 3:
-            _, p_shapiro_ais = shapiro(diff_ais)
+        stats_summary = compute_statistical_summary(
+            diff_re=diff_re,
+            diff_pl=diff_pl,
+            diff_ais=diff_ais,
+            samples_single=metric_samples_single,
+            samples_potts=metric_samples_potts,
+            rc_weights=rc_weights,
+            include_weighted=cfg.weighted_stats,
+        )
 
         reporter.log("")
         reporter.log("=== Shapiro-Wilk Test for Normality of Differences (Potts - Single) ===")
-        reporter.log(
-            " Recon Error diff: p="
-            + format_p_value(p_shapiro_re)
-            + (" -> Reject normality" if p_shapiro_re < 0.05 else " -> Normality plausible")
-        )
-        reporter.log(
-            " Pseudo neg-logPL diff: p="
-            + format_p_value(p_shapiro_pl)
-            + (" -> Reject normality" if p_shapiro_pl < 0.05 else " -> Normality plausible")
-        )
-        reporter.log(
-            " AIS neg-logLL diff: p="
-            + format_p_value(p_shapiro_ais)
-            + (" -> Reject normality" if p_shapiro_ais < 0.05 else " -> Normality plausible")
-        )
+        for line in stats_summary.shapiro_lines:
+            reporter.log(line)
 
         reporter.log("")
         reporter.log("=== Recommended Statistical Test ===")
-        reporter.log(
-            " "
-            + recommend_statistical_test(p_shapiro_re, "Reconstruction Error difference")
-            + (" (weighted)" if cfg.weighted_stats else " (unweighted)")
-        )
-        reporter.log(
-            " "
-            + recommend_statistical_test(p_shapiro_pl, "Pseudo neg-logPL difference")
-            + (" (weighted)" if cfg.weighted_stats else " (unweighted)")
-        )
-        if diff_ais is not None:
-            reporter.log(
-                " "
-                + recommend_statistical_test(p_shapiro_ais, "AIS neg-logLL difference")
-                + (" (weighted)" if cfg.weighted_stats else " (unweighted)")
-            )
+        for line in stats_summary.recommendations:
+            reporter.log(line)
 
-        tests_unweighted_t: List[List[str]] = []
-        tests_unweighted_w: List[List[str]] = []
-        tests_weighted_t: List[List[str]] = []
-        tests_weighted_w: List[List[str]] = []
-        metric_pairs: List[Tuple[str, np.ndarray, np.ndarray, np.ndarray]] = [
-            (
-                "Recon Error",
-                diff_re,
-                metric_samples_single.reconstruction,
-                metric_samples_potts.reconstruction,
-            ),
-            (
-                "Pseudo neg-logPL",
-                diff_pl,
-                metric_samples_single.pseudo_neg_loglik,
-                metric_samples_potts.pseudo_neg_loglik,
-            ),
-        ]
-        ais_single_vals: Optional[np.ndarray] = None
-        ais_potts_vals: Optional[np.ndarray] = None
-        if diff_ais is not None:
-            ais_single_vals = metric_samples_single.ais_neg_loglik
-            ais_potts_vals = metric_samples_potts.ais_neg_loglik
-            if ais_single_vals is not None and ais_potts_vals is not None:
-                metric_pairs.append(("AIS neg-logLL", diff_ais, ais_single_vals, ais_potts_vals))
+        if cfg.unweighted_stats:
+            reporter.log_table("Paired t-test (Unweighted)", ["Metric", "t", "p-value", "Cohen's d", "Magnitude"], stats_summary.unweighted_t_rows)
+            reporter.log_table("Wilcoxon signed-rank (Unweighted)", ["Metric", "W", "p-value", "Rank-biserial", "Magnitude"], stats_summary.unweighted_w_rows)
 
-        for name, diff, single_vals, potts_vals in metric_pairs:
-            if diff is None or len(diff) < 2:
-                continue
-            if cfg.unweighted_stats:
-                t_stat, p_val = ttest_rel(potts_vals, single_vals, nan_policy="omit")
-                d_val = d_cohen_z(diff)
-                tests_unweighted_t.append(
-                    [
-                        name,
-                        f"{t_stat:+.3f}",
-                        format_p_value(p_val),
-                        f"{d_val:+.3f}",
-                        get_magnitude_description(d_val, "d"),
-                    ]
-                )
-            try:
-                w_stat, p_w = wilcoxon(diff, nan_policy="propagate", zero_method="wilcox")
-            except ValueError:
-                w_stat, p_w = np.nan, np.nan
-            rb = rank_biserial(diff)
-            tests_unweighted_w.append(
-                [
-                    name,
-                    f"{w_stat:.1f}" if not np.isnan(w_stat) else "N/A",
-                    format_p_value(p_w),
-                    f"{rb:+.3f}",
-                    get_magnitude_description(rb, "r"),
-                ]
-            )
-            if cfg.weighted_stats:
-                t_stat_w, p_val_w, df_eff = weighted_paired_ttest(diff, rc_weights)
-                d_weighted = weighted_cohens_d(diff, rc_weights)
-                tests_weighted_t.append(
-                    [
-                        name,
-                        f"{t_stat_w:+.3f} (df≈{df_eff:.1f})",
-                        format_p_value(p_val_w),
-                        f"{d_weighted:+.3f}",
-                        get_magnitude_description(d_weighted, "d"),
-                    ]
-                )
-            z_stat_w, p_w_weighted, rb_weighted = weighted_wilcoxon_signedrank_test(
-                single_vals, potts_vals, rc_weights
-            )
-            tests_weighted_w.append(
-                [
-                    name,
-                    f"{z_stat_w:+.3f}" if not np.isnan(z_stat_w) else "N/A",
-                    format_p_value(p_w_weighted),
-                    f"{rb_weighted:+.3f}",
-                    get_magnitude_description(rb_weighted, "r"),
-                ]
-            )
-
-        if tests_unweighted_t:
-            reporter.log_table(
-                "Paired t-test (Unweighted)",
-                ["Metric", "t", "p-value", "Cohen's d", "Magnitude"],
-                tests_unweighted_t,
-            )
-        if tests_unweighted_w:
-            reporter.log_table(
-                "Wilcoxon signed-rank (Unweighted)",
-                ["Metric", "W", "p-value", "Rank-biserial", "Magnitude"],
-                tests_unweighted_w,
-            )
-        if tests_weighted_t:
-            reporter.log_table(
-                "Weighted Paired t-test",
-                ["Metric", "t", "p-value", "Cohen's d", "Magnitude"],
-                tests_weighted_t,
-            )
-        if tests_weighted_w:
-            reporter.log_table(
-                "Weighted Wilcoxon signed-rank",
-                ["Metric", "z", "p-value", "Rank-biserial", "Magnitude"],
-                tests_weighted_w,
-            )
+        if cfg.weighted_stats:
+            reporter.log_table("Weighted Paired t-test", ["Metric", "t", "p-value", "Cohen's d", "Magnitude"], stats_summary.weighted_t_rows)
+            reporter.log_table("Weighted Wilcoxon signed-rank", ["Metric", "z", "p-value", "Rank-biserial", "Magnitude"], stats_summary.weighted_w_rows)
 
         raw_counts = np.power(10, rc_weights) if freq_already_log else rc_weights
         plot_difference_histogram(
