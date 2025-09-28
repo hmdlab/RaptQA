@@ -9,6 +9,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from selex_rbm.config import TrainingConfig
+from selex_rbm.training.heuristics import policy_from_config
 from selex_rbm.training.sampling import (
     GpuSamplingTensors,
     SamplingResources,
@@ -64,6 +65,7 @@ class SamplerService:
         main_cfg = cfg.main
         device = context.device
 
+        policy = policy_from_config(cfg.runtime.sampler_memory)
         subset_recycling = main_cfg.recycle_gpu_sampling_caches
         buffer_shard_recycling = main_cfg.recycle_buffer_shards
         use_gpu_sampling = main_cfg.use_gpu_sampling
@@ -77,6 +79,7 @@ class SamplerService:
             device=device,
             recycle_subsets=subset_recycling,
             recycle_buffer_shards=buffer_shard_recycling,
+            policy=policy,
         )
         log_cuda_memory("trainer:after_sampling", device)
 

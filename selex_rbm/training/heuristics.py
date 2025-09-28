@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import torch
 
+from selex_rbm.config import SamplerMemoryPolicyConfig
 from selex_rbm.utils import format_bytes
 
 
@@ -126,6 +127,22 @@ def should_fallback_to_cpu(
     return decision
 
 
+def policy_from_config(
+    config: SamplerMemoryPolicyConfig | None,
+) -> SamplerMemoryPolicy:
+    """Build a sampler memory policy from runtime configuration."""
+
+    if config is None:
+        return default_policy()
+    min_free_bytes = int(config.min_free_mib * 1024 * 1024)
+    absolute_safety_bytes = int(config.absolute_safety_mib * 1024 * 1024)
+    return SamplerMemoryPolicy(
+        min_free_bytes=max(min_free_bytes, 0),
+        safety_ratio=float(config.safety_ratio),
+        absolute_safety_bytes=max(absolute_safety_bytes, 0),
+    )
+
+
 __all__ = [
     "SamplerMemoryPolicy",
     "MemoryDecision",
@@ -133,4 +150,5 @@ __all__ = [
     "evaluate_policy",
     "default_policy",
     "should_fallback_to_cpu",
+    "policy_from_config",
 ]

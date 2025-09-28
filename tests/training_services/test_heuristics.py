@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import torch
 
+from selex_rbm.config import SamplerMemoryPolicyConfig
 from selex_rbm.training.heuristics import (
     MemoryDecision,
     SamplerMemoryPolicy,
     default_policy,
     estimate_sampling_bytes,
     evaluate_policy,
+    policy_from_config,
     should_fallback_to_cpu,
 )
 
@@ -69,3 +71,15 @@ def test_memory_decision_log_message_contains_bytes() -> None:
     message = decision.as_log_message()
     assert "Insufficient" in message
     assert "free=" in message and "required=" in message
+
+
+def test_policy_from_config_converts_units() -> None:
+    cfg = SamplerMemoryPolicyConfig(
+        min_free_mib=512,
+        safety_ratio=0.2,
+        absolute_safety_mib=64,
+    )
+    policy = policy_from_config(cfg)
+    assert policy.min_free_bytes == 512 * 1024 * 1024
+    assert policy.absolute_safety_bytes == 64 * 1024 * 1024
+    assert policy.safety_ratio == 0.2

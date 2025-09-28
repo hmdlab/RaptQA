@@ -212,6 +212,7 @@ def prepare_sampling_resources(
     prefetch_factor: int = 4,
     recycle_subsets: bool = False,
     recycle_buffer_shards: bool = False,
+    policy: SamplerMemoryPolicy | None = None,
 ) -> SamplingResources:
     """Build reusable sampling artefacts for the training pipeline."""
 
@@ -280,6 +281,7 @@ def prepare_sampling_resources(
             recycle_buffer_shards=recycle_buffer_shards,
             train_weights_list=train_weights_list,
             test_weights_list=test_weights_list,
+            policy=policy,
         )
         if gpu_tensors is None:
             # GPU setup failed; fall back to CPU loaders.
@@ -341,6 +343,7 @@ def _prepare_gpu_sampling_resources(
     recycle_buffer_shards: bool,
     train_weights_list: Sequence[float],
     test_weights_list: Sequence[float],
+    policy: SamplerMemoryPolicy | None,
 ) -> Tuple[
     Optional[GpuSamplingTensors],
     torch.Tensor,
@@ -400,6 +403,7 @@ def _prepare_gpu_sampling_resources(
         all_bidx,
         train_indices,
         test_indices,
+        policy=policy,
     )
     if decision.should_fallback:
         fallback_reason = f"{decision.reason}; {decision.as_log_message()}"
@@ -509,6 +513,8 @@ def _should_fallback_due_to_memory(
     all_bidx: torch.Tensor,
     train_indices: Sequence[int],
     test_indices: Sequence[int],
+    *,
+    policy: SamplerMemoryPolicy | None,
 ) -> MemoryDecision:
     feature_dim = all_onehot.shape[1] if all_onehot.dim() > 1 else 1
     required = estimate_sampling_bytes(
@@ -521,6 +527,7 @@ def _should_fallback_due_to_memory(
     decision = should_fallback_to_cpu(
         device=device,
         required_bytes=required,
+        policy=policy,
     )
     return decision
 

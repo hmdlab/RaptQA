@@ -104,6 +104,7 @@ def run_trainer_with_services(
             soft_margin_mib=int(guard_data.soft_margin_mib),
             retry=int(guard_data.retry),
             fallback=str(guard_data.fallback),
+            chunk_candidates=tuple(guard_data.chunk_candidates) if guard_data.chunk_candidates else None,
         )
     vram_guard = vram_guard_cls(guard_cfg, device)
 

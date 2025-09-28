@@ -26,6 +26,7 @@ class VRAMGuardConfig:
     soft_margin_mib: int
     retry: int
     fallback: FallbackPolicy
+    chunk_candidates: Optional[Tuple[int, ...]] = None
 
     def __post_init__(self) -> None:
         if self.threshold_mib <= 0:
@@ -38,16 +39,33 @@ class VRAMGuardConfig:
             raise ValueError("VRAMGuardConfig.retry must be non-negative")
         if self.fallback not in {"cpu", "skip", "error"}:
             raise ValueError(f"Unsupported fallback policy: {self.fallback}")
+        if self.chunk_candidates is not None:
+            if not self.chunk_candidates:
+                raise ValueError("chunk_candidates cannot be empty")
+            coerced = []
+            for value in self.chunk_candidates:
+                ivalue = int(value)
+                if ivalue <= 0:
+                    raise ValueError("chunk candidate values must be positive")
+                coerced.append(ivalue)
+            object.__setattr__(self, "chunk_candidates", tuple(coerced))
 
     @classmethod
     def from_mapping(cls, payload: Mapping[str, Any]) -> "VRAMGuardConfig":
         """Instantiate configuration from mapping data."""
 
+        chunk_candidates = payload.get("chunk_candidates")
+        if chunk_candidates is not None:
+            if isinstance(chunk_candidates, str):
+                chunk_candidates = [int(part) for part in chunk_candidates.split(",") if part]
+            else:
+                chunk_candidates = [int(part) for part in chunk_candidates]
         return cls(
             threshold_mib=int(payload.get("threshold_mib", 0)),
             soft_margin_mib=int(payload.get("soft_margin_mib", 0)),
             retry=int(payload.get("retry", 0)),
             fallback=str(payload.get("fallback", "cpu")),
+            chunk_candidates=tuple(chunk_candidates) if chunk_candidates else None,
         )
 
     def to_dict(self) -> Dict[str, Any]:
@@ -56,6 +74,7 @@ class VRAMGuardConfig:
             "soft_margin_mib": self.soft_margin_mib,
             "retry": self.retry,
             "fallback": self.fallback,
+            "chunk_candidates": list(self.chunk_candidates) if self.chunk_candidates else None,
         }
 
 
@@ -155,6 +174,11 @@ class VRAMResourceGuard:
             telemetry.update({f"meta_{key}": value for key, value in metadata.items()})
 
         decision: VRAMDecision
+        config_chunk_candidates = list(self.config.chunk_candidates) if self.config.chunk_candidates else None
+        candidate_list = list(chunk_candidates or [])
+        if not candidate_list and config_chunk_candidates:
+            candidate_list = list(config_chunk_candidates)
+
         if free_mib >= self.config.threshold_mib:
             decision = VRAMDecision(
                 status="ok",
@@ -162,8 +186,8 @@ class VRAMResourceGuard:
                 reason="within-threshold",
                 telemetry=telemetry,
             )
-        elif free_mib >= self.config.soft_margin_mib and chunk_candidates:
-            chunk_size = min(max(int(c), 1) for c in chunk_candidates)
+        elif free_mib >= self.config.soft_margin_mib and candidate_list:
+            chunk_size = min(max(int(c), 1) for c in candidate_list)
             telemetry["chunk_size"] = chunk_size
             decision = VRAMDecision(
                 status="chunked",

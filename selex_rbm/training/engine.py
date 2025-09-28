@@ -17,6 +17,7 @@ the engine apart.
 
 from __future__ import annotations
 
+import math
 import os
 import shutil
 import time
@@ -39,7 +40,6 @@ from selex_rbm.config import (
 )
 from selex_rbm.data import (
     RnaSeqBetaDataset,
-    build_data_counts_map_gpu,
 )
 from selex_rbm.models import (
     MultiTemperatureRBM,
@@ -85,6 +85,11 @@ from selex_rbm.training.services import (
     TrainingServicesContext,
     run_trainer_with_services,
 )
+from selex_rbm.training.services.resource_guard import (
+    ChunkedCountsBuilder,
+    VRAMGuardConfig,
+    VRAMResourceGuard,
+)
 from selex_rbm.training.services.sampler import SamplerService
 from selex_rbm.utils import (
     format_bytes,
@@ -94,6 +99,14 @@ from selex_rbm.utils import (
     normalise_device,
     pick_free_gpu,
     tensor_nbytes,
+)
+
+
+DEFAULT_VRAM_GUARD = VRAMGuardConfig(
+    threshold_mib=4096,
+    soft_margin_mib=2048,
+    retry=2,
+    fallback="cpu",
 )
 
 
@@ -262,14 +275,50 @@ class Trainer:
 
         # Round-by-round read-count tensor for the entire dataset.
         # Materialise the round × sequence count tensor once; downstream metric
-        # code expects the GPU representation for efficient slicing.
+        # code expects the GPU representation for efficient slicing. The VRAM
+        # guard automatically chunks or falls back to CPU when necessary.
         log_cuda_memory("trainer:before_counts_map", device)
-        data_counts_map_all = build_data_counts_map_gpu(
-            dataset=dataset,
-            round_list=round_list,
-            indices=list(range(len(dataset))),
-            device=device,
-        )  # Tensor (num_betas, num_seqs)
+        runtime_guard_cfg = runtime_cfg.vram_guard
+        guard_cfg = DEFAULT_VRAM_GUARD
+        if runtime_guard_cfg:
+            guard_cfg = VRAMGuardConfig(
+                threshold_mib=int(runtime_guard_cfg.threshold_mib),
+                soft_margin_mib=int(runtime_guard_cfg.soft_margin_mib),
+                retry=int(runtime_guard_cfg.retry),
+                fallback=str(runtime_guard_cfg.fallback),
+                chunk_candidates=tuple(runtime_guard_cfg.chunk_candidates)
+                if runtime_guard_cfg.chunk_candidates
+                else None,
+            )
+        vram_guard = VRAMResourceGuard(guard_cfg, device)
+        counts_builder = ChunkedCountsBuilder(dataset, round_list, device)
+        total_sequences = len(dataset)
+        bytes_per_value = 4  # float32
+        counts_bytes = len(round_list) * dataset.num_seqs * bytes_per_value
+        index_bytes = max(total_sequences, 1) * bytes_per_value
+        margin_bytes = max(int((counts_bytes + index_bytes) * 0.1), 64 * 1024 * 1024)
+        requested_mib = max(
+            128,
+            math.ceil((counts_bytes + index_bytes + margin_bytes) / (1024 * 1024)),
+        )
+        chunk_candidates = (
+            list(guard_cfg.chunk_candidates)
+            if guard_cfg.chunk_candidates
+            else [max(1, total_sequences // 4 or 1)]
+        )
+        decision = vram_guard.evaluate(
+            requested_mib=requested_mib,
+            chunk_candidates=chunk_candidates,
+            metadata={"stage": "trainer_counts_global"},
+        )
+        if decision.status in {"chunked", "cpu"}:
+            print(
+                "[WARN] VRAM guard activated for dataset counts: "
+                f"{decision.reason}; {decision.as_log_message()}"
+            )
+        counts_bundle = counts_builder.build(list(range(total_sequences)), decision)
+        data_counts_map_all = counts_bundle.counts
+        counts_metadata = counts_bundle.metadata
         if memory_debug_enabled():
             extra = f"data_counts_map_all={format_bytes(tensor_nbytes(data_counts_map_all))}"
             log_cuda_memory("trainer:counts_map_all", device, extra=extra)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -36,6 +36,14 @@ class RuntimeVRAMGuardConfig:
     soft_margin_mib: int = 2048
     retry: int = 2
     fallback: str = "cpu"
+    chunk_candidates: Optional[list[int]] = None
+
+
+@dataclass
+class SamplerMemoryPolicyConfig:
+    min_free_mib: int = 256
+    safety_ratio: float = 0.1
+    absolute_safety_mib: int = 128
 
 
 @dataclass
@@ -60,6 +68,7 @@ class RuntimeConfig:
     save_config_copy: bool = True
     use_trainer_services: bool = False
     vram_guard: Optional[RuntimeVRAMGuardConfig] = None
+    sampler_memory: Optional[SamplerMemoryPolicyConfig] = None
     annealing_schedule: Optional[AnnealingScheduleConfig] = None
     single_beta: Optional[SingleBetaRuntimeConfig] = None
 
@@ -133,9 +142,24 @@ class TrainingConfig:
     def from_dict(payload: Dict[str, Any]) -> "TrainingConfig":
         runtime_section_raw = dict(payload.get("runtime", {}))
         runtime_section = _filter_field_payload(RuntimeConfig, runtime_section_raw)
-        if "vram_guard" in runtime_section_raw:
-            guard_payload = _filter_field_payload(RuntimeVRAMGuardConfig, runtime_section_raw["vram_guard"] or {})
+        guard_source = runtime_section_raw.get("vram_guard")
+        if guard_source is not None:
+            guard_mapping = guard_source if isinstance(guard_source, dict) else asdict(guard_source)
+            guard_payload = _filter_field_payload(RuntimeVRAMGuardConfig, guard_mapping or {})
+            chunk_candidates = guard_mapping.get("chunk_candidates")
+            if chunk_candidates is not None:
+                if isinstance(chunk_candidates, str):
+                    chunk_candidates = [int(part) for part in chunk_candidates.split(",") if part]
+                else:
+                    chunk_candidates = [int(part) for part in chunk_candidates]
+                guard_payload["chunk_candidates"] = chunk_candidates
             runtime_section["vram_guard"] = RuntimeVRAMGuardConfig(**guard_payload)
+
+        sampler_mem_source = runtime_section_raw.get("sampler_memory")
+        if sampler_mem_source is not None:
+            sampler_mapping = sampler_mem_source if isinstance(sampler_mem_source, dict) else asdict(sampler_mem_source)
+            mem_payload = _filter_field_payload(SamplerMemoryPolicyConfig, sampler_mapping or {})
+            runtime_section["sampler_memory"] = SamplerMemoryPolicyConfig(**mem_payload)
         if "annealing_schedule" in runtime_section_raw:
             schedule_payload = runtime_section_raw["annealing_schedule"] or {}
             if isinstance(schedule_payload, AnnealingScheduleConfig):

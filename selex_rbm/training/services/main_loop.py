@@ -70,7 +70,10 @@ class MainLoopService:
         self.diagnostics.start_run(run_context, dataset_artifacts, sampler_artifacts)
 
         requested_mib = self._estimate_requested_mib(dataset_artifacts)
-        chunk_candidates = [max(1, len(dataset_artifacts.train_indices) // 2)]
+        if self.vram_guard.config.chunk_candidates:
+            chunk_candidates = list(self.vram_guard.config.chunk_candidates)
+        else:
+            chunk_candidates = [max(1, len(dataset_artifacts.train_indices) // 2)]
         decision: VRAMDecision = self.vram_guard.evaluate(
             requested_mib=requested_mib,
             chunk_candidates=chunk_candidates,

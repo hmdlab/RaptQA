@@ -105,7 +105,9 @@ encapsulates static config, dataset handles, device placement, and hooks for eva
   `selex_rbm/training/heuristics.py`, enforcing ≥256 MiB of headroom, ≥10% slack, and an absolute
   128 MiB guard. Decisions emit structured warnings (free/required/safety) and feed the existing
   memory debug channel (`log_cuda_memory`). VRAM fallback uses the shared
-  `random_one_hot_sequences` helper to ensure reproducibility.
+  `random_one_hot_sequences` helper to ensure reproducibility. Operators can tune these thresholds via
+  `[runtime.sampler_memory]` in TOML, and `[runtime.vram_guard].chunk_candidates` now controls chunked
+  `build_data_counts_map_gpu` execution when counts tensors near the guard threshold.
 - **RAPT3 Validation:** For every service milestone, execute `python -m selex_rbm.cli.train --config
   config/rapt3/production.toml --epochs 50 --trainer-services` on a production-equivalent GPU (V100 or
   higher). Record throughput, VRAM peak, and metric diffs (<1e-4 tolerance) in

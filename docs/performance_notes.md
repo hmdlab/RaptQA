@@ -12,6 +12,10 @@
   lines in the debug channel when `SELEX_RBM_MEMORY_DEBUG=1`.
 - Policy parameters expose a single entry point for future tuning (e.g. low-memory hosts). Update the
   dataclass defaults in the helper and add a matching regression test before deploying changes.
+- TOML configs can override the defaults via `[runtime.sampler_memory]` (`min_free_mib`,
+  `absolute_safety_mib`, `safety_ratio`). VRAM guard chunking now honours `[runtime.vram_guard]
+  chunk_candidates`, allowing explicit shard sizes when the dense counts tensor approaches the
+  threshold; chunked or CPU fallbacks emit `stage=trainer_counts_global` telemetry entries.
 
 ## Telemetry outputs (2025-09-27)
 

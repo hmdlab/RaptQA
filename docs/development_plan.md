@@ -65,7 +65,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ### Objective C – Sampler Scalability, Adaptive VRAM Fallback & Simulated Annealing
 - [x] **Threshold policy:** define VRAM thresholds, sampling cache size heuristics, and logging schema; document in RFC + `docs/performance_notes.md`. _Status (2025-09-28)_: Centralised policy in `selex_rbm/training/heuristics.py` (256 MiB headroom, ≥10% slack, 128 MiB floor) with structured logging and unit coverage; docs updated with immediate-action guidance.
-- [ ] **Implementation:** add automatic CPU fallback with structured log messages when thresholds hit; implement chunked `build_data_counts_map_gpu` fallback; ensure configuration knobs exposed in TOML.
+- [x] **Implementation:** add automatic CPU fallback with structured log messages when thresholds hit; implement chunked `build_data_counts_map_gpu` fallback; ensure configuration knobs exposed in TOML. _Status (2025-09-28)_: Runtime config now accepts `[runtime.sampler_memory]` and `chunk_candidates`; trainer and services share the policy via `selex_rbm/training/heuristics.py`, with counts map chunking delegated to `VRAMResourceGuard` and `ChunkedCountsBuilder`.
 - [ ] **Simulated annealing sampler:** add temperature-scheduled sampler leveraging fallback path, expose CLI/config controls, and validate convergence against baseline RBM sampler on toy + RAPT3 datasets. _Exit_: design note + implementation merged with documented schedule presets.
 - [ ] **Validation:** create low-memory regression tests (monkeypatch `torch.cuda.mem_get_info`) and benchmark runs (toy + RAPT3 profile) to compare throughput/VRAM before vs after; capture results in `docs/performance_notes.md`.
 
@@ -102,6 +102,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-28 | Wired sampler policy config + VRAM guard chunking into trainer/services; updated docs and config parsing. | `PYTHONPATH=. pytest tests/training_services/test_heuristics.py tests/test_sampling_resources.py tests/training/test_config_parsing.py tests/training_services/test_resource_guard_logic.py -q` |
 | 2025-09-28 | Implemented sampler VRAM policy helper with structured logging and tests; documented thresholds in RFC + performance notes. | `PYTHONPATH=. pytest tests/training_services/test_heuristics.py tests/test_sampling_resources.py -q` |
 | 2025-09-28 | Removed hard execution dates from current plan so pending work proceeds immediately as instructed. | Docs update only |
 | 2025-09-28 | Extracted correlation reporting into `selex_rbm.eval.services` and refactored EvaluationEngine to use it; added correlation table unit coverage. | `PYTHONPATH=. pytest tests/eval -q` |

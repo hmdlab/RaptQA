@@ -179,6 +179,24 @@ def resolve_training_config(config: Optional[TrainingConfig]) -> TrainingConfig:
             raise ValueError("runtime.vram_guard.soft_margin_mib cannot exceed threshold_mib")
         if guard.fallback not in {"cpu", "skip", "error"}:
             raise ValueError("runtime.vram_guard.fallback must be one of 'cpu', 'skip', or 'error'")
+        if guard.chunk_candidates is not None:
+            if not guard.chunk_candidates:
+                raise ValueError("runtime.vram_guard.chunk_candidates cannot be empty")
+            coerced = []
+            for value in guard.chunk_candidates:
+                ivalue = int(value)
+                if ivalue <= 0:
+                    raise ValueError("runtime.vram_guard.chunk_candidates values must be positive")
+                coerced.append(ivalue)
+            guard.chunk_candidates = coerced
+    if runtime.sampler_memory:
+        sampler_mem = runtime.sampler_memory
+        if sampler_mem.min_free_mib < 0:
+            raise ValueError("runtime.sampler_memory.min_free_mib must be non-negative")
+        if sampler_mem.absolute_safety_mib < 0:
+            raise ValueError("runtime.sampler_memory.absolute_safety_mib must be non-negative")
+        if sampler_mem.safety_ratio < 0:
+            raise ValueError("runtime.sampler_memory.safety_ratio must be non-negative")
     if runtime.annealing_schedule:
         from selex_rbm.training.services.annealing import TemperatureScheduleSpec
 
