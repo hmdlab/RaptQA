@@ -74,6 +74,8 @@ python -m selex_rbm.cli.sample --config config/reference/rapt3_sampling.toml
 - アニーリング時は `annealing_temperatures = [2.0, 1.5, 1.0, 0.8, 0.6]`、`annealing_steps_per_temp`、`annealing_burn_in`
   を設定可能。CLI からは `--annealing-temperatures`, `--annealing-steps-per-temp`, `--annealing-burn-in` で上書きできます。
 - 出力サンプルは CSV (`generated_sequences.csv`) とメタデータ JSON (`rbm_samples_*.json`) として `samples/` に保存されます。
+- Gibbs/annealing の比較は `python -m scripts.performance.compare_sampling_modes --config ...` を使用すると
+  top-X シーケンスの重複率やカウント差分が `comparison_summary.json` に出力されます。
 
 ### 2.5 QUBO 生成 (`selex_rbm.cli.qubo`)
 ```bash

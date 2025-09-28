@@ -106,6 +106,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | 2025-09-28 | Ran toy + RAPT3 tiny training benchmarks with new VRAM policy configs; captured timings and guard behaviour. | Python script invoking `Trainer(...)` for `toy_lowmem_policy` and `rapt3_tiny_smoke` |
 | 2025-09-28 | Added low-memory regression tests exercising sampler fallback and VRAM guard chunk decisions. | `PYTHONPATH=. pytest tests/test_sampling_resources.py tests/training_services/test_heuristics.py -q` |
 | 2025-09-28 | Implemented simulated annealing sampler (sampling engine + CLI/config + tests); awaiting GPU convergence validation. | `PYTHONPATH=. pytest tests/sampling -q` |
+| 2025-09-28 | Added Gibbs vs annealing comparison tooling (`scripts/performance/compare_sampling_modes.py`) and reference config. | `PYTHONPATH=. pytest tests/sampling -q` |
 | 2025-09-28 | Wired sampler policy config + VRAM guard chunking into trainer/services; updated docs and config parsing. | `PYTHONPATH=. pytest tests/training_services/test_heuristics.py tests/test_sampling_resources.py tests/training/test_config_parsing.py tests/training_services/test_resource_guard_logic.py -q` |
 | 2025-09-28 | Implemented sampler VRAM policy helper with structured logging and tests; documented thresholds in RFC + performance notes. | `PYTHONPATH=. pytest tests/training_services/test_heuristics.py tests/test_sampling_resources.py -q` |
 | 2025-09-28 | Removed hard execution dates from current plan so pending work proceeds immediately as instructed. | Docs update only |
