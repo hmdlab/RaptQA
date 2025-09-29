@@ -136,7 +136,7 @@ def _write_stub_metrics(result_dir: Path, epochs: int) -> None:
             fp.write("\n")
 
 
-def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
+def test_main_loop_service_records_epochs(tmp_path: Path, monkeypatch) -> None:
     cfg = TrainingConfig()
     cfg.main.epochs = 3
     cfg.main.batch_size = 2
@@ -183,6 +183,11 @@ def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
         diagnostics_service.finish_run(summary_payload)
         return summary_payload
 
+    monkeypatch.setattr(
+        "selex_rbm.training.services.main_loop.execute_training_run",
+        _runner,
+    )
+
     split = SplitLoadResult(
         train_indices=list(dataset_artifacts.train_indices),
         test_indices=list(dataset_artifacts.test_indices),
@@ -212,7 +217,6 @@ def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
         diagnostics=diagnostics,
         vram_guard=guard,
         chunk_builder=builder,
-        trainer_runner=_runner,
     )
 
     services_context = TrainingServicesContext(config=cfg, device=context.device)

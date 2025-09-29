@@ -12,20 +12,12 @@ from selex_rbm.training.run_io import TrainingRunIO, create_training_run_io
 from selex_rbm.training.services.context import TrainingRunContext, TrainingServicesContext
 from selex_rbm.training.services.dataset import DatasetArtifacts
 from selex_rbm.training.services.diagnostics import DiagnosticsService
+from selex_rbm.training.services.loops import execute_training_run
 from selex_rbm.training.services.resource_guard import (
     ChunkedCountsBuilder,
     VRAMResourceGuard,
 )
 from selex_rbm.training.services.sampler import SamplerArtifacts
-
-TrainerRunner = Callable[[
-    TrainingConfig,
-    TrainingServicesContext,
-    DatasetArtifacts,
-    SamplerArtifacts,
-    TrainingRunIO,
-    DiagnosticsService,
-], None]
 
 
 def _ensure_metadata(bundle: Any) -> Dict[str, Any]:
@@ -47,14 +39,12 @@ class MainLoopService:
         vram_guard: VRAMResourceGuard,
         chunk_builder: ChunkedCountsBuilder,
         max_epochs: Optional[int] = None,
-        trainer_runner: Optional[TrainerRunner] = None,
     ) -> None:
         self.config = config
         self.diagnostics = diagnostics
         self.vram_guard = vram_guard
         self.chunk_builder = chunk_builder
         self.max_epochs = max_epochs if max_epochs is not None else 10
-        self._trainer_runner = trainer_runner or self._default_trainer_runner
 
     def _estimate_requested_mib(self, dataset_artifacts: DatasetArtifacts) -> int:
         """Estimate VRAM requested for the counts tensor construction."""
@@ -110,7 +100,7 @@ class MainLoopService:
 
         result_dir = self._resolve_result_directory(self.config)
         run_io = create_training_run_io(self.config, result_dir)
-        trainer_summary = self._trainer_runner(
+        trainer_summary = execute_training_run(
             self.config,
             services_context,
             dataset_artifacts,
@@ -138,27 +128,6 @@ class MainLoopService:
         }
         self.diagnostics.finish_run(summary)
         return summary
-
-    def _default_trainer_runner(
-        self,
-        config: TrainingConfig,
-        services_context: TrainingServicesContext,
-        dataset_artifacts: DatasetArtifacts,
-        sampler_artifacts: SamplerArtifacts,
-        run_io: TrainingRunIO,
-        diagnostics: DiagnosticsService,
-    ) -> None:
-        cfg = copy.deepcopy(config)
-        from selex_rbm.training.engine import Trainer  # local import to avoid circular deps
-
-        trainer = Trainer(cfg)
-        return trainer.run_with_services(
-            services_context=services_context,
-            dataset_artifacts=dataset_artifacts,
-            sampler_artifacts=sampler_artifacts,
-            run_io=run_io,
-            diagnostics=diagnostics,
-        )
 
     def _resolve_result_directory(self, config: TrainingConfig) -> Path:
         data_dir = Path(config.data.data_dir)
