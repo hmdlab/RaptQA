@@ -17,6 +17,13 @@
   chunk_candidates`, allowing explicit shard sizes when the dense counts tensor approaches the
   threshold; chunked or CPU fallbacks emit `stage=trainer_counts_global` telemetry entries.
 
+### 2025-09-29 Validation Snapshots
+
+| Config | Top-X | Overlap | Coverage (Gibbs → Anneal) | Artefact Root | Notes |
+|--------|-------|---------|---------------------------|---------------|-------|
+| `config/tests/toy_sampling.toml` | 50 | 0.00 | 0.000 → 0.015 | `artifacts/sampling_compare/20250929T120000Z/toy/` | Annealing explores additional sequences while respecting VRAM policy (cuda:1). |
+| `config/tests/rapt3_sampling_compare_local.toml` | 200 | 0.515 | 0.158 → 0.159 | `artifacts/sampling_compare/20250929T120000Z/rapt3_local/` | Processed-count checkpoint fallback confirmed; annealing expands coverage with KL ≈7.63. |
+
 ## Simulated Annealing Sampler (2025-09-28)
 
 - `selex_rbm/sampling/annealing.py` provides a temperature schedule sampler gated by `sampler_mode = "annealing"` with TOML knobs (`annealing_temperatures`, `annealing_steps_per_temp`, `annealing_burn_in`).

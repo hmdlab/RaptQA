@@ -20,11 +20,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **6. Operational Stabilisation (v0.3.0 Post-Release)** | Ensure telemetry, docs, and artefacts remain healthy after the tag. | 🟡 In progress | Week‑1 telemetry review completed 2025-09-29; follow up on nightly artefact automation before 2025-10-02. |
 | **7. v0.4.0 Execution** | Deliver modular training services, data/eval harmonisation, sampler scalability, SingleBeta flow. | ⚪ Planned | Design freeze once prerequisites complete. |
 
-## Current Focus (2025-09-26)
-1. **Training services RFC** — Draft architecture note (service boundaries, data flow, migration plan) for review by Training/Ops/Docs. Prepare skeleton modules in `selex_rbm/training/services/` behind a feature flag.
-2. **Shared data utility plan** — Catalogue required helpers (split persistence, top‑N selection, metadata validation) and define regression tests to lock current behaviour before refactors. Produce design checklist for Objective B. _Status (2025-09-27)_: Draft plan captured in `docs/shared_data_utility_plan.md`; circulate with Data/Eval WGs.
-3. **Sampler fallback heuristics** — Quantify VRAM thresholds and logging schema, prototype CPU fallback triggers on toy data, and record assumptions in `docs/performance_notes.md` for Objective C. _Status (2025-09-28)_: GPU annealing comparisons now cover toy + RAPT3 checkpoints; cooler schedule recommended and runtime/VRAM metrics captured in `docs/performance_notes.md`.
-4. **Post-release telemetry** — Execute Week‑1 tasks from `docs/post_release_runbook.md` (GPU smoke artefact review, nightly CI audit, backlog grooming) and capture notable results in the Progress Log. _Status (2025-09-29)_: GPU smoke drift within limit; nightly CPU artefacts missing — tracked in backlog, automation follow-up due 2025-10-02.
+## Current Focus (2025-09-29)
+1. **Training services RFC sign-off** — Finalise architecture note with sequence diagrams, API inventory, and open-question log; collect feedback from Training/Ops/Docs and record accepted decisions.
+2. **Training services skeleton readiness** — Expand service modules with feature-flagged stubs, add smoke tests, and document telemetry/rollout steps ahead of Objective A execution.
+3. **Sampler fallback validation** — Run updated annealing/Gibbs comparisons on processed-count checkpoints, tune VRAM policy thresholds if required, and capture results in `docs/performance_notes.md`.
+4. **Post-release telemetry cadence** — Maintain nightly CPU, Tue/Fri GPU, weekly SingleBeta, and monthly RAPT3 probes per runbook; log all findings in the Progress Log.
 
 ### Active Task (2025-09-28): SingleBeta Smoke Reliability & Hidden Factor Fallback
 - **Goals:** Stabilise CI SingleBeta smoke by honouring configured output roots and ensure hidden-factor inference recovers E/G units from legacy checkpoints.
@@ -130,6 +130,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-29 | Finalised training services RFC (sequence flow, API inventory, reviewer checklist) and marked status In Review. | Docs update `docs/rfcs/training_services_rfc.md`; `docs/development_plan.md` current focus refreshed |
+| 2025-09-29 | Strengthened trainer service skeleton (PretrainService stub, ServiceRegistry telemetry, docs) ahead of Objective A rollout. | `PYTHONPATH=. pytest tests/training_services -q`; updates `selex_rbm/training/services/{pretrain.py,registry.py,orchestrator.py}`; docs refresh `docs/developer_guide.md` |
+| 2025-09-29 | Ran sampler fallback validation (toy + RAPT3 processed counts) and captured metrics/artefacts. | `python -m scripts.performance.compare_sampling_modes --config config/tests/toy_sampling.toml --top-x 50 --output-root artifacts/sampling_compare/20250929T120000Z/toy`; `python -m scripts.performance.compare_sampling_modes --config config/tests/rapt3_sampling_compare_local.toml --top-x 200 --output-root artifacts/sampling_compare/20250929T120000Z/rapt3_local`; docs update `docs/performance_notes.md` |
 | 2025-09-29 | Restored nightly CPU regression pipeline (script + GitHub Actions) and captured artefacts for 2025-09-29 run. | `python scripts/ci/run_nightly_cpu_regression.py --date 20250929`; GitHub Actions `.github/workflows/nightly-cpu.yml` added; `PYTHONPATH=. pytest tests/ci/test_run_nightly_cpu_regression.py -q` |
 | 2025-09-29 | Hardened sampling checkpoint resolution (fallback to processed counts) + release notes terminology sync. | `PYTHONPATH=. pytest tests/sampling/test_checkpoint_resolution.py -q`; `PYTHONPATH=. pytest tests/sampling -q`; docs update `selex_rbm/sampling/engine.py`, `docs/release_notes_draft.md` |
 | 2025-09-29 | Week-1 telemetry review: compared latest GPU smoke against baseline, noted missing nightly CPU artefacts, and queued backlog follow-up. | `python -m scripts.performance.check_gpu_smoke_drift --artifact-root artifacts/gpu_smoke --baseline 20250926T122952Z --target 20250928T011049Z --allow-improvement`; `find artifacts -maxdepth 2 -type d -name 'nightly*'`; `PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py -q` |

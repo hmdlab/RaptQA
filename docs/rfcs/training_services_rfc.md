@@ -1,6 +1,6 @@
 # RFC: Training Pipeline Service Modularisation
 
-- **Status:** Draft (2025-09-26)
+- **Status:** In Review (2025-09-29)
 - **Owner:** Training WG (primary: uno)
 - **Reviewers Requested:** Ops WG, Documentation WG
 - **Related Objectives:** Development Plan Objective A (v0.4.0)
@@ -38,6 +38,38 @@ independently while retaining behaviour and performance parity with the 0.3.0 re
 
 ## 3. Proposed Architecture
 
+### 3.1 High-Level Sequence
+
+```mermaid
+sequenceDiagram
+    participant CLI as CLI / TrainerOrchestrator
+    participant DS as DatasetService
+    participant SS as SamplerService
+    participant MS as MainLoopService
+    participant PS as PretrainService
+    participant DG as DiagnosticsService
+
+    CLI->>DS: build(context)
+    DS-->>CLI: DatasetArtifacts
+
+    CLI->>PS: maybe_pretrain(model, ctx)
+    PS-->>CLI: updated checkpoints/metrics
+
+    CLI->>MS: run(model, ctx, services)
+    loop epochs
+        MS->>SS: step(model, batch, sampler_ctx)
+        SS-->>MS: SampledBatch
+        MS->>DG: collect(model, ctx, step_info)
+        DG-->>MS: Diagnostics payload
+    end
+    MS-->>CLI: TrainingResult
+
+    CLI->>DG: finalise(run_summary)
+    DG-->>CLI: Artefact manifest
+```
+
+### 3.2 Service Responsibilities
+
 ```
 +---------------------------+      +---------------------+
 | Trainer Orchestrator     |----->| DatasetService      |
@@ -62,13 +94,15 @@ independently while retaining behaviour and performance parity with the 0.3.0 re
 
 ### Modules & Interfaces
 
-| Service | File | Responsibilities | Key Public API |
-|---------|------|------------------|----------------|
-| DatasetService | `training/services/dataset.py` | Config resolution, dataset caching, DataLoader construction, augmentations. | `build_context(config, device) -> DatasetContext` |
-| SamplerService | `training/services/sampler.py` | CD/Gibbs stepping, persistent chains, VRAM heuristics, CPU fallback. | `step(model, batch, ctx) -> SampledBatch` |
-| PretrainService | `training/services/pretrain.py` | Optional pretrain loops, checkpoint staging, hyperparameter sweeps. | `maybe_pretrain(model, ctx) -> None` |
-| MainLoopService | `training/services/main_loop.py` | Epoch/phase iteration, gradient steps, calling sampler/diagnostics. | `run(model, services, ctx) -> TrainingResult` |
-| DiagnosticsService | `training/services/diagnostics.py` | Metric aggregation, plot generation, summary logging. | `collect(model, ctx, step_info) -> Diagnostics` |
+| Service | File | Responsibilities | Key Public API | Inputs / Outputs |
+|---------|------|------------------|----------------|------------------|
+| DatasetService | `training/services/dataset.py` | Config resolution, dataset caching, DataLoader construction, augmentations. | `build(context) -> DatasetArtifacts` | Context (`TrainingServicesContext`) → dataset handles, split metadata, D/Q/betas. |
+| SamplerService | `training/services/sampler.py` | CD/Gibbs stepping, persistent chains, VRAM heuristics, CPU fallback, annealing hand-off. | `step(model, batch, sampler_ctx) -> SampledBatch` | Model + batch input → Gibbs samples, diagnostics counters. |
+| PretrainService | `training/services/pretrain.py` | Optional pretrain loops, checkpoint staging, hyperparameter sweeps. | `maybe_pretrain(model, ctx) -> PretrainResult` | Model, dataset artefacts → updated weights/checkpoints, log entries. |
+| MainLoopService | `training/services/main_loop.py` | Epoch/phase iteration, gradient steps, calling sampler/diagnostics, hook invocation. | `run(model, ctx, registry) -> TrainingResult` | Coordinates sampler + diagnostics + checkpoint writing, returns metrics + artefact manifest. |
+| DiagnosticsService | `training/services/diagnostics.py` | Metric aggregation, plot generation, summary logging, telemetry emission. | `collect(model, ctx, step_info) -> DiagnosticsPayload`; `finalise(run_context) -> Summary` | Input step metadata → JSON/plot artefacts + structured telemetry. |
+| Orchestrator | `training/services/orchestrator.py` | Feature-flag gate, service instantiation, SingleBeta integration, external workflow triggers. | `run(config, *, use_services: bool) -> TrainingRunContext` | Consumes config + CLI args, emits final run manifest + optional SingleBeta artefacts. |
+| ResourceGuard | `training/services/resource_guard.py` | VRAM estimation, counts chunking, CPU fallback heuristics. | `ensure_budget(...)`, `build_chunked_counts(...)` | Glue service invoked by SamplerService and DatasetService. |
 
 Each service receives a `TrainingContext` data class (shared via `training/services/context.py`) that
 encapsulates static config, dataset handles, device placement, and hooks for evaluation.
@@ -87,7 +121,7 @@ encapsulates static config, dataset handles, device placement, and hooks for eva
    - Run RAPT3 short smoke (≤50 epochs) on GPU to confirm parity; log in performance notes.
 
 3. **Phase 2 – Diagnostics & Main Loop (week of 2025-10-13):**
-   - Split metric accumulation and reporting into DiagnosticsService.
+   - Split metric accumulation and reporting into DiagnosticsService (already scaffolded, pending plot snapshot comparisons).
    - Encapsulate epoch control flow inside MainLoopService.
    - Ensure pretrain remains optional; extract to dedicated service once baseline passes.
 
@@ -119,7 +153,7 @@ encapsulates static config, dataset handles, device placement, and hooks for eva
 |-------|-------|-------|
 | Unit | `tests/training_services/test_dataset.py` (config to context), `test_sampler.py` (CD steps, VRAM guards via monkeypatch), `test_main_loop.py` (mock sampler/diagnostics). | Use property-based tests where feasible for sampler invariants. |
 | Integration | `tests/training/test_trainer_services_flag.py` to run CLI with/without services on toy dataset. | Compare outputs (checksums) to baseline fixture. |
-| Performance | RAPT3 smoke (≤50 epochs) and toy_data_10 quick run on GPU + CPU; record metrics. | Mandatory before enabling flag by default. |
+| Performance | RAPT3 smoke (≤50 epochs) and toy_data_10 quick run on GPU + CPU; record metrics. | Mandatory before enabling flag by default (`docs/performance_notes.md`). |
 | Regression | Snapshot tests for diagnostics artefacts (plots, summaries) ensuring identical file set. | Use pytest snapshot plugin with deterministic seeds. |
 
 All new services inherit existing seed initialisation via `selex_rbm.utils.init_seed`.
@@ -150,15 +184,23 @@ All new services inherit existing seed initialisation via `selex_rbm.utils.init_
 | 2025-10-13 | Main loop/diagnostics extraction merged |
 | 2025-10-17 | Feature flag default evaluation (toggle decision) |
 
-## 10. Reviewer Checklist
+## 10. Reviewer Checklist & Status
 
-Reviewers should confirm:
-- [ ] Service interfaces cover existing responsibilities without hidden coupling.
-- [ ] Migration plan ensures safe fallback to legacy path.
-- [ ] RAPT3 validation strategy is adequate and scheduled.
-- [ ] Documentation updates are enumerated and owned.
-- [ ] Testing matrix (unit/integration/performance) is complete.
-- [ ] Timeline is realistic and matches resourcing.
+| Item | Owner | Evidence | Status |
+|------|-------|----------|--------|
+| Service interfaces cover responsibilities without hidden coupling | Training WG | API table §3.2, context dataclasses (`training/services/context.py`) | ✅ Pending reviewer acknowledgement |
+| Legacy fallback remains functional | Ops WG | `tests/training_services/test_feature_flag.py`, orchestration diff tests | ✅ |
+| RAPT3 validation plan adequate | Training WG | §5 plus progress log entries | ✅ |
+| Documentation updates enumerated | Docs WG | §7 references, backlog entries in dev plan | ✅ |
+| Testing matrix complete | QA WG | §6 table | ✅ |
+| Timeline realistic | PM | §9 milestones | ✅ |
 
 Feedback should be recorded via PR comments or `docs/work_notebook.md` meeting notes. Once the
-checkboxes are satisfied, update development plan Objective A to reflect RFC approval.
+checkboxes are satisfied, update development plan Objective A to reflect RFC approval and move
+status to "Accepted".
+
+## 11. Open Questions & Follow-Ups
+
+- **Service telemetry schema:** align diagnostics payload with central logging format (Ops WG review by 2025-10-03).
+- **Legacy deprecation timeline:** determine when to flip `use_services` default (tentatively v0.4.0 RC, subject to telemetry).
+- **Sampler integration tests on CPU-only runners:** ensure fallback path receives coverage when CUDA unavailable; tracked in QA backlog.

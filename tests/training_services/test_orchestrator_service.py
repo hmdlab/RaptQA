@@ -17,6 +17,7 @@ from selex_rbm.training.services import (
 from selex_rbm.training.services.context import TrainingRunContext
 from selex_rbm.training.services.resource_guard import VRAMDecision, VRAMGuardConfig
 from selex_rbm.training.services.sampler import SamplerArtifacts
+from selex_rbm.training.services.pretrain import PretrainResult, PretrainService
 from selex_rbm.training.sampling import SamplingResources
 
 
@@ -159,6 +160,20 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
             self.calls.append((context, artifacts))
             return sampler_artifacts
 
+    class FakePretrainService(PretrainService):
+        def __init__(self, config: TrainingConfig) -> None:
+            super().__init__(config)
+            self.invocations: List[TrainingServicesContext] = []
+
+        def maybe_run(
+            self,
+            context: TrainingServicesContext,
+            dataset_artifacts: DatasetArtifacts,
+        ) -> PretrainResult:
+            self.invocations.append(context)
+            context.metadata.setdefault("pretrain_stub", True)
+            return PretrainResult(executed=True, epochs=1, metadata={"stub": True})
+
     class FakeDiagnosticsService:
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             self.events: List[str] = []
@@ -233,6 +248,7 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
         output_dir=tmp_path,
         dataset_service_cls=FakeDatasetService,
         sampler_service_cls=FakeSamplerService,
+        pretrain_service_cls=FakePretrainService,
         diagnostics_cls=FakeDiagnosticsService,
         main_loop_cls=FakeMainLoopService,
         vram_guard_cls=lambda config, device: FakeGuard(config, device),
@@ -247,6 +263,12 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
     assert (summary_dir / "single_beta_summary.json").exists()
     dataset_service_called_context = FakeDatasetService.last_context
     assert dataset_service_called_context is not None
+    services_meta = dataset_service_called_context.metadata.get("services")
+    assert services_meta is not None
+    assert services_meta["pretrain"] == "FakePretrainService"
+    pretrain_meta = dataset_service_called_context.metadata.get("pretrain_result")
+    assert pretrain_meta is not None
+    assert pretrain_meta["executed"] is True
     sb_meta = dataset_service_called_context.metadata.get("single_beta_summary")
     assert sb_meta is not None
     assert sb_meta["train"]["status"] == "completed"

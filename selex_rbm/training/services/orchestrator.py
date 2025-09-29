@@ -21,6 +21,8 @@ from selex_rbm.training.services.context import TrainingRunContext, TrainingServ
 from selex_rbm.training.services.dataset import DatasetArtifacts, DatasetService
 from selex_rbm.training.services.diagnostics import DiagnosticsService
 from selex_rbm.training.services.main_loop import MainLoopService
+from selex_rbm.training.services.pretrain import PretrainResult, PretrainService
+from selex_rbm.training.services.registry import ServiceRegistry
 from selex_rbm.training.services.resource_guard import (
     ChunkedCountsBuilder,
     VRAMGuardConfig,
@@ -225,6 +227,7 @@ def run_trainer_with_services(
     sampler_service_cls: Type[SamplerService] = SamplerService,
     diagnostics_cls: Type[DiagnosticsService] = DiagnosticsService,
     main_loop_cls: Type[MainLoopService] = MainLoopService,
+    pretrain_service_cls: Type[PretrainService] = PretrainService,
     vram_guard_cls: Callable[[VRAMGuardConfig, torch.device], VRAMResourceGuard] = VRAMResourceGuard,
     chunk_builder_factory: Callable[[Any, Sequence[int], torch.device], ChunkedCountsBuilder] | None = None,
     guard_config: Optional[VRAMGuardConfig] = None,
@@ -246,6 +249,10 @@ def run_trainer_with_services(
 
     dataset_service = dataset_service_cls(resolved)
     dataset_artifacts = dataset_service.build(context)
+
+    pretrain_service = pretrain_service_cls(resolved)
+    pretrain_result: PretrainResult = pretrain_service.maybe_run(context, dataset_artifacts)
+    context.metadata["pretrain_result"] = pretrain_result.snapshot()
 
     sampler_service = sampler_service_cls(resolved)
     sampler_artifacts = sampler_service.prepare(context, dataset_artifacts)
@@ -295,6 +302,15 @@ def run_trainer_with_services(
         vram_guard=vram_guard,
         temperature_schedule=schedule,
     )
+
+    registry = ServiceRegistry(
+        dataset=dataset_service,
+        sampler=sampler_service,
+        main_loop=main_loop,
+        diagnostics=diagnostics,
+        pretrain=pretrain_service,
+    )
+    context.metadata["services"] = registry.snapshot()
 
     summary = main_loop.run(run_context, dataset_artifacts, sampler_artifacts)
     context.metadata["output_dir"] = str(diagnostics_output)

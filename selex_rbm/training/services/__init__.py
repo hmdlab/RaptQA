@@ -7,7 +7,9 @@ from .context import TrainingRunContext, TrainingServicesContext
 from .dataset import DatasetArtifacts, DatasetService
 from .diagnostics import DiagnosticsService
 from .main_loop import MainLoopService
+from .pretrain import PretrainResult, PretrainService
 from .orchestrator import run_trainer_with_services
+from .registry import ServiceRegistry
 from .resource_guard import (
     ChunkedCountsBuilder,
     VRAMDecision,
@@ -25,6 +27,9 @@ __all__ = [
     "DatasetService",
     "DiagnosticsService",
     "MainLoopService",
+    "PretrainService",
+    "PretrainResult",
+    "ServiceRegistry",
     "ChunkedCountsBuilder",
     "VRAMResourceGuard",
     "run_trainer_with_services",
