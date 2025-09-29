@@ -331,3 +331,14 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
 - Struct features **OFF**: elapsed 1:00.50 (user 62.4 s, system 2.71 s), max RSS 1.78 GB.
 - Service-mode 10-epoch characterization (trainer services path): elapsed 0:32.33, max RSS 0.80 GB — used for quick smoke validation while full external-tool integration is pending.
 - Artefacts: detailed logs under `artifacts/struct_cache/rapt3_timings/20250929/`, summary JSON at `artifacts/struct_cache/rapt3/benchmarks/20250929/summary.json`.
+
+### External Tool Microbenchmark (2025-09-29)
+
+- Script: `python scripts/performance/struct_feature_tool_probe.py --num-seqs 10 --tag 20250929`
+- Dataset: 10 sequences sampled from `data/RAPT3/processed/counts/RAPT3-3R_Result_Counts.csv`
+- Results (`artifacts/struct_cache/tool_checks/20250929/tool_probe_summary.json`):
+  - RNAfold (`--noPS`): `<1 ms` wall time, negligible memory footprint
+  - CapR (`-i probe_sequences.fa`): `<1 ms` wall time on the toy sample
+  - LocARNA (pairwise `seq1` vs `seq2`): ~0.01 s elapsed
+  - RNAclust (`--malig` on 10 sequences): exits with error because `MLocarna.pm` is missing from the installation; captured logs under `rnaclust_time.txt`
+- Follow-up: install the Perl module required by `mlocarna` (part of the LocARNA suite) so RNAclust can complete the multiple-alignment phase; rerun the probe to establish realistic timings for the MSA block.

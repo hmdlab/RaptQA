@@ -58,6 +58,7 @@
 - [x] RAPT3 データセットで構造特徴パイプライン全体（RNAclust, RNAfold/CapR, StructFeaturePipeline）の実行時間とメモリ消費を `/usr/bin/time -v` で計測し、`artifacts/struct_cache/rapt3_timings/` と `docs/performance_notes.md` に反映する
   - 2025-09-29: struct ON/OFF runs captured via legacy trainer（200 epochs）; logs under `artifacts/struct_cache/rapt3_timings/20250929/`, summary aggregated in `artifacts/struct_cache/rapt3/benchmarks/20250929/summary.json`; documentation updated (`docs/performance_notes.md`, `artifacts/struct_cache/benchmark.md`). Follow-up: rerun after service-mode builders are integrated to populate non-base feature blocks.
 - [ ] LocARNA / RNAclust のクラスタリングモードで MSA 生成手順を確認し、`RNAclustAlignRange.pl` など付属スクリプトの使い方をdocsに追記（design.md §6.3）
+  - 2025-09-29: `scripts/performance/struct_feature_tool_probe.py` で RNAclust を試行したが `MLocarna.pm` 未インストールにより `--malig` フェーズが失敗。Perl モジュールを導入し、成功条件/コマンド例をまとめること。
 - [ ] RAPT3 本番設定で `python -m selex_rbm.cli.train` に構造特徴トグルを有効化した学習を実行し、`Result_*` の summary/log に visible_dim などが記録されること、既存オフライン成果物と整合することを検証
 - [ ] 構造トグル ON/OFF で `python -m selex_rbm.cli.eval` / `...sample` / `...qubo` を実行し、CLI エンドツーエンドでの成果物差分（JSON, レポート）と struct_feature_summary の有無を比較
 - [ ] `tests/run_smoke_suite.py` を構造 OFF → ON に切り替えた形で実行し、スモーク成果物/ログの差分を確認して必要なら期待値を更新 _tracked after service-mode regression proves stable_
