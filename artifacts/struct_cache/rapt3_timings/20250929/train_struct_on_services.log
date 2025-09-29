@@ -1,0 +1,27 @@
+[shared] split metadata missing in payload; synthesised fallback metadata
+[INFO] round_list=[3, 4, 5, 6], num_betas=4
+[INFO] Split metadata -> seed=1234, created_at=2025-09-29T05:38:06.864851+00:00, files=4
+[WARN] shared-split: split metadata missing in payload; synthesised fallback metadata
+	Command being timed: "env PATH=/home/uno/local/capr/bin:/home/uno/local/rnaclust/bin:/home/uno/.local/bin:/home/uno/bin:/tmp/.tmpsBDnPt:/home/uno/.nvm/versions/node/v22.19.0/lib/node_modules/@openai/codex/vendor/x86_64-unknown-linux-musl/path:/home/uno/.local/bin:/home/uno/bin:/home/uno/.pyenv/shims:/home/uno/.pyenv/bin:/home/uno/.t_coffee/bin/linux:/home/uno/local/RNAz/bin:/home/uno/mafft/libexec:/home/uno/mafft/bin:/home/uno/.local/bin:/home/uno/Work/BioStation/mizuho-abinit-mp-5.0/src/:/home/uno/go/bin/:/home/uno/.deno/bin:/opt/pub/apps/gaussian/09.A.02/g09:/home/uno/bin:/home/uno/Software/parallel_fdmnes:/home/uno/Software/parallel_fdmnes/mpirt/bin/intel64:/home/uno/.nvm/versions/node/v22.19.0/bin:/home/uno/.pyenv/bin:/home/uno/.t_coffee/bin/linux:/home/uno/local/RNAz/bin:/home/uno/mafft/libexec:/home/uno/mafft/bin:/home/uno/.local/bin:/home/uno/.local/bin:/home/uno/Work/BioStation/mizuho-abinit-mp-5.0/src/:/home/uno/go/bin/:/home/uno/.cargo/bin:/home/uno/.deno/bin:/home/uno/.fzf/bin:/opt/pub/apps/gaussian/09.A.02/g09:/home/uno/bin:/home/uno/Software/parallel_fdmnes:/home/uno/Software/parallel_fdmnes/mpirt/bin/intel64:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin:/home/uno/usr/gurobi1101/linux64/bin:/home/uno/usr/gurobi1101/linux64/bin SELEX_RBM_STRUCT_FEATURE_STRICT=1 SELEX_RBM_TRAINER_SERVICES=1 python -m selex_rbm.cli.train --config config/reference/rapt3_main_200.toml --struct-features sequence,per-base,msa --struct-cache-root artifacts/struct_cache/rapt3/cache --struct-parallel-backend thread --struct-parallel-workers 8 --no-config-copy"
+	User time (seconds): 37.01
+	System time (seconds): 0.95
+	Percent of CPU this job got: 117%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:32.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 804096
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 381584
+	Voluntary context switches: 2437
+	Involuntary context switches: 1837
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 24
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

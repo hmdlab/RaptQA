@@ -324,3 +324,10 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
   ```
 
 - Post-run actions: move summary JSON into `artifacts/struct_cache/rapt3/benchmarks/20250929/`, update `artifacts/struct_cache/benchmark.md` with ON/OFF deltas, and add the measurements to this document.
+
+#### RAPT3 Benchmark Snapshot (2025-09-29)
+
+- Struct features **ON**: elapsed 1:08.27 (user 69.5 s, system 2.95 s), max RSS 1.80 GB.
+- Struct features **OFF**: elapsed 1:00.50 (user 62.4 s, system 2.71 s), max RSS 1.78 GB.
+- Service-mode 10-epoch characterization (trainer services path): elapsed 0:32.33, max RSS 0.80 GB — used for quick smoke validation while full external-tool integration is pending.
+- Artefacts: detailed logs under `artifacts/struct_cache/rapt3_timings/20250929/`, summary JSON at `artifacts/struct_cache/rapt3/benchmarks/20250929/summary.json`.

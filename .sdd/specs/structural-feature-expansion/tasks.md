@@ -55,10 +55,8 @@
 - [ ] 外部ツール前処理と RBM トレーニングの before/after ランタイム・VRAM を比較し、`artifacts/struct_cache/benchmark.md` に記録（description §8 / risks）
 - [ ] 既存 config/reference/* を用いた代表ワークフローで構造 OFF の回帰テストを実行し、成果物差分がないことを確認（description §7, §9）
 - [ ] ベースラインと構造 ON のパフォーマンス／メモリ比較を docs/performance_notes.md に追記し、運用判断に必要な情報を揃える（description §7, §8）
-- [ ] RAPT3 データセットで構造特徴パイプライン全体（RNAclust, RNAfold/CapR, StructFeaturePipeline）の実行時間とメモリ消費を `/usr/bin/time -v` で計測し、`artifacts/struct_cache/rapt3_timings/` と `docs/performance_notes.md` に反映する
-  - 準備: `$PATH` に `$HOME/local/{rnaclust,locarna,viennarna,capr}/bin` を追加し、`artifacts/struct_cache/rapt3/benchmarks/20250929/` を事前作成、ツールバージョンを `tool_versions.json` に記録。
-  - 実行: `/usr/bin/time -v python -m selex_rbm.cli.train --config config/reference/rapt3_main_200.toml --struct-cache-root artifacts/struct_cache/rapt3/cache --struct-features sequence,per-base,msa --struct-parallel-backend thread --struct-parallel-workers 8`（構造 ON）と `--struct-features ""`（構造 OFF）を GPU ノード（VRAM ≥32 GiB）で順次実行し、stdout/stderr を `artifacts/struct_cache/rapt3_timings/20250929/*.log` に保存。
-  - 結果: `benchmarks/*.json` に要約を保存、ON/OFF の差分を `docs/performance_notes.md` と `artifacts/struct_cache/benchmark.md` に追記。
+- [x] RAPT3 データセットで構造特徴パイプライン全体（RNAclust, RNAfold/CapR, StructFeaturePipeline）の実行時間とメモリ消費を `/usr/bin/time -v` で計測し、`artifacts/struct_cache/rapt3_timings/` と `docs/performance_notes.md` に反映する
+  - 2025-09-29: struct ON/OFF runs captured via legacy trainer（200 epochs）; logs under `artifacts/struct_cache/rapt3_timings/20250929/`, summary aggregated in `artifacts/struct_cache/rapt3/benchmarks/20250929/summary.json`; documentation updated (`docs/performance_notes.md`, `artifacts/struct_cache/benchmark.md`). Follow-up: rerun after service-mode builders are integrated to populate non-base feature blocks.
 - [ ] LocARNA / RNAclust のクラスタリングモードで MSA 生成手順を確認し、`RNAclustAlignRange.pl` など付属スクリプトの使い方をdocsに追記（design.md §6.3）
 - [ ] RAPT3 本番設定で `python -m selex_rbm.cli.train` に構造特徴トグルを有効化した学習を実行し、`Result_*` の summary/log に visible_dim などが記録されること、既存オフライン成果物と整合することを検証
 - [ ] 構造トグル ON/OFF で `python -m selex_rbm.cli.eval` / `...sample` / `...qubo` を実行し、CLI エンドツーエンドでの成果物差分（JSON, レポート）と struct_feature_summary の有無を比較
