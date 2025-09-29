@@ -158,10 +158,30 @@ def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
         sampler_artifacts: SamplerArtifacts,
         run_io,
         diagnostics_service,
-    ) -> None:
+    ) -> Dict[str, Any]:
         _ = services_context, dataset_artifacts, sampler_artifacts, diagnostics_service
         calls.append((config.data.data_dir, Path(run_io.output_dir)))
         _write_stub_metrics(Path(run_io.output_dir), config.main.epochs)
+        epoch_metrics = [
+            {
+                "epoch_index": idx,
+                "loss_estimate": -(idx + 1) * 0.1,
+                "train_loss": -(idx + 1) * 0.1,
+                "test_loss": -(idx + 1) * 0.2,
+            }
+            for idx in range(config.main.epochs)
+        ]
+        for payload in epoch_metrics:
+            diagnostics_service.log_epoch(payload["epoch_index"], payload)
+        summary_payload = {
+            "epochs_requested": config.main.epochs,
+            "epochs_completed": config.main.epochs,
+            "epoch_metrics": epoch_metrics,
+            "final_epoch_metrics": epoch_metrics[-1],
+            "result_dir": str(run_io.output_dir),
+        }
+        diagnostics_service.finish_run(summary_payload)
+        return summary_payload
 
     split = SplitLoadResult(
         train_indices=list(dataset_artifacts.train_indices),

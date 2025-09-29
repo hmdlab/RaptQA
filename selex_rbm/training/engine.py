@@ -22,7 +22,7 @@ import os
 import shutil
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import matplotlib
 
@@ -160,7 +160,7 @@ class Trainer:
     ) -> None:
         """Execute the legacy training loop using prebuilt service components."""
 
-        self._run_legacy(
+        return self._run_legacy(
             services_context=services_context,
             dataset_artifacts=dataset_artifacts,
             sampler_artifacts=sampler_artifacts,
@@ -1298,6 +1298,7 @@ class Trainer:
         test_recon_list = []
         train_pl_list = []
         test_pl_list = []
+        epoch_history_payloads: List[Dict[str, Any]] = []
 
         round_recon_history_train: Dict[int, Dict[int, float]] = {}
         round_recon_history_test: Dict[int, Dict[int, float]] = {}
@@ -1859,6 +1860,20 @@ class Trainer:
                     },
                 )
 
+                epoch_payload = {
+                    "epoch_index": ep,
+                    "loss_estimate": avg_train_loss,
+                    "train_loss": avg_train_loss,
+                    "train_recon": avg_recon_train,
+                    "train_pseudo_likelihood": overall_pl_train,
+                    "test_loss": avg_test_loss,
+                    "test_recon": avg_recon_test,
+                    "test_pseudo_likelihood": overall_pl_test,
+                }
+                epoch_history_payloads.append(epoch_payload)
+                if diagnostics is not None:
+                    diagnostics.log_epoch(ep, epoch_payload)
+
                 epoch_list_for_plot.append(ep)
                 checkpoint_mgr.save(
                     epoch=ep,
@@ -2021,8 +2036,19 @@ class Trainer:
         for i, r_ in enumerate(round_list):
             print(f"  round={r_} -> beta_idx={i}, Beta={final_betas[i]:.4f}")
 
+        summary = {
+            "epochs_requested": epochs_main,
+            "epochs_completed": len(epoch_history_payloads),
+            "epoch_metrics": epoch_history_payloads,
+            "final_epoch_metrics": epoch_history_payloads[-1] if epoch_history_payloads else None,
+            "result_dir": str(output_dir),
+        }
+        if diagnostics is not None:
+            diagnostics.finish_run(summary)
+
         experiment_logger.close()
         print("[Done]")
+        return summary
 
     # =====================================================================================
     # 8. Entry point helper for legacy scripts.
