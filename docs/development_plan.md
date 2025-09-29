@@ -17,14 +17,14 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **3. Cleanup, Hardening & Docs** | Remove obsolete code, tighten tests, sync docs. | ✅ Done (2025-09-26) | Keep documentation in sync with future CLI changes. |
 | **4. Performance & Behaviour Parity** | Match legacy throughput / outputs on GPU + CPU. | ✅ Done (2025-09-26) | Monitor scheduled GPU smoke artefacts for regressions. |
 | **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | ✅ Done (2025-09-26) | Follow post-release runbook for telemetry & comms. |
-| **6. Operational Stabilisation (v0.3.0 Post-Release)** | Ensure telemetry, docs, and artefacts remain healthy after the tag. | 🟡 In progress | Week‑1 check: telemetry + backlog review (as soon as practical). |
+| **6. Operational Stabilisation (v0.3.0 Post-Release)** | Ensure telemetry, docs, and artefacts remain healthy after the tag. | 🟡 In progress | Week‑1 telemetry review completed 2025-09-29; follow up on nightly artefact automation before 2025-10-02. |
 | **7. v0.4.0 Execution** | Deliver modular training services, data/eval harmonisation, sampler scalability, SingleBeta flow. | ⚪ Planned | Design freeze once prerequisites complete. |
 
 ## Current Focus (2025-09-26)
 1. **Training services RFC** — Draft architecture note (service boundaries, data flow, migration plan) for review by Training/Ops/Docs. Prepare skeleton modules in `selex_rbm/training/services/` behind a feature flag.
 2. **Shared data utility plan** — Catalogue required helpers (split persistence, top‑N selection, metadata validation) and define regression tests to lock current behaviour before refactors. Produce design checklist for Objective B. _Status (2025-09-27)_: Draft plan captured in `docs/shared_data_utility_plan.md`; circulate with Data/Eval WGs.
 3. **Sampler fallback heuristics** — Quantify VRAM thresholds and logging schema, prototype CPU fallback triggers on toy data, and record assumptions in `docs/performance_notes.md` for Objective C. _Status (2025-09-28)_: GPU annealing comparisons now cover toy + RAPT3 checkpoints; cooler schedule recommended and runtime/VRAM metrics captured in `docs/performance_notes.md`.
-4. **Post-release telemetry** — Execute Week‑1 tasks from `docs/post_release_runbook.md` (GPU smoke artefact review, nightly CI audit, backlog grooming) and capture notable results in the Progress Log.
+4. **Post-release telemetry** — Execute Week‑1 tasks from `docs/post_release_runbook.md` (GPU smoke artefact review, nightly CI audit, backlog grooming) and capture notable results in the Progress Log. _Status (2025-09-29)_: GPU smoke drift within limit; nightly CPU artefacts missing — tracked in backlog, automation follow-up due 2025-10-02.
 
 ### Active Task (2025-09-28): SingleBeta Smoke Reliability & Hidden Factor Fallback
 - **Goals:** Stabilise CI SingleBeta smoke by honouring configured output roots and ensure hidden-factor inference recovers E/G units from legacy checkpoints.
@@ -41,6 +41,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   4. Run focused test suites; document results in Progress Log and note any follow-up work.
 
 - **Status (2025-09-28):** Tasks 1–4 completed; SingleBeta smoke script honours configured or fallback outputs and hidden-factor inference now covers transposed/state-dict checkpoints.
+
+### Week‑1 Telemetry Findings (2025-09-29)
+- **GPU smoke drift:** Compared `20250928T011049Z` against baseline `20250926T122952Z`; VRAM remained unchanged (+0.00%), wall time improved −27.45%, well within the +10% drift guard.
+- **Nightly CI artefacts:** No `artifacts/nightly/YYYYMMDD/` directories present as of 2025-09-29. Backlog item opened to restore nightly export automation before 2025-10-02 and verify post-run retention.
+- **Backlog updates:** Captured outstanding release-notes rename and missing `checkpoint_epoch_200000.pth` retrieval in the v0.4.0 backlog for follow-up.
 
 ## Completed Phases
 ### Phase 3 – Cleanup, Hardening & Documentation
@@ -102,6 +107,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **Communication:** share weekly status summarising Objectives A–D progress and telemetry highlights; escalate blockers to roadmap review.
 - **Bug triage:** classify incoming issues against Objectives A–D; update backlog tables below and in issue tracker.
 
+### v0.4.0 Backlog (2025-09-29 Refresh)
+- [ ] Restore nightly CPU regression artefact export (`artifacts/nightly/YYYYMMDD/`) and confirm retention by 2025-10-02. _Owner_: Ops/CI; escalate if nightly run on 2025-09-30 still missing.
+- [ ] Update release notes with `TemperatureSchedule` rename and SingleBeta workflow references by 2025-09-30. _Owner_: Docs.
+- [ ] Recover or regenerate `RAPT3/.../checkpoint_epoch_200000.pth` so annealing comparisons no longer block. _Owner_: Training; target resolution by 2025-10-03.
+
 ## v0.3.0 Retrospective Archive
 - Refer to `docs/archive/v0.3.0/` for the frozen development plan, release notes, sign-off template, and tagging runbook as of the v0.3.0 tag (2025-09-26).
 
@@ -120,6 +130,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-29 | Week-1 telemetry review: compared latest GPU smoke against baseline, noted missing nightly CPU artefacts, and queued backlog follow-up. | `python -m scripts.performance.check_gpu_smoke_drift --artifact-root artifacts/gpu_smoke --baseline 20250926T122952Z --target 20250928T011049Z --allow-improvement`; `find artifacts -maxdepth 2 -type d -name 'nightly*'`; `PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py -q` |
 | 2025-09-28 | Re-ran targeted SingleBeta smoke + hidden-factor suites post-fix to confirm regression coverage. | `PYTHONPATH=. pytest tests/integration/test_single_beta_smoke_script.py tests/training_services/test_hidden_factor_inference.py -q` |
 | 2025-09-28 | Strengthened SingleBeta hidden-factor inference to handle state-dict variations (model/state_dict) and transposed tensors; added unit coverage. | `PYTHONPATH=. pytest tests/training_services/test_hidden_factor_inference.py -q` |
 | 2025-09-28 | Added regression coverage for SingleBeta smoke summary discovery and updated CI script to search configured + fallback directories. | `PYTHONPATH=. pytest tests/integration/test_single_beta_smoke_script.py -q` |
