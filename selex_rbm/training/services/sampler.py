@@ -55,6 +55,8 @@ class SamplerService:
 
     def __init__(self, config: TrainingConfig) -> None:
         self.config = config
+        self._artifacts: Optional[SamplerArtifacts] = None
+        self._policy = policy_from_config(config.runtime.sampler_memory)
 
     def prepare(
         self,
@@ -65,7 +67,6 @@ class SamplerService:
         main_cfg = cfg.main
         device = context.device
 
-        policy = policy_from_config(cfg.runtime.sampler_memory)
         subset_recycling = main_cfg.recycle_gpu_sampling_caches
         buffer_shard_recycling = main_cfg.recycle_buffer_shards
         use_gpu_sampling = main_cfg.use_gpu_sampling
@@ -79,7 +80,7 @@ class SamplerService:
             device=device,
             recycle_subsets=subset_recycling,
             recycle_buffer_shards=buffer_shard_recycling,
-            policy=policy,
+            policy=self._policy,
         )
         log_cuda_memory("trainer:after_sampling", device)
 
@@ -115,7 +116,7 @@ class SamplerService:
         if gpu_sampling and subset_recycling:
             gpu_sampling.drop_subset_caches()
 
-        return SamplerArtifacts(
+        artifacts = SamplerArtifacts(
             sampling_resources=sampling,
             use_gpu_sampling=use_gpu_sampling,
             train_loader=train_loader,
@@ -131,19 +132,30 @@ class SamplerService:
             test_idx_tensor=test_idx_tensor,
             subset_recycling=subset_recycling,
         )
+        self._artifacts = artifacts
+        return artifacts
 
     def step(self, context: TrainingServicesContext, batch: object) -> SamplerResult:
         """Perform one sampler step.
 
-        The implementation will be ported from `training.sampling` during
-        Objective C after the services scaffolding matures.
+        This placeholder implementation records sampling metadata. The actual
+        Gibbs / CD updates will be wired in during Objective A Phase 1. Until
+        then, the feature flag remains disabled by default, but callers that
+        exercise the service path receive structured telemetry instead of a
+        runtime error.
         """
 
-        raise NotImplementedError(
-            "SamplerService.step is not yet implemented; keep \n"
-            "`config.runtime.use_trainer_services` disabled until Objective A"
-            " extraction completes."
-        )
+        if self._artifacts is None:
+            raise RuntimeError("SamplerService.prepare must be called before step().")
+
+        metadata = {
+            "use_gpu_sampling": self._artifacts.use_gpu_sampling,
+            "subset_recycling": self._artifacts.subset_recycling,
+            "fallback_reason": self._artifacts.sampling_resources.fallback_reason,
+        }
+        context.metadata.setdefault("sampler", {})
+        context.metadata["sampler"].update(metadata)
+        return SamplerResult(v_pos=batch, v_neg=None, metadata=metadata)
 
     def _ensure_eval_loader(
         self,
