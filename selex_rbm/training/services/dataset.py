@@ -20,7 +20,7 @@ from selex_rbm.logging.struct_features import StructFeatureLogger
 from selex_rbm.preprocess.struct_features import (
     CompositionSequenceBuilder,
     FeatureCache,
-    RNAfoldPerBaseBuilder,
+    ExternalPerBaseBuilder,
     StructFeaturePipeline,
 )
 from selex_rbm.training.services.context import TrainingServicesContext
@@ -253,11 +253,17 @@ class DatasetService:
             builders["sequence_attributes"] = seq_builder
 
         if "per_base" in canonical:
-            work_root = cache_root / "_pipeline_work"
+            per_tools = struct_cfg.per_base_tools
+            work_root = cache_root / "per_base_work"
             work_root.mkdir(parents=True, exist_ok=True)
-            per_base_builder = RNAfoldPerBaseBuilder(dataset, work_root=work_root)
+            per_base_builder = ExternalPerBaseBuilder(
+                dataset,
+                cache_root=work_root,
+                capr_cmd=per_tools.capr,
+                rnafold_cmd=per_tools.rnafold,
+                capr_args=per_tools.capr_args,
+            )
             builders["per_base"] = per_base_builder
-            builders["per-base"] = per_base_builder
 
         if "msa" in canonical:
             logger.warning(

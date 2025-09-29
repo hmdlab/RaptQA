@@ -18,8 +18,10 @@
 - [x] `tests/preprocess/test_sequence_attributes.py` を追加し、optional 指標や正規化挙動を固定（description §6.4）
 - [x] PerBaseFeatureBuilder を実装し、RNAfold・CapR 出力を per-base チャネル＋MASK に変換、LinearPartition 近似フラグ等の設定を組み込む（description §6.5 / §7 パフォーマンス）
 - [x] `tests/preprocess/test_per_base_features.py` で CapR/RNAfold 出力のパースと MASK 処理、近似フラグを検証（description §6.5）
+- [x] DatasetService デフォルトビルダーで CapR + RNAfold を実行し、可視層に 10 チャネルの per-base 特徴（6 states + 4 tokens）を追加（2025-09-29）
 - [x] MsaFeatureBuilder を実装し、RNAclust→mlocarna→RNAalifold パイプラインと STAR 信頼度マスク、クラスタ ID エンコードを構築（description §6.3 / terminology）
 - [x] `tests/preprocess/test_msa_features.py` を追加し、STAR 閾値・ギャップトークン・クラスタ ID の整合を確認（description §6.3）
+- [ ] LocARNA + mlocarna を直接呼び出す構造 MSA ビルダーを StructFeaturePipeline に接続し、star_confidence と msa_tokens を生成（RNAclust 依存を排除）
 - [x] `enable_msa_consensus` トグルを StructFeatureConfig / MsaFeatureBuilder に追加し、ON 時のみ RNAalifold でコンセンサス構造・ΔG・SCI を取得して保存（description §6.3）
 - [x] `tests/preprocess/test_msa_features.py` に enable_msa_consensus ON シナリオを追加し、コンセンサス構造・SCI の保存とトグル OFF 時のバイパスを検証（description §6.3）
 - [x] Strict モードと警告フォールバック（構造ブロック失敗時にスキップ or fail-fast）を `StructFeatureError` 系例外で実装（design.md §5 / description §9）
@@ -56,7 +58,7 @@
 - [ ] 既存 config/reference/* を用いた代表ワークフローで構造 OFF の回帰テストを実行し、成果物差分がないことを確認（description §7, §9）
 - [ ] ベースラインと構造 ON のパフォーマンス／メモリ比較を docs/performance_notes.md に追記し、運用判断に必要な情報を揃える（description §7, §8）
 - [x] RAPT3 データセットで構造特徴パイプライン全体（RNAclust, RNAfold/CapR, StructFeaturePipeline）の実行時間とメモリ消費を `/usr/bin/time -v` で計測し、`artifacts/struct_cache/rapt3_timings/` と `docs/performance_notes.md` に反映する
-  - 2025-09-29: struct ON/OFF runs captured via legacy trainer（200 epochs）; logs under `artifacts/struct_cache/rapt3_timings/20250929/`, summary aggregated in `artifacts/struct_cache/rapt3/benchmarks/20250929/summary.json`; documentation updated (`docs/performance_notes.md`, `artifacts/struct_cache/benchmark.md`). Follow-up: rerun after service-mode builders are integrated to populate non-base feature blocks.
+  - 2025-09-29: struct ON/OFF runs captured via legacy trainer（200 epochs）; logs under `artifacts/struct_cache/rapt3_timings/20250929/`, summary aggregated in `artifacts/struct_cache/rapt3/benchmarks/20250929/summary.json`; documentation updated (`docs/performance_notes.md`, `artifacts/struct_cache/benchmark.md`). Follow-up: CapR/locarna ビルダー統合後に再計測し、per_base_states / msa_tokens が非ゼロになることを確認。
 - [ ] LocARNA / RNAclust のクラスタリングモードで MSA 生成手順を確認し、`RNAclustAlignRange.pl` など付属スクリプトの使い方をdocsに追記（design.md §6.3）
   - 2025-09-29: `scripts/performance/struct_feature_tool_probe.py` で RNAclust を試行したが `MLocarna.pm` 未インストールにより `--malig` フェーズが失敗。Perl モジュールを導入し、成功条件/コマンド例をまとめること。
 - [ ] RAPT3 本番設定で `python -m selex_rbm.cli.train` に構造特徴トグルを有効化した学習を実行し、`Result_*` の summary/log に visible_dim などが記録されること、既存オフライン成果物と整合することを検証

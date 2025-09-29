@@ -9,7 +9,7 @@ from .pipeline import FeatureCache, StructFeaturePipeline, StructPipelineResult
 from .sequence import SequenceAttributeBuilder
 from .per_base import PerBaseFeatureBuilder
 from .msa import MsaFeatureBuilder
-from .builders import CompositionSequenceBuilder, RNAfoldPerBaseBuilder
+from .builders import CompositionSequenceBuilder, ExternalPerBaseBuilder
 
 __all__ = [
     "CommandResult",
@@ -22,5 +22,5 @@ __all__ = [
     "PerBaseFeatureBuilder",
     "MsaFeatureBuilder",
     "CompositionSequenceBuilder",
-    "RNAfoldPerBaseBuilder",
+    "ExternalPerBaseBuilder",
 ]
