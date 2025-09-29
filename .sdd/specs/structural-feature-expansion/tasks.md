@@ -48,8 +48,8 @@
 
 ## 統合テスト
 - [x] CLI end-to-end テスト（toy データ）を追加し、構造 OFF/単独 ON/複数 ON の学習・評価が完了し成果物にメタ情報が含まれることを確認（description §4, §7） _tests/cli/test_struct_feature_cli_e2e.py covers train/eval/sample service-mode permutations with stubbed builders (2025-09-29)_
-- [ ] 既存 smoke (`tests/run_smoke_suite.py`) を構造トグル OFF で実行し、成果物差分を確認して必要なら期待値更新（description §7 / risks）
-- [ ] 構造 ON (最小設定) での smoke / regression を追加し、実行時間・VRAM を記録してリグレッション防止（description §7, §8）
+- [ ] 既存 smoke (`tests/run_smoke_suite.py`) を構造トグル OFF で実行し、成果物差分を確認して必要なら期待値更新（description §7 / risks） _service-mode analogue covered via tests/smoke/test_struct_feature_smoke.py; CLI smoke update pending_
+- [ ] 構造 ON (最小設定) での smoke / regression を追加し、実行時間・VRAM を記録してリグレッション防止（description §7, §8） _service-mode analogue covered via tests/smoke/test_struct_feature_smoke.py; real external-tool run TBD_
 
 ## パフォーマンス・回帰確認
 - [ ] 外部ツール前処理と RBM トレーニングの before/after ランタイム・VRAM を比較し、`artifacts/struct_cache/benchmark.md` に記録（description §8 / risks）
@@ -59,4 +59,4 @@
 - [ ] LocARNA / RNAclust のクラスタリングモードで MSA 生成手順を確認し、`RNAclustAlignRange.pl` など付属スクリプトの使い方をdocsに追記（design.md §6.3）
 - [ ] RAPT3 本番設定で `python -m selex_rbm.cli.train` に構造特徴トグルを有効化した学習を実行し、`Result_*` の summary/log に visible_dim などが記録されること、既存オフライン成果物と整合することを検証
 - [ ] 構造トグル ON/OFF で `python -m selex_rbm.cli.eval` / `...sample` / `...qubo` を実行し、CLI エンドツーエンドでの成果物差分（JSON, レポート）と struct_feature_summary の有無を比較
-- [ ] `tests/run_smoke_suite.py` を構造 OFF → ON に切り替えた形で実行し、スモーク成果物/ログの差分を確認して必要なら期待値を更新
+- [ ] `tests/run_smoke_suite.py` を構造 OFF → ON に切り替えた形で実行し、スモーク成果物/ログの差分を確認して必要なら期待値を更新 _tracked after service-mode regression proves stable_
