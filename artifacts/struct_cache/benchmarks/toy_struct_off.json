@@ -1,0 +1,10 @@
+{
+  "config": "toy_smoke.toml",
+  "enabled_blocks": [],
+  "visible_dim": 40,
+  "sequence_length": null,
+  "elapsed_seconds": 0.2722468909341842,
+  "cache_hit": null,
+  "parallel_backend": null,
+  "parallel_workers": null
+}

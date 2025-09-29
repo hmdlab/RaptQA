@@ -269,3 +269,31 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
 以上のフローは `selex_rbm/training/engine.py` の GPU パス（`use_gpu_sampling` ブロック）に実装されています。
 変更する際は 50 epoch プロファイル (`config/reference/rapt3_main_profile.toml`) と 1000 epoch throughput ランでの再検証を
 必ず行ってください。
+
+### Structural Feature Pipeline Benchmark (2025-09-29)
+
+- Added `scripts/performance/struct_feature_benchmark.py` to time structural-feature materialisation using the new command-runner/parallel infrastructure. The script runs entirely on CPU with placeholder builders, exercising cache manifest creation and summary logging without requiring external binaries.
+- Latest toy dataset measurements (service stub, 2025-09-29):
+
+  ```bash
+  PYTHONPATH=. python scripts/performance/struct_feature_benchmark.py \
+    --config config/tests/toy_smoke.toml \
+    --output artifacts/struct_cache/benchmarks/toy_struct_on.json \
+    --struct-parallel-backend thread \
+    --struct-parallel-workers 2
+
+  PYTHONPATH=. python scripts/performance/struct_feature_benchmark.py \
+    --config config/tests/toy_smoke.toml \
+    --output artifacts/struct_cache/benchmarks/toy_struct_off.json \
+    --struct-features ""
+  ```
+
+  Summary excerpts:
+
+  ```json
+  {"config": "toy_smoke.toml", "enabled_blocks": ["sequence", "per_base", "msa"], "visible_dim": 91, "sequence_length": 10, "elapsed_seconds": 0.887, "cache_hit": true, "parallel_backend": "thread", "parallel_workers": 2}
+
+  {"config": "toy_smoke.toml", "enabled_blocks": [], "visible_dim": 40, "elapsed_seconds": 0.272}
+  ```
+
+- Next steps: integrate real pipeline builders once external tool orchestration lands, replace these stubbed measurements with real ON/OFF figures (retaining the delta in `artifacts/struct_cache/benchmark.md`), and extend the benchmark matrix to include RAPT3 configs per migration plan step 5.

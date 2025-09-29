@@ -29,11 +29,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### Plan Adjustment (2025-09-29)
 - Modular trainer now shares the legacy `Result_*` naming/artefact layout via a common helper and ArtifactManager wiring. This keeps downstream scripts and reviewers aligned regardless of the trainer path and enables struct-feature summaries to flow into `reports/summary.json` consistently.
 - Structural feature pipeline now exposes a command-runner abstraction and parallel execution toggles (CLI/config) so future external tool integrations can be mocked and tuned without code changes. Builders receive a shared context with the configured runner.
-- **Current execution plan (2025-09-29 14:30 UTC)**
-  1. Re-baseline outstanding structural-feature tasks and capture the execution roadmap in this document so future sessions resume with the same priorities.
-  2. Land CLI-level characterization tests that drive the trainer/eval/sample binaries against toy configs with structural features enabled, ensuring cache + summary plumbing holds end-to-end.
-  3. Expand smoke workflows to cover struct OFF vs ON permutations and keep `.sdd/specs/structural-feature-expansion/tasks.md` in lock-step with verified runs.
-  4. Collect performance evidence (toy + RAPT3) for structural blocks, update `artifacts/struct_cache/benchmark.md` + `docs/performance_notes.md`, and record train/eval/sample/qubo outputs alongside regression comparisons.
+- **Current execution plan (2025-09-29 17:45 UTC)**
+  1. Generate structural-feature benchmark artefacts for the toy configs (ON vs OFF) via the service pipeline, update `artifacts/struct_cache/benchmark.md`, and sync `docs/performance_notes.md` with the measured runtimes.
+  2. Stage the RAPT3 benchmark run: prepare config overrides, shell transcript, and resource estimates so we can execute the long-running job once the environment window opens; record prerequisites and risk mitigation steps in the spec tasks.
+  3. Transition the new service-mode smokes into full external-tool coverage once binaries are available (replace stubs with real builders, update expectations), then revisit `.sdd/specs/structural-feature-expansion/tasks.md` to mark the real smoke milestone complete.
+  4. Plan follow-up CLI/eval/sample regressions that consume the persisted benchmark outputs, ensuring ON/OFF comparisons remain automated.
 
 ## Completed Phases
 ### Phase 3 – Cleanup, Hardening & Documentation
