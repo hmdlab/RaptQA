@@ -9,10 +9,12 @@ _Git baseline: main @ eb5c660cd624a11a5cf1d40a668090ac0f63078f_
 - Persistent buffer shard recycling (`main.recycle_buffer_shards`) keeps GPU sampling caches warm while avoiding repeated reallocations; automatic CPU fallback added for low-memory nodes.
 - Documentation refresh aligns README, developer guide, and development plan with the refactored workflow and deprecation timeline for `selex_rbm.legacy`.
 - Simulated QUBO solver now defaults to GPU-first auto selection (`solver.simulation_device = "auto"`) with graceful CPU fallback, keeping shared nodes safe while enabling effortless GPU validation.
+- RBM scheduling nomenclature unified: `BetaSchedule` has been renamed to `TemperatureSchedule` across models, configs, and docs; backward-compatible aliases remain for plugins until v0.4.0.
 - RapidFuzz Levenshtein nearest-neighbour lookup now streams per-chunk, slashing memory spikes during QUBO post-processing; chunk size tunable via `SELEX_RBM_QUBO_CDIST_CHUNK`.
 - Config catalog reorganised into `config/reference/`, `config/tests/`, and `config/templates/`, with inline comments covering every option for release consumers.
 - Onboarding documentation refreshed (`README.md`, `docs/README.md`) to provide end-to-end workflows for new operators.
 - Scheduled GPU smoke GitHub Action (`.github/workflows/gpu-smoke.yml`) runs the RAPT3 VRAM probe twice weekly (Tue/Fri 06:00 UTC) to enforce ≤2 GiB / ≤300 s thresholds and uploads artefacts for release evidence.
+- SingleBeta workflow stabilised with orchestrator services, automated CI smoke, and regression coverage; outputs now stored under `Result_*/single_beta/` in parity with multi-β runs.
 
 ## Upgrade Guide
 1. Install CUDA-enabled PyTorch 2.4.0 (or CPU wheel if GPUs are unavailable) before installing the package to avoid binary mismatches.  

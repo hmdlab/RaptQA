@@ -25,6 +25,8 @@ def test_sampling_engine_annealing_mode(monkeypatch, tmp_path):
         top_y=1,
     )
 
+    (tmp_path / "checkpoint_epoch_0.pth").write_bytes(b"ckpt")
+
     rbm = torch.nn.Module()
     rbm.D = 1
     rbm.Q = 4

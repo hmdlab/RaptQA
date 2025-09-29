@@ -24,6 +24,7 @@ plan and should be kept in sync with the release readiness checklist.
   ```
 - Top-N reporting: use `shared.top_n_sequences` (training/evaluation already depend on it) when comparing against the legacy artefacts to ensure identical ordering/tie-breaking.
 - Legacy artefacts for comparison: `/home/uno/Work/AIST-RNA-annealer/250605_SELEX_RBM/RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.0005_l1_0.0_betaReg1e-06_div0.0_nonNegTrue_actSparse0.0_actTarget0_epMain200000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse`
+- Checkpoint fallback: if `RAPT3/.../checkpoint_epoch_200000.pth` is absent, copy or reference the processed-counts mirror under `data/RAPT3/processed/counts/Result_*/checkpoint_epoch_199999.pth`; the sampling engine (2025-09-29) now resolves this automatically.
 
 ## Configuration
 - Canonical config: `config/reference/rapt3_prod.toml`

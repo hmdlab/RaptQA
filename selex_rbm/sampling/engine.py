@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime
@@ -42,8 +43,96 @@ class SamplingResult:
     summary_path: Path
 
 
+_EPOCH_PATTERN = re.compile(r"(\d+)")
+
+
+def _extract_epoch(path: Path) -> int:
+    match = _EPOCH_PATTERN.search(path.stem)
+    if not match:
+        return -1
+    return int(match.group(1))
+
+
+def _list_checkpoint_candidates(root: Path) -> list[Tuple[int, Path]]:
+    if not root.exists():
+        return []
+    candidates = []
+    for path in root.glob("checkpoint_epoch_*.pth"):
+        epoch = _extract_epoch(path)
+        if epoch >= 0:
+            candidates.append((epoch, path))
+    return sorted(candidates, key=lambda item: item[0])
+
+
+def _resolve_checkpoint_path(cfg: SampleRunConfig) -> Path:
+    search_roots: List[Path] = []
+
+    def _add_root(path: Path) -> None:
+        resolved = path
+        if resolved not in search_roots:
+            search_roots.append(resolved)
+
+    _add_root(cfg.checkpoint_dir)
+
+    data_dir = Path(cfg.data_dir)
+    _add_root(data_dir / cfg.checkpoint_dir.name)
+    _add_root(data_dir / "processed" / "counts" / cfg.checkpoint_dir.name)
+
+    for root in search_roots:
+        candidate = root / f"checkpoint_epoch_{cfg.epoch}.pth"
+        if candidate.exists():
+            return candidate
+
+    best_epoch = -1
+    best_path: Path | None = None
+    exact_message: str | None = None
+    for root in search_roots:
+        for epoch, path in _list_checkpoint_candidates(root):
+            if epoch <= cfg.epoch and epoch > best_epoch:
+                best_epoch = epoch
+                best_path = path
+                exact_message = f"<= requested epoch {cfg.epoch}"
+
+    if best_path is None:
+        over_epoch = None
+        over_path: Path | None = None
+        for root in search_roots:
+            for epoch, path in _list_checkpoint_candidates(root):
+                if epoch >= cfg.epoch and (over_epoch is None or epoch < over_epoch):
+                    over_epoch = epoch
+                    over_path = path
+        if over_path is not None and over_epoch is not None:
+            best_epoch = over_epoch
+            best_path = over_path
+            exact_message = f">= requested epoch {cfg.epoch}"
+
+    if best_path is None:
+        for root in search_roots:
+            for epoch, path in _list_checkpoint_candidates(root):
+                if epoch > best_epoch:
+                    best_epoch = epoch
+                    best_path = path
+                    exact_message = "highest available"
+
+    if best_path is not None:
+        print(
+            (
+                f"[WARN] checkpoint_epoch_{cfg.epoch}.pth not found under "
+                f"{cfg.checkpoint_dir}. Falling back to checkpoint_epoch_{best_epoch}.pth "
+                f"from {best_path.parent} ({exact_message})."
+            ),
+            file=sys.stderr,
+        )
+        return best_path
+
+    search_list = ", ".join(str(root) for root in search_roots)
+    raise FileNotFoundError(
+        f"Unable to locate checkpoint for epoch {cfg.epoch} under any of: {search_list}"
+    )
+
+
 def _checkpoint_path(cfg: SampleRunConfig) -> Path:
-    return cfg.checkpoint_dir / f"checkpoint_epoch_{cfg.epoch}.pth"
+    return _resolve_checkpoint_path(cfg)
 
 
 def _default_output_dir(checkpoint_path: Path, ignore_g: bool) -> Path:
