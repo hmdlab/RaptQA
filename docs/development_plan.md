@@ -29,11 +29,15 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### Plan Adjustment (2025-09-29)
 - Modular trainer now shares the legacy `Result_*` naming/artefact layout via a common helper and ArtifactManager wiring. This keeps downstream scripts and reviewers aligned regardless of the trainer path and enables struct-feature summaries to flow into `reports/summary.json` consistently.
 - Structural feature pipeline now exposes a command-runner abstraction and parallel execution toggles (CLI/config) so future external tool integrations can be mocked and tuned without code changes. Builders receive a shared context with the configured runner.
-- **Current execution plan (2025-09-29 17:45 UTC)**
-  1. Generate structural-feature benchmark artefacts for the toy configs (ON vs OFF) via the service pipeline, update `artifacts/struct_cache/benchmark.md`, and sync `docs/performance_notes.md` with the measured runtimes.
-  2. Stage the RAPT3 benchmark run: prepare config overrides, shell transcript, and resource estimates so we can execute the long-running job once the environment window opens; record prerequisites and risk mitigation steps in the spec tasks.
-  3. Transition the new service-mode smokes into full external-tool coverage once binaries are available (replace stubs with real builders, update expectations), then revisit `.sdd/specs/structural-feature-expansion/tasks.md` to mark the real smoke milestone complete.
-  4. Plan follow-up CLI/eval/sample regressions that consume the persisted benchmark outputs, ensuring ON/OFF comparisons remain automated.
+- **Current execution plan (2025-09-29 19:15 UTC)**
+  1. Finalise toy benchmark artefacts (ON vs OFF) — ✅ recorded in `artifacts/struct_cache/benchmarks/` and summarised in `docs/performance_notes.md`; no further action required until real-tool integration.
+  2. Prepare the RAPT3 structural-feature benchmark run:
+     - Config: `config/reference/rapt3_main_200.toml` with `runtime.struct_features.enabled=["sequence","per-base","msa"]` and cache root pointing to `artifacts/struct_cache/rapt3` (create dedicated subdir `benchmarks/20250929`).
+     - Environment prerequisites: confirm `$PATH` includes `$HOME/local/{rnaclust,locarna,viennarna,capr}/bin`, set `SELEX_RBM_STRUCT_FEATURE_STRICT=1` for the measurement pass, and capture tool versions to `artifacts/struct_cache/rapt3/tool_versions.json` before the run.
+     - Execution guardrails: run with `/usr/bin/time -v python -m selex_rbm.cli.train --config config/reference/rapt3_main_200.toml --struct-cache-root artifacts/struct_cache/rapt3/cache --struct-features sequence,per-base,msa --struct-parallel-backend thread --struct-parallel-workers 8`, targeting a GPU node with ≥32 GiB VRAM; expect ~4–6 hours wall clock based on prior RAPT3 main runs sans structural features.
+     - Capture outputs: persist stdout/stderr under `artifacts/struct_cache/rapt3_timings/20250929/train_struct_on.log` and the timing summary JSON; duplicate the command with `--struct-features ""` for the OFF baseline. Update `.sdd/specs/structural-feature-expansion/tasks.md` once both measurements succeed.
+  3. Transition service-mode smokes to real pipeline coverage: once the external binaries are validated on toy inputs, replace the stub pipeline in `tests/smoke/test_struct_feature_smoke.py` with actual builders guarded by `pytest.importorskip` for tool availability; promote the job into `tests/run_smoke_suite.py` with ON/OFF toggles.
+  4. Wire the persisted benchmark payloads into CLI regression assertions (train/eval/sample) so ON vs OFF comparisons are continuously enforced in CI.
 
 ## Completed Phases
 ### Phase 3 – Cleanup, Hardening & Documentation

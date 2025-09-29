@@ -297,3 +297,30 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
   ```
 
 - Next steps: integrate real pipeline builders once external tool orchestration lands, replace these stubbed measurements with real ON/OFF figures (retaining the delta in `artifacts/struct_cache/benchmark.md`), and extend the benchmark matrix to include RAPT3 configs per migration plan step 5.
+
+#### Planned RAPT3 Benchmark Pass (queued)
+
+- Target config: `config/reference/rapt3_main_200.toml` with structural features enabled (`--struct-features sequence,per-base,msa`).
+- Environment checklist:
+  - Ensure external binaries (`locarna`, `RNAclust`, `RNAfold`, `capr`) are available on `$PATH` (`$HOME/local/{locarna,rnaclust,viennarna,capr}/bin`).
+  - Create `artifacts/struct_cache/rapt3/benchmarks/20250929/` and capture tool versions to `tool_versions.json` prior to execution.
+  - Export `SELEX_RBM_STRUCT_FEATURE_STRICT=1` for deterministic failures.
+- Commands (run sequentially on a GPU host with ≥32 GiB VRAM):
+
+  ```bash
+  /usr/bin/time -v python -m selex_rbm.cli.train \
+    --config config/reference/rapt3_main_200.toml \
+    --struct-features sequence,per-base,msa \
+    --struct-cache-root artifacts/struct_cache/rapt3/cache \
+    --struct-parallel-backend thread \
+    --struct-parallel-workers 8 \
+    2>&1 | tee artifacts/struct_cache/rapt3_timings/20250929/train_struct_on.log
+
+  /usr/bin/time -v python -m selex_rbm.cli.train \
+    --config config/reference/rapt3_main_200.toml \
+    --struct-features "" \
+    --struct-cache-root artifacts/struct_cache/rapt3/cache \
+    2>&1 | tee artifacts/struct_cache/rapt3_timings/20250929/train_struct_off.log
+  ```
+
+- Post-run actions: move summary JSON into `artifacts/struct_cache/rapt3/benchmarks/20250929/`, update `artifacts/struct_cache/benchmark.md` with ON/OFF deltas, and add the measurements to this document.
