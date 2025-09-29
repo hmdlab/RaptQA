@@ -58,6 +58,10 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - Update documentation/progress log as milestones complete.
 - Known gap: service main loop still emits placeholder `loss_estimate`; dashboard deltas will remain large until the full trainer loop lands.
 - **Feasibility note (2025-09-29T21:40Z):** Implementing a native services training loop requires extracting `Trainer._run_legacy` (≈1800 LOC) into reusable components (dataset prep, pretrain, CD loop, artefact fan-out). This depends on exposing legacy artefact helpers (`ArtifactManager`, `ExperimentLogger`, Sampler logging) via interfaces so services can emit identical outputs without duplicating code. Preparation work scheduled for the next session.
+- **Execution focus (2025-09-30T07:00Z):**
+  - Extract pretrain and main-loop helpers into `training/services/loops/` so services own CD updates directly.
+  - Feed DiagnosticsService from the live loop rather than summaries.
+  - Add regression tests covering helper seams and update docs/performance artefacts if behaviour shifts.
 - **Execution focus for this block:**
   - Extract pretrain + main training loop into reusable helpers consumed by both legacy and services paths (no behaviour change).
   - Thread `DiagnosticsService` hooks so services can stream metrics without parsing legacy artefacts.
@@ -167,6 +171,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-30 | Began Phase 1 core extraction: planning shared pretrain/main-loop helpers and diagnostics streaming hooks. | Docs update (`docs/development_plan.md` execution focus 2025-09-30T07:00Z); implementation pending. |
 | 2025-09-30 | Kicked off Trainer core extraction work (Phase 1); targeting shared pretrain/main loop helpers and diagnostics integration. | Docs update (`docs/development_plan.md` Session Plan 2025-09-30T01:00Z focus); implementation in progress. |
 | 2025-09-29 | Scoped Trainer core extraction session (Phase 1) and outlined required interfaces for artefact/logging reuse. | Docs plan update (Session Plan 2025-09-30T01:00Z); implementation pending. |
 | 2025-09-29 | Extracted training run IO helpers, parameterised `Trainer._run_legacy`, and taught `MainLoopService` to call the trainer directly (no legacy bridge). | `PYTHONPATH=. pytest tests/training_services/test_main_loop_service.py -q`; `PYTHONPATH=. pytest tests/performance/test_trainer_parity.py -q`; `python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --device cpu --trainer-services`; `python -m selex_rbm.cli.train --config config/tests/rapt3_tiny_smoke.toml --device cpu --trainer-services`. |
