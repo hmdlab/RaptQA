@@ -62,10 +62,19 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   - Extract pretrain and main-loop helpers into `training/services/loops/` so services own CD updates directly.
   - Feed DiagnosticsService from the live loop rather than summaries.
   - Add regression tests covering helper seams and update docs/performance artefacts if behaviour shifts.
+  - (2025-09-29T22:30Z update) Sequence work by landing the main-loop helper first, then follow with pretrain extraction once diagnostics streaming is validated.
+
+#### Session Plan (2025-09-30T13:00Z) — Loop Helper Implementation
+
+- Move pretrain/main training phases from `Trainer._run_legacy` into dedicated helpers (`training/services/loops/pretrain.py`, `main_loop.py`).
+- Ensure new helpers expose deterministic interfaces (inputs: config/context/artifacts; outputs: epoch summaries + checkpoints).
+- Update services orchestrator/tests to consume helpers; keep loss parity evidence.
+- Capture progress and testing commands in the Progress Log.
 - **Execution focus for this block:**
   - Extract pretrain + main training loop into reusable helpers consumed by both legacy and services paths (no behaviour change).
   - Thread `DiagnosticsService` hooks so services can stream metrics without parsing legacy artefacts.
   - Ensure parity artefacts stay byte-identical; rerun toy/RAPT3 comparisons.
+  - **2025-09-29T12:20Z update:** Extracted legacy main loop and pretrain flows into `training/services/loops/main_loop.py` and `training/services/loops/pretrain.py`; orchestrator + tests now consume the new seams.
 
 ### Active Task (2025-09-28): SingleBeta Smoke Reliability & Hidden Factor Fallback
 - **Goals:** Stabilise CI SingleBeta smoke by honouring configured output roots and ensure hidden-factor inference recovers E/G units from legacy checkpoints.
@@ -171,7 +180,11 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-29 | Extracted legacy main/pretrain loops into `training/services/loops/main_loop.py` and `training/services/loops/pretrain.py`; aligned orchestrator and helper tests with the new seams. | `PYTHONPATH=. pytest tests/training/test_trainer_legacy_characterization.py tests/training_services/test_run_io.py tests/training_services/test_loop_helpers.py -q`; `PYTHONPATH=. pytest tests/training_services -q`; `PYTHONPATH=. pytest tests/training -q` |
+| 2025-09-29 | Added characterization tests for main-loop diagnostics fallback and execute_training_run delegation ahead of loop helper extraction; narrowed scope to main-loop-first for upcoming refactor. | `PYTHONPATH=. pytest tests/training_services/test_main_loop_service.py tests/training_services/test_loop_helpers.py -q`; plan tweak captured below. |
+| 2025-09-29 | Unblocked single-beta smoke pipeline by normalising loader batches in `Trainer._run_legacy`; verified CLI run succeeds end-to-end. | `PYTHONPATH=. pytest tests/training_services/test_main_loop_service.py tests/training_services/test_loop_helpers.py -q`; `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu`. |
 | 2025-09-30 | Began Phase 1 core extraction: planning shared pretrain/main-loop helpers and diagnostics streaming hooks. | Docs update (`docs/development_plan.md` execution focus 2025-09-30T07:00Z); implementation pending. |
+| 2025-09-30 | Scheduled loop helper implementation session (Phase 1 continuation) covering pretrain/main loop extraction. | Docs update (Session Plan 2025-09-30T13:00Z). |
 | 2025-09-30 | Kicked off Trainer core extraction work (Phase 1); targeting shared pretrain/main loop helpers and diagnostics integration. | Docs update (`docs/development_plan.md` Session Plan 2025-09-30T01:00Z focus); implementation in progress. |
 | 2025-09-29 | Scoped Trainer core extraction session (Phase 1) and outlined required interfaces for artefact/logging reuse. | Docs plan update (Session Plan 2025-09-30T01:00Z); implementation pending. |
 | 2025-09-29 | Extracted training run IO helpers, parameterised `Trainer._run_legacy`, and taught `MainLoopService` to call the trainer directly (no legacy bridge). | `PYTHONPATH=. pytest tests/training_services/test_main_loop_service.py -q`; `PYTHONPATH=. pytest tests/performance/test_trainer_parity.py -q`; `python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --device cpu --trainer-services`; `python -m selex_rbm.cli.train --config config/tests/rapt3_tiny_smoke.toml --device cpu --trainer-services`. |

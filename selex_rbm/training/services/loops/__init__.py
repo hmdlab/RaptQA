@@ -7,6 +7,14 @@ from selex_rbm.training.run_io import TrainingRunIO
 from selex_rbm.training.services.context import TrainingServicesContext
 from selex_rbm.training.services.dataset import DatasetArtifacts
 from selex_rbm.training.services.diagnostics import DiagnosticsService
+from selex_rbm.training.services.loops.setup import (
+    ensure_dataset_artifacts,
+    ensure_sampler_artifacts,
+    ensure_services_context,
+    ensure_training_run_io,
+)
+from selex_rbm.training.services.loops.main_loop import run_main_training_loop
+from selex_rbm.training.services.loops.pretrain import run_pretrain_phases
 from selex_rbm.training.services.sampler import SamplerArtifacts
 
 
@@ -33,4 +41,12 @@ def execute_training_run(
     return summary or {}
 
 
-__all__ = ["execute_training_run"]
+__all__ = [
+    "ensure_dataset_artifacts",
+    "ensure_sampler_artifacts",
+    "ensure_services_context",
+    "ensure_training_run_io",
+    "run_main_training_loop",
+    "run_pretrain_phases",
+    "execute_training_run",
+]
