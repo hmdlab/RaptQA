@@ -26,6 +26,15 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 3. **Sampler fallback heuristics** — Quantify VRAM thresholds and logging schema, prototype CPU fallback triggers on toy data, and record assumptions in `docs/performance_notes.md` for Objective C.
 4. **Post-release telemetry** — Execute Week‑1 tasks from `docs/post_release_runbook.md` (GPU smoke artefact review, nightly CI audit, backlog grooming) and capture notable results in the Progress Log.
 
+### Plan Adjustment (2025-09-29)
+- Modular trainer now shares the legacy `Result_*` naming/artefact layout via a common helper and ArtifactManager wiring. This keeps downstream scripts and reviewers aligned regardless of the trainer path and enables struct-feature summaries to flow into `reports/summary.json` consistently.
+- Structural feature pipeline now exposes a command-runner abstraction and parallel execution toggles (CLI/config) so future external tool integrations can be mocked and tuned without code changes. Builders receive a shared context with the configured runner.
+- **Current execution plan (2025-09-29 14:30 UTC)**
+  1. Re-baseline outstanding structural-feature tasks and capture the execution roadmap in this document so future sessions resume with the same priorities.
+  2. Land CLI-level characterization tests that drive the trainer/eval/sample binaries against toy configs with structural features enabled, ensuring cache + summary plumbing holds end-to-end.
+  3. Expand smoke workflows to cover struct OFF vs ON permutations and keep `.sdd/specs/structural-feature-expansion/tasks.md` in lock-step with verified runs.
+  4. Collect performance evidence (toy + RAPT3) for structural blocks, update `artifacts/struct_cache/benchmark.md` + `docs/performance_notes.md`, and record train/eval/sample/qubo outputs alongside regression comparisons.
+
 ## Completed Phases
 ### Phase 3 – Cleanup, Hardening & Documentation
 - [x] Merge docs/README.md restructure once cross-checked with development plan and developer guide. (2025-09-25)
@@ -104,6 +113,12 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-29 | Added service-mode CLI regression exercising struct feature OFF/ON permutations across train/eval/sample CLIs, stubbing dataset/pipeline outputs to verify summary + artefact emission without touching real data. | `PYTHONPATH=. pytest tests/cli -q` |
+| 2025-09-29 | Re-baselined structural-feature backlog, captured four-step execution plan, and aligned documentation for upcoming implementation phase. | Docs update only |
+| 2025-09-29 | Hooked trainer services into the legacy `Result_*` artefact layout (shared helper + ArtifactManager) and persisted struct-feature metadata to `reports/summary.json`; expanded service regression tests. | `PYTHONPATH=. pytest tests/training/test_output_paths.py tests/training_services/test_dataset_augmented.py tests/preprocess/test_struct_feature_pipeline.py tests/preprocess/test_struct_feature_pipeline_strict.py tests/data/test_struct_feature_store.py` |
+| 2025-09-29 | Added `enable_msa_consensus` toggle, consensus capture in the MSA builder/pipeline, CLI/config plumbing, and summary logging; refreshed targeted tests. | `PYTHONPATH=. pytest tests/config/test_struct_feature_config.py tests/cli/test_struct_feature_flags.py tests/preprocess/test_msa_features.py tests/preprocess/test_struct_feature_pipeline.py tests/preprocess/test_struct_feature_pipeline_strict.py tests/data/test_struct_feature_store.py tests/training_services/test_dataset_augmented.py` |
+| 2025-09-29 | Created structural-feature pipeline golden fixtures and regression test to lock consensus serialization outputs. | `PYTHONPATH=. pytest tests/preprocess/test_struct_feature_pipeline_golden.py` |
+| 2025-09-29 | Added command-runner abstraction and parallelisation toggles for structural-feature pipeline with CLI/config overrides; updated unit suite. | `PYTHONPATH=. pytest tests/preprocess/test_struct_feature_command_runner.py tests/preprocess/test_struct_feature_pipeline.py tests/preprocess/test_struct_feature_pipeline_strict.py tests/cli/test_struct_feature_flags.py tests/config/test_struct_feature_config.py` |
 | 2025-09-28 | Ran toy + RAPT3 tiny training benchmarks with new VRAM policy configs; captured timings and guard behaviour. | Python script invoking `Trainer(...)` for `toy_lowmem_policy` and `rapt3_tiny_smoke` |
 | 2025-09-28 | Added low-memory regression tests exercising sampler fallback and VRAM guard chunk decisions. | `PYTHONPATH=. pytest tests/test_sampling_resources.py tests/training_services/test_heuristics.py -q` |
 | 2025-09-28 | Implemented simulated annealing sampler (sampling engine + CLI/config + tests); awaiting GPU convergence validation. | `PYTHONPATH=. pytest tests/sampling -q` |
