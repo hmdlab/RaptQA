@@ -69,7 +69,7 @@ SingleBeta パイプラインは単一ラウンドの SELEX データを対象�
 ### 3.1 リグレッション実行カレンダー (v0.3.0+)
 
 - **各 PR / main へのマージ前** — `ruff check .` → `python -m black --check --fast .` → `mypy` → `PYTHONPATH=. pytest -q`。CI でも同一コマンド列を実行し、失敗時は修正が入るまでマージ禁止。
-- **ナイトリー (UTC 02:00, CPU ランナー)** — `PYTHONPATH=. pytest -q` と `PYTHONPATH=. python tests/run_smoke_suite.py` を連続実行し、`artifacts/nightly/YYYYMMDD/` に JUnit XML・smoke ログ・seed を保存。
+- **ナイトリー (UTC 02:00, CPU ランナー)** — `python scripts/ci/run_nightly_cpu_regression.py` を実行すると、`pytest`（JUnit XML 出力）と `tests/run_smoke_suite.py` を連続で走らせ、`artifacts/nightly/YYYYMMDD/<HHMMSS>/` にログとサマリー (`run_summary.json`) を保存します。GitHub Actions `nightly-cpu` ワークフローが既定で毎日 UTC 02:00 に実行します。
 - **火/金 GPU スモーク (GitHub Actions 自動化)** — `.github/workflows/gpu-smoke.yml` が 06:00 UTC に `python -m scripts.ci.run_gpu_smoke` を実行し、`artifacts/gpu_smoke/<timestamp>/probe_{summary,details}.json` をアップロードします。GPU ランナー障害時は `CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python tests/run_smoke_suite.py` と `python -m selex_rbm.cli.qubo --config config/reference/qubo_toy.toml --solver.simulation_device auto`、`selex-rbm-gpu-smoke --artifact-dir artifacts/gpu_smoke --device cuda:0` を手動で回し、VRAM / wall-time 閾値 (既定: ≤2 GiB, ≤300 s) を確認してください。10% 超の変動は `docs/performance_notes.md` に記録して調査します。
 - **月初ビジネスデー** — `config/reference/rapt3_main_200_heavy.toml` を GPU で再実行し、Eval/QUBO も含めた完全回帰を行う。結果は `docs/rapt3_production_validation.md` と `artifacts/monthly/YYYYMM/` に保存。
 - **リリース前 24 時間以内** — 上記すべてに加え、`python -m build` → `pip install dist/*.whl` → `tests/run_smoke_suite.py` を新しい仮想環境で実行し、Release Checklist にリンクを追記。

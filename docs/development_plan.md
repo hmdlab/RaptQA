@@ -44,7 +44,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 
 ### Week‑1 Telemetry Findings (2025-09-29)
 - **GPU smoke drift:** Compared `20250928T011049Z` against baseline `20250926T122952Z`; VRAM remained unchanged (+0.00%), wall time improved −27.45%, well within the +10% drift guard.
-- **Nightly CI artefacts:** No `artifacts/nightly/YYYYMMDD/` directories present as of 2025-09-29. Backlog item opened to restore nightly export automation before 2025-10-02 and verify post-run retention.
+- **Nightly CI artefacts:** Restored automation via `scripts/ci/run_nightly_cpu_regression.py` and scheduled `nightly-cpu` workflow (UTC 02:00). First regenerated artefacts under `artifacts/nightly/20250929/`.
 - **Backlog updates:** Captured outstanding release-notes rename and missing `checkpoint_epoch_200000.pth` retrieval in the v0.4.0 backlog for follow-up.
 
 ## Completed Phases
@@ -108,7 +108,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **Bug triage:** classify incoming issues against Objectives A–D; update backlog tables below and in issue tracker.
 
 ### v0.4.0 Backlog (2025-09-29 Refresh)
-- [ ] Restore nightly CPU regression artefact export (`artifacts/nightly/YYYYMMDD/`) and confirm retention by 2025-10-02. _Owner_: Ops/CI; escalate if nightly run on 2025-09-30 still missing.
+- [x] Restore nightly CPU regression artefact export (`artifacts/nightly/YYYYMMDD/`) and confirm retention by 2025-10-02. _Owner_: Ops/CI; automated via `scripts/ci/run_nightly_cpu_regression.py` + `nightly-cpu` workflow (2025-09-29).
 - [ ] Update release notes with `TemperatureSchedule` rename and SingleBeta workflow references by 2025-09-30. _Owner_: Docs.
 - [ ] Recover or regenerate `RAPT3/.../checkpoint_epoch_200000.pth` so annealing comparisons no longer block. _Owner_: Training; target resolution by 2025-10-03.
 
@@ -130,6 +130,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-29 | Restored nightly CPU regression pipeline (script + GitHub Actions) and captured artefacts for 2025-09-29 run. | `python scripts/ci/run_nightly_cpu_regression.py --date 20250929`; GitHub Actions `.github/workflows/nightly-cpu.yml` added; `PYTHONPATH=. pytest tests/ci/test_run_nightly_cpu_regression.py -q` |
 | 2025-09-29 | Week-1 telemetry review: compared latest GPU smoke against baseline, noted missing nightly CPU artefacts, and queued backlog follow-up. | `python -m scripts.performance.check_gpu_smoke_drift --artifact-root artifacts/gpu_smoke --baseline 20250926T122952Z --target 20250928T011049Z --allow-improvement`; `find artifacts -maxdepth 2 -type d -name 'nightly*'`; `PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py -q` |
 | 2025-09-28 | Re-ran targeted SingleBeta smoke + hidden-factor suites post-fix to confirm regression coverage. | `PYTHONPATH=. pytest tests/integration/test_single_beta_smoke_script.py tests/training_services/test_hidden_factor_inference.py -q` |
 | 2025-09-28 | Strengthened SingleBeta hidden-factor inference to handle state-dict variations (model/state_dict) and transposed tensors; added unit coverage. | `PYTHONPATH=. pytest tests/training_services/test_hidden_factor_inference.py -q` |

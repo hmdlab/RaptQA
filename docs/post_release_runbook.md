@@ -21,9 +21,9 @@ release tag. Adapt the timelines if the release cadence changes.
 
 ## B. Week 1 After Release
 1. **Telemetry review**
-   - Collect GPU smoke artefacts from the scheduled jobs, diff against
-     `docs/memory_probes/2025-09-26_recycle_on_probe.json`.
-   - Check `artifacts/nightly/YYYYMMDD/` for failures and triage open issues.
+ - Collect GPU smoke artefacts from the scheduled jobs, diff against
+    `docs/memory_probes/2025-09-26_recycle_on_probe.json`.
+  - Check `artifacts/nightly/YYYYMMDD/` for failures and triage open issues. If the directory is missing, run `python scripts/ci/run_nightly_cpu_regression.py` locally or trigger the `nightly-cpu` workflow to regenerate and investigate why automation failed.
 2. **Backlog grooming**
    - Move unstarted v0.3.0 items into the v0.4.0 backlog.
    - Prioritise Phase 4 follow-ups (training modularisation, sampler scaling).
