@@ -1,0 +1,81 @@
+{
+  "legacy_run": {
+    "path": "artifacts/parity/rapt3/legacy",
+    "final_epoch": 1,
+    "final_metrics": {
+      "train": {
+        "loss": 0.21284972769873484,
+        "recon": 56.5334360829423,
+        "pseudo_likelihood": 1.362265786061809
+      },
+      "test": {
+        "loss": 0.37151260673999786,
+        "recon": 56.19564842454941,
+        "pseudo_likelihood": 1.3570282411660177
+      }
+    },
+    "record_count": 12,
+    "metadata": {
+      "timestamp": "2025-09-29T06:21:52.384093+00:00",
+      "device": "cpu",
+      "command": [
+        "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/selex_rbm/cli/train.py",
+        "--config",
+        "config/tests/rapt3_tiny_smoke.toml",
+        "--device",
+        "cpu",
+        "--no-trainer-services"
+      ],
+      "python_version": "3.11.3 (main, Jul 25 2025, 14:49:05) [GCC 13.3.0]",
+      "torch_version": "2.7.1+cu126",
+      "config_input_path": "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/config/tests/rapt3_tiny_smoke.toml",
+      "working_directory": "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM",
+      "git_revision": "d0a57266c537a1ae2b999443ab52fa1bc05c6f78",
+      "git_dirty": true
+    }
+  },
+  "service_run": {
+    "path": "artifacts/parity/rapt3/service",
+    "epochs_requested": 2,
+    "epochs_completed": 2,
+    "final_epoch_metrics": {
+      "epoch_index": 1,
+      "loss_estimate": 1.0,
+      "batch_size": 4096
+    },
+    "epoch_history_count": 2,
+    "metadata": {
+      "context": {
+        "device": "cpu",
+        "dataset": "RnaSeqBetaDataset",
+        "num_train": 112628,
+        "num_test": 12528,
+        "has_schedule": false
+      },
+      "train_size": 112628,
+      "test_size": 12528,
+      "num_rounds": 4,
+      "use_gpu_sampling": true
+    },
+    "vram_decisions": {
+      "status": "chunked",
+      "chunk_size": 256,
+      "reason": "soft-margin-chunk",
+      "telemetry": {
+        "free_mib": 16384.0,
+        "total_mib": 16384.0,
+        "requested_mib": 128,
+        "meta_stage": "dataset_counts_global",
+        "chunk_size": 256
+      },
+      "timestamp": "2025-09-29T06:23:48.279307+00:00"
+    }
+  },
+  "diff": {
+    "epoch_gap": -1,
+    "train_loss_delta": 0.7871502723012651,
+    "legacy_records": 12,
+    "service_epoch_history": 2,
+    "service_vram_status": "chunked"
+  }
+}

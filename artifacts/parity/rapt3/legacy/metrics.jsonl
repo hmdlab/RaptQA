@@ -1,0 +1,12 @@
+{"timestamp": "2025-09-28T06:16:40.485564+00:00", "phase": "main", "epoch": 0, "split": "train", "metrics": {"loss": 2.129950185971601, "recon": 56.55523437916726, "pseudo_likelihood": 1.364303412272044}}
+{"timestamp": "2025-09-28T06:16:40.485867+00:00", "phase": "main", "epoch": 0, "split": "test", "metrics": {"loss": 0.47378093004226685, "recon": 56.30644011819195, "pseudo_likelihood": 1.3622602665738714}}
+{"timestamp": "2025-09-28T06:16:50.150603+00:00", "phase": "main", "epoch": 1, "split": "train", "metrics": {"loss": 0.18219755430306708, "recon": 56.48987894215638, "pseudo_likelihood": 1.3643431215437394}}
+{"timestamp": "2025-09-28T06:16:50.151040+00:00", "phase": "main", "epoch": 1, "split": "test", "metrics": {"loss": 0.34074413031339645, "recon": 56.189703962483115, "pseudo_likelihood": 1.3590869503294336}}
+{"timestamp": "2025-09-29T05:43:58.833539+00:00", "phase": "main", "epoch": 0, "split": "train", "metrics": {"loss": 2.129950185971601, "recon": 56.55523437916726, "pseudo_likelihood": 1.364303412272044}}
+{"timestamp": "2025-09-29T05:43:58.833722+00:00", "phase": "main", "epoch": 0, "split": "test", "metrics": {"loss": 0.47378093004226685, "recon": 56.30644011819195, "pseudo_likelihood": 1.3622602665738714}}
+{"timestamp": "2025-09-29T05:44:08.531754+00:00", "phase": "main", "epoch": 1, "split": "train", "metrics": {"loss": 0.18219755430306708, "recon": 56.48987894215638, "pseudo_likelihood": 1.3643431215437394}}
+{"timestamp": "2025-09-29T05:44:08.531869+00:00", "phase": "main", "epoch": 1, "split": "test", "metrics": {"loss": 0.34074413031339645, "recon": 56.189703962483115, "pseudo_likelihood": 1.3590869503294336}}
+{"timestamp": "2025-09-29T06:22:03.004093+00:00", "phase": "main", "epoch": 0, "split": "train", "metrics": {"loss": 2.4625737028462544, "recon": 56.613931038078775, "pseudo_likelihood": 1.364650658852519}}
+{"timestamp": "2025-09-29T06:22:03.004636+00:00", "phase": "main", "epoch": 0, "split": "test", "metrics": {"loss": 0.32073406130075455, "recon": 56.40930392443217, "pseudo_likelihood": 1.3635898378786002}}
+{"timestamp": "2025-09-29T06:22:21.809483+00:00", "phase": "main", "epoch": 1, "split": "train", "metrics": {"loss": 0.21284972769873484, "recon": 56.5334360829423, "pseudo_likelihood": 1.362265786061809}}
+{"timestamp": "2025-09-29T06:22:21.809795+00:00", "phase": "main", "epoch": 1, "split": "test", "metrics": {"loss": 0.37151260673999786, "recon": 56.19564842454941, "pseudo_likelihood": 1.3570282411660177}}

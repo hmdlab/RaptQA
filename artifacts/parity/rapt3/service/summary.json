@@ -1,0 +1,22 @@
+{
+  "epochs_requested": 2,
+  "epochs_completed": 2,
+  "vram_status": "chunked",
+  "counts_metadata": {
+    "decision": "chunked",
+    "chunks": 489,
+    "chunk_size": 256
+  },
+  "epoch_metrics": [
+    {
+      "epoch_index": 0,
+      "loss_estimate": 0.5,
+      "batch_size": 4096
+    },
+    {
+      "epoch_index": 1,
+      "loss_estimate": 1.0,
+      "batch_size": 4096
+    }
+  ]
+}

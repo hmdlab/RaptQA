@@ -302,3 +302,11 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
 以上のフローは `selex_rbm/training/engine.py` の GPU パス（`use_gpu_sampling` ブロック）に実装されています。
 変更する際は 50 epoch プロファイル (`config/reference/rapt3_main_profile.toml`) と 1000 epoch throughput ランでの再検証を
 必ず行ってください。
+
+## Trainer Services Parity Baseline (2025-09-29)
+
+- Generated comparison reports with `python scripts/performance/trainer_parity.py` to align legacy trainer outputs with the services path. Summaries and raw artefacts live under `artifacts/parity/` with per-case subdirectories.
+- **Toy dataset (`config/tests/toy_smoke.toml`)** — legacy final train loss `-0.8145`, services placeholder `loss_estimate` `1.0` (Δloss `+1.8145`). VRAM guard status `ok`. See `artifacts/parity/toy/summary.json` for the full diff.
+- **RAPT3 tiny smoke (`config/tests/rapt3_tiny_smoke.toml`)** — legacy final train loss `0.2128`, services `loss_estimate` `1.0` (Δloss `+0.7872`). Services telemetry recorded a `chunked` VRAM decision (`chunk_size=256`). Summary stored at `artifacts/parity/rapt3/summary.json`.
+- Aggregated snapshot for dashboards now lives at `artifacts/parity/dashboard.{json,md}` via the updated parity script.
+- Action item: once the service main loop emits real loss metrics, rerun these parity scripts and expect |Δloss| < 1e-3 before flipping the feature flag default.

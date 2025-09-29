@@ -1,0 +1,29 @@
+{
+  "generated_at": "2025-09-29T06:26:28.619888+00:00",
+  "cases": {
+    "rapt3": {
+      "generated_at": "2025-09-29T06:26:28.619417+00:00",
+      "legacy_final_epoch": 1,
+      "service_epochs_completed": 2,
+      "epoch_gap": -1,
+      "legacy_train_loss": 0.21284972769873484,
+      "service_loss_estimate": 1.0,
+      "train_loss_delta": 0.7871502723012651,
+      "legacy_record_count": 12,
+      "service_epoch_history": 2,
+      "service_vram_status": "chunked"
+    },
+    "toy": {
+      "generated_at": "2025-09-29T06:26:14.153732+00:00",
+      "legacy_final_epoch": 4,
+      "service_epochs_completed": 5,
+      "epoch_gap": -1,
+      "legacy_train_loss": -0.8145225048065186,
+      "service_loss_estimate": 1.0,
+      "train_loss_delta": 1.8145225048065186,
+      "legacy_record_count": 856,
+      "service_epoch_history": 5,
+      "service_vram_status": "ok"
+    }
+  }
+}

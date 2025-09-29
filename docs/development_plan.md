@@ -21,10 +21,26 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **7. v0.4.0 Execution** | Deliver modular training services, data/eval harmonisation, sampler scalability, SingleBeta flow. | ⚪ Planned | Design freeze once prerequisites complete. |
 
 ## Current Focus (2025-09-29)
-1. **Training services RFC sign-off** — Finalise architecture note with sequence diagrams, API inventory, and open-question log; collect feedback from Training/Ops/Docs and record accepted decisions.
-2. **Training services skeleton readiness** — Expand service modules with feature-flagged stubs, add smoke tests, and document telemetry/rollout steps ahead of Objective A execution.
-3. **Sampler fallback validation** — Run updated annealing/Gibbs comparisons on processed-count checkpoints, tune VRAM policy thresholds if required, and capture results in `docs/performance_notes.md`.
+1. **Training services RFC sign-off** — ✅ 2025-09-29 feedback recorded; decision log + API inventory captured, awaiting WG approvers' sign-off meeting (2025-10-02).
+2. **Feature-flagUX & parity tooling** — Initial toy/RAPT3 baselines recorded via `scripts/performance/trainer_parity.py`; next step is to iterate as sampler parity improves and wire outputs into dashboards.
+3. **Sampler fallback validation** — SamplerService now mirrors legacy CD/PCD; next run annealing/Gibbs comparisons on processed-count checkpoints, tune VRAM policy thresholds if required, and capture results in `docs/performance_notes.md`.
 4. **Post-release telemetry cadence** — Maintain nightly CPU, Tue/Fri GPU, weekly SingleBeta, and monthly RAPT3 probes per runbook; log all findings in the Progress Log.
+
+### Execution Plan (2025-09-29)
+
+1. Close RFC sign-off actions (decision log, API inventory, open question statuses) and update reviewer notebooks.
+2. Wire trainer-services CLI toggle & runtime overrides with regression coverage; refresh docs to surface the flag.
+3. Build feature-flag parity tooling, capture toy baseline artefacts under `artifacts/parity/`, and script reproducible comparisons.
+4. Implement SamplerService `step` with characterization tests covering GPU and CPU fallback paths.
+5. Run targeted tests + parity comparisons, update `docs/performance_notes.md`, and append results to the Progress Log.
+
+#### Session Plan (2025-09-29T14:15Z) — Trainer Parity Dashboard Integration
+
+- Rebaseline toy / RAPT3 trainer parity artefacts now that `SamplerService.step` performs real CD updates.
+- Extend `scripts/performance/trainer_parity.py` to emit dashboard-friendly aggregates (JSON summary + Markdown table) and enrich unit coverage.
+- Surface refreshed parity metrics in `docs/performance_notes.md` and prepare a lightweight dashboard data file under `artifacts/parity/`.
+- Capture test commands (`pytest` modules + parity script invocations) and record outcomes in the Progress Log.
+- Known gap: service main loop still emits placeholder `loss_estimate`; dashboard deltas should remain large until the full trainer loop lands.
 
 ### Active Task (2025-09-28): SingleBeta Smoke Reliability & Hidden Factor Fallback
 - **Goals:** Stabilise CI SingleBeta smoke by honouring configured output roots and ensure hidden-factor inference recovers E/G units from legacy checkpoints.
@@ -130,6 +146,14 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-29 | Kicked off trainer parity dashboard integration session; outlined tasks and audit plan. | Docs update (`docs/development_plan.md` Session Plan 2025-09-29T14:15Z); implementation to follow in this block. |
+| 2025-09-29 | Regenerated toy/RAPT3 trainer parity artefacts and populated aggregated dashboard snapshot. | `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --device cpu --no-trainer-services`; `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --device cpu --trainer-services`; `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/rapt3_tiny_smoke.toml --device cpu --no-trainer-services`; `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/rapt3_tiny_smoke.toml --device cpu --trainer-services`; `python scripts/performance/trainer_parity.py --legacy artifacts/parity/toy/legacy --service artifacts/parity/toy/service --output-json artifacts/parity/toy/summary.json --output-markdown artifacts/parity/toy/summary.md --dashboard-json artifacts/parity/dashboard.json --dashboard-markdown artifacts/parity/dashboard.md --case toy`; `python scripts/performance/trainer_parity.py --legacy artifacts/parity/rapt3/legacy --service artifacts/parity/rapt3/service --output-json artifacts/parity/rapt3/summary.json --output-markdown artifacts/parity/rapt3/summary.md --dashboard-json artifacts/parity/dashboard.json --dashboard-markdown artifacts/parity/dashboard.md --case rapt3`. |
+| 2025-09-29 | Extended parity tooling with dashboard aggregations and added regression coverage. | `PYTHONPATH=. pytest tests/performance/test_trainer_parity.py -q`; docs refreshed (`artifacts/parity/README.md`, `docs/performance_notes.md`). |
+| 2025-09-29 | Ran full training services test suite after sampler overhaul and archived parity reports in `artifacts/parity/`. | `PYTHONPATH=. pytest tests/training_services -q`; docs refreshed (`docs/performance_notes.md`, `artifacts/parity/README.md`) |
+| 2025-09-29 | Implemented real `SamplerService.step` (CPU/CD + persistent buffers) with characterization tests. | `PYTHONPATH=. pytest tests/training_services/test_sampler_service_step.py tests/training_services/test_diagnostics_outputs.py -q`; seeds aligned with legacy reference logic |
+| 2025-09-29 | Built trainer parity comparison tooling and captured toy + RAPT3 service-vs-legacy baselines. | `python scripts/performance/trainer_parity.py --legacy artifacts/parity/toy/legacy --service artifacts/parity/toy/service --output-json artifacts/parity/toy/summary.json`; `python scripts/performance/trainer_parity.py --legacy artifacts/parity/rapt3/legacy --service artifacts/parity/rapt3/service --output-json artifacts/parity/rapt3/summary.json`; `PYTHONPATH=. pytest tests/performance/test_trainer_parity.py tests/training_services/test_diagnostics_outputs.py -q` |
+| 2025-09-29 | Added `--trainer-services` / `--no-trainer-services` CLI overrides and runtime plumbing with regression coverage. | `PYTHONPATH=. pytest tests/training_services/test_cli_trainer_services_flag.py tests/training_services/test_feature_flag.py -q`; docs refreshed (`docs/README.md`, `docs/developer_guide.md`) |
+| 2025-09-29 | Recorded reviewer decision log, API inventory, and fallback flow diagram in training services RFC to unblock sign-off. | Docs update `docs/rfcs/training_services_rfc.md`; plan refreshed with Execution Plan (2025-09-29) |
 | 2025-09-29 | Finalised training services RFC (sequence flow, API inventory, reviewer checklist) and marked status In Review. | Docs update `docs/rfcs/training_services_rfc.md`; `docs/development_plan.md` current focus refreshed |
 | 2025-09-29 | Strengthened trainer service skeleton (PretrainService stub, ServiceRegistry telemetry, docs) ahead of Objective A rollout. | `PYTHONPATH=. pytest tests/training_services -q`; updates `selex_rbm/training/services/{pretrain.py,registry.py,orchestrator.py}`; docs refresh `docs/developer_guide.md` |
 | 2025-09-29 | Extended DatasetService/MainLoop to materialise counts maps + VRAM decisions for service path. | `PYTHONPATH=. pytest tests/training_services/test_dataset_service.py tests/training_services/test_orchestrator_service.py -q`; updates `selex_rbm/training/services/{dataset.py,main_loop.py,orchestrator.py}` |

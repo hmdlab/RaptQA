@@ -1,0 +1,13 @@
+{
+  "context": {
+    "device": "cpu",
+    "dataset": "RnaSeqBetaDataset",
+    "num_train": 1479,
+    "num_test": 365,
+    "has_schedule": false
+  },
+  "train_size": 1479,
+  "test_size": 365,
+  "num_rounds": 3,
+  "use_gpu_sampling": true
+}
