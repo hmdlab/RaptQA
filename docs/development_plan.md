@@ -26,6 +26,22 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 3. **Sampler fallback heuristics** — Quantify VRAM thresholds and logging schema, prototype CPU fallback triggers on toy data, and record assumptions in `docs/performance_notes.md` for Objective C. _Status (2025-09-28)_: GPU annealing comparisons now cover toy + RAPT3 checkpoints; cooler schedule recommended and runtime/VRAM metrics captured in `docs/performance_notes.md`.
 4. **Post-release telemetry** — Execute Week‑1 tasks from `docs/post_release_runbook.md` (GPU smoke artefact review, nightly CI audit, backlog grooming) and capture notable results in the Progress Log.
 
+### Active Task (2025-09-28): SingleBeta Smoke Reliability & Hidden Factor Fallback
+- **Goals:** Stabilise CI SingleBeta smoke by honouring configured output roots and ensure hidden-factor inference recovers E/G units from legacy checkpoints.
+- **Scope:** `scripts/ci/run_single_beta_smoke.py`, `tests/integration/test_single_beta_smoke_script.py`, `selex_rbm/training/services/orchestrator.py`, new tests/fixtures as needed. No behavioural changes outside SingleBeta smoke tooling and orchestrator inference.
+- **Acceptance Criteria:**
+  - SingleBeta smoke script locates summaries when configs point to alternate output directories; regression test captures the fallback.
+  - Hidden factor inference succeeds against representative pretrain checkpoints without manual overrides.
+  - Existing smoke/integration suites remain green.
+- **Verification:** Targeted pytest modules (`tests/integration/test_single_beta_smoke_script.py`, new unit tests), optional dry-run of `run_single_beta_smoke.py` on RAPT3 config.
+- **Task Breakdown:**
+  1. Characterise summary path generation (toy + RAPT3 artefacts) and capture fixtures/tests for fallback behaviour.
+  2. Update summary resolution in CI script, ensuring post-run discovery honours config output dir and fallback, and add regression coverage.
+  3. Analyse legacy checkpoints to document tensor shapes, extend `_infer_hidden_factors` to infer from tensors safely, and cover with unit tests.
+  4. Run focused test suites; document results in Progress Log and note any follow-up work.
+
+- **Status (2025-09-28):** Tasks 1–4 completed; SingleBeta smoke script honours configured or fallback outputs and hidden-factor inference now covers transposed/state-dict checkpoints.
+
 ## Completed Phases
 ### Phase 3 – Cleanup, Hardening & Documentation
 - [x] Merge docs/README.md restructure once cross-checked with development plan and developer guide. (2025-09-25)
@@ -104,6 +120,10 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-28 | Re-ran targeted SingleBeta smoke + hidden-factor suites post-fix to confirm regression coverage. | `PYTHONPATH=. pytest tests/integration/test_single_beta_smoke_script.py tests/training_services/test_hidden_factor_inference.py -q` |
+| 2025-09-28 | Strengthened SingleBeta hidden-factor inference to handle state-dict variations (model/state_dict) and transposed tensors; added unit coverage. | `PYTHONPATH=. pytest tests/training_services/test_hidden_factor_inference.py -q` |
+| 2025-09-28 | Added regression coverage for SingleBeta smoke summary discovery and updated CI script to search configured + fallback directories. | `PYTHONPATH=. pytest tests/integration/test_single_beta_smoke_script.py -q` |
+| 2025-09-28 | Reproduced SingleBeta smoke summary-path failure when `outputs.output_dir` deviates from config parent (toy config variant) to inform regression tests. | `PYTHONPATH=. python scripts/ci/run_single_beta_smoke.py --config config/tests/toy_single_beta_custom_output.toml --round-id R6 --device cpu` (expected FileNotFoundError) |
 | 2025-09-28 | Added SingleBeta smoke automation (run_single_beta_smoke.py + GitHub workflow) with summary validation thresholds. | Documentation & workflow update |
 | 2025-09-28 | Ran RAPT3 SingleBeta smoke (`config/reference/rapt3_single_beta.toml`) producing full eval/sample/qubo artefacts; results logged in performance notes. | `python -m selex_rbm.cli.train --config config/reference/rapt3_single_beta.toml --single-beta 6R --device cuda:0` |
 | 2025-09-28 | Ran toy SingleBeta smoke (`config/tests/toy_single_beta.toml`) with completed eval/sample/qubo outputs; logged results in performance notes. | `python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu` |

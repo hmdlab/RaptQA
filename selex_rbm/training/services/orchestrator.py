@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import shutil
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Any, Callable, Dict, Optional, Sequence, Type
 
 import torch
@@ -138,6 +139,35 @@ def _locate_fallback_checkpoint(counts_path: Path) -> Optional[Path]:
     return None
 
 
+def _extract_state(payload: Any) -> Optional[Mapping[str, Any]]:
+    if isinstance(payload, Mapping):
+        for key in ("model_state_dict", "state_dict", "rbm_state_dict"):
+            state = payload.get(key)
+            if isinstance(state, Mapping):
+                return state
+        return payload
+    return None
+
+
+def _infer_factor_from_tensor(tensor: Any) -> Optional[int]:
+    if not hasattr(tensor, "shape"):
+        return None
+    shape = getattr(tensor, "shape")
+    if not shape:
+        return None
+    first = int(shape[0]) if len(shape) >= 1 else 0
+    last = int(shape[-1]) if len(shape) >= 1 else 0
+    candidates = []
+    if first and last and last % first == 0:
+        candidates.append(last // first)
+    if first and last and first % last == 0:
+        candidates.append(first // last)
+    for candidate in candidates:
+        if candidate > 0:
+            return int(candidate)
+    return None
+
+
 def _infer_hidden_factors(path: Path) -> tuple[Optional[int], Optional[int]]:
     """Infer hidden-unit factors (E/G) from a checkpoint path."""
 
@@ -146,6 +176,24 @@ def _infer_hidden_factors(path: Path) -> tuple[Optional[int], Optional[int]]:
     match_g = re.search(r"_hG(\d+)", text)
     hidden_e = int(match_e.group(1)) if match_e else None
     hidden_g = int(match_g.group(1)) if match_g else None
+    if hidden_e is not None and hidden_g is not None:
+        return hidden_e, hidden_g
+
+    try:
+        payload = torch.load(path, map_location="cpu")
+        state = _extract_state(payload)
+        if state is not None:
+            if hidden_e is None:
+                tensor = next((t for k, t in state.items() if isinstance(k, str) and k.endswith("W")), None)
+                if tensor is not None:
+                    hidden_e = _infer_factor_from_tensor(tensor)
+            if hidden_g is None:
+                tensor = next((t for k, t in state.items() if isinstance(k, str) and k.endswith("U")), None)
+                if tensor is not None:
+                    hidden_g = _infer_factor_from_tensor(tensor)
+    except Exception:
+        pass
+
     return hidden_e, hidden_g
 
 
