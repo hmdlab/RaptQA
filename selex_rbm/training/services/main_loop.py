@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from selex_rbm.config import TrainingConfig
-from selex_rbm.training.services.context import TrainingRunContext
+from selex_rbm.training.run_io import TrainingRunIO, create_training_run_io
+from selex_rbm.training.services.context import TrainingRunContext, TrainingServicesContext
 from selex_rbm.training.services.dataset import DatasetArtifacts
 from selex_rbm.training.services.diagnostics import DiagnosticsService
 from selex_rbm.training.services.resource_guard import (
@@ -18,7 +19,14 @@ from selex_rbm.training.services.resource_guard import (
 )
 from selex_rbm.training.services.sampler import SamplerArtifacts
 
-LegacyRunner = Callable[[TrainingConfig, Path], None]
+TrainerRunner = Callable[[
+    TrainingConfig,
+    TrainingServicesContext,
+    DatasetArtifacts,
+    SamplerArtifacts,
+    TrainingRunIO,
+    DiagnosticsService,
+], None]
 MetricsLoader = Callable[[Path], Dict[int, Dict[str, Dict[str, float]]]]
 
 
@@ -41,7 +49,7 @@ class MainLoopService:
         vram_guard: VRAMResourceGuard,
         chunk_builder: ChunkedCountsBuilder,
         max_epochs: Optional[int] = None,
-        legacy_runner: Optional[LegacyRunner] = None,
+        trainer_runner: Optional[TrainerRunner] = None,
         metrics_loader: Optional[MetricsLoader] = None,
     ) -> None:
         self.config = config
@@ -49,7 +57,7 @@ class MainLoopService:
         self.vram_guard = vram_guard
         self.chunk_builder = chunk_builder
         self.max_epochs = max_epochs if max_epochs is not None else 10
-        self._legacy_runner = legacy_runner or self._default_legacy_runner
+        self._trainer_runner = trainer_runner or self._default_trainer_runner
         self._metrics_loader = metrics_loader or self._load_legacy_metrics
 
     def _estimate_requested_mib(self, dataset_artifacts: DatasetArtifacts) -> int:
@@ -75,6 +83,7 @@ class MainLoopService:
         run_context: TrainingRunContext,
         dataset_artifacts: DatasetArtifacts,
         sampler_artifacts: SamplerArtifacts,
+        services_context: TrainingServicesContext,
     ) -> Dict[str, Any]:
         self.diagnostics.start_run(run_context, dataset_artifacts, sampler_artifacts)
 
@@ -104,11 +113,17 @@ class MainLoopService:
         epochs_requested = int(self.config.main.epochs)
 
         result_dir = self._resolve_result_directory(self.config)
-        metrics_path = result_dir / "metrics.jsonl"
-        if not metrics_path.exists():
-            self._legacy_runner(self.config, result_dir)
+        run_io = create_training_run_io(self.config, result_dir)
+        self._trainer_runner(
+            self.config,
+            services_context,
+            dataset_artifacts,
+            sampler_artifacts,
+            run_io,
+            self.diagnostics,
+        )
 
-        epoch_buckets = self._metrics_loader(result_dir)
+        epoch_buckets = self._metrics_loader(run_io.output_dir)
         epoch_history = self._build_epoch_history(epoch_buckets)
         for payload in epoch_history:
             self.diagnostics.log_epoch(payload["epoch_index"], payload)
@@ -134,18 +149,31 @@ class MainLoopService:
             "counts_metadata": metadata,
             "epoch_metrics": epoch_history,
             "final_epoch_metrics": final_epoch_metrics,
-            "result_dir": str(result_dir),
+            "result_dir": str(run_io.output_dir),
         }
         self.diagnostics.finish_run(summary)
         return summary
 
-    def _default_legacy_runner(self, config: TrainingConfig, _: Path) -> None:
+    def _default_trainer_runner(
+        self,
+        config: TrainingConfig,
+        services_context: TrainingServicesContext,
+        dataset_artifacts: DatasetArtifacts,
+        sampler_artifacts: SamplerArtifacts,
+        run_io: TrainingRunIO,
+        diagnostics: DiagnosticsService,
+    ) -> None:
         cfg = copy.deepcopy(config)
-        cfg.runtime.use_trainer_services = False
         from selex_rbm.training.engine import Trainer  # local import to avoid circular deps
 
         trainer = Trainer(cfg)
-        trainer.run()
+        trainer.run_with_services(
+            services_context=services_context,
+            dataset_artifacts=dataset_artifacts,
+            sampler_artifacts=sampler_artifacts,
+            run_io=run_io,
+            diagnostics=diagnostics,
+        )
 
     def _resolve_result_directory(self, config: TrainingConfig) -> Path:
         data_dir = Path(config.data.data_dir)

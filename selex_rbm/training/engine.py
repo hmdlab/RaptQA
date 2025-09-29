@@ -51,10 +51,7 @@ from selex_rbm.models import (
     single_beta_cd_loss,
 )
 from selex_rbm.training.artifacts import ArtifactManager
-from selex_rbm.training.checkpointing import CheckpointManager
 from selex_rbm.training.config import resolve_training_config
-from selex_rbm.training.logging import ExperimentLogger
-from selex_rbm.training.metadata import persist_run_metadata
 from selex_rbm.training.metrics import (
     compute_activation_sparsity_loss,
     compute_beta_metrics,
@@ -81,7 +78,9 @@ from selex_rbm.training.reporting import (
 )
 from selex_rbm.training.sampling import create_weighted_subset_loader
 from selex_rbm.training.services import (
+    DatasetArtifacts,
     DatasetService,
+    SamplerArtifacts,
     TrainingServicesContext,
     run_trainer_with_services,
 )
@@ -91,6 +90,7 @@ from selex_rbm.training.services.resource_guard import (
     VRAMResourceGuard,
 )
 from selex_rbm.training.services.sampler import SamplerService
+from selex_rbm.training.run_io import TrainingRunIO, create_training_run_io
 from selex_rbm.utils import (
     format_bytes,
     init_seed,
@@ -149,7 +149,34 @@ class Trainer:
         #      as the legacy pipeline.
         self._run_legacy()
 
-    def _run_legacy(self) -> None:
+    def run_with_services(
+        self,
+        *,
+        services_context: TrainingServicesContext,
+        dataset_artifacts: DatasetArtifacts,
+        sampler_artifacts: SamplerArtifacts,
+        run_io: TrainingRunIO,
+        diagnostics: DiagnosticsService,
+    ) -> None:
+        """Execute the legacy training loop using prebuilt service components."""
+
+        self._run_legacy(
+            services_context=services_context,
+            dataset_artifacts=dataset_artifacts,
+            sampler_artifacts=sampler_artifacts,
+            run_io=run_io,
+            diagnostics=diagnostics,
+        )
+
+    def _run_legacy(
+        self,
+        *,
+        services_context: Optional[TrainingServicesContext] = None,
+        dataset_artifacts: Optional[DatasetArtifacts] = None,
+        sampler_artifacts: Optional[SamplerArtifacts] = None,
+        run_io: Optional[TrainingRunIO] = None,
+        diagnostics: Optional[DiagnosticsService] = None,
+    ) -> None:
         cfg = self.config
         runtime_cfg = cfg.runtime
         data_cfg = cfg.data
@@ -225,13 +252,13 @@ class Trainer:
         # -----------------------------------
         # 2) Dataset materialisation
         # -----------------------------------
-        services_context = TrainingServicesContext(
+        services_context = services_context or TrainingServicesContext(
             config=self.config,
             device=device,
         )
 
         dataset_service = DatasetService(self.config)
-        dataset_ctx = dataset_service.build(services_context)
+        dataset_ctx = dataset_artifacts or dataset_service.build(services_context)
         dataset = dataset_ctx.dataset
         D = dataset_ctx.D
         Q = dataset_ctx.Q
@@ -243,7 +270,7 @@ class Trainer:
         test_seqs = dataset_ctx.test_sequences
 
         sampler_service = SamplerService(self.config)
-        sampler_ctx = sampler_service.prepare(services_context, dataset_ctx)
+        sampler_ctx = sampler_artifacts or sampler_service.prepare(services_context, dataset_ctx)
         sampling = sampler_ctx.sampling_resources
         use_gpu_sampling = sampler_ctx.use_gpu_sampling
         train_loader = sampler_ctx.train_loader
@@ -593,13 +620,13 @@ class Trainer:
         param_str += f"_pctStart{pct_start}_divFactor{div_factor}_finalDiv{final_div_factor}_threePhase{three_phase}"
 
         output_dir = Path(data_dir) / f"Result_{param_str}"
-        artifact_mgr = ArtifactManager.from_path(output_dir)
-        # Persist a snapshot of the resolved configuration so we can
-        # reconstruct exact runs even if the CLI inputs were partially derived
-        # from defaults.
-        persist_run_metadata(artifact_mgr.base_dir, cfg, device_str)
-        checkpoint_mgr = CheckpointManager(artifact_mgr.base_dir)
-        experiment_logger = ExperimentLogger(artifact_mgr.base_dir)
+        if run_io is None:
+            run_io = create_training_run_io(cfg, output_dir)
+        else:
+            output_dir = run_io.output_dir
+        artifact_mgr = run_io.artifact_manager
+        checkpoint_mgr = run_io.checkpoint_manager
+        experiment_logger = run_io.experiment_logger
 
         # -----------------------------
         # 5) Run SingleTemperatureRBM pretraining (G/E)

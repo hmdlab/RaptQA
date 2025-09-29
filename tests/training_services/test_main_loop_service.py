@@ -10,7 +10,7 @@ from selex_rbm.config import TrainingConfig
 from selex_rbm.data import SplitMetadata
 from selex_rbm.data.shared import SplitLoadResult, ValidationReport
 from selex_rbm.training.services import DatasetArtifacts
-from selex_rbm.training.services.context import TrainingRunContext
+from selex_rbm.training.services.context import TrainingRunContext, TrainingServicesContext
 from selex_rbm.training.services.diagnostics import DiagnosticsService
 from selex_rbm.training.services.main_loop import MainLoopService
 from selex_rbm.training.services.resource_guard import VRAMDecision, VRAMGuardConfig
@@ -151,9 +151,17 @@ def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
 
     calls: List[Tuple[str, Path]] = []
 
-    def _runner(config: TrainingConfig, result_dir: Path) -> None:
-        calls.append((config.data.data_dir, result_dir))
-        _write_stub_metrics(result_dir, config.main.epochs)
+    def _runner(
+        config: TrainingConfig,
+        services_context: TrainingServicesContext,
+        dataset_artifacts: DatasetArtifacts,
+        sampler_artifacts: SamplerArtifacts,
+        run_io,
+        diagnostics_service,
+    ) -> None:
+        _ = services_context, dataset_artifacts, sampler_artifacts, diagnostics_service
+        calls.append((config.data.data_dir, Path(run_io.output_dir)))
+        _write_stub_metrics(Path(run_io.output_dir), config.main.epochs)
 
     split = SplitLoadResult(
         train_indices=list(dataset_artifacts.train_indices),
@@ -184,16 +192,18 @@ def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
         diagnostics=diagnostics,
         vram_guard=guard,
         chunk_builder=builder,
-        legacy_runner=_runner,
+        trainer_runner=_runner,
     )
 
-    summary = service.run(context, dataset_artifacts, sampler_artifacts)
+    services_context = TrainingServicesContext(config=cfg, device=context.device)
+
+    summary = service.run(context, dataset_artifacts, sampler_artifacts, services_context)
 
     assert summary["epochs_completed"] == 3
     assert guard.calls  # Guard should have been invoked
     assert builder.calls  # Chunk builder should have been used
     assert diagnostics.epoch_history  # Diagnostics should have logged epochs
     assert diagnostics.vram_history  # VRAM decisions recorded
-    assert calls  # legacy runner invoked
+    assert calls  # trainer runner invoked
     final_metrics = summary["final_epoch_metrics"]
     assert final_metrics["loss_estimate"] == -0.30000000000000004

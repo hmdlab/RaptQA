@@ -17,6 +17,7 @@ from .resource_guard import (
     VRAMResourceGuard,
     append_vram_decision_record,
 )
+from .sampler import SamplerArtifacts, SamplerService
 from .single_beta import SingleBetaConfig, SingleBetaWorkflowAdapter, write_single_beta_summary
 
 __all__ = [
@@ -36,6 +37,8 @@ __all__ = [
     "VRAMDecision",
     "VRAMGuardConfig",
     "append_vram_decision_record",
+    "SamplerArtifacts",
+    "SamplerService",
     "SingleBetaConfig",
     "SingleBetaWorkflowAdapter",
     "write_single_beta_summary",

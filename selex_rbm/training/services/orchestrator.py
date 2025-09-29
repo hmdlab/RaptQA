@@ -322,7 +322,7 @@ def run_trainer_with_services(
     )
     context.metadata["services"] = registry.snapshot()
 
-    summary = main_loop.run(run_context, dataset_artifacts, sampler_artifacts)
+    summary = main_loop.run(run_context, dataset_artifacts, sampler_artifacts, context)
     context.metadata["output_dir"] = str(diagnostics_output)
     context.metadata["last_summary"] = summary
 

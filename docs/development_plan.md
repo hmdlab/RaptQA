@@ -48,6 +48,16 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - Mirror legacy trainer logging by recording per-epoch train/test losses and recon metrics, wiring them through `DiagnosticsService` summaries.
 - Regenerate toy + RAPT3 parity artefacts to validate |Δloss| ≲ 1e-3 and refresh `artifacts/parity/dashboard.*` along with performance notes.
 - Add targeted unit/integration coverage to freeze the new loss computation behaviour and update docs/progress log accordingly.
+- Known gap: service main loop still emits placeholder `loss_estimate`; dashboard deltas will remain large until the full trainer loop lands.
+
+#### Session Plan (2025-09-30T01:00Z) — Trainer Core Extraction (Phase 1)
+
+- Introduce a `TrainingRunIO` interface that abstracts `ArtifactManager`, `ExperimentLogger`, and telemetry sinks for reuse across legacy and services paths.
+- Factor dataset + sampler preparation from `Trainer._run_legacy` into `training/services` primitives callable without the legacy bridge.
+- Sketch the modular main-loop API (step runner + evaluation hooks) and land scaffolding without behaviour changes.
+- Update documentation/progress log as milestones complete.
+- Known gap: service main loop still emits placeholder `loss_estimate`; dashboard deltas will remain large until the full trainer loop lands.
+- **Feasibility note (2025-09-29T21:40Z):** Implementing a native services training loop requires extracting `Trainer._run_legacy` (≈1800 LOC) into reusable components (dataset prep, pretrain, CD loop, artefact fan-out). This depends on exposing legacy artefact helpers (`ArtifactManager`, `ExperimentLogger`, Sampler logging) via interfaces so services can emit identical outputs without duplicating code. Preparation work scheduled for the next session.
 
 ### Active Task (2025-09-28): SingleBeta Smoke Reliability & Hidden Factor Fallback
 - **Goals:** Stabilise CI SingleBeta smoke by honouring configured output roots and ensure hidden-factor inference recovers E/G units from legacy checkpoints.
@@ -153,6 +163,8 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-29 | Scoped Trainer core extraction session (Phase 1) and outlined required interfaces for artefact/logging reuse. | Docs plan update (Session Plan 2025-09-30T01:00Z); implementation pending. |
+| 2025-09-29 | Extracted training run IO helpers, parameterised `Trainer._run_legacy`, and taught `MainLoopService` to call the trainer directly (no legacy bridge). | `PYTHONPATH=. pytest tests/training_services/test_main_loop_service.py -q`; `PYTHONPATH=. pytest tests/performance/test_trainer_parity.py -q`; `python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --device cpu --trainer-services`; `python -m selex_rbm.cli.train --config config/tests/rapt3_tiny_smoke.toml --device cpu --trainer-services`. |
 | 2025-09-29 | Implemented trainer services loss parity bridge (MainLoopService now hydrates real metrics from legacy runs) and extended diagnostics output. | `PYTHONPATH=. pytest tests/training_services/test_main_loop_service.py -q`; `PYTHONPATH=. pytest tests/performance/test_trainer_parity.py -q`; code updates `selex_rbm/training/services/main_loop.py`, `tests/training_services/test_main_loop_service.py`. |
 | 2025-09-29 | Regenerated toy/RAPT3 trainer runs (legacy + services) and refreshed parity dashboard (Δloss ≈ 0). | `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --device cpu --no-trainer-services`; `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/toy_smoke.toml --device cpu --trainer-services`; `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/rapt3_tiny_smoke.toml --device cpu --no-trainer-services`; `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/rapt3_tiny_smoke.toml --device cpu --trainer-services`; `python scripts/performance/trainer_parity.py --legacy artifacts/parity/toy/legacy --service artifacts/parity/toy/service --output-json artifacts/parity/toy/summary.json --output-markdown artifacts/parity/toy/summary.md --dashboard-json artifacts/parity/dashboard.json --dashboard-markdown artifacts/parity/dashboard.md --case toy`; `python scripts/performance/trainer_parity.py --legacy artifacts/parity/rapt3/legacy --service artifacts/parity/rapt3/service --output-json artifacts/parity/rapt3/summary.json --output-markdown artifacts/parity/rapt3/summary.md --dashboard-json artifacts/parity/dashboard.json --dashboard-markdown artifacts/parity/dashboard.md --case rapt3`. |
 | 2025-09-29 | Started trainer services loss parity session; scoped tasks and success criteria. | Docs update (`docs/development_plan.md` Session Plan 2025-09-29T20:30Z); implementation in progress. |

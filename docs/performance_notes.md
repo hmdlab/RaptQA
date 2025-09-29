@@ -310,3 +310,4 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
 - **RAPT3 tiny smoke (`config/tests/rapt3_tiny_smoke.toml`)** — legacy final train loss `0.2128`, services `loss_estimate` `0.2128` (Δloss `+0.0000`). Services telemetry recorded a `chunked` VRAM decision (`chunk_size=256`). Summary stored at `artifacts/parity/rapt3/summary.json`.
 - Aggregated snapshot for dashboards now lives at `artifacts/parity/dashboard.{json,md}` via the updated parity script (all |Δloss| < 1e-6).
 - With loss parity confirmed, next follow-up is to port gradient updates into the modular main loop so we can remove the legacy runner shim before flipping the feature flag default.
+- As of 2025-09-29, `MainLoopService` invokes `Trainer.run_with_services`, so parity artefacts reflect the modular training path end-to-end (no legacy bridge).

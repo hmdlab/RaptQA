@@ -1,8 +1,8 @@
 {
-  "generated_at": "2025-09-29T06:47:52.640246+00:00",
+  "generated_at": "2025-09-29T07:35:00.363670+00:00",
   "cases": {
     "rapt3": {
-      "generated_at": "2025-09-29T06:47:52.639491+00:00",
+      "generated_at": "2025-09-29T07:35:00.362937+00:00",
       "legacy_final_epoch": 1,
       "service_epochs_completed": 2,
       "epoch_gap": -1,
@@ -14,7 +14,7 @@
       "service_vram_status": "chunked"
     },
     "toy": {
-      "generated_at": "2025-09-29T06:44:46.436175+00:00",
+      "generated_at": "2025-09-29T07:34:46.671211+00:00",
       "legacy_final_epoch": 4,
       "service_epochs_completed": 5,
       "epoch_gap": -1,
