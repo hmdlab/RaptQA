@@ -249,6 +249,16 @@ def run_trainer_with_services(
 
     dataset_service = dataset_service_cls(resolved)
     dataset_artifacts = dataset_service.build(context)
+    context.metadata.setdefault("dataset", {})
+    context.metadata["dataset"].setdefault(
+        "round_weights",
+        {
+            "train": dataset_artifacts.round_weight_train,
+            "test": dataset_artifacts.round_weight_test,
+        },
+    )
+    if dataset_artifacts.counts_decision is not None:
+        context.metadata["dataset"]["counts_vram_decision"] = dataset_artifacts.counts_decision.to_dict()
 
     pretrain_service = pretrain_service_cls(resolved)
     pretrain_result: PretrainResult = pretrain_service.maybe_run(context, dataset_artifacts)

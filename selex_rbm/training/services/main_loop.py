@@ -11,7 +11,6 @@ from selex_rbm.training.services.dataset import DatasetArtifacts
 from selex_rbm.training.services.diagnostics import DiagnosticsService
 from selex_rbm.training.services.resource_guard import (
     ChunkedCountsBuilder,
-    VRAMDecision,
     VRAMResourceGuard,
 )
 from selex_rbm.training.services.sampler import SamplerArtifacts
@@ -69,18 +68,27 @@ class MainLoopService:
     ) -> Dict[str, Any]:
         self.diagnostics.start_run(run_context, dataset_artifacts, sampler_artifacts)
 
-        requested_mib = self._estimate_requested_mib(dataset_artifacts)
-        if self.vram_guard.config.chunk_candidates:
-            chunk_candidates = list(self.vram_guard.config.chunk_candidates)
+        if (
+            dataset_artifacts.counts_bundle is not None
+            and dataset_artifacts.counts_decision is not None
+        ):
+            decision = dataset_artifacts.counts_decision
+            counts_bundle = dataset_artifacts.counts_bundle
+            metadata = _ensure_metadata(counts_bundle)
         else:
-            chunk_candidates = [max(1, len(dataset_artifacts.train_indices) // 2)]
-        decision: VRAMDecision = self.vram_guard.evaluate(
-            requested_mib=requested_mib,
-            chunk_candidates=chunk_candidates,
-            metadata={"stage": "main_loop_counts"},
-        )
-        counts_bundle = self.chunk_builder.build(dataset_artifacts.train_indices, decision)
-        metadata = _ensure_metadata(counts_bundle)
+            requested_mib = self._estimate_requested_mib(dataset_artifacts)
+            if self.vram_guard.config.chunk_candidates:
+                chunk_candidates = list(self.vram_guard.config.chunk_candidates)
+            else:
+                chunk_candidates = [max(1, len(dataset_artifacts.train_indices) // 2)]
+            decision = self.vram_guard.evaluate(
+                requested_mib=requested_mib,
+                chunk_candidates=chunk_candidates,
+                metadata={"stage": "main_loop_counts"},
+            )
+            counts_bundle = self.chunk_builder.build(dataset_artifacts.train_indices, decision)
+            metadata = _ensure_metadata(counts_bundle)
+
         self.diagnostics.record_vram_decision(decision, metadata=metadata)
 
         epochs_requested = int(self.config.main.epochs)

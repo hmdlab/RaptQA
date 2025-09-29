@@ -62,6 +62,14 @@ def test_dataset_service_produces_expected_artifacts(monkeypatch) -> None:
         assert artifacts.train_sequences
         assert artifacts.test_sequences
         assert tracker.called
+        assert artifacts.counts_bundle is not None
+        assert artifacts.counts_decision is not None
+        assert artifacts.train_counts_map is not None
+        assert artifacts.test_counts_map is not None
+        assert artifacts.train_counts_map.shape == artifacts.counts_bundle.counts.shape
+        assert artifacts.test_counts_map.shape == artifacts.counts_bundle.counts.shape
+        assert sum(artifacts.round_weight_train) > 0
+        assert sum(artifacts.round_weight_test) > 0
     finally:
         if not split_existed and split_path.exists():
             split_path.unlink()
