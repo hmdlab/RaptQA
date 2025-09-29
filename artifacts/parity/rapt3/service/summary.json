@@ -10,13 +10,34 @@
   "epoch_metrics": [
     {
       "epoch_index": 0,
-      "loss_estimate": 0.5,
-      "batch_size": 4096
+      "loss_estimate": 2.4625737028462544,
+      "train_loss": 2.4625737028462544,
+      "train_recon": 56.613931038078775,
+      "train_pseudo_likelihood": 1.364650658852519,
+      "test_loss": 0.32073406130075455,
+      "test_recon": 56.40930392443217,
+      "test_pseudo_likelihood": 1.3635898378786002
     },
     {
       "epoch_index": 1,
-      "loss_estimate": 1.0,
-      "batch_size": 4096
+      "loss_estimate": 0.21284972769873484,
+      "train_loss": 0.21284972769873484,
+      "train_recon": 56.5334360829423,
+      "train_pseudo_likelihood": 1.362265786061809,
+      "test_loss": 0.37151260673999786,
+      "test_recon": 56.19564842454941,
+      "test_pseudo_likelihood": 1.3570282411660177
     }
-  ]
+  ],
+  "final_epoch_metrics": {
+    "epoch_index": 1,
+    "loss_estimate": 0.21284972769873484,
+    "train_loss": 0.21284972769873484,
+    "train_recon": 56.5334360829423,
+    "train_pseudo_likelihood": 1.362265786061809,
+    "test_loss": 0.37151260673999786,
+    "test_recon": 56.19564842454941,
+    "test_pseudo_likelihood": 1.3570282411660177
+  },
+  "result_dir": "data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre1000_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE4_hG4_batch4096_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
 }

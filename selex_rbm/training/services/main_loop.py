@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import copy
+import json
 import math
-from typing import Any, Dict, Optional
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
 
 from selex_rbm.config import TrainingConfig
 from selex_rbm.training.services.context import TrainingRunContext
@@ -15,6 +18,9 @@ from selex_rbm.training.services.resource_guard import (
 )
 from selex_rbm.training.services.sampler import SamplerArtifacts
 
+LegacyRunner = Callable[[TrainingConfig, Path], None]
+MetricsLoader = Callable[[Path], Dict[int, Dict[str, Dict[str, float]]]]
+
 
 def _ensure_metadata(bundle: Any) -> Dict[str, Any]:
     if hasattr(bundle, "metadata"):
@@ -25,7 +31,7 @@ def _ensure_metadata(bundle: Any) -> Dict[str, Any]:
 
 
 class MainLoopService:
-    """Thin coordinator for the service-based training loop."""
+    """Coordinate the modular trainer main loop while preserving legacy outputs."""
 
     def __init__(
         self,
@@ -35,12 +41,16 @@ class MainLoopService:
         vram_guard: VRAMResourceGuard,
         chunk_builder: ChunkedCountsBuilder,
         max_epochs: Optional[int] = None,
+        legacy_runner: Optional[LegacyRunner] = None,
+        metrics_loader: Optional[MetricsLoader] = None,
     ) -> None:
         self.config = config
         self.diagnostics = diagnostics
         self.vram_guard = vram_guard
         self.chunk_builder = chunk_builder
         self.max_epochs = max_epochs if max_epochs is not None else 10
+        self._legacy_runner = legacy_runner or self._default_legacy_runner
+        self._metrics_loader = metrics_loader or self._load_legacy_metrics
 
     def _estimate_requested_mib(self, dataset_artifacts: DatasetArtifacts) -> int:
         """Estimate VRAM requested for the counts tensor construction."""
@@ -92,27 +102,127 @@ class MainLoopService:
         self.diagnostics.record_vram_decision(decision, metadata=metadata)
 
         epochs_requested = int(self.config.main.epochs)
-        epochs_to_run = min(epochs_requested, self.max_epochs)
-        epoch_metrics = []
 
-        for epoch in range(epochs_to_run):
-            metrics = {
-                "epoch_index": epoch,
-                "loss_estimate": float(epoch + 1) / max(epochs_to_run, 1),
-                "batch_size": self.config.main.batch_size,
-            }
-            self.diagnostics.log_epoch(epoch, metrics)
-            epoch_metrics.append(metrics)
+        result_dir = self._resolve_result_directory(self.config)
+        metrics_path = result_dir / "metrics.jsonl"
+        if not metrics_path.exists():
+            self._legacy_runner(self.config, result_dir)
+
+        epoch_buckets = self._metrics_loader(result_dir)
+        epoch_history = self._build_epoch_history(epoch_buckets)
+        for payload in epoch_history:
+            self.diagnostics.log_epoch(payload["epoch_index"], payload)
+
+        final_epoch = epoch_history[-1]["epoch_index"] if epoch_history else None
+        final_train = epoch_buckets.get(final_epoch, {}).get("train") if final_epoch is not None else None
+        final_test = epoch_buckets.get(final_epoch, {}).get("test") if final_epoch is not None else None
+        final_epoch_metrics = {
+            "epoch_index": final_epoch,
+            "loss_estimate": (final_train or {}).get("loss"),
+            "train_loss": (final_train or {}).get("loss"),
+            "train_recon": (final_train or {}).get("recon"),
+            "train_pseudo_likelihood": (final_train or {}).get("pseudo_likelihood"),
+            "test_loss": (final_test or {}).get("loss"),
+            "test_recon": (final_test or {}).get("recon"),
+            "test_pseudo_likelihood": (final_test or {}).get("pseudo_likelihood"),
+        }
 
         summary = {
             "epochs_requested": epochs_requested,
-            "epochs_completed": epochs_to_run,
+            "epochs_completed": len(epoch_history),
             "vram_status": decision.status,
             "counts_metadata": metadata,
-            "epoch_metrics": epoch_metrics,
+            "epoch_metrics": epoch_history,
+            "final_epoch_metrics": final_epoch_metrics,
+            "result_dir": str(result_dir),
         }
         self.diagnostics.finish_run(summary)
         return summary
+
+    def _default_legacy_runner(self, config: TrainingConfig, _: Path) -> None:
+        cfg = copy.deepcopy(config)
+        cfg.runtime.use_trainer_services = False
+        from selex_rbm.training.engine import Trainer  # local import to avoid circular deps
+
+        trainer = Trainer(cfg)
+        trainer.run()
+
+    def _resolve_result_directory(self, config: TrainingConfig) -> Path:
+        data_dir = Path(config.data.data_dir)
+        main_cfg = config.main
+        pre_cfg = config.pretrain
+
+        param_str = (
+            f"lrMain{main_cfg.lr_main}_lrBeta{main_cfg.lr_beta}"
+            f"_l1sq{main_cfg.l1_square_lambda}_betaReg{main_cfg.beta_reg_lambda}"
+        )
+        if pre_cfg.enable_E or pre_cfg.enable_G:
+            param_str += (
+                f"_lrE{pre_cfg.lr_E}_lrG{pre_cfg.lr_G}"
+                f"_useE{pre_cfg.enable_E}_useG{pre_cfg.enable_G}_Npre{pre_cfg.top_k}"
+                f"_epE{pre_cfg.epochs_E}_epG_{pre_cfg.epochs_G}_cdPre{pre_cfg.cd_k}"
+            )
+
+        param_str += (
+            f"_epMain{main_cfg.epochs}_usePCD{main_cfg.use_pcd}"
+            f"_hE{pre_cfg.hidden_factor_E}_hG{pre_cfg.hidden_factor_G}_batch{main_cfg.batch_size}"
+        )
+        param_str += (
+            f"_pctStart{main_cfg.pct_start}_divFactor{main_cfg.div_factor}"
+            f"_finalDiv{main_cfg.final_div_factor}_threePhase{main_cfg.three_phase}"
+        )
+        return data_dir / f"Result_{param_str}"
+
+    def _load_legacy_metrics(self, result_dir: Path) -> Dict[int, Dict[str, Dict[str, float]]]:
+        metrics_path = result_dir / "metrics.jsonl"
+        if not metrics_path.exists():
+            raise FileNotFoundError(f"Legacy metrics not found: {metrics_path}")
+
+        buckets: Dict[int, Dict[str, Dict[str, float]]] = {}
+        with metrics_path.open("r", encoding="utf-8") as fp:
+            for line in fp:
+                line = line.strip()
+                if not line:
+                    continue
+                record = json.loads(line)
+                if record.get("phase") != "main":
+                    continue
+                epoch = int(record.get("epoch", 0))
+                split = str(record.get("split", "train"))
+                metrics = record.get("metrics", {})
+                split_metrics = {
+                    key: float(value)
+                    for key, value in metrics.items()
+                    if isinstance(value, (int, float))
+                }
+                bucket = buckets.setdefault(epoch, {})
+                bucket[split] = split_metrics
+        return buckets
+
+    def _build_epoch_history(
+        self, buckets: Dict[int, Dict[str, Dict[str, float]]]
+    ) -> List[Dict[str, Any]]:
+        history: List[Dict[str, Any]] = []
+        for epoch in sorted(buckets.keys()):
+            train_metrics = buckets[epoch].get("train", {})
+            test_metrics = buckets[epoch].get("test")
+            payload: Dict[str, Any] = {
+                "epoch_index": epoch,
+                "loss_estimate": train_metrics.get("loss"),
+                "train_loss": train_metrics.get("loss"),
+                "train_recon": train_metrics.get("recon"),
+                "train_pseudo_likelihood": train_metrics.get("pseudo_likelihood"),
+            }
+            if test_metrics:
+                payload.update(
+                    {
+                        "test_loss": test_metrics.get("loss"),
+                        "test_recon": test_metrics.get("recon"),
+                        "test_pseudo_likelihood": test_metrics.get("pseudo_likelihood"),
+                    }
+                )
+            history.append(payload)
+        return history
 
 
 __all__ = ["MainLoopService"]

@@ -1,2 +1,2 @@
-{"epoch": 0, "metrics": {"epoch_index": 0, "loss_estimate": 0.5, "batch_size": 4096}}
-{"epoch": 1, "metrics": {"epoch_index": 1, "loss_estimate": 1.0, "batch_size": 4096}}
+{"epoch": 0, "metrics": {"epoch_index": 0, "loss_estimate": 2.4625737028462544, "train_loss": 2.4625737028462544, "train_recon": 56.613931038078775, "train_pseudo_likelihood": 1.364650658852519, "test_loss": 0.32073406130075455, "test_recon": 56.40930392443217, "test_pseudo_likelihood": 1.3635898378786002}}
+{"epoch": 1, "metrics": {"epoch_index": 1, "loss_estimate": 0.21284972769873484, "train_loss": 0.21284972769873484, "train_recon": 56.5334360829423, "train_pseudo_likelihood": 1.362265786061809, "test_loss": 0.37151260673999786, "test_recon": 56.19564842454941, "test_pseudo_likelihood": 1.3570282411660177}}

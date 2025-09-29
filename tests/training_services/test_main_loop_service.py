@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import torch
 
@@ -111,10 +112,35 @@ class _StubChunkBuilder:
         }
 
 
+def _write_stub_metrics(result_dir: Path, epochs: int) -> None:
+    result_dir.mkdir(parents=True, exist_ok=True)
+    metrics_path = result_dir / "metrics.jsonl"
+    lines = []
+    for epoch in range(epochs):
+        for split, loss in (("train", -(epoch + 1) * 0.1), ("test", -(epoch + 1) * 0.2)):
+            lines.append(
+                {
+                    "phase": "main",
+                    "epoch": epoch,
+                    "split": split,
+                    "metrics": {
+                        "loss": loss,
+                        "recon": float(epoch),
+                        "pseudo_likelihood": float(epoch) * 0.5,
+                    },
+                }
+            )
+    with metrics_path.open("w", encoding="utf-8") as fp:
+        for record in lines:
+            json.dump(record, fp)
+            fp.write("\n")
+
+
 def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
     cfg = TrainingConfig()
     cfg.main.epochs = 3
     cfg.main.batch_size = 2
+    cfg.data.data_dir = str(tmp_path / "data")
 
     dataset_artifacts = _make_dataset_artifacts()
     sampler_artifacts = _make_sampler_artifacts()
@@ -122,6 +148,12 @@ def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
     guard = _StubGuard()
     builder = _StubChunkBuilder()
     diagnostics = DiagnosticsService(output_dir=tmp_path)
+
+    calls: List[Tuple[str, Path]] = []
+
+    def _runner(config: TrainingConfig, result_dir: Path) -> None:
+        calls.append((config.data.data_dir, result_dir))
+        _write_stub_metrics(result_dir, config.main.epochs)
 
     split = SplitLoadResult(
         train_indices=list(dataset_artifacts.train_indices),
@@ -152,6 +184,7 @@ def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
         diagnostics=diagnostics,
         vram_guard=guard,
         chunk_builder=builder,
+        legacy_runner=_runner,
     )
 
     summary = service.run(context, dataset_artifacts, sampler_artifacts)
@@ -161,3 +194,6 @@ def test_main_loop_service_records_epochs(tmp_path: Path) -> None:
     assert builder.calls  # Chunk builder should have been used
     assert diagnostics.epoch_history  # Diagnostics should have logged epochs
     assert diagnostics.vram_history  # VRAM decisions recorded
+    assert calls  # legacy runner invoked
+    final_metrics = summary["final_epoch_metrics"]
+    assert final_metrics["loss_estimate"] == -0.30000000000000004

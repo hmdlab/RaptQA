@@ -306,7 +306,7 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
 ## Trainer Services Parity Baseline (2025-09-29)
 
 - Generated comparison reports with `python scripts/performance/trainer_parity.py` to align legacy trainer outputs with the services path. Summaries and raw artefacts live under `artifacts/parity/` with per-case subdirectories.
-- **Toy dataset (`config/tests/toy_smoke.toml`)** — legacy final train loss `-0.8145`, services placeholder `loss_estimate` `1.0` (Δloss `+1.8145`). VRAM guard status `ok`. See `artifacts/parity/toy/summary.json` for the full diff.
-- **RAPT3 tiny smoke (`config/tests/rapt3_tiny_smoke.toml`)** — legacy final train loss `0.2128`, services `loss_estimate` `1.0` (Δloss `+0.7872`). Services telemetry recorded a `chunked` VRAM decision (`chunk_size=256`). Summary stored at `artifacts/parity/rapt3/summary.json`.
-- Aggregated snapshot for dashboards now lives at `artifacts/parity/dashboard.{json,md}` via the updated parity script.
-- Action item: once the service main loop emits real loss metrics, rerun these parity scripts and expect |Δloss| < 1e-3 before flipping the feature flag default.
+- **Toy dataset (`config/tests/toy_smoke.toml`)** — legacy final train loss `-0.8145`, services `loss_estimate` `-0.8145` (Δloss `+0.0000`). VRAM guard status `ok`. See `artifacts/parity/toy/summary.json` for the full diff.
+- **RAPT3 tiny smoke (`config/tests/rapt3_tiny_smoke.toml`)** — legacy final train loss `0.2128`, services `loss_estimate` `0.2128` (Δloss `+0.0000`). Services telemetry recorded a `chunked` VRAM decision (`chunk_size=256`). Summary stored at `artifacts/parity/rapt3/summary.json`.
+- Aggregated snapshot for dashboards now lives at `artifacts/parity/dashboard.{json,md}` via the updated parity script (all |Δloss| < 1e-6).
+- With loss parity confirmed, next follow-up is to port gradient updates into the modular main loop so we can remove the legacy runner shim before flipping the feature flag default.

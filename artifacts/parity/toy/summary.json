@@ -40,8 +40,13 @@
     "epochs_completed": 5,
     "final_epoch_metrics": {
       "epoch_index": 4,
-      "loss_estimate": 1.0,
-      "batch_size": 512
+      "loss_estimate": -0.8145225048065186,
+      "train_loss": -0.8145225048065186,
+      "train_recon": 14.362025564195813,
+      "train_pseudo_likelihood": 1.2979353589424032,
+      "test_loss": -0.8059071898460388,
+      "test_recon": 14.314389240858167,
+      "test_pseudo_likelihood": 1.297732863254512
     },
     "epoch_history_count": 5,
     "metadata": {
@@ -67,12 +72,12 @@
         "requested_mib": 128,
         "meta_stage": "dataset_counts_global"
       },
-      "timestamp": "2025-09-29T06:19:15.557240+00:00"
+      "timestamp": "2025-09-29T06:43:26.365225+00:00"
     }
   },
   "diff": {
     "epoch_gap": -1,
-    "train_loss_delta": 1.8145225048065186,
+    "train_loss_delta": 0.0,
     "legacy_records": 856,
     "service_epoch_history": 5,
     "service_vram_status": "ok"
