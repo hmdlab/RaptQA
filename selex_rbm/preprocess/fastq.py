@@ -23,10 +23,16 @@ def extract_random_region(sequence: str, prefix: str, suffix: str) -> Optional[s
     return sequence[start:end]
 
 
+def _normalise_marker(marker: str) -> str:
+    return marker.upper().replace("T", "U")
+
+
 def parse_fastq(path: Path, prefix: str, suffix: str) -> Counter[str]:
     """Aggregate random-region counts from a FASTQ file."""
 
     counter: Counter[str] = Counter()
+    prefix_norm = _normalise_marker(prefix)
+    suffix_norm = _normalise_marker(suffix)
     with path.open("r", encoding="utf-8") as handle:
         while True:
             header = handle.readline()
@@ -37,7 +43,7 @@ def parse_fastq(path: Path, prefix: str, suffix: str) -> Counter[str]:
             handle.readline()  # quality
 
             seq = seq.replace("T", "U")
-            random = extract_random_region(seq, prefix, suffix)
+            random = extract_random_region(seq, prefix_norm, suffix_norm)
             if random:
                 counter[random] += 1
     return counter
