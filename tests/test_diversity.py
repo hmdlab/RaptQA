@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -28,13 +29,16 @@ class DiversityAnalyticsTests(unittest.TestCase):
             writer.writerow(["objective", -0.5, -0.4, -0.3])
             writer.writerow(["sequence", "ACGU", "UGCA", "CCCC"])
 
-    def test_run_from_config_produces_outputs(self) -> None:
+    def _run_config(self) -> SequenceDiversityResult:
         cfg = SequenceDiversityConfig(
             input_csv_path=self.csv_path,
             output_dir=self.base / "diversity",
             max_sequences=3,
         )
-        result = run_from_config(cfg)
+        return run_from_config(cfg)
+
+    def test_run_from_config_produces_outputs(self) -> None:
+        result = self._run_config()
         self.assertIsInstance(result, SequenceDiversityResult)
         self.assertTrue(result.output_dir.is_dir())
         self.assertTrue(result.summary_json.exists())
@@ -49,6 +53,13 @@ class DiversityAnalyticsTests(unittest.TestCase):
         cfg = SequenceDiversityConfig(input_csv_path=self.csv_path)
         out_path = run_diversity_analysis(cfg)
         self.assertTrue(Path(out_path).exists())
+
+    def test_clustered_heatmap_does_not_emit_cluster_warning(self) -> None:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            self._run_config()
+        cluster_warnings = [w for w in caught if w.category.__name__ == "ClusterWarning"]
+        self.assertFalse(cluster_warnings)
 
     def test_config_loader(self) -> None:
         toml_path = self.base / "diversity.toml"

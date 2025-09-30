@@ -21,6 +21,8 @@ import pandas as pd
 from logomaker import Logo
 from rapidfuzz.distance import Levenshtein
 from sklearn.manifold import TSNE
+from scipy.cluster.hierarchy import linkage
+from scipy.spatial.distance import squareform
 
 LOGGER = logging.getLogger(__name__)
 
@@ -179,7 +181,21 @@ def _plot_heatmap(
 
     df = pd.DataFrame(distances, index=labels, columns=labels)
     if clustered:
-        g = sns.clustermap(df, cmap="coolwarm", figsize=(10, 10))
+        if distances.shape[0] < 2:
+            LOGGER.warning("Skipping clustered heatmap (insufficient sequences).")
+            return
+        condensed = squareform(distances, checks=False)
+        if condensed.size == 0:
+            LOGGER.warning("Skipping clustered heatmap (degenerate distance matrix).")
+            return
+        link = linkage(condensed, method="average")
+        g = sns.clustermap(
+            df,
+            cmap="coolwarm",
+            figsize=(10, 10),
+            row_linkage=link,
+            col_linkage=link,
+        )
         g.fig.savefig(output_path, dpi=300)
         plt.close(g.fig)
     else:
