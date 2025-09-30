@@ -117,7 +117,12 @@ def batch_fastq_to_csv(
     output_root.mkdir(parents=True, exist_ok=True)
 
     written: List[Path] = []
-    fastq_files = sorted(src.glob("*.fastq")) + sorted(src.glob("*.fastq.gz"))
+    fastq_files = (
+        sorted(src.glob("*.fastq"))
+        + sorted(src.glob("*.fastq.gz"))
+        + sorted(src.glob("*.fq"))
+        + sorted(src.glob("*.fq.gz"))
+    )
     for fastq_path in fastq_files:
         out_path = output_root / _csv_filename(fastq_path)
         written.append(fastq_to_csv(fastq_path, prefix=prefix, suffix=suffix, output_path=out_path))

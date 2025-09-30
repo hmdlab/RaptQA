@@ -40,11 +40,13 @@ def test_batch_fastq_to_csv_with_gzip(tmp_path):
 
     _write_fastq(src / "1R.fastq", "AAAACGTAAA")
     _write_fastq_gz(src / "2R.fastq.gz", "AAAACGAUAAA")
+    _write_fastq(src / "3R.fq", "AAAACGGAAA")
+    _write_fastq_gz(src / "4R.fq.gz", "AAAACGC AAA".replace(" ", ""))
 
     outputs = batch_fastq_to_csv(src, prefix="AAAA", suffix="AAA", output_dir=out)
-    assert len(outputs) == 2
+    assert len(outputs) == 4
     csv_paths = {path.name for path in outputs}
-    assert csv_paths == {"1R.csv", "2R.csv"}
+    assert csv_paths == {"1R.csv", "2R.csv", "3R.csv", "4R.csv"}
 
     for csv_path in outputs:
         with csv_path.open("r", encoding="utf-8") as handle:
