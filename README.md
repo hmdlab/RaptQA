@@ -55,6 +55,11 @@ python -m selex_rbm.cli.preprocess log-transform \
   data/RAPT3/raw_csv \
   data/RAPT3/processed/counts
 ```
+補足:
+- FASTQ 読み込み時に塩基は自動的に RNA アルファベットへ正規化されます (`T`→`U`)。
+- プレフィックス/サフィックスは大文字小文字を区別せず、`.fastq` / `.fastq.gz` / `.fq` / `.fq.gz` を透過的に処理します。
+  - 生成される CSV 名は拡張子を `.csv` に置き換えたものです (例: `sample.fastq.gz` → `sample.csv`)。
+
 生成物: `data/RAPT3/processed/counts/*.csv` と必要に応じて `metadata/split_info.json`。
 
 ### 3.2 学習
