@@ -53,7 +53,7 @@ python -m selex_rbm.cli.train \
 ```
 - TOML は `[data]`, `[pretrain]`, `[main]`, `[logging]`, `[artifact]` などのセクションで構成されます。完全な項目一覧は `config/templates/default_config.toml`。
 - 主要オプション:
-  - `runtime.use_trainer_services` — モジュラーサービス経由で `DatasetService` / `SamplerService` / `MainLoopService` を有効化します。デフォルト `false`。Objective A 完了後は `true` が既定ルートになる予定で、legacy `Trainer` 呼び出しは v0.4.0 で段階的に非推奨化します。
+  - `runtime.use_trainer_services` — モジュラーサービス経由で `DatasetService` / `SamplerService` / `MainLoopService` を有効化します。デフォルト `false`。Objective A 完了後は `true` が既定ルートになる予定で、legacy `Trainer` 呼び出しは v0.4.0 で段階的に非推奨化します。CLI からは `--trainer-services` / `--no-trainer-services` で強制切り替えできます。
   - `main.recycle_gpu_sampling_caches` — GPU キャッシュを必要時に再構築して VRAM を節約。デフォルト `false` (legacy 同等)。
   - `main.recycle_buffer_shards` — Buffer shard を保持して再アロケーションを抑制。VRAM 使用量とウォールタイムのトレードオフは `docs/performance_notes.md` を参照。
   - `pretrain.top_k` — ラウンド別上位シーケンス数の制限。VRAM 12 GiB 未満なら 10 000 以下を推奨。
@@ -399,7 +399,7 @@ Result_<suffix>/
 | `python scripts/legacy/inspect_rna_seq_beta.py` | 未移行 | PWM 可視化ツール。Phase 5 backlog にてモジュール化予定。 |
 
 ### 5.5 Trainer サービス移行ロードマップ
-- v0.3.x では `runtime.use_trainer_services = false` が既定ですが、Objective A 完了後はサービス経由 (`true`) を標準化します。CI（`eval-smoke`, `gpu-smoke`）では 2025-10-05 以降、サービス経路のみを実行対象にする予定です。
+- v0.3.x では `runtime.use_trainer_services = false` が既定ですが、Objective A 完了後はサービス経由 (`true`) を標準化します。CLI では `python -m selex_rbm.cli.train --trainer-services` で新経路を強制、`--no-trainer-services` で legacy を選択できます。CI（`eval-smoke`, `gpu-smoke`）では 2025-10-05 以降、サービス経路のみを実行対象にする予定です。
 - 直接 `Trainer` クラスをインスタンス化しているスクリプトは `selex_rbm.training.services.run_trainer_with_services` へ切り替えてください。データローダやメトリクスフックは `DatasetService` / `DiagnosticsService` で注入できます。
 - 温度スケジュールは `TemperatureSchedule` へ移行済みです。従来の `BetaSchedule` インポートは互換エイリアスですが、v0.5.0 で削除予定のため、ドキュメント・コードともに新名称へ置き換えてください。
 - 互換 API が見つからない場合は `docs/development_plan.md` の Progress Log に記載し、削除スケジュールを調整してください。

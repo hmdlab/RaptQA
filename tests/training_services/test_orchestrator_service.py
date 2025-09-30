@@ -237,10 +237,12 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
             run_context: TrainingRunContext,
             dataset_artifacts_arg: DatasetArtifacts,
             sampler_artifacts_arg: SamplerArtifacts,
+            services_context_arg: TrainingServicesContext,
         ) -> Dict[str, Any]:
             main_loop_calls["context"] = run_context
             main_loop_calls["dataset"] = dataset_artifacts_arg
             main_loop_calls["sampler"] = sampler_artifacts_arg
+            main_loop_calls["services_context"] = services_context_arg
             return {"epochs_completed": 0}
 
     run_trainer_with_services(
@@ -258,6 +260,7 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
     assert isinstance(main_loop_calls.get("context"), TrainingRunContext)
     assert main_loop_calls["dataset"] is dataset_artifacts
     assert main_loop_calls["sampler"] is sampler_artifacts
+    assert isinstance(main_loop_calls.get("services_context"), TrainingServicesContext)
     summary_dir = result_root / "single_beta"
     assert summary_dir.exists()
     assert (summary_dir / "single_beta_summary.json").exists()

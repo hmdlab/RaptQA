@@ -73,8 +73,9 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - **Execution focus for this block:**
   - Extract pretrain + main training loop into reusable helpers consumed by both legacy and services paths (no behaviour change).
   - Thread `DiagnosticsService` hooks so services can stream metrics without parsing legacy artefacts.
-  - Ensure parity artefacts stay byte-identical; rerun toy/RAPT3 comparisons.
-  - **2025-09-29T12:20Z update:** Extracted legacy main loop and pretrain flows into `training/services/loops/main_loop.py` and `training/services/loops/pretrain.py`; orchestrator + tests now consume the new seams.
+- Ensure parity artefacts stay byte-identical; rerun toy/RAPT3 comparisons.
+- **2025-09-29T12:20Z update:** Extracted legacy main loop and pretrain flows into `training/services/loops/main_loop.py` and `training/services/loops/pretrain.py`; orchestrator + tests now consume the new seams.
+- **2025-09-30T16:45Z update:** DiagnosticsService now streams JSONL telemetry and run metadata during service runs, `MainLoopService` delegates via `ensure_training_run_io`/`execute_training_run`, `SamplerService.step` performs CD/PCD updates, and the CLI exposes `--trainer-services` overrides. Verified via `PYTHONPATH=. pytest tests/training_services -q` and `PYTHONPATH=. pytest tests/performance/test_trainer_parity.py -q`. Next focus: feed these telemetry artefacts into the parity dashboard before flipping the default service path.
 
 ### Active Task (2025-09-28): SingleBeta Smoke Reliability & Hidden Factor Fallback
 - **Goals:** Stabilise CI SingleBeta smoke by honouring configured output roots and ensure hidden-factor inference recovers E/G units from legacy checkpoints.
@@ -180,6 +181,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
+| 2025-09-30 | Integrated DiagnosticsService telemetry streaming (JSONL outputs + run metadata), expanded SamplerService step to perform CD/PCD updates, and added trainer-services CLI/runtime overrides with corresponding docs/tests. | `PYTHONPATH=. pytest tests/training_services -q`; `PYTHONPATH=. pytest tests/performance/test_trainer_parity.py -q` |
 | 2025-09-29 | Extracted legacy main/pretrain loops into `training/services/loops/main_loop.py` and `training/services/loops/pretrain.py`; aligned orchestrator and helper tests with the new seams. | `PYTHONPATH=. pytest tests/training/test_trainer_legacy_characterization.py tests/training_services/test_run_io.py tests/training_services/test_loop_helpers.py -q`; `PYTHONPATH=. pytest tests/training_services -q`; `PYTHONPATH=. pytest tests/training -q` |
 | 2025-09-29 | Added characterization tests for main-loop diagnostics fallback and execute_training_run delegation ahead of loop helper extraction; narrowed scope to main-loop-first for upcoming refactor. | `PYTHONPATH=. pytest tests/training_services/test_main_loop_service.py tests/training_services/test_loop_helpers.py -q`; plan tweak captured below. |
 | 2025-09-29 | Unblocked single-beta smoke pipeline by normalising loader batches in `Trainer._run_legacy`; verified CLI run succeeds end-to-end. | `PYTHONPATH=. pytest tests/training_services/test_main_loop_service.py tests/training_services/test_loop_helpers.py -q`; `PYTHONPATH=. python -m selex_rbm.cli.train --config config/tests/toy_single_beta.toml --single-beta R6 --device cpu`. |

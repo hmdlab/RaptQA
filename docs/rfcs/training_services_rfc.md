@@ -107,6 +107,45 @@ sequenceDiagram
 Each service receives a `TrainingContext` data class (shared via `training/services/context.py`) that
 encapsulates static config, dataset handles, device placement, and hooks for evaluation.
 
+### 3.3 Service API Inventory
+
+| Component | Method | Summary | Contracts |
+|-----------|--------|---------|-----------|
+| `DatasetService` | `build(context: TrainingServicesContext) -> DatasetArtifacts` | Resolves split metadata, caches processed counts/tensors, and exposes data handles for pretrain/main loops. | Validates processed counts availability; reuses cached dataset when `context.dataset_cache` is populated. |
+| `SamplerService` | `prepare(context, dataset_artifacts) -> SamplerArtifacts` | Builds GPU caches or weighted DataLoaders, evaluates VRAM guard policy, and records fallback reasons. | Must run before `step`; updates `context.metadata["sampler"]` and emits `log_cuda_memory` checkpoints. |
+| `SamplerService` | `step(context, batch) -> SamplerResult` | Drives the CD/Gibbs update loop (Phase 1 telemetry, Phase 2 full sampling) returning `(v_pos, v_neg)` tensors plus metadata. | Raises `RuntimeError` if `prepare` has not executed; honours VRAM decisions to avoid OOM regressions. |
+| `PretrainService` | `maybe_pretrain(model, run_ctx, dataset_artifacts) -> PretrainResult` | Executes optional single- and multi-temperature warmups and persists intermediate checkpoints. | No-op when pretrain disabled or checkpoints supplied; surfaces metrics via DiagnosticsService hooks. |
+| `MainLoopService` | `run(run_ctx, services: ServiceRegistry) -> TrainingResult` | Coordinates epochs, invokes sampler per batch, triggers diagnostics hooks, and publishes artefact manifest. | Consumes `ServiceRegistry.snapshot()` for telemetry; returns metrics consumed by CLI + docs. |
+| `DiagnosticsService` | `start_run`, `record_vram_decision`, `log_epoch`, `finish_run` | Aggregates metrics, appends JSONL telemetry (`telemetry/temperature_history.jsonl`, `vram_decisions.jsonl`), and finalises run summary. | Uses `append_vram_decision_record` to match central logging schema (`free_mib`, `requested_mib`, `chunk_size`, …). |
+| `ServiceRegistry` | `snapshot() -> dict[str, Optional[str]]` | Exposes instantiated service class names for telemetry / troubleshooting. | Referenced by MainLoop/Diagnostics when emitting run metadata. |
+| Context dataclasses | `TrainingRunContext.snapshot()`, `TrainingServicesContext.metadata` | Provide immutable handles + shared metadata map across services. | Snapshot serialises device + dataset sizes; metadata dictionary persists sampler diagnostics. |
+
+### 3.4 Fallback & Telemetry Flow
+
+```mermaid
+sequenceDiagram
+    participant Orchestrator
+    participant Sampler as SamplerService
+    participant Guard as VRAMResourceGuard
+    participant GPU as GPUCache
+    participant CPU as CPULoader
+    participant Diag as Diagnostics
+
+    Orchestrator->>Sampler: prepare(context, dataset_artifacts)
+    Sampler->>Guard: evaluate(requested_mib, metadata)
+    Guard-->>Sampler: decision(status, chunk_size?, reason)
+    alt decision.status == "ok" or "chunked"
+        Sampler->>GPU: build_gpu_tensors(decision)
+        GPU-->>Sampler: sampler_tensors
+    else fallback to cpu
+        Sampler->>CPU: create_weighted_loader()
+        CPU-->>Sampler: dataloaders + weights
+    end
+    Sampler->>Diag: record_vram_decision(decision, metadata)
+    Diag-->>Orchestrator: telemetry JSONL
+```
+
+
 ## 4. Migration Strategy
 
 1. **Phase 0 – Scaffolding (week of 2025-09-29):**
@@ -195,12 +234,22 @@ All new services inherit existing seed initialisation via `selex_rbm.utils.init_
 | Testing matrix complete | QA WG | §6 table | ✅ |
 | Timeline realistic | PM | §9 milestones | ✅ |
 
+### Decision Log (2025-09-29)
+
+| Owner | Decision | Evidence |
+|-------|----------|----------|
+| Training WG | Accepted service boundary/API inventory and confirmed `ServiceRegistry.snapshot()` for telemetry introspection. | §3.2–3.3; `tests/training_services/test_service_registry.py` |
+| Ops WG | Approved telemetry alignment with central logging schema via JSONL outputs and VRAM decision hooks. | `selex_rbm/training/services/diagnostics.py`; `tests/training_services/test_telemetry_helpers.py` |
+| Docs WG | Confirmed documentation plan covering CLI toggle, diagrams, and migration checklist. | §7 references; `docs/development_plan.md` Current Focus entries (2025-09-29) |
+
 Feedback should be recorded via PR comments or `docs/work_notebook.md` meeting notes. Once the
 checkboxes are satisfied, update development plan Objective A to reflect RFC approval and move
 status to "Accepted".
 
 ## 11. Open Questions & Follow-Ups
 
-- **Service telemetry schema:** align diagnostics payload with central logging format (Ops WG review by 2025-10-03).
-- **Legacy deprecation timeline:** determine when to flip `use_services` default (tentatively v0.4.0 RC, subject to telemetry).
-- **Sampler integration tests on CPU-only runners:** ensure fallback path receives coverage when CUDA unavailable; tracked in QA backlog.
+| Item | Owner | Status (2025-09-29) | Next Action |
+|------|-------|---------------------|-------------|
+| Service telemetry schema alignment | Ops WG | Resolved — DiagnosticsService emits JSONL via `append_vram_decision_record`, matching central telemetry fields (`free_mib`, `requested_mib`, `chunk_size`). | Monitor parity tooling outputs (Current Focus #2) and log any regressions in the Progress Log. |
+| Legacy default toggle timeline | Training WG | Pending — flip `runtime.use_trainer_services` default once parity metrics and RAPT3 smoke data meet tolerances (target 2025-10-17). | Complete feature-flag parity runs and record in `docs/performance_notes.md`; revisit during design-freeze review. |
+| CPU-only sampler integration coverage | QA WG | In progress — upcoming sampler service tests will exercise CPU fallback invariants prior to CI enablement. | Add pytest coverage for CPU-only service path before 2025-10-02; track under Current Focus #3. |

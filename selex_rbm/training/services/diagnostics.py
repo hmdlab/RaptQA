@@ -50,6 +50,17 @@ class DiagnosticsService:
         self.temperature_history.clear()
         self.last_summary = None
 
+        if self.output_dir:
+            telemetry_dir = self.output_dir / "telemetry"
+            telemetry_dir.mkdir(parents=True, exist_ok=True)
+            for filename in ("epoch_history.jsonl", "temperature_history.jsonl", "vram_decisions.jsonl"):
+                target = telemetry_dir / filename
+                if target.exists():
+                    target.unlink()
+            metadata_path = telemetry_dir / "run_metadata.json"
+            with metadata_path.open("w", encoding="utf-8") as fp:
+                json.dump(self.run_metadata, fp, ensure_ascii=False, indent=2)
+
     def record_vram_decision(
         self,
         decision: VRAMDecision,
@@ -65,9 +76,22 @@ class DiagnosticsService:
     def log_epoch(self, epoch_index: int, metrics: Dict[str, Any]) -> None:
         payload = {"epoch": int(epoch_index), "metrics": dict(metrics)}
         self.epoch_history.append(payload)
+        if self.output_dir:
+            telemetry_dir = self.output_dir / "telemetry"
+            telemetry_dir.mkdir(parents=True, exist_ok=True)
+            path = telemetry_dir / "epoch_history.jsonl"
+            with path.open("a", encoding="utf-8") as fp:
+                json.dump(payload, fp, ensure_ascii=False)
+                fp.write("\n")
 
     def finish_run(self, summary: Dict[str, Any]) -> None:
         self.last_summary = dict(summary)
+        if self.output_dir:
+            telemetry_dir = self.output_dir / "telemetry"
+            telemetry_dir.mkdir(parents=True, exist_ok=True)
+            path = telemetry_dir / "summary.json"
+            with path.open("w", encoding="utf-8") as fp:
+                json.dump(self.last_summary, fp, ensure_ascii=False, indent=2)
 
     def iter_epoch_metrics(self) -> Iterable[Dict[str, Any]]:
         return iter(self.epoch_history)

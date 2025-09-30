@@ -44,6 +44,7 @@ def apply_runtime_overrides(
     vram_threshold_mib: Optional[int] = None,
     annealing_schedule: Optional[Dict[str, Any]] = None,
     single_beta_round: Optional[str] = None,
+    use_trainer_services: Optional[bool] = None,
 ) -> TrainingConfig:
     """Mutate runtime configuration fields according to CLI-style overrides."""
 
@@ -85,6 +86,8 @@ def apply_runtime_overrides(
         if not single_beta.output_suffix:
             single_beta.output_suffix = single_beta_round
         runtime.single_beta = single_beta
+    if use_trainer_services is not None:
+        runtime.use_trainer_services = bool(use_trainer_services)
     return config
 
 

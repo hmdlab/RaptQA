@@ -95,6 +95,23 @@ def _build_parser() -> argparse.ArgumentParser:
         type=str,
         help="Round identifier to enable the SingleBeta workflow pipeline.",
     )
+    parser.add_argument(
+        "--trainer-services",
+        dest="trainer_services",
+        action="store_true",
+        help=(
+            "Enable the modular trainer services path (alias for runtime.use_trainer_services = true)."
+        ),
+    )
+    parser.add_argument(
+        "--no-trainer-services",
+        dest="trainer_services",
+        action="store_false",
+        help=(
+            "Force the legacy trainer path even if the configuration enables services."
+        ),
+    )
+    parser.set_defaults(trainer_services=None)
     return parser
 
 
@@ -118,6 +135,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         vram_threshold_mib=args.vram_threshold,
         annealing_schedule=annealing_schedule,
         single_beta_round=args.single_beta,
+        use_trainer_services=args.trainer_services,
     )
 
     # Lazy import keeps startup fast if the CLI is not invoked directly.

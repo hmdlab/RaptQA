@@ -231,3 +231,94 @@ def test_main_loop_service_records_epochs(tmp_path: Path, monkeypatch) -> None:
     assert calls  # trainer runner invoked
     final_metrics = summary["final_epoch_metrics"]
     assert final_metrics["loss_estimate"] == -0.30000000000000004
+
+
+def test_main_loop_service_uses_diagnostics_fallback(tmp_path: Path, monkeypatch) -> None:
+    cfg = TrainingConfig()
+    cfg.main.epochs = 2
+    cfg.main.batch_size = 2
+    cfg.data.data_dir = str(tmp_path / "data")
+
+    dataset_artifacts = _make_dataset_artifacts()
+    sampler_artifacts = _make_sampler_artifacts()
+
+    guard = _StubGuard()
+    builder = _StubChunkBuilder()
+    diagnostics = DiagnosticsService(output_dir=tmp_path)
+
+    captured_run_dirs: List[Path] = []
+
+    def _runner(
+        config: TrainingConfig,
+        services_context: TrainingServicesContext,
+        dataset_artifacts: DatasetArtifacts,
+        sampler_artifacts: SamplerArtifacts,
+        run_io,
+        diagnostics_service,
+    ) -> Dict[str, Any]:
+        _ = config, services_context, dataset_artifacts, sampler_artifacts
+        captured_run_dirs.append(Path(run_io.output_dir))
+
+        for epoch in range(cfg.main.epochs):
+            diagnostics_service.log_epoch(
+                epoch,
+                {
+                    "loss_estimate": -(epoch + 1) * 0.5,
+                    "train_loss": -(epoch + 1) * 0.5,
+                    "test_loss": -(epoch + 1) * 0.6,
+                },
+            )
+
+        diagnostics_service.finish_run({"epochs_requested": cfg.main.epochs})
+        # Intentionally omit epoch metrics so MainLoopService must fall back to diagnostics.
+        return {"epochs_requested": cfg.main.epochs}
+
+    monkeypatch.setattr(
+        "selex_rbm.training.services.main_loop.execute_training_run",
+        _runner,
+    )
+
+    split = SplitLoadResult(
+        train_indices=list(dataset_artifacts.train_indices),
+        test_indices=list(dataset_artifacts.test_indices),
+        metadata=SplitMetadata(
+            seed=123,
+            created_at="2025-09-01T00:00:00Z",
+            dataset_dir="/tmp",
+            dataset_files=["train.csv"],
+            num_train=len(dataset_artifacts.train_indices),
+            num_test=len(dataset_artifacts.test_indices),
+            split_fraction=0.2,
+            version=1,
+        ),
+        report=ValidationReport(passed=True, warnings=[], summary={}),
+    )
+
+    context = TrainingRunContext(
+        device=torch.device("cpu"),
+        dataset_ref=dataset_artifacts.dataset,
+        split=split,
+        vram_guard=guard,
+        temperature_schedule=None,
+    )
+
+    service = MainLoopService(
+        config=cfg,
+        diagnostics=diagnostics,
+        vram_guard=guard,
+        chunk_builder=builder,
+    )
+
+    services_context = TrainingServicesContext(config=cfg, device=context.device)
+
+    summary = service.run(context, dataset_artifacts, sampler_artifacts, services_context)
+
+    epoch_history = list(diagnostics.iter_epoch_metrics())
+    assert summary["epoch_metrics"] == epoch_history
+    assert summary["final_epoch_metrics"] == epoch_history[-1]
+    assert summary["epochs_completed"] == len(epoch_history)
+    assert summary["epochs_requested"] == cfg.main.epochs
+    assert guard.calls
+    assert builder.calls
+    assert captured_run_dirs
+    assert summary["result_dir"] == str(captured_run_dirs[-1])

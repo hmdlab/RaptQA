@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from selex_rbm.config import TrainingConfig
-from selex_rbm.training.run_io import TrainingRunIO, create_training_run_io
+from selex_rbm.training.run_io import TrainingRunIO
 from selex_rbm.training.services.context import TrainingRunContext, TrainingServicesContext
 from selex_rbm.training.services.dataset import DatasetArtifacts
 from selex_rbm.training.services.diagnostics import DiagnosticsService
-from selex_rbm.training.services.loops import execute_training_run
+from selex_rbm.training.services.loops import ensure_training_run_io, execute_training_run
 from selex_rbm.training.services.resource_guard import (
     ChunkedCountsBuilder,
     VRAMResourceGuard,
@@ -99,7 +99,7 @@ class MainLoopService:
         epochs_requested = int(self.config.main.epochs)
 
         result_dir = self._resolve_result_directory(self.config)
-        run_io = create_training_run_io(self.config, result_dir)
+        run_io = ensure_training_run_io(self.config, result_dir)
         trainer_summary = execute_training_run(
             self.config,
             services_context,
