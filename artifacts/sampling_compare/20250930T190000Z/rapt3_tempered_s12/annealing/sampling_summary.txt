@@ -1,0 +1,7 @@
+[INFO] Copied config to artifacts/sampling_compare/20250930T190000Z/rapt3_tempered_s12/annealing/rapt3_sampling_compare.toml
+[INFO] Wrote resolved config to artifacts/sampling_compare/20250930T190000Z/rapt3_tempered_s12/annealing/sample_config_resolved.toml
+[INFO] Using device: cuda:0
+[INFO] Selected round 6 (RAPT3-6R_Result_Counts.csv), beta_idx=3
+[INFO] Using simulated annealing sampler: temps=2.45,2.1,1.75,1.4,1.1,0.9,0.75,0.6, steps_per_temp=12, burn_in=260
+[INFO] Saved CSV to artifacts/sampling_compare/20250930T190000Z/rapt3_tempered_s12/annealing/rbm_samples_20250930_124939.csv
+[INFO] Saved metadata to artifacts/sampling_compare/20250930T190000Z/rapt3_tempered_s12/annealing/rbm_samples_20250930_124939.json
