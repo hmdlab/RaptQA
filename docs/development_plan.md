@@ -50,6 +50,7 @@ Deliver a modular, well-tested SELEX RBM toolkit where training, evaluation, sam
 | 2025-10-01 | Extended FASTQ preprocessing to support `.fastq` / `.fq` (plain & gz) inputs and documented coverage. | `PYTHONPATH=. pytest tests/test_preprocess_fastq.py tests/test_preprocess_fastq_gzip.py tests/test_preprocess_htselex.py -q` |
 | 2025-10-01 | README を更新し、FASTQ 前処理の正規化と gz サポート手順を明文化。 | ドキュメント更新のみ |
 | 2025-10-01 | DiagnosticsService を拡張し、サンプラーメタデータと VRAM 決定サマリをテレメトリに記録。 | `PYTHONPATH=. pytest tests/training_services/test_diagnostics_outputs.py -q`; `PYTHONPATH=. pytest tests/training_services -q` |
+| 2025-10-01 | Nightly artefact監査スクリプトで 14 日保持を確認（削除対象なし）。 | `python scripts/ci/nightly_retention.py --retention-days 14 --json` |
 | 2025-10-01 | Reorganised development plan for clarity; archived historical content to keep active objectives visible. | Documentation update only. |
 | 2025-10-01 | Removed Matplotlib 3.7 colormap API deprecations across plotting modules, audited repository for legacy colormap calls, and verified diversity/plotting suites remain stable. | `PYTHONPATH=. pytest tests/test_plots.py tests/test_qubo_metrics.py -q`; `PYTHONPATH=. pytest tests/test_diversity.py -q` |
 | 2025-09-30 | Rebaselined repository after VRAM guard fix by executing the full CPU pytest suite; suite passed without regressions and baseline warnings unchanged. | `PYTHONPATH=. pytest -q` (181 passed, 11 warnings, ~3m30s) |
