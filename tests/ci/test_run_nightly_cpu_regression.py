@@ -1,5 +1,6 @@
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -32,9 +33,18 @@ def fake_runner(monkeypatch):
     return records
 
 
+def _is_run_dir(name: str) -> bool:
+    head, _, tail = name.partition("-")
+    if not head.isdigit():
+        return False
+    if not tail:
+        return True
+    return tail.isdigit()
+
+
 def _list_run_dirs(root: Path) -> list[Path]:
     return sorted(
-        p for p in root.iterdir() if p.is_dir() and p.name.isdigit()
+        p for p in root.iterdir() if p.is_dir() and _is_run_dir(p.name)
     )
 
 
@@ -67,6 +77,45 @@ def test_creates_expected_structure(tmp_path, fake_runner):
     assert (pytest_dir / nightly.PYTEST_LOG).exists()
     assert (pytest_dir / nightly.PYTEST_JUNIT).exists()
     assert (smoke_dir / nightly.SMOKE_LOG).exists()
+
+
+def test_run_directory_collision_generates_suffix(tmp_path, fake_runner, monkeypatch):
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2025, 9, 30, 12, 34, 56, tzinfo=timezone.utc)
+
+    monkeypatch.setattr(nightly, "datetime", FrozenDatetime)
+
+    exit_code_first = nightly.main([
+        "--artifact-root",
+        str(tmp_path),
+        "--date",
+        "20250930",
+        "--python",
+        sys.executable,
+    ])
+    exit_code_second = nightly.main([
+        "--artifact-root",
+        str(tmp_path),
+        "--date",
+        "20250930",
+        "--python",
+        sys.executable,
+    ])
+
+    assert exit_code_first == 0
+    assert exit_code_second == 0
+
+    day_dir = tmp_path / "20250930"
+    run_dirs = _list_run_dirs(day_dir)
+    assert [p.name for p in run_dirs] == ["123456", "123456-01"]
+
+    latest_link = day_dir / "latest"
+    if latest_link.is_symlink():
+        assert latest_link.readlink().name == "123456-01"
+    else:
+        assert not latest_link.exists()
 
 
 def test_returns_non_zero_on_failure(tmp_path, monkeypatch):

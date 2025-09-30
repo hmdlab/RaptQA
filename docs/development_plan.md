@@ -1,6 +1,6 @@
 # Development Plan (SELEX RBM)
 
-_Last updated: 2025-10-01_
+_Last updated: 2025-09-30_
 
 This document captures the active engineering direction for `selex_rbm`. It focuses on what remains, why it matters, and how we are verifying progress. Historical context has been archived under `docs/archive/` to keep this file actionable.
 
@@ -29,6 +29,7 @@ Deliver a modular, well-tested SELEX RBM toolkit where training, evaluation, sam
 1. **Telemetry & Artefacts**
    - Review GPU smoke deltas (≤±10 % thresholds) and escalate anomalies.
    - Confirm `artifacts/nightly/YYYYMMDD/` retention; document findings (use `python scripts/ci/nightly_retention.py --retention-days 14` for audits).
+   - Harden nightly run directory creation against timestamp collisions so repeated runs do not abort CI.
 2. **Docs & Release Comms**
    - Update README + developer guide once trainer services flag flips.
    - Circulate weekly status mail summarising telemetry + parity outcomes.
@@ -55,6 +56,7 @@ Deliver a modular, well-tested SELEX RBM toolkit where training, evaluation, sam
 | 2025-10-01 | Nightly retention スクリプトがネストディレクトリを安全に削除できるよう修正しテスト追加。 | `PYTHONPATH=. pytest tests/scripts/test_nightly_retention.py -q` |
 | 2025-10-01 | Reorganised development plan for clarity; archived historical content to keep active objectives visible. | Documentation update only. |
 | 2025-10-01 | Removed Matplotlib 3.7 colormap API deprecations across plotting modules, audited repository for legacy colormap calls, and verified diversity/plotting suites remain stable. | `PYTHONPATH=. pytest tests/test_plots.py tests/test_qubo_metrics.py -q`; `PYTHONPATH=. pytest tests/test_diversity.py -q` |
+| 2025-09-30 | Added collision-safe nightly run directory creation and regression coverage for duplicate timestamps. | `PYTHONPATH=. pytest tests/ci/test_run_nightly_cpu_regression.py -q` |
 | 2025-09-30 | Rebaselined repository after VRAM guard fix by executing the full CPU pytest suite; suite passed without regressions and baseline warnings unchanged. | `PYTHONPATH=. pytest -q` (181 passed, 11 warnings, ~3m30s) |
 | 2025-09-30 | Regenerated toy & RAPT3 parity artefacts (legacy + services), refreshed dashboard aggregates, and synced performance notes with telemetry fields + sampler overlap analysis. | Multiple CLI + pytest runs (see `artifacts/parity/20250930`). |
 

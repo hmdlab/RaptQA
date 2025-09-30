@@ -37,9 +37,18 @@ def _date_stamp(value: str | None) -> str:
 def _ensure_directory(root: Path, date_stamp: str) -> Path:
     day_dir = root / date_stamp
     day_dir.mkdir(parents=True, exist_ok=True)
+
     run_stamp = datetime.now(timezone.utc).strftime("%H%M%S")
-    run_dir = day_dir / run_stamp
-    run_dir.mkdir(parents=False, exist_ok=False)
+    suffix = 0
+    while True:
+        run_name = run_stamp if suffix == 0 else f"{run_stamp}-{suffix:02d}"
+        run_dir = day_dir / run_name
+        try:
+            run_dir.mkdir(parents=False, exist_ok=False)
+        except FileExistsError:
+            suffix += 1
+            continue
+        break
     latest_link = day_dir / "latest"
     if latest_link.exists() or latest_link.is_symlink():
         try:
