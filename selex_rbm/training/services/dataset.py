@@ -21,6 +21,7 @@ from selex_rbm.preprocess.struct_features import (
     CompositionSequenceBuilder,
     FeatureCache,
     ExternalPerBaseBuilder,
+    LocarnaMsaBuilder,
     StructFeaturePipeline,
 )
 from selex_rbm.training.services.context import TrainingServicesContext
@@ -266,9 +267,33 @@ class DatasetService:
             builders["per_base"] = per_base_builder
 
         if "msa" in canonical:
-            logger.warning(
-                "struct_features: 'msa' enabled but default builder not implemented yet; skipping block"
+            msa_tools = struct_cfg.msa_tools
+            env = msa_tools.build_env()
+            mlocarna_cmd = msa_tools.mlocarna
+            rnaalifold_cmd = msa_tools.rnaalifold
+            rnafold_cmd = msa_tools.rnafold
+            manifest_path = Path(msa_tools.manifest).expanduser() if msa_tools.manifest else None
+            if msa_tools.bin_dir:
+                bin_path = Path(msa_tools.bin_dir)
+                if mlocarna_cmd == "mlocarna":
+                    mlocarna_cmd = str(bin_path / "mlocarna")
+                if rnaalifold_cmd == "RNAalifold":
+                    rnaalifold_cmd = str(bin_path / "RNAalifold")
+                if rnafold_cmd == "RNAfold":
+                    rnafold_cmd = str(bin_path / "RNAfold")
+
+            msa_builder = LocarnaMsaBuilder(
+                dataset,
+                cache_root=cache_root,
+                mlocarna_cmd=mlocarna_cmd,
+                rnaalifold_cmd=rnaalifold_cmd,
+                rnafold_cmd=rnafold_cmd,
+                threads=msa_tools.threads,
+                mlocarna_args=msa_tools.mlocarna_args,
+                env=env,
+                manifest_path=manifest_path,
             )
+            builders["msa"] = msa_builder
 
         return builders
 logger = logging.getLogger(__name__)
