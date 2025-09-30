@@ -17,6 +17,7 @@
 3. **テスト** — 軽量なユニットテストを `tests/` 以下に追加し、必要ならスモークテストにもチェックポイントを増やします。
 4. **ドキュメント更新** — 利用手順や開発メモが変わった場合は `docs/README.md`、`docs/performance_notes.md`、このガイドなど関連資料を更新します。
 5. **コミット** — テスト成功後に該当ファイルのみを `git add` し、分かりやすいメッセージでコミット→プッシュします。
+6. **ステータス共有** — 週次のステータスメール/Slack 投稿では、直近のテレメトリ（nightly CPU、GPU スモーク、SingleBeta スモーク）と主要パリティ指標（loss/recon/overlap）を要約し、`docs/development_plan.md` にも要約を残してください。
 
 > **Config layout:**
 > - `config/reference/` … リリース向けテンプレート (RAPT3/CDga7/Eval/QUBO)。必要な差分のみ残し、コメントで背景を記載。
@@ -28,6 +29,7 @@
 
 ### 2.1 Trainer サービス移行チェックリスト
 1. Config に `runtime.use_trainer_services = true` を追加するか、単発検証では `python -m selex_rbm.cli.train --trainer-services ...` を利用し、CI スモーク（`config/tests/eval_*`, `config/tests/rapt3_*`）で両パスの差分を確認する。
+   - レガシールートとサービスルートを明示的に切り替えるには CLI フラグ `--trainer-services` / `--no-trainer-services` を使用する。
 2. 既存コードが `Trainer(...)` を直接生成している場合は `run_trainer_with_services(config, overrides=...)` へ書き換え、必要なカスタムフックは `DiagnosticsService` で差し込みつつ `ServiceRegistry.snapshot()` をログに残す。
 3. Temperature スケジュールを操作するユーティリティは `TemperatureSchedule` API に合わせる。旧 `BetaSchedule` の属性 (`diff_params`, `fixed_betas`) は互換 alias 経由で参照できるが、2025-Q1 の削除予定とする。
 4. 外部ユーザ向けドキュメント (`README.md`, Release notes) にサービス移行ステータスと切替手順を追記し、`docs/development_plan.md` の Progress Log と同期する。
@@ -161,6 +163,7 @@ recycle_buffer_shards = true
 - `recycle_buffer_shards` を有効化するとキャッシュ破棄後も Buffer Shard が確保されるため、シナリオによっては VRAM の即時解放が行われません。Peak VRAM を下げたい場合は本フラグを `false` のままにして従来どおり `torch.cuda.empty_cache()` に委ねるか、ベンチでピークを測り直してください。
 - Buffer Shard あり / なし、GPU サンプリング有効 / 無効の4パターンを回す単体テスト（`tests/test_sampling_resources.py`）を維持し、回帰前には GPU ノードでの統合テスト（`python -m selex_rbm.cli.train --config ... recycle_buffer_shards=true`）を実施すること。
 - QUBO シミュレータ (`selex_rbm.cli.qubo`, `solver.mode = "simulated"`) は `simulation_device = "auto"` を既定とし、CUDA が利用可能かつ初期化できる場合は `cuda:0` を自動選択します。GPU が不可用・初期化失敗の場合は CPU へ即座にフォールバックします。常に CPU を使いたい環境では TOML や CLI で `simulation_device = "cpu"` を指定してください。Resolved config / summary へ最終的なデバイスが記録されます。
+- Nightly artefact の保持状況を確認する際は `python scripts/ci/nightly_retention.py --retention-days 14 --json` を使用し、削除する場合は `--apply` を明示してください。
 - QUBO ソリューションの近傍マッチングは RapidFuzz `cdist` をチャンク化して実行します。チャンクサイズは `SELEX_RBM_QUBO_CDIST_CHUNK`（既定 2048）で調整可能ですが、過度に大きくすると再びメモリ使用量が跳ね上がるので注意。
 
 ## 4. データ共有ユーティリティ (`selex_rbm.data.shared`)

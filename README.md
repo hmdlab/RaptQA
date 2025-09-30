@@ -67,10 +67,16 @@ python -m selex_rbm.cli.preprocess log-transform \
 python -m selex_rbm.cli.train \
   --config config/reference/rapt3_main_1000_fast.toml \
   --device cuda:0
+  --trainer-services
 ```
 - Pretrain + Main を通した学習。`Result_lrMain.../` 配下に checkpoints・ログが保存されます。
 - `config/reference/rapt3_main_200_heavy.toml` を使うと heavy logging を有効化できます。
 - GPU メモリの上限が厳しい場合は `main.recycle_gpu_sampling_caches=false` や `pretrain.top_k` を調整してください (`docs/performance_notes.md` 参照)。
+- `--trainer-services` フラグを指定すると、モジュール化されたサービスパイプライン（Dataset/Sampler/Main loop）が有効になります。CI/運用でレガシールートを使用する場合は `--no-trainer-services` を指定してください。どちらのルートでもテレメトリとアーティファクト構造は同一です。
+
+#### 3.2.1 トレーナーサービスのテレメトリ
+- サービスパイプラインでは `telemetry/` 以下に JSON/JSONL 形式のサマリが出力されます。VRAM ガード判定やサンプラー構成は `summary.json` に記録され、ダッシュボードと突き合わせる際に参照します。
+- Nightly CPU リグレッションの成果物は `artifacts/nightly/YYYYMMDD/` に保存されます。14 日以上経過したディレクトリは `python scripts/ci/nightly_retention.py --retention-days 14 --apply` で削除できます。
 
 ### 3.3 評価・解析
 ```bash
@@ -109,6 +115,7 @@ PYTHONPATH=. python tests/run_smoke_suite.py
 ```
 - GPU 環境では `python -m scripts.ci.run_gpu_smoke` を実行し、VRAM ≤2 GiB / wall ≤300 s を確認します。
 - 週次 GPU スモークは GitHub Actions (`.github/workflows/gpu-smoke.yml`) で自動化されています。
+- 週次の進捗共有では、テレメトリ結果と主要なパリティ指標（loss/recon/performance）をまとめたステータスをチームへ送付してください。Nightly artefact の保持状況は上記スクリプトのドライラン（`--json`）で確認できます。
 
 ## 6. ドキュメントマップ
 | ドキュメント | 内容 |
