@@ -15,13 +15,16 @@ def nightly_root(tmp_path: Path) -> Path:
         path = tmp_path / name
         path.mkdir()
         (path / "dummy.txt").write_text("ok", encoding="utf-8")
+        nested_dir = path / "nested"
+        nested_dir.mkdir()
+        (nested_dir / "inner.txt").write_text("ok", encoding="utf-8")
     return tmp_path
 
 
 def test_collect_expired_uses_retention_window(nightly_root: Path) -> None:
     today = datetime.strptime("20251002", "%Y%m%d")
     expired = collect_expired(nightly_root, retention_days=7, today=today)
-    assert [path.name for path in expired] == ["20250915", "20250925_extra"]
+    assert [path.name for path in expired] == ["20250915"]
 
 
 def test_main_dry_run_outputs_json(nightly_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -34,7 +37,7 @@ def test_main_dry_run_outputs_json(nightly_root: Path, capsys: pytest.CaptureFix
     assert exit_code == 0
     captured = capsys.readouterr().out.strip()
     payload = json.loads(captured)
-    assert len(payload["candidates"]) == 2
+    assert len(payload["candidates"]) == 1
     assert not payload["apply"]
 
 
@@ -48,4 +51,5 @@ def test_main_apply_removes_directories(nightly_root: Path, tmp_path: Path) -> N
     ])
     assert exit_code == 0
     remaining = {path.name for path in root.iterdir() if path.is_dir()}
-    assert remaining == {"20251001", "notadate"}
+    assert remaining == {"20250925_extra", "20251001", "notadate"}
+    assert not (root / "20250915").exists()

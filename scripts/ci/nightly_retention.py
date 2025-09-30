@@ -50,7 +50,9 @@ def _delete_directories(paths: Iterable[Path]) -> None:
             for child in path.rglob("*"):
                 if child.is_file() or child.is_symlink():
                     child.unlink(missing_ok=True)
-            for child in sorted(path.glob("**/*"), reverse=True):
+            for child in sorted(
+                path.glob("**/*"), key=lambda p: len(p.parts), reverse=True
+            ):
                 if child.is_dir():
                     child.rmdir()
             path.rmdir()
@@ -117,4 +119,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
-

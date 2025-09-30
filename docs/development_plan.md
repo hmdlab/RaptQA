@@ -52,6 +52,7 @@ Deliver a modular, well-tested SELEX RBM toolkit where training, evaluation, sam
 | 2025-10-01 | DiagnosticsService を拡張し、サンプラーメタデータと VRAM 決定サマリをテレメトリに記録。 | `PYTHONPATH=. pytest tests/training_services/test_diagnostics_outputs.py -q`; `PYTHONPATH=. pytest tests/training_services -q` |
 | 2025-10-01 | Nightly artefact監査スクリプトで 14 日保持を確認（削除対象なし）。 | `python scripts/ci/nightly_retention.py --retention-days 14 --json` |
 | 2025-10-01 | README / developer guide を更新し、トレーナーサービスの最新手順と週次ステータス共有フローを明文化。 | Documentation updates |
+| 2025-10-01 | Nightly retention スクリプトがネストディレクトリを安全に削除できるよう修正しテスト追加。 | `PYTHONPATH=. pytest tests/scripts/test_nightly_retention.py -q` |
 | 2025-10-01 | Reorganised development plan for clarity; archived historical content to keep active objectives visible. | Documentation update only. |
 | 2025-10-01 | Removed Matplotlib 3.7 colormap API deprecations across plotting modules, audited repository for legacy colormap calls, and verified diversity/plotting suites remain stable. | `PYTHONPATH=. pytest tests/test_plots.py tests/test_qubo_metrics.py -q`; `PYTHONPATH=. pytest tests/test_diversity.py -q` |
 | 2025-09-30 | Rebaselined repository after VRAM guard fix by executing the full CPU pytest suite; suite passed without regressions and baseline warnings unchanged. | `PYTHONPATH=. pytest -q` (181 passed, 11 warnings, ~3m30s) |
