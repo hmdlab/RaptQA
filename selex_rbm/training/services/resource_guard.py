@@ -277,6 +277,7 @@ class ChunkedCountsBuilder:
             dtype=torch.float32,
         )
         index_map: Dict[int, int] = {}
+        next_position = 0
 
         chunk_count = 0
         for chunk in self._chunk_indices(indices, decision.chunk_size):
@@ -291,7 +292,9 @@ class ChunkedCountsBuilder:
             )
             counts.add_(partial)
             for idx in chunk:
-                index_map[idx] = idx
+                # Preserve the stable positional mapping used by shared.counts_tensor.
+                index_map[idx] = next_position
+                next_position += 1
 
         metadata: MutableMapping[str, Any] = {
             "decision": decision.status,

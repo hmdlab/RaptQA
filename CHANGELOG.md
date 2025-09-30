@@ -15,6 +15,9 @@
 ### Deprecated / Removed
 - `selex_rbm.legacy` namespace and `scripts/legacy/*` wrappers scheduled for removal in v0.3.0; warnings now cite the 2025-10-05 cutoff.
 
+### Fixed
+- Corrected the chunked counts builder to produce a stable index map that matches the shared counts tensor helper when VRAM guard chunking is enabled.
+
 ### Documentation
 - README, developer guide, development plan, and release notes refreshed to reflect modular CLIs, GPU memory guidance, and regression cadence.
 - New GPU CI integration guide (`docs/ci_gpu_smoke.md`) with installation hints, manual dry run, and workflow example.

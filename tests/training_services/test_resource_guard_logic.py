@@ -90,4 +90,4 @@ def test_chunked_counts_builder_accumulates(monkeypatch: pytest.MonkeyPatch) -> 
     assert result.metadata["chunks"] == 2
     assert result.metadata["chunk_size"] == 2
     assert torch.allclose(result.counts[:, :3], torch.tensor([[2.0, 2.0, 1.0], [2.0, 2.0, 1.0]]))
-    assert set(result.index_map.keys()) == {0, 1, 2}
+    assert result.index_map == {0: 0, 1: 1, 2: 2}
