@@ -312,7 +312,9 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
   - Steps-per-temp 8, burn-in 220, temps `2.4→0.55` (s8) yield overlap 62% with counts 2 272 (under-counted; mean Δ≈+7.8; `.../rapt3_tempered_s8/comparison_summary.json`).
   - Steps-per-temp 12, burn-in 260, temps `2.45→0.6` (s12) hit overlap 63% but total counts fall to 2 722 (mean Δ≈+5; `.../rapt3_tempered_s12/comparison_summary.json`).
   - Steps-per-temp 20, burn-in 350, temps `2.6→0.5` (s20) raise overlap to 65% but reintroduce heavy over-counting (8 908 total; mean Δ≈−30; `.../rapt3_tempered_s20/comparison_summary.json`).
-  Overall recommendation for WG review: adopt the 10-step tempered ladder as the annealing default candidate and keep the 25-step sweep as an optional "exploration" mode. Summary stored at `artifacts/parity/rapt3/summary.json`.
+Overall recommendation for WG review: adopt the 10-step tempered ladder as the annealing default candidate and keep the 25-step sweep as an optional "exploration" mode. Summary stored at `artifacts/parity/rapt3/summary.json`.
+
+See `docs/annealing_sampler_summary.md` for a consolidated table covering every ladder variant with overlap, count deltas, and artefact paths.
 - Aggregated snapshot for dashboards now lives at `artifacts/parity/dashboard.{json,md}` via the updated parity script; table columns now include train size, GPU sampling flag, and VRAM request metrics (all |Δloss| < 1e-6).
 - With loss parity confirmed, next follow-up is to port gradient updates into the modular main loop so we can remove the legacy runner shim before flipping the feature flag default.
 - As of 2025-09-29, `MainLoopService` invokes `Trainer.run_with_services`, so parity artefacts reflect the modular training path end-to-end (no legacy bridge).
