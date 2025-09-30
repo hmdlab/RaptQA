@@ -26,6 +26,34 @@ class ServiceMetrics:
     epoch_history_count: int
     run_metadata: Dict[str, Any]
     vram_decisions: List[Dict[str, Any]]
+    telemetry_root: Path
+
+    @property
+    def train_size(self) -> Optional[int]:
+        value = self.run_metadata.get("train_size") if self.run_metadata else None
+        return int(value) if isinstance(value, (int, float)) else None
+
+    @property
+    def test_size(self) -> Optional[int]:
+        value = self.run_metadata.get("test_size") if self.run_metadata else None
+        return int(value) if isinstance(value, (int, float)) else None
+
+    @property
+    def num_rounds(self) -> Optional[int]:
+        value = self.run_metadata.get("num_rounds") if self.run_metadata else None
+        return int(value) if isinstance(value, (int, float)) else None
+
+    @property
+    def use_gpu_sampling(self) -> Optional[bool]:
+        value = self.run_metadata.get("use_gpu_sampling") if self.run_metadata else None
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            if value.lower() in {"true", "1", "yes"}:
+                return True
+            if value.lower() in {"false", "0", "no"}:
+                return False
+        return None
 
 
 def _load_jsonl(path: Path) -> Iterable[Dict[str, Any]]:
@@ -37,6 +65,27 @@ def _load_jsonl(path: Path) -> Iterable[Dict[str, Any]]:
             if not line:
                 continue
             yield json.loads(line)
+
+
+def _resolve_service_root(run_dir: Path) -> Path:
+    """Locate the directory that stores service telemetry artifacts."""
+
+    candidates: List[Path] = []
+    if run_dir.is_dir():
+        candidates.append(run_dir)
+        if run_dir.name != "telemetry":
+            candidates.append(run_dir / "telemetry")
+    else:
+        candidates.append(run_dir.parent)
+        candidates.append(run_dir.parent / "telemetry")
+
+    for candidate in candidates:
+        if candidate.is_dir() and (candidate / "summary.json").exists():
+            return candidate
+
+    raise FileNotFoundError(
+        f"Service telemetry not found under {run_dir}. Ensure summary.json exists in the directory or telemetry/ subdir."
+    )
 
 
 def load_legacy_metrics(run_dir: Path) -> LegacyMetrics:
@@ -82,20 +131,19 @@ def load_legacy_metrics(run_dir: Path) -> LegacyMetrics:
 
 
 def load_service_metrics(run_dir: Path) -> ServiceMetrics:
-    summary_path = run_dir / "summary.json"
-    if not summary_path.exists():
-        raise FileNotFoundError(f"Service summary not found: {summary_path}")
+    telemetry_root = _resolve_service_root(run_dir)
 
+    summary_path = telemetry_root / "summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     epoch_metrics = list(summary.get("epoch_metrics", []))
     final_epoch_metrics = epoch_metrics[-1] if epoch_metrics else None
 
-    epoch_history_count = sum(1 for _ in _load_jsonl(run_dir / "epoch_history.jsonl"))
+    epoch_history_count = len(epoch_metrics) if epoch_metrics else sum(1 for _ in _load_jsonl(telemetry_root / "epoch_history.jsonl"))
 
-    metadata_path = run_dir / "run_metadata.json"
+    metadata_path = telemetry_root / "run_metadata.json"
     run_metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
 
-    vram_decisions = list(_load_jsonl(run_dir / "vram_decisions.jsonl"))
+    vram_decisions = list(_load_jsonl(telemetry_root / "vram_decisions.jsonl"))
 
     return ServiceMetrics(
         epochs_requested=int(summary.get("epochs_requested", 0) or 0),
@@ -104,6 +152,7 @@ def load_service_metrics(run_dir: Path) -> ServiceMetrics:
         epoch_history_count=epoch_history_count,
         run_metadata=run_metadata,
         vram_decisions=vram_decisions,
+        telemetry_root=telemetry_root,
     )
 
 
@@ -153,12 +202,17 @@ def build_summary(legacy_dir: Path, service_dir: Path) -> Dict[str, Any]:
         },
         "service_run": {
             "path": str(service_dir),
+            "telemetry_root": str(service.telemetry_root),
             "epochs_requested": service.epochs_requested,
             "epochs_completed": service.epochs_completed,
             "final_epoch_metrics": service.final_epoch_metrics,
             "epoch_history_count": service.epoch_history_count,
             "metadata": service.run_metadata,
             "vram_decisions": service.vram_decisions[-1] if service.vram_decisions else None,
+            "train_size": service.train_size,
+            "test_size": service.test_size,
+            "num_rounds": service.num_rounds,
+            "use_gpu_sampling": service.use_gpu_sampling,
         },
         "diff": diff,
     }
@@ -176,6 +230,9 @@ def build_dashboard_record(case: str, summary: Dict[str, Any]) -> Dict[str, Any]
     legacy_loss = legacy_train.get("loss")
     service_metrics = service_run.get("final_epoch_metrics") or {}
     service_loss = service_metrics.get("loss_estimate")
+    service_metadata = service_run.get("metadata") or {}
+    final_vram = service_run.get("vram_decisions") or {}
+    vram_telemetry = final_vram.get("telemetry") if isinstance(final_vram, dict) else {}
 
     record = {
         "case": case,
@@ -189,6 +246,14 @@ def build_dashboard_record(case: str, summary: Dict[str, Any]) -> Dict[str, Any]
         "legacy_record_count": diff.get("legacy_records"),
         "service_epoch_history": diff.get("service_epoch_history"),
         "service_vram_status": diff.get("service_vram_status"),
+        "train_size": service_run.get("train_size"),
+        "test_size": service_run.get("test_size"),
+        "num_rounds": service_run.get("num_rounds"),
+        "use_gpu_sampling": service_run.get("use_gpu_sampling"),
+        "service_vram_requested_mib": vram_telemetry.get("requested_mib") if isinstance(vram_telemetry, dict) else None,
+        "service_vram_free_mib": vram_telemetry.get("free_mib") if isinstance(vram_telemetry, dict) else None,
+        "service_vram_chunk_size": final_vram.get("chunk_size") if isinstance(final_vram, dict) else None,
+        "service_metadata_context": service_metadata.get("context") if isinstance(service_metadata, dict) else None,
     }
     return record
 
@@ -233,23 +298,31 @@ def update_dashboard_store(
     if dashboard_markdown is not None:
         dashboard_markdown.parent.mkdir(parents=True, exist_ok=True)
         lines = [
-            "| Case | Legacy Final Epoch | Service Epochs | Train Loss (legacy) | Loss Estimate (service) | ΔLoss |",
-            "|------|--------------------|----------------|----------------------|-------------------------|-------|",
+            "| Case | Legacy Final Epoch | Service Epochs | Train Size | GPU Sampling | Train Loss (legacy) | Loss Estimate (service) | ΔLoss | VRAM Status | VRAM Requested (MiB) |",
+            "|------|--------------------|----------------|-----------|--------------|----------------------|-------------------------|-------|-------------|----------------------|",
         ]
         for case_name, case_data in sorted_cases.items():
             legacy_epoch = case_data.get("legacy_final_epoch")
             service_epoch = case_data.get("service_epochs_completed")
+            train_size = case_data.get("train_size")
+            use_gpu = case_data.get("use_gpu_sampling")
             legacy_loss = case_data.get("legacy_train_loss")
             service_loss = case_data.get("service_loss_estimate")
             delta = case_data.get("train_loss_delta")
+            vram_status = case_data.get("service_vram_status")
+            vram_requested = case_data.get("service_vram_requested_mib")
             lines.append(
-                "| {case} | {legacy_epoch} | {service_epoch} | {legacy_loss} | {service_loss} | {delta} |".format(
+                "| {case} | {legacy_epoch} | {service_epoch} | {train_size} | {use_gpu} | {legacy_loss} | {service_loss} | {delta} | {vram_status} | {vram_requested} |".format(
                     case=case_name,
                     legacy_epoch=_format_value(legacy_epoch),
                     service_epoch=_format_value(service_epoch),
+                    train_size=_format_value(train_size),
+                    use_gpu=_format_bool(use_gpu),
                     legacy_loss=_format_float(legacy_loss),
                     service_loss=_format_float(service_loss),
                     delta=_format_float(delta),
+                    vram_status=_format_value(vram_status),
+                    vram_requested=_format_float(vram_requested),
                 )
             )
         dashboard_markdown.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -267,6 +340,14 @@ def _format_float(value: Any) -> str:
 def _format_value(value: Any) -> str:
     if value is None:
         return "n/a"
+    return str(value)
+
+
+def _format_bool(value: Any) -> str:
+    if value is None:
+        return "n/a"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
     return str(value)
 
 
@@ -295,6 +376,13 @@ def write_output(summary: Dict[str, Any], output_json: Optional[Path], output_ma
         )
         lines.append(
             f"| VRAM Status | n/a | {service_meta.get('vram_decisions', {}).get('status') if service_meta.get('vram_decisions') else service_meta.get('vram_decisions')} |"
+        )
+        legacy_train_size = (legacy_meta.get("metadata") or {}).get("train_size")
+        lines.append(
+            f"| Train Size | {legacy_train_size} | {service_meta.get('train_size')} |"
+        )
+        lines.append(
+            f"| Use GPU Sampling | n/a | {service_meta.get('use_gpu_sampling')} |"
         )
         output_markdown.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
