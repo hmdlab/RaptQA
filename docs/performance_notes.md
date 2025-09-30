@@ -306,8 +306,8 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
 ## Trainer Services Parity Baseline (2025-09-29)
 
 - Generated comparison reports with `python scripts/performance/trainer_parity.py` to align legacy trainer outputs with the services path. Summaries and raw artefacts live under `artifacts/parity/` with per-case subdirectories.
-- **Toy dataset (`config/tests/toy_smoke.toml`)** — legacy final train loss `-0.8145`, services `loss_estimate` `-0.8145` (Δloss `+0.0000`). VRAM guard status `ok`. See `artifacts/parity/toy/summary.json` for the full diff.
-- **RAPT3 tiny smoke (`config/tests/rapt3_tiny_smoke.toml`)** — legacy final train loss `0.2128`, services `loss_estimate` `0.2128` (Δloss `+0.0000`). Services telemetry recorded a `chunked` VRAM decision (`chunk_size=256`). Summary stored at `artifacts/parity/rapt3/summary.json`.
-- Aggregated snapshot for dashboards now lives at `artifacts/parity/dashboard.{json,md}` via the updated parity script (all |Δloss| < 1e-6).
+- **Toy dataset (`config/tests/toy_smoke.toml`)** — legacy final train loss `-0.7669`, services `loss_estimate` `-0.7669` (Δloss `+0.0000`). Telemetry reports train/test sizes `1479/365`, GPU sampling `yes`, VRAM guard `ok`, requested `128 MiB`. Full diff in `artifacts/parity/toy/summary.json`.
+- **RAPT3 tiny smoke (`config/tests/rapt3_tiny_smoke.toml`)** — legacy final train loss `0.1822`, services `loss_estimate` `0.1822` (Δloss `+0.0000`). Telemetry confirms train/test sizes `112 628/12 528`, GPU sampling `yes`, VRAM guard `chunked` with `chunk_size=256` and requested `128 MiB`. Summary stored at `artifacts/parity/rapt3/summary.json`.
+- Aggregated snapshot for dashboards now lives at `artifacts/parity/dashboard.{json,md}` via the updated parity script; table columns now include train size, GPU sampling flag, and VRAM request metrics (all |Δloss| < 1e-6).
 - With loss parity confirmed, next follow-up is to port gradient updates into the modular main loop so we can remove the legacy runner shim before flipping the feature flag default.
 - As of 2025-09-29, `MainLoopService` invokes `Trainer.run_with_services`, so parity artefacts reflect the modular training path end-to-end (no legacy bridge).

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2025-09-29T06:21:52.384093+00:00",
+  "timestamp": "2025-09-30T02:03:10.000464+00:00",
   "device": "cpu",
   "command": [
     "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/selex_rbm/cli/train.py",
@@ -7,12 +7,12 @@
     "config/tests/rapt3_tiny_smoke.toml",
     "--device",
     "cpu",
-    "--no-trainer-services"
+    "--trainer-services"
   ],
   "python_version": "3.11.3 (main, Jul 25 2025, 14:49:05) [GCC 13.3.0]",
   "torch_version": "2.7.1+cu126",
   "config_input_path": "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/config/tests/rapt3_tiny_smoke.toml",
   "working_directory": "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM",
-  "git_revision": "d0a57266c537a1ae2b999443ab52fa1bc05c6f78",
+  "git_revision": "21a35b640399caabc4583ed699dfe3b47662e14e",
   "git_dirty": true
 }

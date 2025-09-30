@@ -4,19 +4,19 @@
     "final_epoch": 1,
     "final_metrics": {
       "train": {
-        "loss": 0.21284972769873484,
-        "recon": 56.5334360829423,
-        "pseudo_likelihood": 1.362265786061809
+        "loss": 0.18219755430306708,
+        "recon": 56.48987894215638,
+        "pseudo_likelihood": 1.3643431215437394
       },
       "test": {
-        "loss": 0.37151260673999786,
-        "recon": 56.19564842454941,
-        "pseudo_likelihood": 1.3570282411660177
+        "loss": 0.34074413031339645,
+        "recon": 56.189703962483115,
+        "pseudo_likelihood": 1.3590869503294336
       }
     },
-    "record_count": 12,
+    "record_count": 36,
     "metadata": {
-      "timestamp": "2025-09-29T06:21:52.384093+00:00",
+      "timestamp": "2025-09-30T02:03:10.000464+00:00",
       "device": "cpu",
       "command": [
         "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/selex_rbm/cli/train.py",
@@ -24,29 +24,30 @@
         "config/tests/rapt3_tiny_smoke.toml",
         "--device",
         "cpu",
-        "--no-trainer-services"
+        "--trainer-services"
       ],
       "python_version": "3.11.3 (main, Jul 25 2025, 14:49:05) [GCC 13.3.0]",
       "torch_version": "2.7.1+cu126",
       "config_input_path": "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM/config/tests/rapt3_tiny_smoke.toml",
       "working_directory": "/home/uno/Work/AIST-RNA-annealer/250920_SELEX_RBM",
-      "git_revision": "d0a57266c537a1ae2b999443ab52fa1bc05c6f78",
+      "git_revision": "21a35b640399caabc4583ed699dfe3b47662e14e",
       "git_dirty": true
     }
   },
   "service_run": {
     "path": "artifacts/parity/rapt3/service",
+    "telemetry_root": "artifacts/parity/rapt3/service",
     "epochs_requested": 2,
     "epochs_completed": 2,
     "final_epoch_metrics": {
       "epoch_index": 1,
-      "loss_estimate": 0.21284972769873484,
-      "train_loss": 0.21284972769873484,
-      "train_recon": 56.5334360829423,
-      "train_pseudo_likelihood": 1.362265786061809,
-      "test_loss": 0.37151260673999786,
-      "test_recon": 56.19564842454941,
-      "test_pseudo_likelihood": 1.3570282411660177
+      "loss_estimate": 0.18219755430306708,
+      "train_loss": 0.18219755430306708,
+      "train_recon": 56.48987894215638,
+      "train_pseudo_likelihood": 1.3643431215437394,
+      "test_loss": 0.34074413031339645,
+      "test_recon": 56.189703962483115,
+      "test_pseudo_likelihood": 1.3590869503294336
     },
     "epoch_history_count": 2,
     "metadata": {
@@ -73,13 +74,17 @@
         "meta_stage": "dataset_counts_global",
         "chunk_size": 256
       },
-      "timestamp": "2025-09-29T06:46:54.473048+00:00"
-    }
+      "timestamp": "2025-09-30T02:09:44.621854+00:00"
+    },
+    "train_size": 112628,
+    "test_size": 12528,
+    "num_rounds": 4,
+    "use_gpu_sampling": true
   },
   "diff": {
     "epoch_gap": -1,
     "train_loss_delta": 0.0,
-    "legacy_records": 12,
+    "legacy_records": 36,
     "service_epoch_history": 2,
     "service_vram_status": "chunked"
   }
