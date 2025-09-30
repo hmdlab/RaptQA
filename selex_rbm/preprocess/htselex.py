@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List
 
+import importlib
+import warnings
+
 
 @dataclass
 class HtSelexExtractorConfig:
@@ -44,7 +47,9 @@ def load_extractor_config(path: str | Path) -> HtSelexExtractorConfig:
 
 @contextmanager
 def _patched_legacy_config(config: HtSelexExtractorConfig):
-    from selex_rbm.legacy import fastq_htselex_dataset_extractor as legacy
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        legacy = importlib.import_module("selex_rbm.legacy.fastq_htselex_dataset_extractor")
 
     attributes = {
         "FORWARD_PRIMER": config.forward_primer,
