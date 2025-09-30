@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
 
@@ -38,12 +39,22 @@ class DiagnosticsService:
         dataset_artifacts: DatasetArtifacts,
         sampler_artifacts: SamplerArtifacts,
     ) -> None:
+        sampler_meta = {
+            "use_gpu_sampling": bool(getattr(sampler_artifacts, "use_gpu_sampling", False)),
+            "subset_recycling": bool(getattr(sampler_artifacts, "subset_recycling", False)),
+            "fallback_reason": getattr(
+                getattr(sampler_artifacts, "sampling_resources", None),
+                "fallback_reason",
+                None,
+            ),
+        }
+
         self.run_metadata = {
             "context": run_context.snapshot(),
             "train_size": len(dataset_artifacts.train_indices),
             "test_size": len(dataset_artifacts.test_indices),
             "num_rounds": len(dataset_artifacts.round_list),
-            "use_gpu_sampling": bool(getattr(sampler_artifacts, "use_gpu_sampling", False)),
+            "sampler": sampler_meta,
         }
         self.epoch_history.clear()
         self.vram_history.clear()
@@ -85,7 +96,24 @@ class DiagnosticsService:
                 fp.write("\n")
 
     def finish_run(self, summary: Dict[str, Any]) -> None:
-        self.last_summary = dict(summary)
+        summary_payload = dict(summary)
+        if self.vram_history:
+            status_counter = Counter(dec.status for dec in self.vram_history)
+            last_decision = self.vram_history[-1]
+            summary_payload.setdefault("vram", {})
+            summary_payload["vram"].update(
+                {
+                    "total": len(self.vram_history),
+                    "status_counts": dict(status_counter),
+                    "last": {
+                        "status": last_decision.status,
+                        "chunk_size": last_decision.chunk_size,
+                        "reason": last_decision.reason,
+                    },
+                }
+            )
+        summary_payload.setdefault("sampler", self.run_metadata.get("sampler"))
+        self.last_summary = summary_payload
         if self.output_dir:
             telemetry_dir = self.output_dir / "telemetry"
             telemetry_dir.mkdir(parents=True, exist_ok=True)

@@ -30,7 +30,11 @@ def test_diagnostics_persists_run_metadata_epoch_summary(tmp_path: Path) -> None
         test_indices=[2],
         round_list=[6, 7, 8],
     )
-    sampler_artifacts = SimpleNamespace(use_gpu_sampling=False)
+    sampler_artifacts = SimpleNamespace(
+        use_gpu_sampling=False,
+        subset_recycling=True,
+        sampling_resources=SimpleNamespace(fallback_reason="cpu-fallback"),
+    )
 
     service.start_run(run_ctx, dataset_artifacts, sampler_artifacts)
     service.log_epoch(0, {"loss_estimate": 0.1})
@@ -50,6 +54,8 @@ def test_diagnostics_persists_run_metadata_epoch_summary(tmp_path: Path) -> None
     run_metadata = json.loads((telemetry_dir / "run_metadata.json").read_text(encoding="utf-8"))
     assert run_metadata["train_size"] == 2
     assert run_metadata["context"]["device"] == "cpu"
+    assert run_metadata["sampler"]["subset_recycling"] is True
+    assert run_metadata["sampler"]["fallback_reason"] == "cpu-fallback"
 
     epoch_history_path = telemetry_dir / "epoch_history.jsonl"
     assert epoch_history_path.exists()
@@ -63,3 +69,7 @@ def test_diagnostics_persists_run_metadata_epoch_summary(tmp_path: Path) -> None
 
     summary_payload = json.loads((telemetry_dir / "summary.json").read_text(encoding="utf-8"))
     assert summary_payload["epochs_completed"] == 1
+    assert summary_payload["sampler"]["use_gpu_sampling"] is False
+    assert summary_payload["vram"]["total"] == 1
+    assert summary_payload["vram"]["status_counts"] == {"ok": 1}
+    assert summary_payload["vram"]["last"]["status"] == "ok"
