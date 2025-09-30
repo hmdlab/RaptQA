@@ -27,13 +27,34 @@ def _normalise_marker(marker: str) -> str:
     return marker.upper().replace("T", "U")
 
 
+def _open_fastq(path: Path):
+    if str(path).endswith((".gz", ".gzip")):
+        import gzip
+
+        return gzip.open(path, "rt", encoding="utf-8")
+    return path.open("r", encoding="utf-8")
+
+
+def _csv_filename(path: Path) -> str:
+    name = path.name
+    if name.endswith(".fastq.gz"):
+        return name[: -len(".fastq.gz")] + ".csv"
+    if name.endswith(".fq.gz"):
+        return name[: -len(".fq.gz")] + ".csv"
+    if name.endswith(".fastq"):
+        return name[: -len(".fastq")] + ".csv"
+    if name.endswith(".fq"):
+        return name[: -len(".fq")] + ".csv"
+    return path.stem + ".csv"
+
+
 def parse_fastq(path: Path, prefix: str, suffix: str) -> Counter[str]:
     """Aggregate random-region counts from a FASTQ file."""
 
     counter: Counter[str] = Counter()
     prefix_norm = _normalise_marker(prefix)
     suffix_norm = _normalise_marker(suffix)
-    with path.open("r", encoding="utf-8") as handle:
+    with _open_fastq(path) as handle:
         while True:
             header = handle.readline()
             if not header:
@@ -96,7 +117,8 @@ def batch_fastq_to_csv(
     output_root.mkdir(parents=True, exist_ok=True)
 
     written: List[Path] = []
-    for fastq_path in sorted(src.glob("*.fastq")):
-        out_path = output_root / fastq_path.with_suffix(".csv").name
+    fastq_files = sorted(src.glob("*.fastq")) + sorted(src.glob("*.fastq.gz"))
+    for fastq_path in fastq_files:
+        out_path = output_root / _csv_filename(fastq_path)
         written.append(fastq_to_csv(fastq_path, prefix=prefix, suffix=suffix, output_path=out_path))
     return written
