@@ -344,7 +344,7 @@ def plot_round_wise_metrics_history(
     epochs_sorted = sorted(
         set(round_recon_history_train.keys()) | set(round_recon_history_test.keys())
     )
-    tab_cmap = cm.get_cmap("tab10")
+    tab_cmap = matplotlib.colormaps.get("tab10")
     colors = getattr(tab_cmap, "colors", None)
     if colors is None:
         colors = tuple(tab_cmap(i) for i in np.linspace(0, 1, len(round_list) or 1))

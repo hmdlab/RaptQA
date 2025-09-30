@@ -249,7 +249,7 @@ def _novelty_scores(
 def _plot_energy_histogram(df: pd.DataFrame, output_path: Path) -> None:
     plt.figure(figsize=(8, 5))
     categories = df["category"].unique()
-    cmap = plt.get_cmap("tab10")
+    cmap = matplotlib.colormaps.get("tab10")
     colors = cmap(np.linspace(0, 1, len(categories)))
     for color, cat in zip(colors, categories):
         subset = df[df["category"] == cat]
