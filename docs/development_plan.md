@@ -59,6 +59,7 @@ Deliver a modular, well-tested SELEX RBM toolkit where training, evaluation, sam
 | --- | --- | --- |
 | 2025-10-01 | Verified archive references (`docs/archive/v0.3.0/*`) remain available after plan simplification and noted their scope for future context lookups. | Documentation review only. |
 | 2025-10-01 | Eliminated seaborn clustering warnings by precomputing linkage from Levenshtein distances and added regression coverage for the diversity heatmap path. | `PYTHONPATH=. pytest tests/test_diversity.py -q` |
+| 2025-10-01 | Updated HT-SELEX extractor wrapper to return all newly created artefacts via filesystem diffing for reliability. | `PYTHONPATH=. pytest tests/test_preprocess_htselex.py -q` |
 | 2025-10-01 | Reorganised development plan for clarity; archived historical content to keep active objectives visible. | Documentation update only. |
 | 2025-10-01 | Removed Matplotlib 3.7 colormap API deprecations across plotting modules, audited repository for legacy colormap calls, and verified diversity/plotting suites remain stable. | `PYTHONPATH=. pytest tests/test_plots.py tests/test_qubo_metrics.py -q`; `PYTHONPATH=. pytest tests/test_diversity.py -q` |
 | 2025-09-30 | Rebaselined repository after VRAM guard fix by executing the full CPU pytest suite; suite passed without regressions and baseline warnings unchanged. | `PYTHONPATH=. pytest -q` (181 passed, 11 warnings, ~3m30s) |

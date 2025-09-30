@@ -90,6 +90,8 @@ def extract_htselex_dataset(config: HtSelexExtractorConfig) -> List[Path]:
     if not data_dir.exists():
         raise FileNotFoundError(f"Data directory does not exist: {data_dir}")
 
+    before_snapshot = _collect_tree_snapshot(data_dir)
+
     with _patched_legacy_config(config) as legacy:
         try:
             legacy.main()
@@ -99,12 +101,11 @@ def extract_htselex_dataset(config: HtSelexExtractorConfig) -> List[Path]:
                     f"Legacy extractor exited with status {exc.code}. Check inputs."
                 ) from exc
 
-    # Collect artefacts produced by the legacy routine.
-    artefact_paths = []
-    for path in data_dir.rglob("*"):
-        if path.is_file() and path.parent == data_dir:
-            artefact_paths.append(path)
-    return sorted(artefact_paths)
+    after_snapshot = _collect_tree_snapshot(data_dir)
+    changed_paths = [path for path in _diff_snapshots(before_snapshot, after_snapshot) if path.is_file()]
+    if not changed_paths:
+        changed_paths = [path for path in data_dir.iterdir() if path.is_file()]
+    return sorted(changed_paths)
 
 
 __all__ = [
