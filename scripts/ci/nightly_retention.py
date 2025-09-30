@@ -1,0 +1,120 @@
+"""Utility to audit and prune nightly CPU regression artefacts."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Iterable, List
+
+
+DATE_FORMAT = "%Y%m%d"
+
+
+def _iter_nightly_dirs(root: Path) -> Iterable[Path]:
+    if not root.exists():
+        return []
+    return (child for child in root.iterdir() if child.is_dir())
+
+
+def _parse_date(name: str) -> datetime | None:
+    try:
+        return datetime.strptime(name, DATE_FORMAT)
+    except ValueError:
+        return None
+
+
+def collect_expired(root: Path, *, retention_days: int, today: datetime | None = None) -> List[Path]:
+    if retention_days <= 0:
+        raise ValueError("retention_days must be positive")
+
+    today = today or datetime.utcnow()
+    threshold = today - timedelta(days=retention_days)
+    expired: List[Path] = []
+    for directory in _iter_nightly_dirs(root):
+        name = directory.name
+        parsed = _parse_date(name.split("_", 1)[0])
+        if parsed is None:
+            continue
+        if parsed < threshold:
+            expired.append(directory)
+    expired.sort()
+    return expired
+
+
+def _delete_directories(paths: Iterable[Path]) -> None:
+    for path in paths:
+        if path.is_dir():
+            for child in path.rglob("*"):
+                if child.is_file() or child.is_symlink():
+                    child.unlink(missing_ok=True)
+            for child in sorted(path.glob("**/*"), reverse=True):
+                if child.is_dir():
+                    child.rmdir()
+            path.rmdir()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Audit/prune nightly artefact retention")
+    parser.add_argument(
+        "root",
+        nargs="?",
+        default="artifacts/nightly",
+        help="Path to nightly artefacts root (default: artifacts/nightly)",
+    )
+    parser.add_argument(
+        "--retention-days",
+        type=int,
+        default=14,
+        help="Number of days to retain nightly directories (default: 14)",
+    )
+    parser.add_argument("--apply", action="store_true", help="Delete expired directories")
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit JSON summary instead of human-readable output",
+    )
+
+    args = parser.parse_args(argv)
+    root = Path(args.root)
+
+    try:
+        expired = collect_expired(root, retention_days=args.retention_days)
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    if args.apply:
+        _delete_directories(expired)
+
+    summary = {
+        "root": str(root),
+        "retention_days": args.retention_days,
+        "deleted": [str(path) for path in expired] if args.apply else [],
+        "candidates": [str(path) for path in expired],
+        "apply": args.apply,
+    }
+
+    if args.json:
+        json.dump(summary, sys.stdout)
+        sys.stdout.write("\n")
+    else:
+        if not root.exists():
+            print(f"[WARN] Nightly artefact root not found: {root}")
+        if expired:
+            action = "Deleted" if args.apply else "Expired"
+            for path in expired:
+                print(f"{action}: {path}")
+        else:
+            print("No expired nightly artefacts found.")
+
+        if not args.apply and expired:
+            print("--apply to remove the above directories.")
+
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
+

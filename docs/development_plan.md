@@ -32,7 +32,7 @@ Deliver a modular, well-tested SELEX RBM toolkit where training, evaluation, sam
 ## Execution Checklist (Next 2 Weeks)
 1. **Telemetry & Artefacts**
    - Review GPU smoke deltas (≤±10 % thresholds) and escalate anomalies.
-   - Confirm `artifacts/nightly/YYYYMMDD/` retention; document findings.
+   - Confirm `artifacts/nightly/YYYYMMDD/` retention; document findings (use `python scripts/ci/nightly_retention.py --retention-days 14` for audits).
 2. **Trainer Services**
    - Land loss-parity assertions in CI.
    - Extend diagnostics JSONL schema to expose VRAM decisions + sampler metadata.
