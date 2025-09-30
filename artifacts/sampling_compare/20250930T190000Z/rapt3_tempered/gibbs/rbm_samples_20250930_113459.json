@@ -1,0 +1,15 @@
+{
+  "timestamp": "2025-09-30T11:34:59",
+  "checkpoint": "data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE100000_epG_10000_cdPre2_epMain200000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/checkpoint_epoch_199999.pth",
+  "checkpoint_type": "MultiTemperatureRBM",
+  "round_num": 6,
+  "beta_index": 3,
+  "num_samples": 50000,
+  "top_x": 1000,
+  "top_y": 10,
+  "burn_in": 200,
+  "ignore_g": false,
+  "csv": "rbm_samples_20250930_113459.csv",
+  "round_csv": "RAPT3-6R_Result_Counts.csv",
+  "sampler_mode": "gibbs"
+}

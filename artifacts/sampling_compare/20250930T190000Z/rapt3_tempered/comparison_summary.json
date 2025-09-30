@@ -1,0 +1,809 @@
+{
+  "top_x": 200,
+  "gibbs_csv": "artifacts/sampling_compare/20250930T190000Z/rapt3_tempered/gibbs/rbm_samples_20250930_113459.csv",
+  "annealing_csv": "artifacts/sampling_compare/20250930T190000Z/rapt3_tempered/annealing/rbm_samples_20250930_113510.csv",
+  "overlap_count": 129,
+  "overlap_ratio": 0.645,
+  "gibbs_unique": 71,
+  "annealing_unique": 71,
+  "mean_count_delta": -12.2015503875969,
+  "mean_abs_count_delta": 17.24031007751938,
+  "gibbs_total_count": 3411,
+  "annealing_total_count": 5631,
+  "intersection_details": {
+    "AAGCCUACGCCAAAUCUCGCCCGGCCUGGCCACUGACACG": {
+      "gibbs": 16,
+      "annealing": 11,
+      "delta": 5
+    },
+    "UGCGCACCGAGAACUACGUAACUUUUUCCCUACCUGGACU": {
+      "gibbs": 10,
+      "annealing": 31,
+      "delta": -21
+    },
+    "UCCGAACUUUAGCACAUUACGCGAAAAUGCUCUACCCGCC": {
+      "gibbs": 25,
+      "annealing": 21,
+      "delta": 4
+    },
+    "AUGCUACGCAAAACAGGCCCCUGCCUGCAUCAGUACCACG": {
+      "gibbs": 34,
+      "annealing": 23,
+      "delta": 11
+    },
+    "AGUGUUUACGCCAAAAACUAUCCCGGCCUACACUCCGAUG": {
+      "gibbs": 18,
+      "annealing": 28,
+      "delta": -10
+    },
+    "UGAACUCUACAGGCCUACGCACCUAACGUGCCUGGCGAUU": {
+      "gibbs": 35,
+      "annealing": 78,
+      "delta": -43
+    },
+    "UACUGACCGACUAGCACAUUACGCGAAAACCGACCCCGCC": {
+      "gibbs": 14,
+      "annealing": 11,
+      "delta": 3
+    },
+    "CAGCCGUACGCGAAAUCACCCCCGCCUCGGUCUGCACAAA": {
+      "gibbs": 35,
+      "annealing": 36,
+      "delta": -1
+    },
+    "ACUACGCAAAACGCGUCCCUGCCUGUCUUCCGCCGCUUAA": {
+      "gibbs": 91,
+      "annealing": 107,
+      "delta": -16
+    },
+    "UAACCCAUUGUUACGCCAAAUUCUCUCCGGCCUACAACGA": {
+      "gibbs": 15,
+      "annealing": 22,
+      "delta": -7
+    },
+    "ACACAUAACACGCCUUUGGAGCGAUACCUCCAUCAACGAC": {
+      "gibbs": 14,
+      "annealing": 63,
+      "delta": -49
+    },
+    "CCUCAUACGCCAGAAAUACCCCCGGCCUUGAGGCGGUGUG": {
+      "gibbs": 9,
+      "annealing": 15,
+      "delta": -6
+    },
+    "AUGACGGGAGAAACGCUGGUCGACGCUUAGCCCCGAUAUA": {
+      "gibbs": 8,
+      "annealing": 62,
+      "delta": -54
+    },
+    "AAUAUUACGCCGCGAGCCUAUAUUCCAAGACUCCGCAACA": {
+      "gibbs": 21,
+      "annealing": 14,
+      "delta": 7
+    },
+    "AUUGGUCGUGUGUCAGGCCUAUAACCUGACCUUUCCGUGA": {
+      "gibbs": 23,
+      "annealing": 19,
+      "delta": 4
+    },
+    "CAACCUACGCGAAACACUACCCUCGCCUGGUUGCUCAUGU": {
+      "gibbs": 7,
+      "annealing": 12,
+      "delta": -5
+    },
+    "GAUGUCUGCACUUGCAUACGCCAAUCUCUCAGGCCUUGCU": {
+      "gibbs": 11,
+      "annealing": 35,
+      "delta": -24
+    },
+    "AUUUGUAACAUCUGCAAACUCCAACGGCGCGCCGAGAGCU": {
+      "gibbs": 19,
+      "annealing": 21,
+      "delta": -2
+    },
+    "UCUGCAGCGCCAGUCUACGCAACUUUUAUCCCUGCCUGAC": {
+      "gibbs": 7,
+      "annealing": 17,
+      "delta": -10
+    },
+    "UCGAAACCCUACAACAGCGGAACUGCUUCUCGAUUCAUUG": {
+      "gibbs": 10,
+      "annealing": 31,
+      "delta": -21
+    },
+    "AGGUAACGAGACUACGUAACACUACCCUCUGCCUGUCUCU": {
+      "gibbs": 7,
+      "annealing": 33,
+      "delta": -26
+    },
+    "UCCUUGCCACCGUCUCACAUUACGCUAAAUCUCUCCAGCC": {
+      "gibbs": 38,
+      "annealing": 14,
+      "delta": 24
+    },
+    "UCACGCCAUGCUCUGUGACGCACGCGAUGACGGGAGUAAC": {
+      "gibbs": 43,
+      "annealing": 21,
+      "delta": 22
+    },
+    "CCUUUUACGCCAAAUUUCUUCCGGCCUCUCGGCUCAAAGC": {
+      "gibbs": 6,
+      "annealing": 20,
+      "delta": -14
+    },
+    "UACCUCUCCCAACAGCGGAACUGUUUCUCGGUCCAAAAGG": {
+      "gibbs": 20,
+      "annealing": 16,
+      "delta": 4
+    },
+    "UGGUUGAUUUUGGAAUAUCCUCCUAUAUAAUUGCAUUGCA": {
+      "gibbs": 6,
+      "annealing": 23,
+      "delta": -17
+    },
+    "CCAUCCCUCAUCGCACACACGGAUGACGGGAGAAACAAGG": {
+      "gibbs": 7,
+      "annealing": 16,
+      "delta": -9
+    },
+    "UCUAACUCCGUACCCCAGCGCACGCGACGACGGGAGUAAC": {
+      "gibbs": 29,
+      "annealing": 11,
+      "delta": 18
+    },
+    "UACCUGUCUUGCCUCAUUACGCGAAAAGUCUCACCCCGCC": {
+      "gibbs": 35,
+      "annealing": 47,
+      "delta": -12
+    },
+    "AACUACGCGUAAAUUAUACCCCGCCUGUUUUUCUCACCGC": {
+      "gibbs": 23,
+      "annealing": 19,
+      "delta": 4
+    },
+    "UCCUACGCAAAAUUCCUUCCCCUGCCUGGAUUUCUAGCUA": {
+      "gibbs": 31,
+      "annealing": 43,
+      "delta": -12
+    },
+    "GUACCACAUACGCCAAAAUCUCCCGGCCUUGUGAGACGAA": {
+      "gibbs": 12,
+      "annealing": 17,
+      "delta": -5
+    },
+    "UUGCCACCCUAGCGAUACAUUACGCUAACUUCUUCCAGCC": {
+      "gibbs": 8,
+      "annealing": 23,
+      "delta": -15
+    },
+    "GAAGACUAGCGCACACAACGGAUGACGGGAGAAACAAUGA": {
+      "gibbs": 18,
+      "annealing": 17,
+      "delta": 1
+    },
+    "AUCGCCAUCGGUUCUUACGUGACUCAGCACCCACCUAGAA": {
+      "gibbs": 9,
+      "annealing": 31,
+      "delta": -22
+    },
+    "CCGUUACGCGUAACCUCAACCCCGCCUACGGCGAGUCUUU": {
+      "gibbs": 13,
+      "annealing": 19,
+      "delta": -6
+    },
+    "GCACUACGCCAAGCGCCUCCCGGCCUGUGCCUUUCAGCAG": {
+      "gibbs": 34,
+      "annealing": 60,
+      "delta": -26
+    },
+    "GUACUACGCCACAACGAACCCCGGCCUGUACCUUUCCGUA": {
+      "gibbs": 55,
+      "annealing": 44,
+      "delta": 11
+    },
+    "AUACCACAUGACGACCUACGCCACUGUUCUUCCGGCCUGG": {
+      "gibbs": 33,
+      "annealing": 36,
+      "delta": -3
+    },
+    "UCCGCACAGUCCCGCCUAGCAACACGCUUACGCGAAACCA": {
+      "gibbs": 28,
+      "annealing": 60,
+      "delta": -32
+    },
+    "UAAGACGCACCAUAACUACGCAAGAGUUCUCUCUGCCUGA": {
+      "gibbs": 24,
+      "annealing": 19,
+      "delta": 5
+    },
+    "CGGAACGCUACGCAAAACAUUUCCCCUGCCUGUGUUUCUA": {
+      "gibbs": 30,
+      "annealing": 27,
+      "delta": 3
+    },
+    "UUCCCUUAGCACUUAGUACGCUAAAGAACAUCCCAGCCUC": {
+      "gibbs": 13,
+      "annealing": 14,
+      "delta": -1
+    },
+    "ACUACCAUAGCACAUGCUACGCGACAAAUCCCUCCGCCUG": {
+      "gibbs": 9,
+      "annealing": 37,
+      "delta": -28
+    },
+    "UAGACUACGCAAAACAUACCCCUGCCUGUCGAAUCGCAGA": {
+      "gibbs": 17,
+      "annealing": 29,
+      "delta": -12
+    },
+    "UAGGCUAGCUACGGCAACUCUCCUCGCCCUGCUCGCCCUG": {
+      "gibbs": 25,
+      "annealing": 50,
+      "delta": -25
+    },
+    "AAAGCAGAAGUCUACGCAACAGUUUCCCUGCCUGACUCAA": {
+      "gibbs": 16,
+      "annealing": 31,
+      "delta": -15
+    },
+    "GUACGCUAAAUUCGUCCCAGCCUCUUUCUGGUGCACGCGC": {
+      "gibbs": 13,
+      "annealing": 55,
+      "delta": -42
+    },
+    "ACACAUAACACGCCUUUGGAGCGAUACCUCCAUCAACGAU": {
+      "gibbs": 5,
+      "annealing": 13,
+      "delta": -8
+    },
+    "UUUACGUACGCAAAAAGUCCGCCCUGCCUCGUAACUCUCC": {
+      "gibbs": 8,
+      "annealing": 16,
+      "delta": -8
+    },
+    "ACGCUGUUAGAUACGCCAAAAUUGUCCCCGGCCUUCGUUA": {
+      "gibbs": 16,
+      "annealing": 22,
+      "delta": -6
+    },
+    "UCCGUCUACGCAAAUCUCACCUGCCUGACGGGCCACGCUU": {
+      "gibbs": 12,
+      "annealing": 14,
+      "delta": -2
+    },
+    "GCAAUCCUGCACGUACUACGCGAAAACUGUCCCCCGCCUG": {
+      "gibbs": 46,
+      "annealing": 46,
+      "delta": 0
+    },
+    "GACUACGCGAAACUUACUCCCCCCGCCUGUCCUUAAACUU": {
+      "gibbs": 28,
+      "annealing": 38,
+      "delta": -10
+    },
+    "CUCGCGGUACGCUAUCAUCAUGACGCCUCCGCGAGUCAUG": {
+      "gibbs": 23,
+      "annealing": 64,
+      "delta": -41
+    },
+    "CGCCUUCUACGCCACUUAGUUGUCCGGCCUGAAGCGCGAA": {
+      "gibbs": 14,
+      "annealing": 32,
+      "delta": -18
+    },
+    "CACUGACCGACUAGCACAUUACGCGAAAACCGACCCCGCC": {
+      "gibbs": 28,
+      "annealing": 25,
+      "delta": 3
+    },
+    "UUCAUUAGCGCAGCCCCGCCUGCAGAAAGCUACGCGAAAA": {
+      "gibbs": 44,
+      "annealing": 99,
+      "delta": -55
+    },
+    "UCUUCGAGCACCAGCUACGCUAAAUAGUCUCCAGCCUGCU": {
+      "gibbs": 11,
+      "annealing": 73,
+      "delta": -62
+    },
+    "GUAUCGCGAACAACAUAAUCCACCGGGUGAGCCGGCCUUU": {
+      "gibbs": 38,
+      "annealing": 24,
+      "delta": 14
+    },
+    "GAAAGCCGCUGCGUACGUCAGAUUUCUUCCCGACCUCGCA": {
+      "gibbs": 15,
+      "annealing": 35,
+      "delta": -20
+    },
+    "CAGCGGACUACGCAGUCGCAUAUGCAGCCUGUCCGCCGGA": {
+      "gibbs": 37,
+      "annealing": 42,
+      "delta": -5
+    },
+    "AGUACGUAAAAAGCGUUCAACCUACCUCUCUUCGCACCAU": {
+      "gibbs": 9,
+      "annealing": 28,
+      "delta": -19
+    },
+    "ACAGAUAACGGGAGCAACGUAGUCUUCGCCAACCUUACGC": {
+      "gibbs": 18,
+      "annealing": 26,
+      "delta": -8
+    },
+    "UAAGCACCACGCCUACGCGACGGUUCUUUCCGCCUGGCUA": {
+      "gibbs": 8,
+      "annealing": 70,
+      "delta": -62
+    },
+    "AAGCUUACGCAAAAACCAAACCCUGCCUAGCUCAUGUCAU": {
+      "gibbs": 15,
+      "annealing": 23,
+      "delta": -8
+    },
+    "CCCUCAGCCUACGCAAAACGUAUAUCCCUGCCUGGCUAGC": {
+      "gibbs": 19,
+      "annealing": 26,
+      "delta": -7
+    },
+    "UUACCAGGUCUUGCACAUUACGCGACAACCAAGCCCCGCC": {
+      "gibbs": 14,
+      "annealing": 23,
+      "delta": -9
+    },
+    "CCCCGAUCACUAACUUACGCAACUUCUCGUCCUGCCUAGA": {
+      "gibbs": 27,
+      "annealing": 11,
+      "delta": 16
+    },
+    "UCCAUACGCGACACGCAACCCCCGCCUUGGGCUAAAUGAC": {
+      "gibbs": 6,
+      "annealing": 17,
+      "delta": -11
+    },
+    "UCCGCUCUGAGCGCGCAUUACGCAACGUACCCUUCCUGCC": {
+      "gibbs": 7,
+      "annealing": 16,
+      "delta": -9
+    },
+    "UGUCAUUACGUAAAAAGCCGCAUUUCGCUAUAAUGCUACC": {
+      "gibbs": 11,
+      "annealing": 21,
+      "delta": -10
+    },
+    "CCGGCUACGCUAAACUUCUUCCAGCCUGCCGGGCUGUACG": {
+      "gibbs": 54,
+      "annealing": 34,
+      "delta": 20
+    },
+    "UAGCGACUACGCCAAUCUCUCAGGCCUGUCCAAACCGUGU": {
+      "gibbs": 7,
+      "annealing": 37,
+      "delta": -30
+    },
+    "AAUGGCGGCGACAACCGACUCUUUCCAUGAUUCCACGCAC": {
+      "gibbs": 28,
+      "annealing": 30,
+      "delta": -2
+    },
+    "AACUUCGAUUUGGCCACAUUACGUAACCCGCAUACCUACC": {
+      "gibbs": 21,
+      "annealing": 27,
+      "delta": -6
+    },
+    "UCACACCCUCUAACGCACAUUACGCUAAACCCUCUCAGCC": {
+      "gibbs": 63,
+      "annealing": 18,
+      "delta": 45
+    },
+    "UCGCUCUCUCUGUGCACUUGUUGUUCGUCUCCGUUAAACC": {
+      "gibbs": 35,
+      "annealing": 37,
+      "delta": -2
+    },
+    "UGCACCCUACGCGAAAAUCUGCUCCGCCUGGGUGAUAUCU": {
+      "gibbs": 21,
+      "annealing": 14,
+      "delta": 7
+    },
+    "UAGCUACGCGACCAUUCCCUCCGCCUGCUACGACAUCCAU": {
+      "gibbs": 32,
+      "annealing": 34,
+      "delta": -2
+    },
+    "UCAAUCCUGCACGUACUACGCGAAAACUGUCCCCCGCCUG": {
+      "gibbs": 36,
+      "annealing": 17,
+      "delta": 19
+    },
+    "UCUACUGAGCUUACGCAACCCGUUCUUCCUGCCUAGCAUU": {
+      "gibbs": 5,
+      "annealing": 59,
+      "delta": -54
+    },
+    "UGGAACUACGCGACAAACUUCCCGCCUGUUCCACCUUAUG": {
+      "gibbs": 26,
+      "annealing": 20,
+      "delta": 6
+    },
+    "UCCCAGAUAUUGCACAUUACGCGACAUGCGUUCCCCCGCC": {
+      "gibbs": 7,
+      "annealing": 18,
+      "delta": -11
+    },
+    "AGGAAGCGCCAUUACGUGACAAGACGUCAAGCCGACCACC": {
+      "gibbs": 10,
+      "annealing": 67,
+      "delta": -57
+    },
+    "UCUAGACACUACGCGAAAAGAACCCACGCCUGUGUCUACG": {
+      "gibbs": 5,
+      "annealing": 50,
+      "delta": -45
+    },
+    "GUAUGCCUUUAACUGAAAAGUUACCAACAGCCUUCGUACU": {
+      "gibbs": 27,
+      "annealing": 42,
+      "delta": -15
+    },
+    "CACUAGAAACCACGCCUUUCGCCGGUUGGCGAUCAACGAG": {
+      "gibbs": 5,
+      "annealing": 21,
+      "delta": -16
+    },
+    "CUGUAUCUACGCGACACUGACCCCCGCCUGUACAGCAAGU": {
+      "gibbs": 38,
+      "annealing": 30,
+      "delta": 8
+    },
+    "CGCCUACGCAAAAAGAAUCCCCCUGCCUGGCGCAGUACUC": {
+      "gibbs": 41,
+      "annealing": 28,
+      "delta": 13
+    },
+    "CCCAUACGCGACACGCAACCCCCGCCUUGGGCUAAAUGAC": {
+      "gibbs": 9,
+      "annealing": 18,
+      "delta": -9
+    },
+    "CCCUUGGAUACGCAUUGGCCCUCAGGACCUGCCUUCCAGU": {
+      "gibbs": 17,
+      "annealing": 20,
+      "delta": -3
+    },
+    "AGGCGGUCCAAUUUGUUGCUACGUCUUUUACCUGCAUAUG": {
+      "gibbs": 5,
+      "annealing": 28,
+      "delta": -23
+    },
+    "ACAAAUAUGCAACAUGUUACGCCAAAAGUUCCCCGGCCUA": {
+      "gibbs": 8,
+      "annealing": 16,
+      "delta": -8
+    },
+    "GUAAGCUACGCGCCUCGACUGAUGCGCCUGCUUACCCAUG": {
+      "gibbs": 17,
+      "annealing": 24,
+      "delta": -7
+    },
+    "ACUACGCAGAAGCGUGCCUGUUUGAGCCAGCAGCCUGUCA": {
+      "gibbs": 6,
+      "annealing": 35,
+      "delta": -29
+    },
+    "UCCUUGGAUACGCAUUGGCCCUCAGGACCUGCCUUCCAGU": {
+      "gibbs": 11,
+      "annealing": 15,
+      "delta": -4
+    },
+    "UCUGUCUCACGCUUUCGGAUGCGAGUGUCCACCUUCUAUG": {
+      "gibbs": 43,
+      "annealing": 55,
+      "delta": -12
+    },
+    "AAGCUACGCAACAACACCUUCCCUGCCUGCGUCUUCACAA": {
+      "gibbs": 39,
+      "annealing": 35,
+      "delta": 4
+    },
+    "UGACUACGCCAGAACACCCCCGGCCUGUCACUCCGUGUAU": {
+      "gibbs": 45,
+      "annealing": 56,
+      "delta": -11
+    },
+    "UGCCAUAAGCAUACGCAACAAACUCGCCUGCCUUGCUUAG": {
+      "gibbs": 8,
+      "annealing": 21,
+      "delta": -13
+    },
+    "GCGCUACGCAAAAGUGUCCUCCCUGCCUGUGCCGACAAAG": {
+      "gibbs": 20,
+      "annealing": 20,
+      "delta": 0
+    },
+    "AAGCCACUUAGUCAUACGCCAAUCGUUCUCCGGCCUUGUC": {
+      "gibbs": 15,
+      "annealing": 17,
+      "delta": -2
+    },
+    "GAUACGAAAAAUUCUGCCCCUUCCUUCCUUCGCCCUCACG": {
+      "gibbs": 8,
+      "annealing": 40,
+      "delta": -32
+    },
+    "AGCUACGCCAAAAGACCUCCCGGCCUGCUCACUAUCAUCG": {
+      "gibbs": 6,
+      "annealing": 54,
+      "delta": -48
+    },
+    "UAGCCUACGCAAAAAUCUCGCCUGCCUGGCCCCGUACGCU": {
+      "gibbs": 33,
+      "annealing": 24,
+      "delta": 9
+    },
+    "CUCACGGCCUGACGACGGGAGAAACUGGCCAACGCGCUUU": {
+      "gibbs": 33,
+      "annealing": 125,
+      "delta": -92
+    },
+    "UGUGAAUACGCAACCGCCUCCUCUGCCUUUCACACUGUUG": {
+      "gibbs": 6,
+      "annealing": 37,
+      "delta": -31
+    },
+    "UGAACCUUCUUGCCGUACUACGCAAUUUCUCACCUGCCUG": {
+      "gibbs": 18,
+      "annealing": 27,
+      "delta": -9
+    },
+    "UCGUCAAUAGGCUUGCGACCUGCUCCUGCACACUAGACCG": {
+      "gibbs": 11,
+      "annealing": 16,
+      "delta": -5
+    },
+    "UCGGAAGCGAUCCGAACAUUACGCAAAACACCUCCCUGCC": {
+      "gibbs": 14,
+      "annealing": 25,
+      "delta": -11
+    },
+    "AGAACCUUCUUGCCGUACUACGCAAUUUCUCACCUGCCUG": {
+      "gibbs": 14,
+      "annealing": 14,
+      "delta": 0
+    },
+    "CGCACCCUACGCGAAAAUCUGCUCCGCCUGGGUGAUAUCU": {
+      "gibbs": 19,
+      "annealing": 45,
+      "delta": -26
+    },
+    "AGGUAACGAGACUACGCAACACUACCCUCUGCCUGUCUCU": {
+      "gibbs": 7,
+      "annealing": 27,
+      "delta": -20
+    },
+    "UCAUCCCUCAUCGCACACACGGAUGACGGGAGAAACAAGG": {
+      "gibbs": 6,
+      "annealing": 37,
+      "delta": -31
+    },
+    "AACCCGAGCUACGCACAUUACGUUAAAAAUGACCCCAACC": {
+      "gibbs": 10,
+      "annealing": 26,
+      "delta": -16
+    },
+    "GUAAAGCCUAGCAGCACAUUACGCCACCCAACACCCGGCC": {
+      "gibbs": 12,
+      "annealing": 23,
+      "delta": -11
+    },
+    "UAAGCGCCUACGCAGGCCACAGCCUGGCGCUACGUGUAGU": {
+      "gibbs": 18,
+      "annealing": 80,
+      "delta": -62
+    },
+    "UCGCACAGAAGCUACGCCACUGCCCUCCCGGCCUGUUUCA": {
+      "gibbs": 8,
+      "annealing": 51,
+      "delta": -43
+    },
+    "AGCACUACGCUACAAUCAACCCAGCCUGAGCUCUAGAGGA": {
+      "gibbs": 30,
+      "annealing": 17,
+      "delta": 13
+    },
+    "CCCGUCUACGCAAAUCUCACCUGCCUGACGGGCCACGCUU": {
+      "gibbs": 13,
+      "annealing": 23,
+      "delta": -10
+    },
+    "GUACUACGCCACAACGAACCCCGGCCUGUACCUUUCCGUG": {
+      "gibbs": 34,
+      "annealing": 28,
+      "delta": 6
+    },
+    "CGCUACGCGAAAUUCUCUCCGCCUGCGCAUUCGAAGACCA": {
+      "gibbs": 9,
+      "annealing": 77,
+      "delta": -68
+    },
+    "CCUACGCCAAAUGCUCUCCCGGCCUGGCUUCUCCGCCUAC": {
+      "gibbs": 59,
+      "annealing": 45,
+      "delta": 14
+    },
+    "GUCGCUACGCCACCUUUCUCUCGGCCUGCGACGUUGCAAC": {
+      "gibbs": 18,
+      "annealing": 16,
+      "delta": 2
+    },
+    "UUUCCUUCAGACCCACAUUACGCAGACGCUUUCCGCAGCC": {
+      "gibbs": 27,
+      "annealing": 34,
+      "delta": -7
+    },
+    "UCAAAUAUGCAACAUGUUACGCCAAAAGUUCCCCGGCCUA": {
+      "gibbs": 8,
+      "annealing": 17,
+      "delta": -9
+    },
+    "UCCGUUUAUUCCCCAAGGUGACCGUACGGAGCCCUUUAUG": {
+      "gibbs": 18,
+      "annealing": 50,
+      "delta": -32
+    },
+    "CCGUCAAUAGGCUUGCGACCUGCUCCUGCACACUAGACCG": {
+      "gibbs": 13,
+      "annealing": 19,
+      "delta": -6
+    }
+  },
+  "only_gibbs": {
+    "AAAGACGGUACGCGACUCAACACCCGCCUCCGUCAGGUUU": 7,
+    "UGGAACGCUACGCAAAACAUUUCCCCUGCCUGUGUUUCUA": 19,
+    "UACGACUACUUCGGCACAUUACGCGACGAUCGAACCCGCC": 9,
+    "UUCAUUAGCGCAGCCCCGCCUGCAGAAAGCGACGCGAAAA": 6,
+    "UGGAACUACGCGACAAACUUCCCGCCUGUUCCGCCUUAUG": 6,
+    "GCUGUGUCUACGUCCGGAUUGGGGACCUGCACGGCCCAUG": 13,
+    "ACUAUAUCCGCCGUACUACGCAUCUUUUUCUUCCUGCCUG": 6,
+    "AGUGGCACAUUACGCGACUGCUAAAGGAAUUAAACCCGCC": 5,
+    "UUUCCUUCAGACCCACAUUACGCCGACGCUUUCCGCAGCC": 7,
+    "AGUGCAUACGCCAAAAGUACUUCCGGCCUUGCUAACCUUG": 5,
+    "CCUCCUAGUCCAUUUUGGCGCACGCGAAUACGGGAGACAC": 16,
+    "GUUCAAAUCCCCGCACAUUACGUAACACUCGAACCCUACC": 17,
+    "CAGCGGACUACGCAGUCGCAUAUGCAGCCUGUCCGCCGGG": 5,
+    "CGCAUGAUGAUCAAUUCGGGCAGCGACCGUCGUAUUAAAG": 22,
+    "CAAUUCGUUACGCAUCUUUCUCUCCUGCCUACUUGCUUCG": 11,
+    "AAACCAGGAGGACGCACAUUACGCAAAAAGUAUCCCUGCC": 23,
+    "UUCACGGCCUGACGACGGGAGAAACUGGCCAACGCGCUUU": 10,
+    "AAUGCUAAAAUCCAGCGGCGCACGCGAUGACGGGAGAAAC": 37,
+    "UGCGCACCGAGAACUACGUAACUUUCUCCCUACCUGGACU": 5,
+    "AAUCAGAUACGCAAAAUUGUUCUUCUGCCUUCUGAGCACC": 6,
+    "UUGCUGCAUAACGCUACGUCACUUUUCACCCCGACCUGCU": 12,
+    "AGUGUUUACGCCAGAAACUAUCCCGGCCUACACUCCGAUG": 5,
+    "UCGGCUACGCUAAACUUCUUCCAGCCUGCCGGGCUGUACG": 10,
+    "GAAGACAAGCGCACACAACGGAUGACGGGAGAAACAAUGA": 6,
+    "UUACCACAUGACGACCUACGCCACUGUUCUUCCGGCCUGG": 11,
+    "UAUGAAUGCACCUACCGGCGCACGCGAUAACGGGAGACAC": 5,
+    "GACAUCUACGCAAAAGUGUUCCCCUGCCUGAUGUGACAAA": 22,
+    "UCCUUAACUUCAGCGUACAUUACGCUACAUCUCCCCAGCC": 11,
+    "UUGUAUCUACGCGACACUGACCCCCGCCUGUACAGCAAGU": 7,
+    "UAGCUACGCGACCAUUCCCUCCGCCUGCUACGACAUCAAU": 6,
+    "CAUUCUAUCUUCAGCACAUUACGCGAAAAGCGAACCCGCC": 14,
+    "UCUAACUCUACGCAACUAACUCCCUGCCUGAUUAGACACG": 20,
+    "CUCUAGAAACCACGCCUUUCGCCGGUUGGCGAUCAACGAC": 5,
+    "UAAUUGUACUGCUGCAAAUACUACGCGGACUCGCAGCCUG": 7,
+    "CCGCUCUCUCUGUGCACUUGUUGUUCGUCUCCGUUAAACC": 7,
+    "CAACCUAGAAACUACGUAAACCGUUCUACCUACCUGUUUU": 6,
+    "UGACCGCCCACCACGACGCGCACGCGAUUACGGGAGCAAC": 6,
+    "UAGCGGACUACGCAGUCGCAUAUGCAGCCUGUCCGCCGGA": 10,
+    "GUGCACGGCAAUACGCAUGACGUUCACCCUGCCUUUGCCU": 6,
+    "UCCGUUUAUUCCCCAAGGUGACCGUACGGACCCCUUUAUG": 5,
+    "ACUACGCAAAACGUGUCCCUGCCUGUCUUCCGCCGCUUAA": 7,
+    "CUACCAGGUCUUGCACAUUACGCGACAACCAAGCCCCGCC": 16,
+    "CACGACUACUUCGGCACAUUACGCGACGAUCGAACCCGCC": 9,
+    "UGUACUCUACAGGCCUACGCACCUAACGUGCCUGGCGAUU": 6,
+    "CUCGCGGUACGCUAUCAUCAUCACGCCUCCGCGAGUCAUG": 8,
+    "UCAAGUAUGCAUUACUUACGCCUAAAUCUUCCUGGCCUAG": 7,
+    "GCACACCCUCUAACGCACAUUACGCUAAACCCUCUCAGCC": 25,
+    "UUCAUUAGCGCAGCCCCGCCUGCAGAAGGCUACGCGAAAA": 5,
+    "CACCUCUCCCAACAGCGGAACUGUUUCUCGGUCCAAAAGG": 12,
+    "AGCAAGUACGCGAAAAUCUUCCCCGCCUCUUGUUGGCAUC": 11,
+    "UUAUCACCCCUGCACAUUACGCAAAAGUAUUAUCCCUGCC": 22,
+    "CAUGAAUGCACCUACCGGCGCACGCGAUAACGGGAGACAC": 10,
+    "UAGCCGUACGCGAAAUCACCCCCGCCUCGGUCUGCACAAA": 6,
+    "UCUCCUAGUCCAUUUUGGCGCACGCGAAUACGGGAGACAC": 43,
+    "GAGUCUAUUAAAGCCAUGCACACGCGAAUACGGGAGAAAC": 16,
+    "CCCUACGCAAAAUUCCUUCCCCUGCCUGGAUUUCUAGCUA": 9,
+    "ACCUAGUUCUUGUACAUUACGCGAAAACCAAUUCCCCGCC": 18,
+    "CUGGAUUACGCGAAAAAACUCCUCGCCUAUCGCAGCAAUG": 10,
+    "UGCCUACGCAAAAAGAAUCCCCCUGCCUGGCGCAGUACUC": 5,
+    "UAGCCUACGCCAAAUCUCGCCCGGCCUGGCCACUGACACG": 22,
+    "UCCAUUACGCCAAACUACCCCCCGGCCUAUGGAGCACUUA": 5,
+    "AGCGACUAAACGCAGAGAAAUCGUCUCCCUGAGGUUCCGA": 13,
+    "UCUACGCCAAAUGCUCUCCCGGCCUGGCUUCUCCGCCUAC": 11,
+    "UAAGACUAGCGCACACAACGGAUGACGGGAGAAACAAUGA": 12,
+    "UGCCUUCUACGCCACUUAGUUGUCCGGCCUGAAGCGCGAA": 8,
+    "GUAAAGCCUAGCAGCACAUUACGCCACCCAACCCCCGGCC": 7,
+    "UGCCAAGCCAGGCAGCGUGCAUAAUCCGAGUAGACAUUUU": 9,
+    "AGGAAGCGCUAUUACGUGACAAGACGUCAAGCCGACCACC": 6,
+    "CCGCACAGAAGCUACGCCACUGCCCUCCCGGCCUGUUUCA": 5,
+    "UAGCUCAUAACGACCAAAACGACCCAGCAGUUCCUUUCGU": 8,
+    "UCGUCCGUAGGCUUGGCGACCUGCUCCCACGUCCGAAAUC": 5
+  },
+  "only_annealing": {
+    "UACGCGAAAAGACUCUCUUCCUCUGACGGUCGUCCUACUG": 19,
+    "UAACAUUGCUUACGCGAAACACCCCCCGCCUAGCAACAAG": 18,
+    "CCUCAUCUACGUUGCCCUCAAACCUGAUGGGGUCUCUCUU": 16,
+    "AGGAAGCGCCAUUACGUGACAAAACGUCAAGCCGACCACC": 18,
+    "AAUACCAUAGCACAUGCUACGCGACAAAUCCCUCCGCCUG": 26,
+    "UGUACCUAUCGGUUCAUAUACGUAACAUUCUGCCCUACCU": 17,
+    "UCAGCUAUCACAGGGCACCUUAUCAGCUACUACUACUCUA": 12,
+    "CGUCGGCUACGCGAACUGUUUACCCCGCCUGCCGUAUAAA": 12,
+    "UCACGGACAUUACGCAAAAUUGCUAUGAAGGAUAGCUGCC": 26,
+    "GCUGACGCAACUACUUACGCCACACACUUCCCCGGCCUAG": 24,
+    "UCUCAUCUACGUUGCCCUCAAACCUGAUGGGGUCUCUCUU": 16,
+    "UAAGCACCACGCCUACGCGACGGUUCUUUCCGCCUGGCCA": 13,
+    "AUUGAUACGCUAAACAGCUCUCCAGCCUUCAAUCGGCCGC": 12,
+    "GCUGACAGCAUAGCUACGCGUAAAGUGUCUCUCCGCCUGC": 32,
+    "UCCCCGCCUGAUAAAUAAUAUCUACGCGGAAAUGGAAAAG": 45,
+    "ACCCCUUCGGCCACUUAAUACGUAACAACGAACCUACCUU": 16,
+    "CCAUUACGCCAAAACUCUCCUGGCCUAUGGCUGCAAAACG": 12,
+    "UGCGCCAGUAGCGCCAGGCCGACGAAGUCUGCUGAUCACG": 11,
+    "CCCGGUACGCGAAACUGUUUUCCCCCGCCUCCUGGCUGUU": 13,
+    "GAAACCAUUCUAGCGCCAUUACGCGAAAAACGAGCCCGCC": 11,
+    "UAACCGCCCACCACGACGCGCACGCGAUUACGGGAGCAAC": 12,
+    "UGCCUACGCAACCUAUUUUCCCGGCCUGGCACUGGAUAUC": 13,
+    "GAACCAUGUCCGCCUGCUACGCUAAAUCUCCUCAGCCUGU": 30,
+    "UCGCAUCCGGCCCAUAAUACGUUAAAAGACCUCCAACCUU": 37,
+    "AGCUUGAUUACGCGAAACUAUAACCCCGCCUAUCGAGCCA": 11,
+    "CGGAUACGCUACAACAAGUCCCAGCCUUCCGCUGAACAGA": 27,
+    "CCUCAUCUACGUUGCCCUCCAACCUGAUGGGGUCUCUCUU": 12,
+    "AUCCGAGCUACGCCUAUUCCUUCCCGGCCUGCUCGGCUAG": 12,
+    "UCAGCUAUCACAGGCAACCUUAUCAGCUACUACUACUCUA": 30,
+    "UCAGCUAUCACAGGCCACCUUAUCAGCUACUACUACUCUA": 20,
+    "CCACUUUACGUUACAAUUCCUCCAACCUCUGUGGCCAUUA": 16,
+    "CGAACUAGCUGCUACGCUAACAGCAUCCCAGCCUGCAGUA": 12,
+    "CCCUAUCACGCCCUGCUGUAAACAGCCAAGAUCAAACAGA": 17,
+    "GGCGUACGCAGAUGGUUUUCCCUGCCUCGUCCUACAUAUG": 17,
+    "ACGUUACGCCAAAAGCCUCCCCGGCCUGCGUCCAACCUUG": 29,
+    "UAAAUCAUCCACCAAUAACGGACGACGGGAGAAACAAAGU": 14,
+    "UCGCACAGAAGCUACGCCACUGCCCUCCCGGCCCGUUUCA": 16,
+    "CACUAGAAACCACGCCUUUCGCCGGUUGGCGAUCAACGAC": 19,
+    "GCCUCGCCGGCUUACGCUAAAUGUCCGCCUAGCCUAGCCU": 30,
+    "UCUUUAGAUACGUCCGCAUUCGGAUGGUCUGUCCCGUACA": 21,
+    "GUGGAAUACGUAACUACUGCCCUACCUUUCCACGCGUUCA": 13,
+    "GACCCCUGGUCUGAUAACGGGAGCAACUGGCCAGGACACG": 11,
+    "UGCCUACGCCACCUAUUUUCCCGGCCUGGCACUGGAUAUC": 20,
+    "UCAUACGCGAACAUGUUCGACCCGCCUUGACUUUGACUAG": 28,
+    "UUGCCUAACAGGAGCGCCAUUACGCUAAUUCGACCCAGCC": 22,
+    "UAGCCUUAACUGCUACGCGUAAUUCUCGCCCGCCUGCAGA": 14,
+    "UCGCUUAAAAGUACAUAUUACGCCAAAUUCUCCCGGCCUU": 24,
+    "GAUUACGCAGCACUCCUCUUGCCUAUUCUUCAGUCGUUGC": 19,
+    "CCGUAAAACACUACGCUAAAACCUCUCCCAGCCUGUCUUU": 11,
+    "UCGCACAGAGCACGCCCUUCGAAAUAAUCCGAUCAACGAC": 25,
+    "CGCGCCAGUAGCGCCAGGCCGACGAAGUCUGCUGAUCACG": 14,
+    "ACUUGGAUACGCAAACUCCACCUGCCUUCCAAGUGGCCAG": 12,
+    "UGUCGGCUACGCGAACUGUUUACCCCGCCUGCCGUAUAAA": 17,
+    "UGAACUUUACGAACUACGCCGAACAGCCUGAUUCGACCAU": 34,
+    "UCGGAUGCCGACCUUGCUCGCGCACAGCAUCGAUCUCUGU": 13,
+    "CCAUAAAACACUACGCUAAAACCUCUCCCAGCCUGUCUUU": 39,
+    "UCAUUACGCAACAUUUCCUCUGCCUAUGACCGGCACAAUG": 32,
+    "UCCUAUCACGCCCUGCUGUAAACAGCCAAGAUCAAACAGA": 65,
+    "UCGCUCUCGCAGCACGUUACGUAACUCUGGAUCCCCUACC": 13,
+    "UGCGCCAUUCGAUACGUGAAAAUUCCACCCCACCUUCUGA": 26,
+    "UCUACUGAGCUUACGCAACACGUUCUUCCUGCCUAGCAUU": 16,
+    "CGAACUAGCUGCUACGCGAACAGCAUCCCAGCCUGCAGUA": 14,
+    "UGGCCCUGACAUAUCUACGCGAAAAAUCCACCCCGCCUGA": 37,
+    "ACAAAACCGUUAGGUCUGAAUAGCACCGCCUUUGUCACUG": 18,
+    "AUUCCAGAGAGCGACACAUUACGCGAAACACUCGCCCGCC": 23,
+    "UCCCCGCCUGAUAAAUAAUAUCCACGCGGAAAUGGAAAAG": 14,
+    "UGGCCCUACGCCGUAACUACGCCAAACUCUCUCGGCCUGC": 14,
+    "UCUACUGAGCUUACGCAACUCGUUCUUCCUGCCUAGCAUU": 13,
+    "ACAAAACCCUUAGGUCUGAAUAGCACCGCCUUUGUCACUG": 25,
+    "CACUACGCAAACUCCUUCUGCCUGUGCUUGAAAAACGCAU": 13,
+    "GCCUCGCCGGCUUACGCUAAAUGUCCUCCUAGCCUAGCCU": 15
+  },
+  "gibbs_reference_coverage": 0.4128358777817774,
+  "annealing_reference_coverage": 0.2157875791390518,
+  "kl_divergence": 5.616464126577684
+}

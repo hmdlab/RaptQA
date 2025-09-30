@@ -1,0 +1,6 @@
+[INFO] Copied config to artifacts/sampling_compare/20250930T190000Z/rapt3_tempered/gibbs/rapt3_sampling_compare.toml
+[INFO] Wrote resolved config to artifacts/sampling_compare/20250930T190000Z/rapt3_tempered/gibbs/sample_config_resolved.toml
+[INFO] Using device: cuda:1
+[INFO] Selected round 6 (RAPT3-6R_Result_Counts.csv), beta_idx=3
+[INFO] Saved CSV to artifacts/sampling_compare/20250930T190000Z/rapt3_tempered/gibbs/rbm_samples_20250930_113459.csv
+[INFO] Saved metadata to artifacts/sampling_compare/20250930T190000Z/rapt3_tempered/gibbs/rbm_samples_20250930_113459.json
