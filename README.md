@@ -3,6 +3,27 @@
 SELEX RBM は HT-SELEX 由来の配列データに対して、多温度 (multi-β) RBM の学習・解析・QUBO 設計を一貫して実行するための Python パッケージです。レガシー実装で得られていた性能と互換性を保ちつつ、モジュール化された CLI とドキュメントでオンボーディングを容易にしました。
 
 ## 0. すぐに把握したいこと
+
+### 0.1 システム要件
+- Python 3.11 以上（`pyproject.toml` のサポートバージョン）。`python --version` で確認し、必要に応じて [pyenv](https://github.com/pyenv/pyenv) 等で切り替えてください。
+- `pip` / `venv` / `git` が利用できること。`python -m ensurepip --upgrade`、`python -m pip install --upgrade pip` を先に実行するとスムーズです。
+- GPU を使う場合は CUDA 12 対応 GPU と対応ドライバ。CPU のみでも toy データと主要テストは実行できます。
+
+### 0.2 5 分クイックスタート（toy_data_10 を使うミニ検証）
+1. リポジトリを取得: `git clone https://github.com/hmdlab/RaptQA.git && cd RaptQA`
+2. 仮想環境を作成: `python -m venv .venv && source .venv/bin/activate`
+3. 依存をインストール:
+   - 共通: `python -m pip install --upgrade pip setuptools wheel`
+   - プロジェクト本体 + テスト: `python -m pip install -e .[ci]`
+   - PyTorch は環境に合わせて **いずれか一方** を選択
+     - GPU あり: `python -m pip install --index-url https://download.pytorch.org/whl/cu124 --extra-index-url https://pypi.org/simple torch==2.4.0`
+     - CPU のみ: `python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch==2.4.0`
+4. 最小ユニットテストで動作確認: `PYTHONPATH=. pytest tests/test_diversity.py -q`
+5. ワークフロー一括スモーク: `PYTHONPATH=. python tests/run_smoke_suite.py`
+   - `data/toy_data_10/processed/counts/Result_*` に学習済み成果物が生成され、`*_summary.json` や `checkpoint_epoch_*.pth` があれば成功です。
+   - 既存の `Result_*` がある場合は最新タイムスタンプのものを上書きせず再利用します。
+
+### 0.3 ワークフロー概要
 - **対応ワークフロー**: 前処理 → 学習 (pretrain + main) → 評価 → サンプリング → QUBO 設計 → 解析/可視化。
 - **主要 CLI**: `python -m selex_rbm.cli.{preprocess,train,eval,sample,qubo}`。すべて TOML ベースの設定で管理します。
 - **推奨ハードウェア**: CUDA 12 対応 GPU (VRAM 24 GiB 推奨)。toy データは CPU でも実行可能です。
@@ -12,9 +33,14 @@ SELEX RBM は HT-SELEX 由来の配列データに対して、多温度 (multi-�
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .
-# GPU を使う場合は CUDA 対応版 PyTorch を追加インストール
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -e .[ci]
+# PyTorch は環境に合わせてどちらか一方を選択
+# GPU を使う場合はこちら
 python -m pip install --index-url https://download.pytorch.org/whl/cu124 \
+  --extra-index-url https://pypi.org/simple torch==2.4.0
+# CPU のみの場合はこちら
+python -m pip install --index-url https://download.pytorch.org/whl/cpu \
   --extra-index-url https://pypi.org/simple torch==2.4.0
 ```
 
@@ -59,6 +85,7 @@ python -m selex_rbm.cli.preprocess log-transform \
 - FASTQ 読み込み時に塩基は自動的に RNA アルファベットへ正規化されます (`T`→`U`)。
 - プレフィックス/サフィックスは大文字小文字を区別せず、`.fastq` / `.fastq.gz` / `.fq` / `.fq.gz` を透過的に処理します。
   - 生成される CSV 名は拡張子を `.csv` に置き換えたものです (例: `sample.fastq.gz` → `sample.csv`)。
+  - toy データ (`data/toy_data_10`) は既に CSV 化・分割済みのため、クイックスタートでは本ステップを実行する必要はありません。
 
 生成物: `data/RAPT3/processed/counts/*.csv` と必要に応じて `metadata/split_info.json`。
 
