@@ -1,6 +1,6 @@
 # Development Plan (SELEX RBM)
 
-_Last updated: 2025-09-30_
+_Last updated: 2025-10-01_
 
 This document captures the active engineering direction for `selex_rbm`. It focuses on what remains, why it matters, and how we are verifying progress. Historical context has been archived under `docs/archive/` to keep this file actionable.
 
@@ -30,6 +30,7 @@ Deliver a modular, well-tested SELEX RBM toolkit where training, evaluation, sam
    - Review GPU smoke deltas (≤±10 % thresholds) and escalate anomalies.
    - Confirm `artifacts/nightly/YYYYMMDD/` retention; document findings (use `python scripts/ci/nightly_retention.py --retention-days 14` for audits).
    - Harden nightly run directory creation against timestamp collisions so repeated runs do not abort CI.
+   - Keep CI runners provisioned with pytest via the `ci` optional dependency to prevent missing-module regressions.
 2. **Docs & Release Comms**
    - Update README + developer guide once trainer services flag flips.
    - Circulate weekly status mail summarising telemetry + parity outcomes.
@@ -43,6 +44,7 @@ Deliver a modular, well-tested SELEX RBM toolkit where training, evaluation, sam
 ## Progress Log (Recent)
 | Date | Work | Validation / Notes |
 | --- | --- | --- |
+| 2025-10-01 | Added CI pytest optional dependency, bundled evaluation checkpoints under `config/tests/fixtures`, and repointed smoke workflows to tracked assets. | `PYTHONPATH=. pytest tests/eval/test_engine_characterization.py -q`; `python -m selex_rbm.cli.eval --config config/tests/eval_toy_ci.toml`; `python -m selex_rbm.cli.eval --config config/tests/eval_rapt3_ci.toml` |
 | 2025-10-01 | Verified archive references (`docs/archive/v0.3.0/*`) remain available after plan simplification and noted their scope for future context lookups. | Documentation review only. |
 | 2025-10-01 | Eliminated seaborn clustering warnings by precomputing linkage from Levenshtein distances and added regression coverage for the diversity heatmap path. | `PYTHONPATH=. pytest tests/test_diversity.py -q` |
 | 2025-10-01 | Updated HT-SELEX extractor wrapper to return all newly created artefacts via filesystem diffing for reliability. | `PYTHONPATH=. pytest tests/test_preprocess_htselex.py -q` |

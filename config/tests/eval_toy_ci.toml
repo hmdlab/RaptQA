@@ -1,8 +1,8 @@
 [paths]
 data_dir = "./data/toy_data_10/processed/counts"
 split_json = "./data/toy_data_10/metadata/split_info.json"
-checkpoint_dir = "./data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
-single_checkpoint = "./data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_MultiTemperatureRBM.pth"
+checkpoint_dir = "./config/tests/fixtures/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+single_checkpoint = "./config/tests/fixtures/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_MultiTemperatureRBM.pth"
 output_dir = "./artifacts/eval_smoke/toy"
 
 [evaluation]

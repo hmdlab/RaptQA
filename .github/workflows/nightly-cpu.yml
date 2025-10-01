@@ -17,7 +17,7 @@ jobs:
       - name: Install project dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e .
+          python -m pip install -e '.[ci]'
       - name: Run nightly CPU regression
         run: |
           python scripts/ci/run_nightly_cpu_regression.py
