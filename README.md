@@ -96,6 +96,7 @@ python -m selex_rbm.cli.qubo \
 ### 3.4 追加タスク
 - `scripts/probe_memory.py --config ...` で VRAM プローブを取得し、`docs/memory_probes/` へ保存。
 - 解析ノートブックや図表は `docs/rapt3_production_validation.md` の手順に従って更新してください。
+- QUBO 由来配列の多様性可視化は `python scripts/visualize_sequence_diversity.py --config <CONFIG>` を使用します。欠損セルや空文字のシーケンスは自動的にスキップされ、距離統計に影響しません。
 
 ## 4. 成果物とディレクトリ構造
 | 出力 | 保存先 | 備考 |

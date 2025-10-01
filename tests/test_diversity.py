@@ -78,6 +78,26 @@ copy_csv_to_output = false
         self.assertFalse(cfg.copy_csv_to_output)
         self.assertEqual(cfg.max_sequences, 2)
 
+    def test_run_from_config_handles_missing_sequences(self) -> None:
+        csv_path = self.base / "missing_sequences.csv"
+        with csv_path.open("w", newline="", encoding="utf-8") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(["", "1", "2", "3"])
+            writer.writerow(["objective", -0.5, -0.4, -0.3])
+            writer.writerow(["sequence", "ACGU", "", "UGCA"])
+
+        cfg = SequenceDiversityConfig(
+            input_csv_path=csv_path,
+            output_dir=self.base / "diversity_missing",
+            max_sequences=3,
+        )
+
+        result = run_from_config(cfg)
+
+        self.assertEqual(result.sequences, ["ACGU", "UGCA"])
+        self.assertEqual(len(result.energies), 2)
+        self.assertEqual(result.distance_matrix.shape, (2, 2))
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

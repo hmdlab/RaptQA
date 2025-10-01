@@ -101,13 +101,24 @@ def _read_sequences(cfg: SequenceDiversityConfig) -> pd.DataFrame:
     df = pd.read_csv(cfg.input_csv_path, index_col=0)
     if cfg.target_row_name not in df.index:
         raise KeyError(f"Row '{cfg.target_row_name}' not found in {cfg.input_csv_path}")
-    seq_series = df.loc[cfg.target_row_name].dropna().astype(str)
-    energies = (
-        pd.to_numeric(df.loc[cfg.objective_row_name], errors="coerce")
-        if cfg.objective_row_name in df.index
-        else pd.Series([math.nan] * len(seq_series), index=seq_series.index)
-    )
-    return pd.DataFrame({"sequence": seq_series.values, "energy": energies.values})
+
+    sequences_raw = df.loc[cfg.target_row_name]
+    valid_mask = sequences_raw.notna()
+    if sequences_raw.dtype == object:
+        valid_mask &= sequences_raw.astype(str).str.strip().ne("")
+
+    seq_series = sequences_raw[valid_mask].astype(str)
+
+    if cfg.objective_row_name in df.index:
+        energy_series = pd.to_numeric(df.loc[cfg.objective_row_name], errors="coerce")
+        energies = energy_series[valid_mask].reindex(seq_series.index)
+    else:
+        energies = pd.Series(math.nan, index=seq_series.index)
+
+    return pd.DataFrame({
+        "sequence": seq_series.to_numpy(),
+        "energy": energies.to_numpy(),
+    })
 
 
 def _sample_sequences(df: pd.DataFrame, cfg: SequenceDiversityConfig) -> pd.DataFrame:
