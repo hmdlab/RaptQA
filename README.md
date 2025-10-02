@@ -143,7 +143,7 @@ PYTHONPATH=. python tests/run_smoke_suite.py
 ```
 - GPU 環境では `python -m scripts.ci.run_gpu_smoke` を実行し、VRAM ≤2 GiB / wall ≤300 s を確認します。
 - 週次 GPU スモークは GitHub Actions (`.github/workflows/gpu-smoke.yml`) で自動化されています。
-- 週次の進捗共有では、テレメトリ結果と主要なパリティ指標（loss/recon/performance）をまとめたステータスをチームへ送付してください。Nightly artefact の保持状況は上記スクリプトのドライラン（`--json`）で確認できます。
+ - 週次の進捗共有では、テレメトリ結果と主要なパリティ指標（loss/recon/performance）をまとめたステータスをチームへ送付してください。Nightly artefact の保持状況は上記スクリプトのドライラン（`--json`）で確認できます。保持判定は「日単位（00:00 切り上げ）」で行われ、`YYYYMMDD` または `YYYYMMDD_<suffix>` 形式のディレクトリ名のみが対象です。閾値日そのもの（例: `20250925_*`）は削除対象に含まれません。
 
 ## 6. ドキュメントマップ
 | ドキュメント | 内容 |

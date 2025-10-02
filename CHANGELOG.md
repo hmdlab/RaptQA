@@ -17,6 +17,7 @@
 
 ### Fixed
 - Corrected the chunked counts builder to produce a stable index map that matches the shared counts tensor helper when VRAM guard chunking is enabled.
+- Nightly retention now computes the retention window using date-only semantics (midnight cutoff), preventing same-day directories (e.g., `YYYYMMDD_*`) from being incorrectly marked as expired due to time-of-day differences. Covered by `tests/scripts/test_nightly_retention.py` (2025-10-02).
 
 ### Documentation
 - README, developer guide, development plan, and release notes refreshed to reflect modular CLIs, GPU memory guidance, and regression cadence.

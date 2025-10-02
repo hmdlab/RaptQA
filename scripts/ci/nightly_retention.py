@@ -26,11 +26,19 @@ def _parse_date(name: str) -> datetime | None:
         return None
 
 
-def collect_expired(root: Path, *, retention_days: int, today: datetime | None = None) -> List[Path]:
+def collect_expired(
+    root: Path, *, retention_days: int, today: datetime | None = None
+) -> List[Path]:
     if retention_days <= 0:
         raise ValueError("retention_days must be positive")
 
+    # Normalise "today" to a date boundary so retention is computed using
+    # whole days, not time-of-day. This prevents directories stamped with the
+    # threshold day (e.g., 20250925) from being treated as expired simply
+    # because the current time is later in the day.
     today = today or datetime.utcnow()
+    if isinstance(today, datetime):
+        today = datetime.strptime(today.strftime(DATE_FORMAT), DATE_FORMAT)
     threshold = today - timedelta(days=retention_days)
     expired: List[Path] = []
     for directory in _iter_nightly_dirs(root):
