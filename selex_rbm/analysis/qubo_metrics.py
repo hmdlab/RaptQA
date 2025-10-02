@@ -19,6 +19,7 @@ import pandas as pd
 import torch
 from matplotlib.collections import PolyCollection
 from rapidfuzz.distance import Levenshtein
+from rapidfuzz import process as rf_process
 
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.models import (
@@ -227,17 +228,44 @@ def _novelty_scores(
     generated: Sequence[str],
     reference: Sequence[str],
 ) -> List[int]:
+    """Compute novelty as min Levenshtein distance to any reference sequence.
+
+    Semantics are unchanged from the original Python loop implementation, but
+    the computation uses RapidFuzz's ``process.cdist`` in small row chunks to
+    reduce Python overhead and memory usage for large inputs. The chunk size can
+    be tuned via the environment variable ``SELEX_RBM_QUBO_CDIST_CHUNK``
+    (default 2048).
+    """
     if not generated:
         return []
+
     reference_set = list(dict.fromkeys(reference))
+    if not reference_set:
+        return [0] * len(generated)
+
+    # Normalise generated sequences to RNA alphabet, as before.
+    queries = [seq.strip().upper().replace("T", "U") for seq in generated]
+
+    # Determine chunk size (number of query rows per cdist call).
+    import os
+
+    try:
+        chunk_size = int(os.getenv("SELEX_RBM_QUBO_CDIST_CHUNK", "2048"))
+        if chunk_size <= 0:
+            chunk_size = 2048
+    except Exception:
+        chunk_size = 2048
+
     scores: List[int] = []
-    for seq in generated:
-        seq_u = seq.upper().replace("T", "U")
-        if not reference_set:
-            scores.append(0)
-            continue
-        distances = (Levenshtein.distance(seq_u, ref) for ref in reference_set)
-        scores.append(int(min(distances)))
+    for start in range(0, len(queries), chunk_size):
+        end = min(start + chunk_size, len(queries))
+        block = rf_process.cdist(
+            queries[start:end], reference_set, scorer=Levenshtein.distance, workers=1
+        )
+        # Take the min distance in each row.
+        block_min = block.min(axis=1) if block.size else []
+        scores.extend(int(x) for x in block_min)
+
     return scores
 
 

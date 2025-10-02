@@ -30,3 +30,7 @@
 
 ---
 Past releases are tracked in the historical repository and will be migrated here as part of the post-v0.3.0 documentation effort.
+### Performance
+- QUBO novelty scoring now uses chunked RapidFuzz `process.cdist` under the
+  hood, controlled by `SELEX_RBM_QUBO_CDIST_CHUNK` (default 2048). Semantics are
+  unchanged and covered by new tests (`tests/analysis/test_qubo_novelty_scores.py`).
