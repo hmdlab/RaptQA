@@ -12,5 +12,12 @@
     "runtime_seconds": 106.67898545000935,
     "num_clusters": 568870,
     "threads": 8
+  },
+  {
+    "stage": "stage_full",
+    "num_sequences": 20000,
+    "runtime_seconds": 109.99906803201884,
+    "num_clusters": 568870,
+    "threads": 8
   }
 ]

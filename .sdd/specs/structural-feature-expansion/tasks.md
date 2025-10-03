@@ -214,6 +214,7 @@
 - 2025-10-03T18:20:00Z: `scripts/preprocess/build_msa_from_dataset` の identity フォールバックを `tests/scripts/test_build_msa_from_dataset.py` でスモークし、結果ディレクトリと reliability ファイル生成を確認。
 - 2025-10-03T18:35:00Z: RaptRanker stage_20000 を `scripts/preprocess/run_raptranker.py` で実行し、runtime とクラスタ数を metrics.json / summary.json に記録。
 - 2025-10-03T18:50:00Z: `run_raptranker.py` を拡張し、cluster_manifest.json を生成するようにしてテスト (`tests/scripts/test_run_raptranker.py`) で検証。
+- 2025-10-03T19:05:00Z: stage_5000 / stage_20000 を再実行し、stage_full も追加でクラスタリング。summary.json と performance_notes を更新して最新 runtime を記録。
 
 ## フォローアップ課題
 
