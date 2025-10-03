@@ -37,10 +37,11 @@
 - コマンド: `python -m scripts.preprocess.build_msa_from_dataset --data-dir data/RAPT3/processed/counts --output-root artifacts/struct_cache/rapt3/mafft_ginsi_full --clusters 200 --max-per-cluster 200 --threads 32 --mafft $(command -v mafft) --mafft-mode=--globalpair`
 - 実測時間（MAFFT v7.526, 16〜32 スレッド, RAPT3 ≈117k 配列, 200 クラスタ, 各クラスタ 200 配列上限）:
   - 10 クラスタ (16 スレッド): **30.3 s** — `artifacts/struct_cache/rapt3/msa_runs/20251003/mafft_ginsi_stage10.json`
-  - 50 クラスタ (16 スレッド): **41.8 s** — `.../mafft_ginsi_stage50.json`
-  - 全量 (32 スレッド): **75.4 s** — `.../mafft_ginsi_full.json`
+- 50 クラスタ (16 スレッド): **41.8 s** — `.../mafft_ginsi_stage50.json`
+- 全量 (32 スレッド): **75.4 s** — `.../mafft_ginsi_full.json`
 - 生成物: `artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json`（クラスタ manifest）、`..._metadata.csv`（クラスタ統計）、`.../cluster_fastas/`（クラスタ別 FASTA）。
 - 10 分超過クラスタは発生せず。構成パラメータは `[runtime.struct_features.msa_tools].manifest` を同 manifest に切り替えるだけで再利用できる。
+- クラスタサイズは上限 200 配列で切り詰められており、stage10/50/全量いずれの metadata CSV でも `num_sequences`=200 が維持される（`--max-per-cluster 200` 設定による）。より偏りを反映させる場合は上限値を緩和して再生成する。
 - TODO (任意): LocARNA 版との精度比較（STAR 信頼度、ΔG、SCI）および RaptRanker クラスタ分布との相関分析。
 
 ## Simulated Annealing Sampler (2025-09-28)
