@@ -84,7 +84,7 @@
 
 - **クラスタリング（RaptRanker）**
   - [ ] RAPT3 全配列を対象に RaptRanker でクラスタリングを行い、段階的スケール（例: 5k → 20k → 50k → full）の runtime / メモリ / クラスタ数を計測。結果は `artifacts/raptranker_runs/YYYYMMDD/metrics.json` へ保存。 _2025-10-03: stage_20000 を threads=8 で実行し、`artifacts/raptr3/raptranker_runs/stage_20000/metrics.json` を作成。summary.json に stage_5000 / stage_20000 の統計を集約。_
-  - [ ] RaptRanker のクラスタリング結果から cluster manifest（クラスタ ID→配列 ID・メタ情報）を生成し、`scripts/preprocess/generate_msa_manifest.py` 用の JSON を更新。差分テストを `tests/scripts/test_generate_msa_manifest.py` に追加。
+  - [x] RaptRanker のクラスタリング結果から cluster manifest（クラスタ ID→配列 ID・メタ情報）を生成し、`scripts/preprocess/generate_msa_manifest.py` 用の JSON を更新。差分テストを `tests/scripts/test_generate_msa_manifest.py` に追加。 _2025-10-03: `run_raptranker.py` が `cluster_manifest.json` を書き出すよう更新し、`tests/scripts/test_run_raptranker.py` で toy stage のクラスタ分布を検証。_
 
 - **クラスタ別 MSA 生成**
   - [ ] MAFFT X-INS-i を用いたクラスタ別 MSA パイプラインを実装し、最大クラスタサイズと並列度を設定可能にする。200 配列規模の RED→GREEN テストを `tests/preprocess/test_mafft_cluster_msa.py` として追加。
@@ -213,6 +213,7 @@
 - 2025-10-03T18:05:00Z: DatasetService の manifest パスを `tests/training_services/test_dataset_augmented.py::test_dataset_service_manifest_includes_msa_without_base` で確認し、`include_base_one_hot=False` かつ MSA チャネルが有効な場合でも visible_dim が期待通りとなることを検証。
 - 2025-10-03T18:20:00Z: `scripts/preprocess/build_msa_from_dataset` の identity フォールバックを `tests/scripts/test_build_msa_from_dataset.py` でスモークし、結果ディレクトリと reliability ファイル生成を確認。
 - 2025-10-03T18:35:00Z: RaptRanker stage_20000 を `scripts/preprocess/run_raptranker.py` で実行し、runtime とクラスタ数を metrics.json / summary.json に記録。
+- 2025-10-03T18:50:00Z: `run_raptranker.py` を拡張し、cluster_manifest.json を生成するようにしてテスト (`tests/scripts/test_run_raptranker.py`) で検証。
 
 ## フォローアップ課題
 
