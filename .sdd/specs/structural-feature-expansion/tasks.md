@@ -83,7 +83,7 @@
   - [x] `scripts/setup/verify_struct_tools.sh` を実行して現行の MAFFT / LocARNA / ViennaRNA / CapR / RNAfold のバージョンと PATH, LD_LIBRARY_PATH, PERL5LIB をログ化し、工具チェーンの再現性を確保。 _2025-10-03: ログ `artifacts/struct_cache/tool_checks/20251003T140407_verify.log` を取得済み。_
 
 - **クラスタリング（RaptRanker）**
-  - [ ] RAPT3 全配列を対象に RaptRanker でクラスタリングを行い、段階的スケール（例: 5k → 20k → 50k → full）の runtime / メモリ / クラスタ数を計測。結果は `artifacts/raptranker_runs/YYYYMMDD/metrics.json` へ保存。 _2025-10-03: stage_20000 を threads=8 で実行し、`artifacts/raptr3/raptranker_runs/stage_20000/metrics.json` を作成。summary.json に stage_5000 / stage_20000 の統計を集約。_
+  - [x] RAPT3 全配列を対象に RaptRanker でクラスタリングを行い、段階的スケール（例: 5k → 20k → 50k → full）の runtime / メモリ / クラスタ数を計測。結果は `artifacts/raptranker_runs/YYYYMMDD/metrics.json` へ保存。 _2025-10-03: stage_5000 / stage_20000 / stage_full を再実行し、`artifacts/raptr3/raptranker_runs/20251003/metrics.json` に集計。_
   - [x] RaptRanker のクラスタリング結果から cluster manifest（クラスタ ID→配列 ID・メタ情報）を生成し、`scripts/preprocess/generate_msa_manifest.py` 用の JSON を更新。差分テストを `tests/scripts/test_generate_msa_manifest.py` に追加。 _2025-10-03: `run_raptranker.py` が `cluster_manifest.json` を書き出すよう更新し、`tests/scripts/test_run_raptranker.py` で toy stage のクラスタ分布を検証。_
 
 - **クラスタ別 MSA 生成**
