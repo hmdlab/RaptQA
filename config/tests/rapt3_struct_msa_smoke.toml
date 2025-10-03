@@ -1,0 +1,77 @@
+[runtime]
+seed = 42
+resume = false
+save_config_copy = false
+use_trainer_services = true
+device = "cpu"
+
+[runtime.struct_features]
+enabled = [ "sequence", "msa" ]
+cache_root = "./artifacts/struct_cache/tests/rapt3_struct_msa_smoke"
+strict_mode = false
+optional_metrics = []
+msa_confidence_threshold = 0.75
+enable_msa_consensus = false
+
+[runtime.struct_features.parallel]
+backend = "thread"
+max_workers = 2
+
+[runtime.struct_features.msa_tools]
+# Real binaries are not required for the smoke test; the pipeline is stubbed in tests.
+mlocarna = "/usr/bin/mlocarna"
+rnaalifold = "/usr/bin/RNAalifold"
+rnafold = "/usr/bin/RNAfold"
+threads = 2
+perl5lib = ""
+extra_env = {}
+manifest = "./artifacts/struct_cache/tests/rapt3_struct_msa_smoke/mafft_ginsi_stage10_manifest.json"
+
+[data]
+data_dir = "./data/RAPT3/processed/counts"
+split_file = "./data/RAPT3/metadata/split_info.json"
+test_fraction = 0.5
+split_seed = 1234
+
+[pretrain]
+enable_E = false
+enable_G = false
+epochs_E = 0
+epochs_G = 0
+lr_E = 0.001
+lr_G = 0.0001
+cd_k = 2
+top_k = 100000000000
+samples = 1000
+hidden_factor_E = 2
+hidden_factor_G = 2
+light_interval = 1000
+heavy_interval = 10000
+load_E_from = ""
+
+[main]
+epochs = 1
+cd_steps = 1
+lr_main = 0.001
+lr_beta = 0.0001
+batch_size = 2
+use_pcd = false
+l1_square_lambda = 0.0
+beta_reg_lambda = 0.0
+l1_lambda = 0.0
+activation_sparsity_lambda = 0.0
+target_active_units = 0
+diversity_lambda = 0.0
+use_non_negative = true
+samples_per_round = 10
+samples_for_distribution = 10
+light_interval = 100
+heavy_interval = 100
+enable_heavy_logging = false
+pct_start = 0.1
+div_factor = 10.0
+final_div_factor = 100.0
+three_phase = false
+use_gpu_sampling = false
+recycle_buffer_shards = false
+recycle_gpu_sampling_caches = false

@@ -29,6 +29,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 ### Plan Adjustment (2025-09-29)
 - Modular trainer now shares the legacy `Result_*` naming/artefact layout via a common helper and ArtifactManager wiring. This keeps downstream scripts and reviewers aligned regardless of the trainer path and enables struct-feature summaries to flow into `reports/summary.json` consistently.
 - Structural feature pipeline now exposes a command-runner abstraction and parallel execution toggles (CLI/config) so future external tool integrations can be mocked and tuned without code changes. Builders receive a shared context with the configured runner.
+- 2025-10-03: RAPT3 MSA パスを MAFFT (--globalpair) ベースの manifest (`artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json`) に統一。10/50/全クラスタのランタイムを `docs/performance_notes.md` に記録し、reference/test 設定・運用プロンプトをすべて MAFFT 版に更新済み。LocARNA + STAR 信頼度比較はフォローアップで評価する。
 - **Current execution plan (2025-09-29 19:15 UTC)**
   1. Finalise toy benchmark artefacts (ON vs OFF) — ✅ recorded in `artifacts/struct_cache/benchmarks/` and summarised in `docs/performance_notes.md`; no further action required until real-tool integration.
   2. Prepare the RAPT3 structural-feature benchmark run:
@@ -126,11 +127,13 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 - Monitor `.github/workflows/gpu-smoke.yml` artefacts for ≥10% drift; trigger rollback if consecutive runs exceed thresholds.
 - Modularisation increases surface area for regressions—block merges until Objective A unit tests cover new services.
 - Sampler fallback heuristics may impact throughput; capture performance baselines before enabling automatic CPU/VRAM logic.
+- RAPT3 struct-feature pipeline remains blocked on a clean LocARNA/RNAclust/ViennaRNA/CapR reinstall following official manuals; track progress in `.sdd/specs/structural-feature-expansion/tasks.md` (2025-09-30 update).
 
 ## Progress Log
 | Date | Work | Validation / Notes |
 |------|------|--------------------|
 | 2025-09-30 | Hardened `LocarnaMsaBuilder` to tolerate non-zero `mlocarna` exits, added manifest-backed ingestion path, and introduced `scripts/preprocess/generate_msa_manifest.py` with unit coverage. | `PYTHONPATH=. pytest tests/preprocess/test_locarna_msa_builder.py tests/preprocess/test_struct_feature_pipeline.py tests/scripts/test_generate_msa_manifest.py -q` |
+| 2025-09-30 | Captured existing behaviour for gap columns: added characterization test confirming LocARNA-derived alignments skip gap tokens and rely on STAR masks for confidence gating; codified gap-channel expectations before tackling RAPT3 manifest regeneration. | `PYTHONPATH=. pytest tests/preprocess/test_locarna_msa_builder.py -k gap_columns_are_skipped` |
 | 2025-09-29 | Implemented `LocarnaMsaBuilder` plus characterization tests covering alignment parsing, reliability masking, and consensus metadata; integrated default builder wiring for `msa` block. | `PYTHONPATH=. pytest tests/preprocess/test_locarna_msa_builder.py tests/preprocess/test_msa_features.py tests/training_services/test_dataset_augmented.py -q` |
 | 2025-09-29 | Investigated LocARNA/MLocARNA toolchain: standalone `mlocarna` and RNAclust pipelines crash despite installing Perl modules. Captured failure logs and identified need to rebuild LocARNA 2.0.x with modern compilers or patch bundled scripts. | `PERL5LIB=$HOME/lib/perl LOCARNA_BIN=$HOME/bin mlocarna --threads=1 /tmp/test_multi.fa` → segfault; `RNAclust --fasta /tmp/test_multi.fa --dir /tmp/rnaclust_out --malig` with custom bin/env → fails (missing `locarna_p`, segfault). |
 | 2025-09-29 | Added service-mode CLI regression exercising struct feature OFF/ON permutations across train/eval/sample CLIs, stubbing dataset/pipeline outputs to verify summary + artefact emission without touching real data. | `PYTHONPATH=. pytest tests/cli -q` |
@@ -144,6 +147,7 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | 2025-09-29 | Created structural-feature pipeline golden fixtures and regression test to lock consensus serialization outputs. | `PYTHONPATH=. pytest tests/preprocess/test_struct_feature_pipeline_golden.py` |
 | 2025-09-29 | Added command-runner abstraction and parallelisation toggles for structural-feature pipeline with CLI/config overrides; updated unit suite. | `PYTHONPATH=. pytest tests/preprocess/test_struct_feature_command_runner.py tests/preprocess/test_struct_feature_pipeline.py tests/preprocess/test_struct_feature_pipeline_strict.py tests/cli/test_struct_feature_flags.py tests/config/test_struct_feature_config.py` |
 | 2025-10-02 | Added toy configs covering sequence / per-base / msa / all-ON permutations, updated docs with usage guidance, and locked behaviour via pytest. | `PYTHONPATH=. pytest tests/config/test_struct_feature_sequence_only.py tests/config/test_struct_feature_per_base_only.py tests/config/test_struct_feature_msa_only.py tests/config/test_struct_feature_all_enabled.py` |
+| 2025-09-30 | Documented structural toolchain installation workflow, added verification script, and linked the operator prompt to the new guidance. | docs/structural_toolchain_installation.md; scripts/setup/verify_struct_tools.sh |
 | 2025-10-01 | Ran CLI smoke suite with struct features OFF to confirm baseline output remains unchanged prior to ON-mode rollout. | `PYTHONPATH=. python tests/run_smoke_suite.py` |
 | 2025-09-28 | Ran toy + RAPT3 tiny training benchmarks with new VRAM policy configs; captured timings and guard behaviour. | Python script invoking `Trainer(...)` for `toy_lowmem_policy` and `rapt3_tiny_smoke` |
 | 2025-09-28 | Added low-memory regression tests exercising sampler fallback and VRAM guard chunk decisions. | `PYTHONPATH=. pytest tests/test_sampling_resources.py tests/training_services/test_heuristics.py -q` |
