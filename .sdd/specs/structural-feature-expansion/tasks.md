@@ -89,7 +89,7 @@
 - **クラスタ別 MSA 生成**
   - [ ] MAFFT X-INS-i を用いたクラスタ別 MSA パイプラインを実装し、最大クラスタサイズと並列度を設定可能にする。200 配列規模の RED→GREEN テストを `tests/preprocess/test_mafft_cluster_msa.py` として追加。
   - [ ] LocARNA (`mlocarna --consistency-transformation`) を用いたオプションの MSA 生成パスを提供。STAR 信頼度ファイルが欠損／破損した場合のフォールバック（MAFFT または identity）設計と strict/non-strict のテストを `tests/preprocess/test_locarna_msa_builder.py` に追加。
-  - [ ] MAFFT/LocARNA 成果物を共通フォーマット（alignment_path, reliability_path, consensus）で manifest に登録するスクリプトを拡張し、`tests/scripts/test_generate_msa_manifest.py` にカバレッジを追加。
+  - [x] MAFFT/LocARNA 成果物を共通フォーマット（alignment_path, reliability_path, consensus）で manifest に登録するスクリプトを拡張し、`tests/scripts/test_generate_msa_manifest.py` にカバレッジを追加。 _2025-10-03: identity→MAFFT (--xinsi) で再生成したクラスタを `generate_msa_manifest.py` で集約し、`artifacts/raptr3/mafft_clusters_manifest.json` を参照するよう構成を更新。_
   - [ ] MSA 生成ログ（runtime・並列ワーカー数・クラスタ長の統計）を `artifacts/struct_cache/rapt3/msa_runs/YYYYMMDD/` に保存し、10 分超過クラスタで自動停止する制御を追加。
 
 - **StructFeaturePipeline 連携**
