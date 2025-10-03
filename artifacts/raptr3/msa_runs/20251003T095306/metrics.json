@@ -1,0 +1,117 @@
+{
+  "started_at": "2025-10-03T09:53:06.763990Z",
+  "data_dir": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/data/RAPT3/processed/counts",
+  "output_root": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/raptr3/mafft_clusters",
+  "clusters_requested": 200,
+  "max_per_cluster": 200,
+  "max_clusters": 10,
+  "threads": 8,
+  "identity": true,
+  "use_mafft": false,
+  "use_mlocarna": false,
+  "resume": false,
+  "cluster_timeout_seconds": 600.0,
+  "entries": [
+    {
+      "cluster_index": 0,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0000/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.0030403920100070536,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0000/results/result.bmreliability",
+      "sequence_length": 40
+    },
+    {
+      "cluster_index": 1,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0001/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.002430619002552703,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0001/results/result.bmreliability",
+      "sequence_length": 40
+    },
+    {
+      "cluster_index": 2,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0002/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.00230790299247019,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0002/results/result.bmreliability",
+      "sequence_length": 40
+    },
+    {
+      "cluster_index": 3,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0003/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.0025148040149360895,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0003/results/result.bmreliability",
+      "sequence_length": 40
+    },
+    {
+      "cluster_index": 4,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0004/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.0024312890018336475,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0004/results/result.bmreliability",
+      "sequence_length": 40
+    },
+    {
+      "cluster_index": 5,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0005/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.0023893049801699817,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0005/results/result.bmreliability",
+      "sequence_length": 40
+    },
+    {
+      "cluster_index": 6,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0006/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.0026339110045228153,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0006/results/result.bmreliability",
+      "sequence_length": 40
+    },
+    {
+      "cluster_index": 7,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0007/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.0026800859777722508,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0007/results/result.bmreliability",
+      "sequence_length": 40
+    },
+    {
+      "cluster_index": 8,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0008/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.002526094001950696,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0008/results/result.bmreliability",
+      "sequence_length": 40
+    },
+    {
+      "cluster_index": 9,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0009/results/result.aln",
+      "status": "ok",
+      "runtime_seconds": 0.00247686798684299,
+      "tool": "identity",
+      "reliability_path": "artifacts/raptr3/mafft_clusters/cluster_0009/results/result.bmreliability",
+      "sequence_length": 40
+    }
+  ],
+  "completed_at": "2025-10-03T09:53:06.790475Z"
+}

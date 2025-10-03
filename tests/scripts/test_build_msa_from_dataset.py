@@ -65,4 +65,16 @@ def test_build_msa_from_dataset_identity_mode(tiny_dataset: Path, tmp_path: Path
     fasta_files = list(output_root.rglob("cluster.fa"))
     assert fasta_files
 
+    log_root = output_root.parent / "msa_runs"
+    run_dirs = sorted(log_root.iterdir())
+    assert run_dirs, "Expected metrics directory"
+    metrics_path = run_dirs[-1] / "metrics.json"
+    assert metrics_path.exists()
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    assert metrics["identity"] is True
+    assert metrics["entries"], "metrics should include per-cluster entries"
+    entry = metrics["entries"][0]
+    assert entry["status"] == "ok"
+    assert entry["tool"] == "identity"
+    assert entry["runtime_seconds"] >= 0.0
 

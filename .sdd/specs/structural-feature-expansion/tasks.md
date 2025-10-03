@@ -90,7 +90,7 @@
   - [ ] MAFFT X-INS-i を用いたクラスタ別 MSA パイプラインを実装し、最大クラスタサイズと並列度を設定可能にする。200 配列規模の RED→GREEN テストを `tests/preprocess/test_mafft_cluster_msa.py` として追加。
   - [ ] LocARNA (`mlocarna --consistency-transformation`) を用いたオプションの MSA 生成パスを提供。STAR 信頼度ファイルが欠損／破損した場合のフォールバック（MAFFT または identity）設計と strict/non-strict のテストを `tests/preprocess/test_locarna_msa_builder.py` に追加。
   - [x] MAFFT/LocARNA 成果物を共通フォーマット（alignment_path, reliability_path, consensus）で manifest に登録するスクリプトを拡張し、`tests/scripts/test_generate_msa_manifest.py` にカバレッジを追加。 _2025-10-03: identity→MAFFT (--xinsi) で再生成したクラスタを `generate_msa_manifest.py` で集約し、`artifacts/raptr3/mafft_clusters_manifest.json` を参照するよう構成を更新。_
-  - [ ] MSA 生成ログ（runtime・並列ワーカー数・クラスタ長の統計）を `artifacts/struct_cache/rapt3/msa_runs/YYYYMMDD/` に保存し、10 分超過クラスタで自動停止する制御を追加。
+  - [x] MSA 生成ログ（runtime・並列ワーカー数・クラスタ長の統計）を `artifacts/struct_cache/rapt3/msa_runs/YYYYMMDD/` に保存し、10 分超過クラスタで自動停止する制御を追加。 _2025-10-03: `build_msa_from_dataset` を拡張し、`--cluster-timeout` / metrics.json を生成。`artifacts/raptr3/msa_runs/20251003T095306/metrics.json` ほかに記録。_
 
 - **StructFeaturePipeline 連携**
   - [x] Manifest から MSA を読み込む `LocarnaMsaBuilder` を更新し、`include_base_one_hot` とギャップ列マスクを反映するユニットテストを追加。 _2025-10-03: `tests/preprocess/test_msa_manifest_integrity.py` を追加し、manifest 経由で base one-hot 無効時に MSA トークンと信頼度マスクが期待通り生成されることを検証。_
