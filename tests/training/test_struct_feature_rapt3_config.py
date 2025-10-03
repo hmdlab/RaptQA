@@ -105,4 +105,4 @@ def test_rapt3_temperature_dependent_manifest_path() -> None:
     cfg = load_training_config("config/reference/rapt3_temperature_dependent.toml")
     manifest = cfg.runtime.struct_features.msa_tools.manifest
     assert manifest is not None
-    assert manifest.endswith("cluster_manifest.json")
+    assert manifest.endswith("mafft_ginsi_full_manifest.json")

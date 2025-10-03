@@ -11,7 +11,6 @@ RAPT3 データセットで構造特徴（クラスタ ID + MSA + per-base + seq
 - 外部ツール配置（既定パス）:
   - CapR: `$HOME/local/capr/bin/capr`
   - LocARNA: `$HOME/local/locarna/bin/`
-  - RNAclust: `$HOME/local/rnaclust/bin/RNAclust.pl`
   - ViennaRNA: `$HOME/local/viennarna/bin/`
 
 ## 事前準備
@@ -27,19 +26,40 @@ export CUDA_VISIBLE_DEVICES=0  # GPU0 を固定して MultiTemperatureRBM を実
 export PATH=$HOME/local/capr/bin:$HOME/local/locarna/bin:$HOME/local/rnaclust/bin:$HOME/local/viennarna/bin:$PATH
 export PERL5LIB=$HOME/local/locarna/share/locarna/perl5:${PERL5LIB:-}
 export LD_LIBRARY_PATH=$HOME/local/locarna/lib:$HOME/local/viennarna/lib:${LD_LIBRARY_PATH:-}
+export LOCARNA_DATA_PATH=$HOME/local/locarna/share/locarna/data:${LOCARNA_DATA_PATH:-}
+
+scripts/setup/verify_struct_tools.sh
 
 nvidia-smi -L
 capr --help
 RNAfold --version
 locarna --version
-RNAclust.pl --help || true
+# (任意) RNAclust.pl --help || true
 
-# RNAclust / MLocARNA を別マシン・別AIに委託した場合は、その成果物を受け取った後でマニフェストを作成する
-python scripts/preprocess/generate_msa_manifest.py \
-  artifacts/rapt3_cluster_work/rnaclust_out \
-  --output artifacts/struct_cache/rapt3/temperature_dependent/cluster_manifest.json \
-  --sequence-length 40
+# MAFFT でクラスタ別 MSA を再生成する場合（約 75 秒, 32 スレッド）
+python -m scripts.preprocess.build_msa_from_dataset \
+  --data-dir data/RAPT3/processed/counts \
+  --output-root artifacts/struct_cache/rapt3/mafft_ginsi_full \
+  --clusters 200 --max-per-cluster 200 \
+  --threads 32 \
+  --mafft "$(command -v mafft)" \
+  --mafft-mode=--globalpair
+
+# 生成したアラインメントから manifest/メタデータを作成
+python -m scripts.preprocess.generate_msa_manifest \
+  artifacts/struct_cache/rapt3/mafft_ginsi_full \
+  --dataset-dir data/RAPT3/processed/counts \
+  --output artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json \
+  --metadata-csv artifacts/struct_cache/rapt3/mafft_ginsi_full_metadata.csv
 ```
+
+## 外部ツールの再構築（必要時）
+- 詳細なインストール手順と検証コマンドは `docs/structural_toolchain_installation.md` を参照してください。
+1. LocARNA/MLocARNA: 公式マニュアル（例: `locarna --help`, [https://www.tbi.univie.ac.at/software/locarna/]) に従い、`./configure && make && make install` を実行。`bin/` と `share/locarna/perl5` を `$HOME/local/locarna/` に配置し、`LOCARNA_DATA_PATH` を `share/locarna/data` に設定する。
+2. （任意）RNAclust: Bioconda recipe ドキュメント（例: [https://bioconda.github.io/recipes/rnaclust/README.html]）に沿って Perl 依存を整え、`RNAclust.pl --malig` がクラスタ出力を生成できることを確認。`locarna_p` を含む LocARNA bin ディレクトリを PATH に追加する。
+3. ViennaRNA: 公式マニュアル（例: [https://www.tbi.univie.ac.at/RNA/] 内の Installation ガイド）に従って `RNAfold`, `RNAalifold` をインストールし、`$HOME/local/viennarna/bin` を PATH に加える。
+4. CapR: 公式 README（例: [https://github.com/fukunagatsu/CAP-RESERVER]）に基づきビルド。`capr --help` で動作確認を行う。
+5. 失敗ログは `artifacts/struct_cache/tool_checks/<date>/` に保存し、再発防止策を `docs/development_plan.md` に追記する。
 
 ## 構造特徴キャッシュ生成 + TemperatureDependentRBM 学習
 ```bash
@@ -52,6 +72,10 @@ python -m selex_rbm.cli.train \
   --struct-msa-consensus \
   --device cuda:0 \
   --no-config-copy
+
+# 設定ファイル `config/reference/rapt3_temperature_dependent.toml` の
+# `[runtime.struct_features.msa_tools].manifest` は
+# `artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json` を参照するよう更新済み。
 ```
 - 実行時間: 4〜6 時間想定（GPU + 外部ツール多数呼び出し）
 - ログを `artifacts/struct_cache/rapt3/temperature_dependent/train_struct_on.log` などへ保存すること
@@ -59,10 +83,11 @@ python -m selex_rbm.cli.train \
 
 ## 成果物の確認と保存
 1. `Result_*` ディレクトリ（例: `Result_rapt3_main_200_temperature_dependent/`）を特定
-2. `Result_*/reports/summary.json` の `struct_features` セクションを確認し、enabled blocks / visible_dim / cache manifest / tool_versions を記録
+2. `Result_*/reports/summary.json` の `struct_features` セクションを確認し、enabled blocks / visible_dim / cache manifest / tool_versions を記録し、`msa_tokens` が 0 でないことを記録
 3. `Result_*/struct_features/struct_features.json` を保存（クラスタ情報、MSA メタデータなど）
-4. キャッシュ `artifacts/struct_cache/rapt3/temperature_dependent/` にある `manifest.json`、`features.pt`、`tool_versions.json` を保存
-5. 可能であれば `/usr/bin/time -v` 等で実行時間・メモリを計測
+4. `Result_*/struct_features/struct_features.json` でギャップチャネル（`-` トークン列）が非ゼロであることを確認し、`summary.json` の `struct_features` セクションに追加予定の gap 統計と整合させる。ギャップ列が生成されない場合は MSA パイプラインの失敗として扱う。
+5. キャッシュ `artifacts/struct_cache/rapt3/temperature_dependent/` にある `manifest.json`、`features.pt`、`tool_versions.json` を保存
+6. 可能であれば `/usr/bin/time -v` 等で実行時間・メモリを計測
 
 ## 追加検証（任意）
 ```bash
@@ -83,3 +108,5 @@ python -m selex_rbm.cli.eval \
 - 途中で発生した問題やフォローアップすべき点
 
 備考: 実行前に `git status` で不要な変更がないことを確認し、実行後は成果物を必ず退避させること。
+- ギャップトークンは可視層で専用チャネルとして保持される設計。`struct_features/struct_features.json` に `-` カラムが無い場合や `msa_tokens` が 0 の場合はキャッシュ生成の失敗として扱い、再実行またはツールチェーン調査を行う。
+- `cli.sample` / `cli.qubo` では内部テンソルにギャップチャネルを保持しつつ、最終的なテキスト出力では `-` を除外する。ギャップを明示的に出力したい場合は後処理スクリプトで補完するか、`selex_rbm.utils.strip_gap_characters` を利用して手元で整形する。

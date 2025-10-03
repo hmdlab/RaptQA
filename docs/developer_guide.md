@@ -66,7 +66,7 @@
        | mlocarna --tgtdir <work>/mlocarna_out --threads=4 --locarna-bin=$LOCARNA_BIN
      ```
   4. `mlocarna` 実行後、`result.aln`・`result.bmreliability`・`result.amreliability` を `StructFeaturePipeline` が参照できるキャッシュパスへ配置する。STRICT モードではこれらのファイルが欠落すると即座に失敗するため、CI ではモックの `RNAclustAlignRange.pl` 出力をフィクスチャ化している (`tests/preprocess/test_locarna_msa_builder.py`)。
-  5. 生成された `result.aln` 群からマニフェストを作成するには、`python scripts/preprocess/generate_msa_manifest.py <alignment_root> --output artifacts/struct_cache/rapt3/temperature_dependent/cluster_manifest.json --sequence-length 40` を実行し、TOML の `[runtime.struct_features.msa_tools].manifest` に出力パスを指定する。マニフェストが存在する場合、`LocarnaMsaBuilder` は既存アラインメントを再利用し `mlocarna` を呼び出さない。
+  5. 生成された `result.aln` 群からマニフェストを作成するには、`python -m scripts.preprocess.generate_msa_manifest <alignment_root> --output artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json --sequence-length 40 --dataset-dir data/RAPT3/processed/counts` を実行し、TOML の `[runtime.struct_features.msa_tools].manifest` に出力パスを指定する。マニフェストが存在する場合、`LocarnaMsaBuilder` は既存アラインメントを再利用し `mlocarna` を呼び出さない。
   5. 失敗例を調査する場合は `ENV LOCARNA_BIN` と `PERL5LIB` の設定漏れ、`RNAclustAlignRange.pl` の Perl 依存を優先的に確認する。`artifacts/struct_cache/tool_checks/<date>/rnaclust_run/` にログを残すこと。
 
 ## 3. テストコマンドの一覧

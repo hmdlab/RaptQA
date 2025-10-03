@@ -17,6 +17,32 @@
   chunk_candidates`, allowing explicit shard sizes when the dense counts tensor approaches the
   threshold; chunked or CPU fallbacks emit `stage=trainer_counts_global` telemetry entries.
 
+## Structural Feature Benchmarks (2025-09-29–30)
+
+- Scripted collection: `python scripts/performance/struct_feature_benchmark_report.py --config <toml> --note artifacts/struct_cache/benchmark.md --output-dir artifacts/struct_cache/benchmarks --tag "<date> – <label>" --struct-parallel-backend thread --struct-parallel-workers 2`. The helper persists paired ON/OFF JSON summaries and appends Markdown with elapsed deltas; add `--struct-cache-root` when reusing cached external-tool outputs.
+- RAPT3 struct features (legacy trainer, 200 epochs):
+  - Struct ON — elapsed **1:08.27**, max RSS **1.80 GB**, user time **69.5 s**.
+  - Struct OFF — elapsed **1:00.50**, max RSS **1.78 GB**, user time **62.4 s**.
+  - Delta: **+7.77 s** wall-clock / **+0.02 GB** peak RSS. Raw metrics: `artifacts/struct_cache/rapt3/benchmarks/20250929/summary.json`。
+- Toy dataset (service-mode stubs, automation sanity):
+  - Struct ON — elapsed **1.086 s**, visible_dim 91, cache_hit `False`.
+  - Struct OFF — elapsed **0.113 s**, visible_dim 40, cache_hit `None`。
+  - Delta: **+0.973 s**（tag `2025-09-30 – automation stub`）。
+- Next steps:
+  - 実バイナリ (CapR/LocARNA/ViennaRNA) を用いたサービスモード実行で同じスクリプトを再実施し、ここに追記する。
+  - `/usr/bin/time -v` の VRAM 計測値（ON/OFF）のペアも取得して本メモに追記、回帰監視に活用する。
+
+## MAFFT Cluster MSA Runtime (2025-10-03)
+
+- コマンド: `python -m scripts.preprocess.build_msa_from_dataset --data-dir data/RAPT3/processed/counts --output-root artifacts/struct_cache/rapt3/mafft_ginsi_full --clusters 200 --max-per-cluster 200 --threads 32 --mafft $(command -v mafft) --mafft-mode=--globalpair`
+- 実測時間（MAFFT v7.526, 16〜32 スレッド, RAPT3 ≈117k 配列, 200 クラスタ, 各クラスタ 200 配列上限）:
+  - 10 クラスタ (16 スレッド): **30.3 s** — `artifacts/struct_cache/rapt3/msa_runs/20251003/mafft_ginsi_stage10.json`
+  - 50 クラスタ (16 スレッド): **41.8 s** — `.../mafft_ginsi_stage50.json`
+  - 全量 (32 スレッド): **75.4 s** — `.../mafft_ginsi_full.json`
+- 生成物: `artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json`（クラスタ manifest）、`..._metadata.csv`（クラスタ統計）、`.../cluster_fastas/`（クラスタ別 FASTA）。
+- 10 分超過クラスタは発生せず。構成パラメータは `[runtime.struct_features.msa_tools].manifest` を同 manifest に切り替えるだけで再利用できる。
+- TODO: LocARNA 版との精度比較（STAR 信頼度、ΔG、SCI）および RaptRanker クラスタ分布との相関分析。
+
 ## Simulated Annealing Sampler (2025-09-28)
 
 - `selex_rbm/sampling/annealing.py` introduces a temperature schedule-based sampler. Configs can opt in
