@@ -80,7 +80,7 @@
 ## RAPT3 RaptRanker クラスタリング + クラスタ内 MSA パイプライン
 - **セットアップ**
   - [x] RAPT3 データセットの構造特徴スイッチ（sequence/per-base/msa）を service モードで有効化し、`artifacts/struct_cache/rapt3/` 配下にキャッシュと manifest を生成（tool_versions を保存）。
-  - [ ] `scripts/setup/verify_struct_tools.sh` を実行して現行の MAFFT / LocARNA / ViennaRNA / CapR / RNAfold のバージョンと PATH, LD_LIBRARY_PATH, PERL5LIB をログ化し、工具チェーンの再現性を確保。
+  - [x] `scripts/setup/verify_struct_tools.sh` を実行して現行の MAFFT / LocARNA / ViennaRNA / CapR / RNAfold のバージョンと PATH, LD_LIBRARY_PATH, PERL5LIB をログ化し、工具チェーンの再現性を確保。 _2025-10-03: ログ `artifacts/struct_cache/tool_checks/20251003T140407_verify.log` を取得済み。_
 
 - **クラスタリング（RaptRanker）**
   - [ ] RAPT3 全配列を対象に RaptRanker でクラスタリングを行い、段階的スケール（例: 5k → 20k → 50k → full）の runtime / メモリ / クラスタ数を計測。結果は `artifacts/raptranker_runs/YYYYMMDD/metrics.json` へ保存。
@@ -131,9 +131,13 @@
     - [x] `config/tests/rapt3_struct_msa_smoke.toml` を改修し、ベース one-hot＋MSA＋クラスタ属性をすべて RBM に渡した状態で短エポック学習が完了することを確認（`tests/training/test_struct_feature_rapt3_msa_smoke.py` 追加、スタブで 1 エポックスモークを完了）
   - [x] 新モデルで学習した checkpoint を `config/tests/rapt3_struct_msa_sampling.toml` でサンプリングし、CSV/JSON が生成されることを確認（2025-10-01）
 - [ ] (2) ドットブラケット / per-base 構造情報入力を安定化
+  - [ ] per-base と MSA のトグルを排他扱いにし、StructFeatureConfig / CLI バリデーションで `struct_features` に両方が同時指定された場合は即座に失敗させる（ユーザー向けメッセージでは「現状は per-base と MSA を同時利用できない」旨とワークアラウンドを明記）
+  - [ ] `tests/config/test_struct_feature_config.py` など構成テストを拡張し、per-base＋MSA 併用要求が ValidationError を投げること、および per-base 単独構成のデフォルト値が維持されることを固定
+  - [ ] Dataset / preprocess 層の smoke・単体テストを追加し、per-base 有効時に MSA ビルダーが呼ばれないこと（既存 MSA smoke と並列に緑になること）を保証
   - [ ] `selex_rbm/preprocess/struct_features/per_base.py` の実データキャッシュ経路を RAPT3 で再実行し、CapR・RNAfold のログと可視層チャネル（dot-bracket, CapR, MASK）が summary.json に記録されることを確認
   - [ ] QUBO 生成 (`python -m selex_rbm.cli.qubo`) でドットブラケットおよび per-base チャネルからギャップを除外（または専用チャネルとして残す）仕様をテストで固定
   - [ ] ドキュメント（docs/developer_guide.md §Structural Features）へ per-base チャネル ON/OFF 手順と想定メモリ/時間の表を追加
+  - [ ] 将来タスク: MSA を併用する構成でドットブラケット位置を MSA アラインメントへ再マッピングする整合レイヤーを設計・実装し、専用テストを整備（現状は排他運用のためバックログに保持）
 - [ ] (3) 配列属性・その他指標入力を整備
   - [ ] `selex_rbm/preprocess/struct_features/sequence.py` のクラスタ ID, 富化スコア, ΔG 等を RAPT3 で再計算し、特徴分布と正規化単位を `artifacts/struct_cache/.../sequence_attrs_summary.json` に記録
   - [ ] Sequence attributes のみを有効にした設定 (`config/tests/toy_struct_sequence.toml` / RAPT3 設定) で cli.train を実行し、visible_dim とログの整合を pytest (`tests/config/test_struct_feature_sequence_only.py`) で確認
@@ -173,6 +177,7 @@
 - [ ] すべてのクラスタで MSA が生成されたことを検証する `tests/preprocess/test_msa_coverage.py` を作成し、欠損クラスタを CI で検出可能にする。
 
 ### 5. RBM 学習・サンプリング・配列生成
+ - [x] Evaluation CLI が構造特徴付きチェックポイントを読み込めるよう `selex_rbm/eval/engine.py` と周辺ローダーを更新し、MAFFT manifest を用いたスモーク (`tests/cli/test_struct_feature_cli_e2e.py::test_eval_struct_features`) をグリーンに戻す。 _2025-10-03: state_dict 互換処理と augmented visible 対応を実装し、`tests/eval/test_engine_struct_features.py` を追加して MAFFT manifest スモークを確認。_
 - [ ] TemperatureDependentRBM（MultiTemperatureRBM）で RaptRanker manifest + MSA を参照する学習ジョブを再実行し、`Result_*/reports/summary.json` に `struct_features.enabled=["sequence","msa"]`, `include_base_one_hot=False`, `msa_tokens>0` が記録されることを確認する。
 - [ ] SingleBetaRBM 用の最小構成を追加し、RaptRanker manifest + MAFFT MSA を入力に 1 エポック学習→配列生成まで通すスモークテスト (`tests/training/test_singlebeta_struct_msa_smoke.py`) を作成する。
 - [ ] 温度依存 RBM からサンプリングした配列／クラスタ情報を `artifacts/struct_cache/rapt3/temperature_dependent/samples/` に保存し、ギャップ列・信頼度を可視化する `scripts/analysis/plot_struct_msa_consistency.py` を追加する。
@@ -202,6 +207,7 @@
 - 2025-10-03T05:04:07Z: インストールガイドを RaptRanker + MAFFT 中心に再構成し、検証スクリプトを再実行 (`artifacts/struct_cache/tool_checks/20251003T140407_verify.log`)。
 - 2025-10-03T05:16:45Z: MAFFT (--globalpair) でクラスタ 10→50→全量の段階実行を完了し、メトリクス `artifacts/struct_cache/rapt3/msa_runs/20251003/mafft_ginsi_{stage}.json` と manifest `mafft_ginsi_*.json` を生成。
 - 2025-10-03T05:31:29Z: リファレンス/テスト設定・ドキュメントを MAFFT manifest へ切り替え、performance_notes にランタイムを記録。
+- 2025-10-03T17:20:00Z: Evaluation CLI を構造可視層に対応させ、`tests/cli/test_struct_feature_cli_e2e.py` と新規 `tests/eval/test_engine_struct_features.py` が通過することを確認。AIS は augmented visible の場合にスキップするガードを実装。
 
 ## フォローアップ課題
 
