@@ -215,6 +215,7 @@
 - 2025-10-03T18:35:00Z: RaptRanker stage_20000 を `scripts/preprocess/run_raptranker.py` で実行し、runtime とクラスタ数を metrics.json / summary.json に記録。
 - 2025-10-03T18:50:00Z: `run_raptranker.py` を拡張し、cluster_manifest.json を生成するようにしてテスト (`tests/scripts/test_run_raptranker.py`) で検証。
 - 2025-10-03T19:05:00Z: stage_5000 / stage_20000 を再実行し、stage_full も追加でクラスタリング。summary.json と performance_notes を更新して最新 runtime を記録。
+- 2025-10-03T19:22:00Z: `build_msa_from_dataset` を RAPT3 counts 上で identity→MAFFT (--xinsi) で再実行し、`artifacts/raptr3/mafft_clusters/cluster_XXXX/results` に alignment/bmreliability を生成。
 
 ## フォローアップ課題
 
