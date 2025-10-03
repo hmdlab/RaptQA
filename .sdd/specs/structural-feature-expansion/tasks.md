@@ -161,7 +161,7 @@
 
 ### 3. クラスタ別 MSA 生成
 - [ ] MAFFT X-INS-i を用いたクラスタ別 MSA 実行スクリプトを実装し、最大クラスタサイズ・並列度・タイムアウトを設定可能にする。200 配列規模の RED→GREEN テストを `tests/preprocess/test_mafft_cluster_msa.py` に追加。
-- [ ] LocARNA (`mlocarna --consistency-transformation`) を小〜中規模クラスタへ適用するパスを実装し、STAR 信頼度ファイルが欠損／破損した場合のフォールバック（MAFFT または identity）ポリシーを設計して `tests/preprocess/test_locarna_msa_builder.py` に strict/non-strict シナリオを追加。
+- [ ] LocARNA (`mlocarna --consistency-transformation`) を小〜中規模クラスタへ適用するパスを実装し、STAR 信頼度ファイルが欠損／破損した場合のフォールバック（MAFFT または identity）ポリシーを設計して `tests/preprocess/test_locarna_msa_builder.py` に strict/non-strict シナリオを追加。（2025-10-03: 実行時間が長いため一旦保留、引き続き MAFFT パスを優先）
 - [ ] MAFFT/LocARNA の成果物を共通フォーマット（alignment_path, reliability_path, consensus など）で manifest に登録する処理を `scripts/preprocess/generate_msa_manifest.py` に拡張し、ユニットテストでカバレッジを追加。
 - [ ] MSA 生成ログ（runtime・並列ワーカー数・クラスタ長分布）を `artifacts/struct_cache/rapt3/msa_runs/<date>/metrics.json` に収集し、10 分超過クラスタで中断する制御を導入。
 
@@ -190,6 +190,7 @@
 - manifest・成果物・ドキュメントが最新状態に更新されていること。
 
 ### 進捗ログ
+- 2025-10-03T05:31:29Z: リファレンス/テスト設定・ドキュメントを MAFFT manifest へ切り替え、performance_notes にランタイムを記録しました。
 - 2025-10-03T04:55:01Z: ツールチェーン整備の対象を RaptRanker + MAFFT（必須）/ LocARNA（任意）に再定義し、検証スクリプト更新タスクを追記。
 - 2025-10-03T05:00:50Z: `scripts/setup/verify_struct_tools.sh` を RaptRanker/MAFFT/LocARNA 向けに改修し、ログ `artifacts/struct_cache/tool_checks/20251003T140050_verify.log` を取得（RaptRanker バイナリ検出、MAFFT v7.526 を確認）。
 - 2025-10-03T05:04:07Z: インストールガイドを RaptRanker + MAFFT 中心に再構成し、検証スクリプトを再実行 (`artifacts/struct_cache/tool_checks/20251003T140407_verify.log`)。
