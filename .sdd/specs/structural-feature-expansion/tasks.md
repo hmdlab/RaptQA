@@ -96,6 +96,7 @@
   - [x] Manifest から MSA を読み込む `LocarnaMsaBuilder` を更新し、`include_base_one_hot` とギャップ列マスクを反映するユニットテストを追加。 _2025-10-03: `tests/preprocess/test_msa_manifest_integrity.py` を追加し、manifest 経由で base one-hot 無効時に MSA トークンと信頼度マスクが期待通り生成されることを検証。_
   - [ ] 生成した manifest を `config/reference/rapt3_temperature_dependent.toml` と `config/tests/rapt3_struct_msa_smoke.toml` に組み込み、`msa_tokens > 0` を保証するテスト（例: `tests/preprocess/test_msa_manifest_integrity.py`）を追加。
   - [ ] クラスタリングを経由しない MAFFT 全配列整列パス（フォールバック）を `scripts/preprocess/build_msa_from_dataset.py` に実装し、`tests/scripts/test_build_msa_from_dataset.py` に確認ケースを追加。
+  - [x] クラスタリングを経由しない MAFFT 全配列整列パス（フォールバック）を `scripts/preprocess/build_msa_from_dataset.py` に実装し、`tests/scripts/test_build_msa_from_dataset.py` に確認ケースを追加。 _2025-10-03: identity モードを `PYTHONPATH=. pytest tests/scripts/test_build_msa_from_dataset.py -q` で検証し、reliability ファイル生成と標準出力の出力先確認を固定。_
 
 - **RBM 学習・配列生成**
   - [ ] TemperatureDependentRBM（MultiTemperatureRBM）で RaptRanker manifest + MSA を参照する学習ジョブを再実行し、`Result_*/reports/summary.json` に `struct_features.enabled=["sequence","msa"]`, `include_base_one_hot=False`, `msa_tokens>0` が記録されることを確認。
@@ -210,6 +211,7 @@
 - 2025-10-03T17:20:00Z: Evaluation CLI を構造可視層に対応させ、`tests/cli/test_struct_feature_cli_e2e.py` と新規 `tests/eval/test_engine_struct_features.py` が通過することを確認。AIS は augmented visible の場合にスキップするガードを実装。
 - 2025-10-03T17:48:00Z: Manifest 経由の LocarnaMsaBuilder パスを `tests/preprocess/test_msa_manifest_integrity.py` で検証し、`include_base_one_hot=False` 時でも MSA トークンが保持されギャップ列マスクが閾値通りに立つことを確認。
 - 2025-10-03T18:05:00Z: DatasetService の manifest パスを `tests/training_services/test_dataset_augmented.py::test_dataset_service_manifest_includes_msa_without_base` で確認し、`include_base_one_hot=False` かつ MSA チャネルが有効な場合でも visible_dim が期待通りとなることを検証。
+- 2025-10-03T18:20:00Z: `scripts/preprocess/build_msa_from_dataset` の identity フォールバックを `tests/scripts/test_build_msa_from_dataset.py` でスモークし、結果ディレクトリと reliability ファイル生成を確認。
 
 ## フォローアップ課題
 
