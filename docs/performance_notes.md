@@ -41,7 +41,7 @@
   - 全量 (32 スレッド): **75.4 s** — `.../mafft_ginsi_full.json`
 - 生成物: `artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json`（クラスタ manifest）、`..._metadata.csv`（クラスタ統計）、`.../cluster_fastas/`（クラスタ別 FASTA）。
 - 10 分超過クラスタは発生せず。構成パラメータは `[runtime.struct_features.msa_tools].manifest` を同 manifest に切り替えるだけで再利用できる。
-- TODO: LocARNA 版との精度比較（STAR 信頼度、ΔG、SCI）および RaptRanker クラスタ分布との相関分析。
+- TODO (任意): LocARNA 版との精度比較（STAR 信頼度、ΔG、SCI）および RaptRanker クラスタ分布との相関分析。
 
 ## Simulated Annealing Sampler (2025-09-28)
 

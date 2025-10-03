@@ -28,46 +28,12 @@
   - MSA のみ … `config/tests/toy_struct_msa.toml` (`tests/config/test_struct_feature_msa_only.py`)
   - 全ブロック … `config/tests/toy_struct_all.toml` (`tests/config/test_struct_feature_all_enabled.py`)
   `tests/run_smoke_suite.py` は baseline + 構造 ON の 2 パスを常に実行し、差分を artifacts にまとめる。
-- **LocARNA / MLocarna ツールチェーンの再構築** — 2025-09-29 時点では `mlocarna` が Perl モジュール (`MLocarna.pm`) を読み込めずにセグメンテーションフォルトへ到達する事例が確認された。以下の手順でツールチェーンを再構築し、`runtime.struct_features.msa_tools` からバイナリとライブラリパスを配線する。
-  1. [LocARNA 2.0.x ソースアーカイブ](https://locarna.github.io/) を `external/` に展開し、ビルド用ディレクトリを作成。
-     ```bash
-     tar xf locarna-2.0.1.tar.gz -C external/
-     cd external/locarna-2.0.1
-     ./configure --prefix=$HOME/local/locarna --enable-mlocarna
-     make -j$(nproc)
-     make install
-     ```
-  2. インストール先には Perl モジュール群が `share/locarna/perl5` 配下に配置される。`cpanm --installdeps .` などで不足モジュールを補完し、`PERL5LIB=$HOME/local/locarna/share/locarna/perl5` が有効になっていることを `perl -MLocarna -e1` で確認。
-  3. `mlocarna`, `locarna`, `locarna_p`, `RNAalifold`, `RNAfold` などバイナリが `$HOME/local/locarna/bin` と `$HOME/local/viennarna/bin` に存在することを確認し、`LD_LIBRARY_PATH` に `$HOME/local/locarna/lib` を追加。環境変数を明示的に指定しないと `locarna_p` 読み込み時にセグフォが再発するため、ターゲット環境に合わせたパスを正確に設定する。
-  4. `pyproject.toml` から editable インストールした環境で以下の TOML 例を追加し、サービス層から env が渡るようにする。
-     ```toml
-     [runtime.struct_features.msa_tools]
-     bin_dir = "~/local/locarna/bin"
-     perl5lib = "~/local/locarna/share/locarna/perl5"
-     library_path = "~/local/locarna/lib"
-     mlocarna = "~/local/locarna/bin/mlocarna"
-     rnaalifold = "~/local/viennarna/bin/RNAalifold"
-     rnafold = "~/local/viennarna/bin/RNAfold"
-     threads = 4
-     mlocarna_args = ["--tgtdir-mode", "overwrite"]
-     extra_env.LOCARNA_PROFILE = "default"
-     ```
-     `struct_features.msa_tools` は `bin_dir` で指定したパスを `PATH` と `LOCARNA_BIN` に追加し、`perl5lib` と `library_path` をそれぞれ `PERL5LIB`, `LD_LIBRARY_PATH` に前置する。追加の環境変数は `extra_env` で指定する。
- 5. 設定反映後に `python scripts/performance/struct_feature_tool_probe.py --tag <date>` を実行し、`mlocarna`, `locarna_p`, `RNAalifold` のコマンド呼び出しが成功すること、`artifacts/struct_cache/tool_checks/<date>/` にバージョンログが保存されることを確認する。`struct_features.enabled=['msa']` で toy データを走らせ、`command_runner` のログに `cache_hit=false` → `cache_hit=true` が記録されれば外部ツールの再実行が抑制されている。
-- **RNAclust クラスタリング／アラインメントの実行手順** — MSA パイプラインで LocARNA 距離→RNAclust クラスタリング→MLocarna 多重アラインメントを通したい場合の推奨コマンド。
-  1. LocARNA の距離行列を取得: `locarna_p --tgtdir <work>/pairwise --fa input.fasta --write-rnaalifold`
-  2. RNAclust でクラスタリング: `RNAclust --fasta input.fasta --dir <work>/rnaclust_out --malig --locarna-bin=$LOCARNA_BIN`
-  3. `RNAclustAlignRange.pl` を使ってクラスタ単位の FASTA を生成し、以下のように `mlocarna` を呼び出す。
-     ```bash
-     export PERL5LIB=$HOME/local/locarna/share/locarna/perl5:$PERL5LIB
-     export LOCARNA_BIN=$HOME/local/locarna/bin
-     export PATH=$LOCARNA_BIN:$PATH
-     perl $LOCARNA_BIN/RNAclustAlignRange.pl --fasta input.fasta --dir <work>/rnaclust_out --range 1-10 \
-       | mlocarna --tgtdir <work>/mlocarna_out --threads=4 --locarna-bin=$LOCARNA_BIN
-     ```
-  4. `mlocarna` 実行後、`result.aln`・`result.bmreliability`・`result.amreliability` を `StructFeaturePipeline` が参照できるキャッシュパスへ配置する。STRICT モードではこれらのファイルが欠落すると即座に失敗するため、CI ではモックの `RNAclustAlignRange.pl` 出力をフィクスチャ化している (`tests/preprocess/test_locarna_msa_builder.py`)。
-  5. 生成された `result.aln` 群からマニフェストを作成するには、`python -m scripts.preprocess.generate_msa_manifest <alignment_root> --output artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json --sequence-length 40 --dataset-dir data/RAPT3/processed/counts` を実行し、TOML の `[runtime.struct_features.msa_tools].manifest` に出力パスを指定する。マニフェストが存在する場合、`LocarnaMsaBuilder` は既存アラインメントを再利用し `mlocarna` を呼び出さない。
-  5. 失敗例を調査する場合は `ENV LOCARNA_BIN` と `PERL5LIB` の設定漏れ、`RNAclustAlignRange.pl` の Perl 依存を優先的に確認する。`artifacts/struct_cache/tool_checks/<date>/rnaclust_run/` にログを残すこと。
+- **MAFFT / ViennaRNA** — 構造特徴パイプラインの必須依存。`scripts/setup/verify_struct_tools.sh` でパスとバージョンを記録し、`scripts/preprocess.build_msa_from_dataset` が `mafft --globalpair` を呼び出せることを確認する。`runtime.struct_features.msa_tools.manifest` は MAFFT で生成した manifest (`artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json` 等) を指す。
+- **LocARNA / RNAclust (任意)** — 現在は実行時間と環境準備コストが大きいため RAPT3 パイプラインでは保留中。将来的に比較する場合の参考として以下を残す:
+  1. LocARNA/MLocarna をビルドし、`PATH`, `LD_LIBRARY_PATH`, `PERL5LIB`, `LOCARNA_DATA_PATH` を適切に設定する。
+  2. RNAclust でクラスタリング (`RNAclust.pl --malig ...`) → 各クラスタを `mlocarna` で整列。CI では `tests/preprocess/test_locarna_msa_builder.py` が挙動をモックしている。
+  3. LocARNA が生成した `result.aln` を manifest 化するには `python -m scripts.preprocess.generate_msa_manifest <alignment_root> --output <manifest.json> --dataset-dir data/RAPT3/processed/counts` を使用する。
+  4. 実運用で LocARNA を再開する際は `.sdd/specs/structural-feature-expansion/tasks.md` の保留タスクを確認し、所要時間・依存ツールの再構築手順を再評価すること。
 
 ## 3. テストコマンドの一覧
 

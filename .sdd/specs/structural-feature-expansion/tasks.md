@@ -190,6 +190,7 @@
 - manifest・成果物・ドキュメントが最新状態に更新されていること。
 
 ### 進捗ログ
+- 2025-10-03T05:45:00Z: LocARNA 系を保留し、ドキュメントを MAFFT 前提フローへ整理中（memo_run_MSA.md 更新予定）。
 - 2025-10-03T05:31:29Z: リファレンス/テスト設定・ドキュメントを MAFFT manifest へ切り替え、performance_notes にランタイムを記録しました。
 - 2025-10-03T04:55:01Z: ツールチェーン整備の対象を RaptRanker + MAFFT（必須）/ LocARNA（任意）に再定義し、検証スクリプト更新タスクを追記。
 - 2025-10-03T05:00:50Z: `scripts/setup/verify_struct_tools.sh` を RaptRanker/MAFFT/LocARNA 向けに改修し、ログ `artifacts/struct_cache/tool_checks/20251003T140050_verify.log` を取得（RaptRanker バイナリ検出、MAFFT v7.526 を確認）。
