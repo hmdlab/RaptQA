@@ -166,7 +166,7 @@
 - [ ] MSA 生成ログ（runtime・並列ワーカー数・クラスタ長分布）を `artifacts/struct_cache/rapt3/msa_runs/<date>/metrics.json` に収集し、10 分超過クラスタで中断する制御を導入。
 
 ### 4. StructFeaturePipeline 連携とキャラクタライズ
-- [ ] Manifest から MAFFT / LocARNA MSA を読み込む `LocarnaMsaBuilder` を更新し、`include_base_one_hot` とギャップ列マスクを反映するユニットテストを追加する。
+- [ ] Manifest から MAFFT / LocARNA MSA を読み込む `LocarnaMsaBuilder` を更新し、`include_base_one_hot` とギャップ列マスクを反映するユニットテストを追加する。 (MAFFT manifest での smoke 実行済み、eval は MultiTemperatureRBM state dict 差分のため保留)
 - [ ] 生成した manifest を `config/reference/rapt3_temperature_dependent.toml` と `config/tests/rapt3_struct_msa_smoke.toml` に組み込み、`msa_tokens > 0` を保証する検証（例: `tests/preprocess/test_msa_manifest_integrity.py`）を追加。
 - [ ] クラスタリングを行わず全配列を MAFFT (--parttree など) で整列するフォールバック manifest を `scripts/preprocess/build_msa_from_dataset.py` に実装し、`tests/scripts/test_build_msa_from_dataset.py` にケースを追加。
 - [ ] 実データ artifact を入手次第、`pytest tests/preprocess/test_msa_features.py -k real_manifest` を追加し、`msa_tokens > 0` とギャップ列 MASK を検証する。
@@ -190,6 +190,9 @@
 - manifest・成果物・ドキュメントが最新状態に更新されていること。
 
 ### 進捗ログ
+- 2025-10-03T05:58:30Z: eval CLI は MultiTemperatureRBM state_dict の構造特徴キー不一致で失敗（要対応）。
+- 2025-10-03T05:57:30Z: toy_data_10 で MAFFT manifest を用いた train(legacy)→sample を実行し、Result_/samples を確認。
+- 2025-10-03T05:56:00Z: MAFFT manifest を用いた構造トレーニング smoke を通過、次は end-to-end パイプライン検証を予定。
 - 2025-10-03T05:53:50Z: MAFFT manifestで `tests/training/test_struct_feature_rapt3_msa_smoke.py` を実行し、構造特徴スモークが通ることを確認。
 - 2025-10-03T05:52:00Z: MAFFT cluster metadata (10/50/200 clusters) を集計し、全クラスタが上限 200 配列で切り詰められていることを performance_notes に追記。
 - 2025-10-03T05:45:00Z: LocARNA 系を保留し、ドキュメントを MAFFT 前提フローへ整理中（memo_run_MSA.md 更新予定）。
