@@ -94,7 +94,7 @@
 
 - **StructFeaturePipeline 連携**
   - [x] Manifest から MSA を読み込む `LocarnaMsaBuilder` を更新し、`include_base_one_hot` とギャップ列マスクを反映するユニットテストを追加。 _2025-10-03: `tests/preprocess/test_msa_manifest_integrity.py` を追加し、manifest 経由で base one-hot 無効時に MSA トークンと信頼度マスクが期待通り生成されることを検証。_
-  - [ ] 生成した manifest を `config/reference/rapt3_temperature_dependent.toml` と `config/tests/rapt3_struct_msa_smoke.toml` に組み込み、`msa_tokens > 0` を保証するテスト（例: `tests/preprocess/test_msa_manifest_integrity.py`）を追加。
+  - [x] 生成した manifest を `config/reference/rapt3_temperature_dependent.toml` と `config/tests/rapt3_struct_msa_smoke.toml` に組み込み、`msa_tokens > 0` を保証するテスト（例: `tests/preprocess/test_msa_manifest_integrity.py`）を追加。 _2025-10-03: 両 TOML の manifest を `artifacts/raptr3/mafft_clusters_manifest.json` に更新し、`tests/config/test_rapt3_manifest_paths.py` で存在確認。_
   - [ ] クラスタリングを経由しない MAFFT 全配列整列パス（フォールバック）を `scripts/preprocess/build_msa_from_dataset.py` に実装し、`tests/scripts/test_build_msa_from_dataset.py` に確認ケースを追加。
   - [x] クラスタリングを経由しない MAFFT 全配列整列パス（フォールバック）を `scripts/preprocess/build_msa_from_dataset.py` に実装し、`tests/scripts/test_build_msa_from_dataset.py` に確認ケースを追加。 _2025-10-03: identity モードを `PYTHONPATH=. pytest tests/scripts/test_build_msa_from_dataset.py -q` で検証し、reliability ファイル生成と標準出力の出力先確認を固定。_
 

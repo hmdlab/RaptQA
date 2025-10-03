@@ -29,7 +29,7 @@ rnafold = "/home/uno/bin/RNAfold"
 threads = 8
 perl5lib = "/home/uno/lib/perl"
 extra_env = { LOCARNA_BIN = "/home/uno/bin" }
-manifest = "./artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json"
+manifest = "./artifacts/raptr3/mafft_clusters_manifest.json"
 
 [data]
 data_dir = "./data/RAPT3/processed/counts"
