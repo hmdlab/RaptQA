@@ -44,6 +44,21 @@
 - クラスタサイズは上限 200 配列で切り詰められており、stage10/50/全量いずれの metadata CSV でも `num_sequences`=200 が維持される（`--max-per-cluster 200` 設定による）。より偏りを反映させる場合は上限値を緩和して再生成する。
 - TODO (任意): LocARNA 版との精度比較（STAR 信頼度、ΔG、SCI）および RaptRanker クラスタ分布との相関分析。
 
+## RaptRanker クラスタリング Runtime (2025-10-03)
+
+- 入力準備: `python -m scripts.preprocess.prepare_raptranker_inputs --data-dir data/RAPT3/processed/counts --output-dir artifacts/raptr3/raptranker_inputs`（stage_5000 / stage_20000 / full FASTA を生成済み）。
+- 実行コマンド例: `python -m scripts.preprocess.run_raptranker --input-fasta artifacts/raptr3/raptranker_inputs/stages/stage_5000_raptranker.fasta --output-dir artifacts/raptr3/raptranker_runs/stage_5000 --stage-name stage_5000 --raptranker-bin external/RaptRanker/bin/RaptRanker --threads 4`。
+- 計測結果（`artifacts/raptr3/raptranker_runs/summary.json`）:
+
+| Stage       | 配列数 | Threads | Runtime (s) | Cluster 数 |
+|-------------|--------|---------|-------------|-------------|
+| stage_5000  | 5,000  | 4       | 23.03       | 123,691     |
+| stage_20000 | 20,000 | 8       | 111.66      | 568,870     |
+
+- `stage_20000` の生ログ: CapR + SketchSort 合計で ≈95 s を占め、クラスタ数は 5.7×10⁵。結果は `stage_20000score.csv`, `stage_20000inputSS_AllRound.txt` などに保存。
+- フルデータ（20k seq）で ≈112 s/8 threads 程度。5000 配列なら 25 s 未満で終了するため、RaptRanker の段階実行は 2 分以内に収束する見込み。
+- TODO: stage_full（全 20k）や追加ステージのクラスタリング時間を確認し、最終 50k/全量（ステージ分割で 117k 配列まで）もカバーする。
+
 ## Simulated Annealing Sampler (2025-09-28)
 
 - `selex_rbm/sampling/annealing.py` introduces a temperature schedule-based sampler. Configs can opt in
