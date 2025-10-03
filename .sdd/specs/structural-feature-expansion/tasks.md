@@ -93,7 +93,7 @@
   - [ ] MSA 生成ログ（runtime・並列ワーカー数・クラスタ長の統計）を `artifacts/struct_cache/rapt3/msa_runs/YYYYMMDD/` に保存し、10 分超過クラスタで自動停止する制御を追加。
 
 - **StructFeaturePipeline 連携**
-  - [ ] Manifest から MSA を読み込む `LocarnaMsaBuilder` を更新し、`include_base_one_hot` とギャップ列マスクを反映するユニットテストを追加。
+  - [x] Manifest から MSA を読み込む `LocarnaMsaBuilder` を更新し、`include_base_one_hot` とギャップ列マスクを反映するユニットテストを追加。 _2025-10-03: `tests/preprocess/test_msa_manifest_integrity.py` を追加し、manifest 経由で base one-hot 無効時に MSA トークンと信頼度マスクが期待通り生成されることを検証。_
   - [ ] 生成した manifest を `config/reference/rapt3_temperature_dependent.toml` と `config/tests/rapt3_struct_msa_smoke.toml` に組み込み、`msa_tokens > 0` を保証するテスト（例: `tests/preprocess/test_msa_manifest_integrity.py`）を追加。
   - [ ] クラスタリングを経由しない MAFFT 全配列整列パス（フォールバック）を `scripts/preprocess/build_msa_from_dataset.py` に実装し、`tests/scripts/test_build_msa_from_dataset.py` に確認ケースを追加。
 
@@ -208,6 +208,7 @@
 - 2025-10-03T05:16:45Z: MAFFT (--globalpair) でクラスタ 10→50→全量の段階実行を完了し、メトリクス `artifacts/struct_cache/rapt3/msa_runs/20251003/mafft_ginsi_{stage}.json` と manifest `mafft_ginsi_*.json` を生成。
 - 2025-10-03T05:31:29Z: リファレンス/テスト設定・ドキュメントを MAFFT manifest へ切り替え、performance_notes にランタイムを記録。
 - 2025-10-03T17:20:00Z: Evaluation CLI を構造可視層に対応させ、`tests/cli/test_struct_feature_cli_e2e.py` と新規 `tests/eval/test_engine_struct_features.py` が通過することを確認。AIS は augmented visible の場合にスキップするガードを実装。
+- 2025-10-03T17:48:00Z: Manifest 経由の LocarnaMsaBuilder パスを `tests/preprocess/test_msa_manifest_integrity.py` で検証し、`include_base_one_hot=False` 時でも MSA トークンが保持されギャップ列マスクが閾値通りに立つことを確認。
 
 ## フォローアップ課題
 
