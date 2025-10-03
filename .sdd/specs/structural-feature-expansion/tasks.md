@@ -193,6 +193,7 @@
 - 2025-10-03T04:55:01Z: ツールチェーン整備の対象を RaptRanker + MAFFT（必須）/ LocARNA（任意）に再定義し、検証スクリプト更新タスクを追記。
 - 2025-10-03T05:00:50Z: `scripts/setup/verify_struct_tools.sh` を RaptRanker/MAFFT/LocARNA 向けに改修し、ログ `artifacts/struct_cache/tool_checks/20251003T140050_verify.log` を取得（RaptRanker バイナリ検出、MAFFT v7.526 を確認）。
 - 2025-10-03T05:04:07Z: インストールガイドを RaptRanker + MAFFT 中心に再構成し、検証スクリプトを再実行 (`artifacts/struct_cache/tool_checks/20251003T140407_verify.log`)。
+- 2025-10-03T05:16:45Z: MAFFT (--globalpair) でクラスタ 10→50→全量の段階実行を完了し、メトリクス `artifacts/struct_cache/rapt3/msa_runs/20251003/mafft_ginsi_{stage}.json` と manifest `mafft_ginsi_*.json` を生成。
 
 ## フォローアップ課題
 
