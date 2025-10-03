@@ -77,29 +77,133 @@
 - [x] README / docs/developer_guide.md に 3 パターン（sequence-only / per-base-only / msa-only）の利用手順と推奨キャッシュ運用を追記
 - [x] `docs/development_plan.md` に 3 パターンの検証結果（所要時間・メモリ・生成物）を記録し、今後の TemperatureDependentRBM 実験の前提情報を整理
 
-## RAPT3 Temperature-Dependent RBM 実験
-- [x] 外部ツール環境の健全性を再確認し、`capr --help` / `RNAfold --version` / `locarna --version` の出力と PATH, LD_LIBRARY_PATH, PERL5LIB を学習ジョブ用に記録
-  - 2025-09-30: tool diagnostics captured to artifacts/struct_cache/rapt3/temperature_dependent/logs/tool_check_20250930.txt (nvidia-smi, capr, RNAfold, locarna, RNAclust).
-- [ ] RAPT3 データセットで sequence / per-base / msa を有効化した `StructFeaturePipeline` を実行し、キャッシュを `artifacts/struct_cache/rapt3/temperature_dependent/` に生成（manifest・tool_versions を保存）
-  - [ ] RAPT3 `RNAclust` 前処理でクラスタ別 FASTA (`cluster_*.fasta`) とクラスタメタデータ CSV を生成し、MSA パイプラインの入力を固定
-  - [ ] `mlocarna --consistency-transformation` でクラスタ別 MSA (`*.aln`, `*.profile`) を作成し、STAR 信頼度が欠損した場合のフォールバック戦略（スキップ or strict abort）を整理
-  - [ ] 生成した MSA/プロフィールを `artifacts/struct_cache/rapt3/temperature_dependent/cache/manifest.json` へ登録し、`msa_tokens > 0` になることを pytest（ダミー cluster manifest）でキャラクタライズ
-  - 2025-09-30: struct cache struct-4f514781ed247fdd created under artifacts/struct_cache/rapt3/temperature_dependent/cache; msa_tokens remained 0 due to mlocarna failure (needs clustering).
-- [ ] クラスタ ID ごとの配列一覧と MSA ファイルパスをまとめたメタデータ（JSON/TOML）を作成し、TemperatureDependentRBM 設定から参照できるよう整備
-  - [x] メタデータ仕様を docs/developer_guide.md §Structural Features に追記（クラスタ ID, MSA パス, STAR threshold を含む）
-    - 2025-09-30: Added manifest generation guidance and CLI example.
-  - [x] manifest / メタデータを `config/reference/rapt3_temperature_dependent.toml` から参照するサンプルエントリを追加し、3 パターン（sequence+per-base+msa / sequence+per-base / sequence-only）の設定例を記録
-    - 2025-09-30: Added manifest path in reference config; sequence/per-base/MSA split tests remain unchanged.
-  - [x] `tests/training/test_struct_feature_rapt3_config.py` にクラスタメタデータを読み込む統合テストを追加し、3 パターンの構造チャネル次元とマスクが想定通りかを確認
-    - 2025-09-30: Added manifest path assertion for temperature_dependent config; existing stubs cover visible_dim expectations.
-  - TODO: Requires RNAclust + per-cluster MSA generation; blocked pending scalable clustering workflow.
-- [x] TemperatureDependentRBM（MultiTemperatureRBM）用のトレーニング設定（例: `config/reference/rapt3_temperature_dependent.toml`）を作成し、struct_features.enabled, struct_cache_root, クラスタメタデータを指定
-  - 2025-09-30: Added config/reference/rapt3_temperature_dependent.toml with struct features enabled, service-mode trainer, and GPU/tool paths.
-- [x] `python -m selex_rbm.cli.train --config config/reference/rapt3_temperature_dependent.toml` を実行し、成果物 `Result_*` に構造メタ情報・クラスタログが保存されることを確認（実行ログと summary.json を収集）
-  - 2025-09-30: Run completed (service-mode, 24m58s, cache key struct-4f514781ed247fdd, sequence/per-base features OK, MSA generation failed -> tokens=0).
-- [ ] 学習完了後の loss / メトリクス概要とクラスタ別可視化（任意）を `artifacts/struct_cache/rapt3/temperature_dependent/summary.json` へ整理し、docs/performance_notes.md などに反映
-  - Pending until MSA features successfully generated; current summary.json lacks msa tokens.
-- [ ] 実験設定・結果・運用上の注意点（所要時間, VRAM, キャッシュ再利用手順）を docs/development_plan.md に追記し、フォローアップ項目をレビュー
-  - Pending documentation update after successful MSA-enabled run.
-- [x] 外部 AI/オペレーターに RAPT3 実データでの TemperatureDependentRBM 学習を依頼するための実行プロンプトを整備し、必要コマンド・前提条件・成果物を明記
-  - 2025-09-30: `docs/temperature_dependent_rbm_run_prompt.md` に環境固有パスと GPU 情報を含む依頼プロンプトを保存。
+## RAPT3 RaptRanker クラスタリング + クラスタ内 MSA パイプライン
+- **セットアップ**
+  - [x] RAPT3 データセットの構造特徴スイッチ（sequence/per-base/msa）を service モードで有効化し、`artifacts/struct_cache/rapt3/` 配下にキャッシュと manifest を生成（tool_versions を保存）。
+  - [ ] `scripts/setup/verify_struct_tools.sh` を実行して現行の MAFFT / LocARNA / ViennaRNA / CapR / RNAfold のバージョンと PATH, LD_LIBRARY_PATH, PERL5LIB をログ化し、工具チェーンの再現性を確保。
+
+- **クラスタリング（RaptRanker）**
+  - [ ] RAPT3 全配列を対象に RaptRanker でクラスタリングを行い、段階的スケール（例: 5k → 20k → 50k → full）の runtime / メモリ / クラスタ数を計測。結果は `artifacts/raptranker_runs/YYYYMMDD/metrics.json` へ保存。
+  - [ ] RaptRanker のクラスタリング結果から cluster manifest（クラスタ ID→配列 ID・メタ情報）を生成し、`scripts/preprocess/generate_msa_manifest.py` 用の JSON を更新。差分テストを `tests/scripts/test_generate_msa_manifest.py` に追加。
+
+- **クラスタ別 MSA 生成**
+  - [ ] MAFFT X-INS-i を用いたクラスタ別 MSA パイプラインを実装し、最大クラスタサイズと並列度を設定可能にする。200 配列規模の RED→GREEN テストを `tests/preprocess/test_mafft_cluster_msa.py` として追加。
+  - [ ] LocARNA (`mlocarna --consistency-transformation`) を用いたオプションの MSA 生成パスを提供。STAR 信頼度ファイルが欠損／破損した場合のフォールバック（MAFFT または identity）設計と strict/non-strict のテストを `tests/preprocess/test_locarna_msa_builder.py` に追加。
+  - [ ] MAFFT/LocARNA 成果物を共通フォーマット（alignment_path, reliability_path, consensus）で manifest に登録するスクリプトを拡張し、`tests/scripts/test_generate_msa_manifest.py` にカバレッジを追加。
+  - [ ] MSA 生成ログ（runtime・並列ワーカー数・クラスタ長の統計）を `artifacts/struct_cache/rapt3/msa_runs/YYYYMMDD/` に保存し、10 分超過クラスタで自動停止する制御を追加。
+
+- **StructFeaturePipeline 連携**
+  - [ ] Manifest から MSA を読み込む `LocarnaMsaBuilder` を更新し、`include_base_one_hot` とギャップ列マスクを反映するユニットテストを追加。
+  - [ ] 生成した manifest を `config/reference/rapt3_temperature_dependent.toml` と `config/tests/rapt3_struct_msa_smoke.toml` に組み込み、`msa_tokens > 0` を保証するテスト（例: `tests/preprocess/test_msa_manifest_integrity.py`）を追加。
+  - [ ] クラスタリングを経由しない MAFFT 全配列整列パス（フォールバック）を `scripts/preprocess/build_msa_from_dataset.py` に実装し、`tests/scripts/test_build_msa_from_dataset.py` に確認ケースを追加。
+
+- **RBM 学習・配列生成**
+  - [ ] TemperatureDependentRBM（MultiTemperatureRBM）で RaptRanker manifest + MSA を参照する学習ジョブを再実行し、`Result_*/reports/summary.json` に `struct_features.enabled=["sequence","msa"]`, `include_base_one_hot=False`, `msa_tokens>0` が記録されることを確認。
+  - [ ] SingleBetaRBM 用の最小構成を追加し、RaptRanker manifest + MAFFT MSA を入力に 1 エポック学習→配列生成まで通すスモークテスト（`tests/training/test_singlebeta_struct_msa_smoke.py`）を作成。
+  - [ ] 学習済み TemperatureDependentRBM からサンプリングした配列とクラスタ情報を `artifacts/struct_cache/rapt3/temperature_dependent/samples/` に保存し、ギャップ列・信頼度を可視化する `scripts/analysis/plot_struct_msa_consistency.py` を追加。
+
+- **ドキュメント・運用**
+  - [ ] `docs/structural_toolchain_installation.md` を RaptRanker + MAFFT/LocARNA ベースの手順に更新し、旧 RNAclust 依存の記述を削除。
+  - [ ] `docs/performance_notes.md` にクラスタリング／MSA／RBM 学習・サンプリングの実測時間とメモリ統計を追記。
+  - [ ] `docs/development_plan.md` に本パイプラインのマイルストーンとフォローアップ事項（LocARNA 精度比較、クラスタ拡張戦略など）を追加。
+
+- **完了条件**
+  - TemperatureDependentRBM / SingleBetaRBM が RaptRanker クラスタ + MAFFT/LocARNA MSA を入力に学習し、配列生成まで通ること。
+  - 追加したユニット／統合テストが CI で緑になること。
+  - manifest・成果物・ドキュメントが最新状態に更新されていること。
+
+
+## 入力パターン実現チェック（docs/description §6）
+- [x] (1) クラスタ ID + MSA 入力を end-to-end で有効化
+  - [x] RNAclust / MLocARNA で生成したクラスタ別 MSA を `generate_msa_manifest.py` で manifest 化し、`artifacts/struct_cache/rapt3/temperature_dependent/cluster_manifest.json` に登録（スクリプト＋ユニットテスト済み）
+  - [ ] `pytest tests/preprocess/test_msa_features.py -k real_manifest` 等の実データスモークを追加し、`msa_tokens > 0` とギャップ列の MASK を検証（保留: 実データの artefact 提供待ち）
+  - [x] `python -m selex_rbm.cli.train --config config/tests/rapt3_struct_msa_smoke.toml --struct-features sequence,msa` を CPU 実行で完走させ、Result_* の summary.json に MSA チャネルおよびクラスタ属性が反映されることを確認（2025-10-01）
+  - [x] Result_* の `reports/summary.json` / `struct_features/struct_features.json` で MSA `msa_tokens=5` とクラスタ one-hot が記録されることを確認（ギャップチャネルはマスク列で管理）
+  - [x] `scripts/preprocess/build_msa_from_dataset` を追加し、RAPT3 全シーケンスをクラスタハッシュ経由でダミー整列（identity モード）→ `generate_msa_manifest.py` → `scripts.pipeline.run_struct_rbm_pipeline train --legacy` および `sample` のパイプラインでフルデータ学習 + サンプリングを確認（2025-10-02, manifest: `artifacts/struct_cache/rapt3/generated_identity_manifest.json`）
+  - [x] 実行オーケストレータ `python -m scripts.pipeline.run_struct_rbm_pipeline {manifest,train,sample}` を追加し、RAPT3 向け manifest→config→train→sample の手順を標準化（2025-10-02）
+  - [x] `python -m selex_rbm.cli.qubo` / `cli.sample` の struct feature 出力を見直し、ギャップチャネルをテンソル内では保持しつつ最終テキスト出力では `-` を除外する動作をテストで固定し、必要な後処理を実装（`selex_rbm.utils.strip_gap_characters`・`write_solutions_csv` / `onehot_to_rna_seq`、`tests/smoke/test_gap_channel_end_to_end.py` で検証）
+    - 2025-10-01: `config/tests/rapt3_struct_msa_sampling.toml`（sequence+MSA）でサンプリングを実行し、`epoch_1/rbm_samples_*.csv` を取得。現状ギャップチャネルは 0 固定のため後続で整備。
+  - [ ] 可視層ブロック設計と RBM 本体改修
+    - [x] sequence / MSA / cluster 属性それぞれの可視ユニット種別（softmax・連続値など）を設計し、仕様を `.sdd/specs/structural-feature-expansion/design.md` に追記
+    - [x] `MultiTemperatureRBM` / `SingleTemperatureRBM` の `free_energy`・`sample_v`・`sample_h` を多ブロック対応に改修し、既存の 4 チャネル構成と後方互換を保つ
+    - [x] `compute_loss` / `reconstruction_error` / `sample_from_rbm` など学習・サンプリング系ユーティリティを新しい可視ブロックに合わせて更新
+    - [x] `FeatureAwareDataset`／`counts_tensor`／pretrain ロジックが構造特徴を含んだベクトルを正しく扱うように調整し、toy データ向けユニットテストを追加（構造 ON/OFF の両方）
+    - [x] `config/tests/rapt3_struct_msa_smoke.toml` を改修し、ベース one-hot＋MSA＋クラスタ属性をすべて RBM に渡した状態で短エポック学習が完了することを確認（`tests/training/test_struct_feature_rapt3_msa_smoke.py` 追加、スタブで 1 エポックスモークを完了）
+  - [x] 新モデルで学習した checkpoint を `config/tests/rapt3_struct_msa_sampling.toml` でサンプリングし、CSV/JSON が生成されることを確認（2025-10-01）
+- [ ] (2) ドットブラケット / per-base 構造情報入力を安定化
+  - [ ] `selex_rbm/preprocess/struct_features/per_base.py` の実データキャッシュ経路を RAPT3 で再実行し、CapR・RNAfold のログと可視層チャネル（dot-bracket, CapR, MASK）が summary.json に記録されることを確認
+  - [ ] QUBO 生成 (`python -m selex_rbm.cli.qubo`) でドットブラケットおよび per-base チャネルからギャップを除外（または専用チャネルとして残す）仕様をテストで固定
+  - [ ] ドキュメント（docs/developer_guide.md §Structural Features）へ per-base チャネル ON/OFF 手順と想定メモリ/時間の表を追加
+- [ ] (3) 配列属性・その他指標入力を整備
+  - [ ] `selex_rbm/preprocess/struct_features/sequence.py` のクラスタ ID, 富化スコア, ΔG 等を RAPT3 で再計算し、特徴分布と正規化単位を `artifacts/struct_cache/.../sequence_attrs_summary.json` に記録
+  - [ ] Sequence attributes のみを有効にした設定 (`config/tests/toy_struct_sequence.toml` / RAPT3 設定) で cli.train を実行し、visible_dim とログの整合を pytest (`tests/config/test_struct_feature_sequence_only.py`) で確認
+  - [ ] docs/performance_notes.md に sequence attribute ON/OFF 比較（訓練時間, VRAM, ログ要点）を追記
+- [ ] ギャップトークン伝搬の最終確認
+  - [x] Gap チャネルを含むキャッシュを読み込む end-to-end キャラクタライゼーションテスト（training→eval→sample→qubo）を追加
+  - 2025-09-30: Added `tests/smoke/test_gap_channel_end_to_end.py` with stubbed cache/Gap pipeline to exercise dataset→evaluation→sampling→QUBO flow and verify gap column propagation.
+- [x] ギャップトークンを QUBO 出力で除外する場合は後処理ユーティリティを整備し、docs/temperature_dependent_rbm_run_prompt.md に手順を追記
+  - 2025-09-30: Introduced `selex_rbm.utils.strip_gap_characters` and sanitised `onehot_to_rna_seq` and `write_solutions_csv`; docs updated with helper guidance.
+
+## 未完了項目の理由と次アクション（2025-10-02 更新、2025-10-03 再確認）
+- Identity manifest による fallback で全シーケンスのクラスタ ID / MSA トークン次元は確保できたが、実際の MAFFT/LocARNA ベースのアライメントと信頼度は未生成。次アクション: MAFFT の本番設定を優先的に再実行し、任意で LocARNA（利用可能な環境が整った場合）を追加、`scripts/preprocess/build_msa_from_dataset` を `--identity` なしでフルラン → manifest 差し替え。
+
+## RAPT3 RaptRanker クラスタリング + クラスタ内 MSA パイプライン
+
+### 1. ツールチェーン整備
+- [ ] RaptRanker / MAFFT（必須）および LocARNA（任意）のインストール手順と依存ライブラリ設定を最新化し、`raptranker --help`・`mafft --version`・`mlocarna --version` を取得して記録する。
+- [ ] `scripts/setup/verify_struct_tools.sh` を RaptRanker + MAFFT (+ LocARNA) の検証に絞り、実行ログを `artifacts/tool_checks/` に保存する。
+
+### 2. RaptRanker クラスタリング
+- [ ] RAPT3 全ラウンドの FASTA/CSV 入力源とレコード数を棚卸しし、統合前処理の対象ファイル・欠損・想定配列数を `docs/structural_toolchain_installation.md` または `docs/performance_notes.md` に追記する。
+- [ ] RaptRanker 用の統合 FASTA/metadata 生成スクリプト（既存 `scripts/preprocess/build_msa_from_dataset.py` を拡張可）を整備し、段階的サンプリング（例: 5k→20k→50k→full）に対応できる CLI パラメータを定義する。
+- [ ] RaptRanker を段階スケールで実行し、CPU/GPU 使用率・実行時間・最大 RSS を `artifacts/raptranker_runs/<stage>/metrics.json` に記録し、クラスタ数・サイズ分布を可視化する。
+- [ ] 全量クラスタリング結果を `artifacts/struct_cache/rapt3/raptranker/cluster_manifest.json` としてまとめ、クラスタ ID→配列 ID 対応表とクラスタ内統計を格納する（`tests/scripts/test_generate_msa_manifest.py` に読み出しテストを追加）。
+
+### 3. クラスタ別 MSA 生成
+- [ ] MAFFT X-INS-i を用いたクラスタ別 MSA 実行スクリプトを実装し、最大クラスタサイズ・並列度・タイムアウトを設定可能にする。200 配列規模の RED→GREEN テストを `tests/preprocess/test_mafft_cluster_msa.py` に追加。
+- [ ] LocARNA (`mlocarna --consistency-transformation`) を小〜中規模クラスタへ適用するパスを実装し、STAR 信頼度ファイルが欠損／破損した場合のフォールバック（MAFFT または identity）ポリシーを設計して `tests/preprocess/test_locarna_msa_builder.py` に strict/non-strict シナリオを追加。
+- [ ] MAFFT/LocARNA の成果物を共通フォーマット（alignment_path, reliability_path, consensus など）で manifest に登録する処理を `scripts/preprocess/generate_msa_manifest.py` に拡張し、ユニットテストでカバレッジを追加。
+- [ ] MSA 生成ログ（runtime・並列ワーカー数・クラスタ長分布）を `artifacts/struct_cache/rapt3/msa_runs/<date>/metrics.json` に収集し、10 分超過クラスタで中断する制御を導入。
+
+### 4. StructFeaturePipeline 連携とキャラクタライズ
+- [ ] Manifest から MAFFT / LocARNA MSA を読み込む `LocarnaMsaBuilder` を更新し、`include_base_one_hot` とギャップ列マスクを反映するユニットテストを追加する。
+- [ ] 生成した manifest を `config/reference/rapt3_temperature_dependent.toml` と `config/tests/rapt3_struct_msa_smoke.toml` に組み込み、`msa_tokens > 0` を保証する検証（例: `tests/preprocess/test_msa_manifest_integrity.py`）を追加。
+- [ ] クラスタリングを行わず全配列を MAFFT (--parttree など) で整列するフォールバック manifest を `scripts/preprocess/build_msa_from_dataset.py` に実装し、`tests/scripts/test_build_msa_from_dataset.py` にケースを追加。
+- [ ] 実データ artifact を入手次第、`pytest tests/preprocess/test_msa_features.py -k real_manifest` を追加し、`msa_tokens > 0` とギャップ列 MASK を検証する。
+- [ ] すべてのクラスタで MSA が生成されたことを検証する `tests/preprocess/test_msa_coverage.py` を作成し、欠損クラスタを CI で検出可能にする。
+
+### 5. RBM 学習・サンプリング・配列生成
+- [ ] TemperatureDependentRBM（MultiTemperatureRBM）で RaptRanker manifest + MSA を参照する学習ジョブを再実行し、`Result_*/reports/summary.json` に `struct_features.enabled=["sequence","msa"]`, `include_base_one_hot=False`, `msa_tokens>0` が記録されることを確認する。
+- [ ] SingleBetaRBM 用の最小構成を追加し、RaptRanker manifest + MAFFT MSA を入力に 1 エポック学習→配列生成まで通すスモークテスト (`tests/training/test_singlebeta_struct_msa_smoke.py`) を作成する。
+- [ ] 温度依存 RBM からサンプリングした配列／クラスタ情報を `artifacts/struct_cache/rapt3/temperature_dependent/samples/` に保存し、ギャップ列・信頼度を可視化する `scripts/analysis/plot_struct_msa_consistency.py` を追加する。
+- [ ] 学習結果の loss / メトリクス概要とクラスタ別指標を `artifacts/struct_cache/rapt3/temperature_dependent/summary.json` に整理し、再実行手順とともに記録する。
+
+### 6. ドキュメント・運用
+- [ ] `docs/structural_toolchain_installation.md` を RaptRanker + MAFFT/LocARNA ベースの手順に更新し、旧 RNAclust 依存の記述を削除する。
+- [ ] `docs/performance_notes.md` にクラスタリング／MSA／RBM 学習・サンプリングの実測時間とメモリ統計を追記する。
+- [ ] `docs/development_plan.md` に本パイプラインのマイルストーンとフォローアップ事項（LocARNA 精度比較、クラスタ拡張戦略など）を記録する。
+- [ ] Result_* の `struct_features/struct_features.json` からギャップチャネル値とクラスタ別メタデータを抜粋し、ドキュメントへ反映する（ギャップチャネルの扱いを明記）。
+
+### 完了条件
+- TemperatureDependentRBM / SingleBetaRBM が RaptRanker クラスタ + MAFFT/LocARNA MSA を入力に学習し、配列生成まで通ること。
+- 追加したユニット／統合テストが CI で緑になること。
+- manifest・成果物・ドキュメントが最新状態に更新されていること。
+
+### 進捗ログ
+- 2025-10-03T04:55:01Z: ツールチェーン整備の対象を RaptRanker + MAFFT（必須）/ LocARNA（任意）に再定義し、検証スクリプト更新タスクを追記。
+
+## フォローアップ課題
+
+### A. per-base 構造入力の安定化
+- [ ] `selex_rbm/preprocess/struct_features/per_base.py` の実データキャッシュ経路を RAPT3 で再実行し、CapR/RNAfold ログと可視層チャネルが summary.json に記録されることを確認。
+- [ ] QUBO 生成 (`python -m selex_rbm.cli.qubo`) で per-base チャネルからギャップを適切に扱う仕様をテストで固定。
+- [ ] `docs/developer_guide.md` に per-base チャネルの ON/OFF 手順と想定メモリ/時間の表を追記。
+
+### B. Sequence Attributes 拡張
+- [ ] `selex_rbm/preprocess/struct_features/sequence.py` のクラスタ ID・富化スコア・ΔG を RAPT3 実データで再計算し、分布と正規化単位を `artifacts/struct_cache/.../sequence_attrs_summary.json` に記録。
+- [ ] sequence attributes のみを有効にした設定で `cli.train` を実行し、visible_dim とログの整合を `tests/config/test_struct_feature_sequence_only.py` で確認。
+- [ ] `docs/performance_notes.md` に sequence attribute ON/OFF の比較（訓練時間・VRAM・ログ要点）を追記。
+
+### C. 実データスモークの拡充
+- [ ] `pytest tests/preprocess/test_msa_features.py -k real_manifest` など実データを用いたスモークテストの artifacts を整備し、CI でオプション実行可能にする。
+- [ ] StructFeaturePipeline のギャップチャネル取り扱いを `tests/smoke/test_gap_channel_end_to_end.py` で拡張し、ギャップ列が非ゼロとなる実データケースを追加。
