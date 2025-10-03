@@ -209,6 +209,7 @@
 - 2025-10-03T05:31:29Z: リファレンス/テスト設定・ドキュメントを MAFFT manifest へ切り替え、performance_notes にランタイムを記録。
 - 2025-10-03T17:20:00Z: Evaluation CLI を構造可視層に対応させ、`tests/cli/test_struct_feature_cli_e2e.py` と新規 `tests/eval/test_engine_struct_features.py` が通過することを確認。AIS は augmented visible の場合にスキップするガードを実装。
 - 2025-10-03T17:48:00Z: Manifest 経由の LocarnaMsaBuilder パスを `tests/preprocess/test_msa_manifest_integrity.py` で検証し、`include_base_one_hot=False` 時でも MSA トークンが保持されギャップ列マスクが閾値通りに立つことを確認。
+- 2025-10-03T18:05:00Z: DatasetService の manifest パスを `tests/training_services/test_dataset_augmented.py::test_dataset_service_manifest_includes_msa_without_base` で確認し、`include_base_one_hot=False` かつ MSA チャネルが有効な場合でも visible_dim が期待通りとなることを検証。
 
 ## フォローアップ課題
 
