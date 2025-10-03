@@ -15,7 +15,7 @@ fresh workstation before attempting the RAPT3 TemperatureDependentRBM run.
   export PREFIX=$HOME/local
   export PATH=$PREFIX/raptranker/bin:$PREFIX/mafft/bin:$PATH
   # Optional LocARNA support
-  export PATH=$PREFIX/locarna/bin:${PATH}
+  export PATH=$PREFIX/locarna/bin:$PATH
   export PERL5LIB=$PREFIX/locarna/share/locarna/perl5:${PERL5LIB:-}
   export LD_LIBRARY_PATH=$PREFIX/locarna/lib:${LD_LIBRARY_PATH:-}
   export LOCARNA_DATA_PATH=$PREFIX/locarna/share/locarna/data:${LOCARNA_DATA_PATH:-}
