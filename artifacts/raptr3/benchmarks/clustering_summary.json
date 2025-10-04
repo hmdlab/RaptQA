@@ -1,0 +1,140 @@
+[
+  {
+    "tool": "AptaSuite-AptaCluster",
+    "mode": "LED=3",
+    "dataset": "rapt3_subset_2000",
+    "sequences": 2000,
+    "runtime_seconds": 23.27,
+    "peak_rss_kb": 1179264,
+    "cluster_count": 1751,
+    "command": "/usr/lib/jvm/java-8-openjdk-amd64/bin/java -jar AptaSuite/target/aptasuite-0.9.9-SNAPSHOT/aptasuite-0.9.9-SNAPSHOT/aptasuite-0.9.9-SNAPSHOT.jar -config tmp/clustering_bench/aptasuite_config_led3.properties -parse -cluster",
+    "timestamp": "2025-10-03T23:44:22+09:00",
+    "source_file": "artifacts/raptr3/benchmarks/aptasuite_led3_rapt3_subset2000.json"
+  },
+  {
+    "tool": "AptamerRunner",
+    "mode": "predict-structures",
+    "dataset": "rapt3_subset_2000",
+    "sequences": 2000,
+    "runtime_seconds": 26.01,
+    "command": "dotnet run -- predict-structures tmp/clustering_bench/rapt3_subset_2000.fa",
+    "notes": "CHROOT root=/tmp/thiel-aptamer-root",
+    "source_file": "artifacts/raptr3/benchmarks/aptamer_runner_rapt3_subset2000.json"
+  },
+  {
+    "tool": "AptamerRunner",
+    "mode": "create-graph",
+    "dataset": "rapt3_subset_2000",
+    "sequences": 2000,
+    "runtime_seconds": 219.46,
+    "command": "dotnet run -- create-graph <struct.fa>",
+    "notes": "Multiprocessing disabled via env",
+    "source_file": "artifacts/raptr3/benchmarks/aptamer_runner_rapt3_subset2000.json"
+  },
+  {
+    "tool": "FASTAptamer",
+    "mode": "clusterLED",
+    "dataset": "rapt3_subset_2000.fa",
+    "sequences": 2000,
+    "cluster_count": 1995,
+    "command": "Rscript tmp/clustering_bench/run_fastaptamer.R tmp/clustering_bench/rapt3_subset_2000.fa tmp/clustering_bench/fastaptamer_clusters.tsv",
+    "notes": "Runtime and memory not instrumented; cluster count derived from TSV output.",
+    "source_file": "tmp/clustering_bench/fastaptamer_clusters.tsv"
+  },
+  {
+    "tool": "AptamerRunner",
+    "mode": "predict-structures",
+    "dataset": "rapt3_subset_2000",
+    "sequences": 2000,
+    "runtime_seconds": 2.55,
+    "command": "docker run --rm --user $(id -u):$(id -g) -v $(pwd)/tmp/clustering_bench:/files -v $(pwd)/tmp/clustering_bench/aptamer_runner/predict:/data ghcr.io/ui-icts/thiel-aptamer predict-structures /files/rapt3_subset_2000.fa",
+    "timestamp": "2025-10-04T14:05:41.546658+00:00",
+    "output_dir": "tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000",
+    "notes": "RNAfold 10x iterative run; structures cached to .fa.struct.fa"
+  },
+  {
+    "tool": "AptamerRunner",
+    "mode": "create-graph",
+    "dataset": "rapt3_subset_2000",
+    "sequences": 2000,
+    "runtime_seconds": 229.94,
+    "command": "docker run --rm --user $(id -u):$(id -g) -v $(pwd)/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000:/files ghcr.io/ui-icts/thiel-aptamer create-graph /files/rapt3_subset_2000.fa.struct.fa",
+    "timestamp": "2025-10-04T14:05:41.546658+00:00",
+    "graph_nodes": 2000,
+    "graph_edges": 3,
+    "output_dir": "tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000",
+    "notes": "Aptamer docker graph builder; single batch, default parameters"
+  },
+  {
+    "tool": "GraphClust2",
+    "mode": "docker-galaxy-graphclust",
+    "dataset": "rapt3_subset_2000",
+    "sequences": 2000,
+    "status": "error",
+    "error": "Container provides only Galaxy web workflow; no CLI entry point accessible without full Galaxy job orchestration",
+    "command": "docker pull/run backofenlab/docker-galaxy-graphclust",
+    "timestamp": "2025-10-04T14:05:41.546658+00:00"
+  },
+  {
+    "tool": "RNAscClust",
+    "dataset": "rapt3_subset_2000",
+    "sequences": 2000,
+    "status": "error",
+    "error": "Official download endpoints return 404; pip install unavailable",
+    "command": "curl https://www.bioinf.uni-freiburg.de/Software/RNAscClust/",
+    "timestamp": "2025-10-04T14:05:41.546658+00:00"
+  },
+  {
+    "tool": "AptamerRunner",
+    "mode": "create-graph both ed<=6 tree<=20",
+    "dataset": "rapt3_subset_2000",
+    "sequences": 2000,
+    "runtime_seconds": 236.73,
+    "edges": 576342,
+    "clusters_detected": 4,
+    "largest_cluster_size": 623,
+    "command": "docker run --rm --user $(id -u):$(id -g) -v $(pwd)/tmp/clustering_bench/aptamer_runner/predict:/files ghcr.io/ui-icts/thiel-aptamer create-graph /files/rapt3_subset_2000/rapt3_subset_2000.fa.struct.fa -t both -e 6 -d 20 -o /files/rapt3_subset_2000/rapt3_subset_2000_both_ed6_td20.xgmml",
+    "postprocess": "python community-louvain on XGMML",
+    "timestamp": "2025-10-04T14:53:59.245281+00:00",
+    "outputs": {
+      "xgmml": "tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/rapt3_subset_2000_both_ed6_td20.xgmml",
+      "clusters_tsv": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_clusters_louvain.tsv"
+    }
+  },
+  {
+    "tool": "AptamerRunner",
+    "mode": "create-graph sweep both",
+    "dataset": "rapt3_subset_2000",
+    "sequences": 2000,
+    "parameters": {
+      "edge_types": [
+        "both"
+      ],
+      "edit_distances": [
+        4,
+        6,
+        8
+      ],
+      "tree_distances": [
+        15,
+        20,
+        25
+      ]
+    },
+    "runtime_seconds_avg": 220.84900904811607,
+    "runtime_seconds_min": 213.4385428170208,
+    "runtime_seconds_max": 231.7367603490129,
+    "edge_counts": {
+      "e4_d15": 165689,
+      "e4_d20": 576342,
+      "e4_d25": 1028817,
+      "e6_d15": 165689,
+      "e6_d20": 576342,
+      "e6_d25": 1028817,
+      "e8_d15": 165689,
+      "e8_d20": 576342,
+      "e8_d25": 1028817
+    },
+    "run_summary": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/summary.json"
+  }
+]

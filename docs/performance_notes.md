@@ -44,10 +44,21 @@
 - クラスタサイズは上限 200 配列で切り詰められており、stage10/50/全量いずれの metadata CSV でも `num_sequences`=200 が維持される（`--max-per-cluster 200` 設定による）。より偏りを反映させる場合は上限値を緩和して再生成する。
 - TODO (任意): LocARNA 版との精度比較（STAR 信頼度、ΔG、SCI）および RaptRanker クラスタ分布との相関分析。
 
+## クラスタリングツール比較ログ (2025-10-04)
+
+- `artifacts/raptr3/benchmarks/clustering_summary.json` に AptaSuite-AptaCluster, AptamerRunner, FASTAptamer の計測まとめを収録。各エントリは共通スキーマ（tool/mode/dataset/sequences/runtime_seconds/command など）で整理している。
+- 元データは同ディレクトリ内の個別 JSON や `tmp/clustering_bench/fastaptamer_clusters.tsv` に残している。追加ツールを試した際は同じフォーマットで追記すること。
+- 2025-10-04: AptamerRunner docker (`predict-structures` 2.55s, `create-graph` 229.94s) を RAPT3 subset 2000 配列で再計測。`tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000` に構造 FASTA と XGMML (2000 nodes / 3 edges) を保存し、ログは `artifacts/raptr3/benchmarks/20251004/aptamer_runner_{predict,create_graph}.log` に残した。
+- 2025-10-04: `create-graph` を `-t both -e 6 -d 20` で再実行し、576,342 本のエッジを持つグラフを生成。`python -m community` (Louvain) でクラスタリングすると 4 クラスター（最大 623 配列）が得られた。割り当ては `artifacts/raptr3/benchmarks/20251004/aptamer_runner_clusters_louvain.tsv`、概要は `aptamer_runner_clusters_louvain.json` に保存。
+- 2025-10-04: `scripts/performance/run_aptamer_graph_sweep.py` で `-t both`、`-e {4,6,8}`、`-d {15,20,25}` を一括実行。いずれも 2,000 ノードで、エッジ数は 165,689（tree≤15）→576,342（tree≤20）→1,028,817（tree≤25）と tree 閾値に依存。各ジョブの runtime は 213.4–231.7 s の範囲に収まり、平均 220.7 s。結果とログは `artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/` に保存し、`clustering_summary.json` に sweep の集約統計を追記した。
+- GraphClust2 (docker-galaxy-graphclust) は 600s pull 後に CLI 実行手段が見つからず、Galaxy Web UI 経由でのワークフロー実行が前提のため現状ベンチマーク不可。ジョブ投入方法が確立し次第リトライ。
+- RNAscClust (Freiburg 配布) は 2025-10-04 現在 404 応答で配布物が取得できず導入失敗。代替ミラー確認またはメンテナンス状況の問い合わせが必要。
+
 ## RaptRanker クラスタリング Runtime (2025-10-03)
 
 - 入力準備: `python -m scripts.preprocess.prepare_raptranker_inputs --data-dir data/RAPT3/processed/counts --output-dir artifacts/raptr3/raptranker_inputs`（stage_5000 / stage_20000 / full FASTA を生成済み）。
-- 実行コマンド例: `python -m scripts.preprocess.run_raptranker --input-fasta artifacts/raptr3/raptranker_inputs/stages/stage_5000_raptranker.fasta --output-dir artifacts/raptr3/raptranker_runs/stage_5000 --stage-name stage_5000 --raptranker-bin external/RaptRanker/bin/RaptRanker --threads 4`。
+- 実行コマンド例: `python -m scripts.preprocess.run_raptranker --input-fasta artifacts/raptr3/raptranker_inputs/stages/stage_5000_raptranker.fasta --output-dir artifacts/raptr3/raptranker_runs/stage_5000 --stage-name stage_5000 --raptranker-bin external/RaptRanker/bin/RaptRanker --threads 4`。`stage_20000` / `stage_full` では `--threads 8` を指定する。
+- 推奨段階実行: 1) stage_5000（ドライラン, threads=4）で SQLite と cluster_manifest.json を生成、2) stage_20000（threads=8）で 20k 件のクラスタリングを本番値で計測、3) stage_full（threads=8）で最終 manifest を固定。各ステージの成果物は `artifacts/raptr3/raptranker_runs/<stage>/` に保存し、`metrics.json` と `cluster_manifest.json` をアーカイブする。
 - 計測結果（`artifacts/raptr3/raptranker_runs/summary.json`）:
 
 | Stage       | 配列数 | Threads | Runtime (s) | Cluster 数 |
@@ -56,9 +67,10 @@
 | stage_20000 | 20,000 | 8       | 106.68      | 568,870     |
 | stage_full  | 20,000 | 8       | 110.00      | 568,870     |
 
-- `stage_20000` の生ログ: CapR + SketchSort 合計で ≈95 s を占め、クラスタ数は 5.7×10⁵。結果は `stage_20000score.csv`, `stage_20000inputSS_AllRound.txt` などに保存。
-- フルデータ（20k seq）で ≈112 s/8 threads 程度。5000 配列なら 25 s 未満で終了するため、RaptRanker の段階実行は 2 分以内に収束する見込み。
-- TODO: stage_full（全 20k）や追加ステージのクラスタリング時間を確認し、最終 50k/全量（ステージ分割で 117k 配列まで）もカバーする。
+- CPU リソース: RaptRanker は CPU のみを使用し、GPU 消費は 0。`--threads` で並列度を制御し、現状は 8 スレッドまで検証済み（stage_20000 / stage_full）。それ以上の並列度は未計測のため、CI や夜間バッチでも `threads≤8` を上限として運用する。
+- 追加メトリクス: 集計ビュー `artifacts/raptr3/raptranker_runs/20251003/metrics.json` にステージ別の runtime / スレッド数 / manifest パスをまとめている。再実行時はこのファイルを更新してドリフトを監視する。
+- stage_full は現状 stage_20000 と同じ 20k サブセットを対象としており、117k まで拡張する追加ステージは別タスクで追跡中。
+
 
 ## Simulated Annealing Sampler (2025-09-28)
 
@@ -385,3 +397,8 @@ The production trainer mirrors the legacy GPU fast path for contrastive divergen
   - LocARNA (pairwise `seq1` vs `seq2`): ~0.01 s elapsed
   - RNAclust (`--malig` on 10 sequences): exits with error because `MLocarna.pm` is missing from the installation; captured logs under `rnaclust_time.txt`
 - Follow-up: install the Perl module required by `mlocarna` (part of the LocARNA suite) so RNAclust can complete the multiple-alignment phase; rerun the probe to establish realistic timings for the MSA block.
+
+### サンプリング出力ポリシー (2025-10-04 追記)
+- ギャップ保持出力(`Result_*/samples/aligned/`)：MSA との整合・構造再解釈に利用。sum-of-probability 等の統計はここから算出。
+- ギャップ除去出力(`Result_*/samples/degapped/`)：レポート・可視化・実験共有向け。評価メトリクスは基本こちらを基準とし、ギャップ付き結果も付録として残す。
+- 各レポート・スモークテストで両方の成果物が揃うことを必須条件とする。
