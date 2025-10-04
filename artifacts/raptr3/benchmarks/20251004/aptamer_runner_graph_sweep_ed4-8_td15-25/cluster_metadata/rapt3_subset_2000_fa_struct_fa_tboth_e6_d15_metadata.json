@@ -1,0 +1,43 @@
+{
+  "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+  "clusters": [
+    {
+      "cluster_id": "0",
+      "size": 600,
+      "missing": [],
+      "fasta": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_0.fasta"
+    },
+    {
+      "cluster_id": "1",
+      "size": 1,
+      "missing": [],
+      "fasta": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_1.fasta"
+    },
+    {
+      "cluster_id": "2",
+      "size": 347,
+      "missing": [],
+      "fasta": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_2.fasta"
+    },
+    {
+      "cluster_id": "3",
+      "size": 368,
+      "missing": [],
+      "fasta": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_3.fasta"
+    },
+    {
+      "cluster_id": "4",
+      "size": 216,
+      "missing": [],
+      "fasta": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_4.fasta"
+    },
+    {
+      "cluster_id": "5",
+      "size": 468,
+      "missing": [],
+      "fasta": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_5.fasta"
+    }
+  ],
+  "total_clusters": 6,
+  "missing_sequences": []
+}
