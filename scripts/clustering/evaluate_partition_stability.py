@@ -10,7 +10,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-from sklearn.metrics import adjusted_rand_score
+from sklearn.metrics import adjusted_mutual_info_score, adjusted_rand_score
 
 
 def parse_assignment(arg: str) -> Tuple[str, Path]:
@@ -88,7 +88,8 @@ def main(argv: List[str] | None = None) -> int:
         labels_a = [assign_a[node] for node in sorted(reference_nodes)]
         labels_b = [assign_b[node] for node in sorted(reference_nodes)]
         ari = adjusted_rand_score(labels_a, labels_b)
-        pairwise.append({"a": name_a, "b": name_b, "ari": ari})
+        ami = adjusted_mutual_info_score(labels_a, labels_b, average_method="arithmetic")
+        pairwise.append({"a": name_a, "b": name_b, "ari": ari, "ami": ami})
 
     summary = {
         "assignments": {

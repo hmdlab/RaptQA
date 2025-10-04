@@ -17,7 +17,7 @@
 ## フェーズB: ヘッドレスクラスタリング（NetworkX + Louvain/Leiden）
 - [x] NetworkX + Louvain (`python-louvain`) でクラスタ割当を計算し、`artifacts/raptr3/benchmarks/<date>/aptamer_runner_clusters_louvain.tsv/json` を生成。クラスタ数・最大サイズを `performance_notes.md` に反映。
 - [x] Leiden など別手法にも対応する共通ラッパー `scripts/clustering/graph_partition.py` を作成し、アルゴリズム選択・シード・閾値を CLI 引数化。（2025-10-04）
-- [ ] クラスタリング結果の安定性を測る指標（Adjusted Rand Index、モジュラリティ）を算出し、parameter sweep とともに `artifacts/raptr3/benchmarks/<date>/aptamer_runner_cluster_eval.json` に格納。
+- [x] クラスタリング結果の安定性を測る指標（Adjusted Rand Index、モジュラリティ/AMI）を算出し、parameter sweep とともに `artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/partition_eval.json` に格納。（2025-10-04、Leiden は未導入環境のため Louvain のみ計測）
 - [x] Louvain/Leiden のクラスタリングを toy データで検証するユニットテストを `tests/performance/test_graph_partition.py` に追加。（2025-10-04）
 
 ## フェーズC: クラスタ別 MSA と特徴量整備
@@ -57,3 +57,4 @@ AptamerRunner + Louvain によるクラスタリングを標準フローとし�
 - 2025-10-04T16:42:51+00:00 `scripts/performance/aptamer_graph_utils.py` を追加し、XGMML のノード/エッジ属性検証ロジックを提供。`tests/performance/test_aptamer_graph_integrity.py` を実装して正常系/異常系の属性チェックを固定し、グラフスイープスクリプトが検証ロジックを再利用するよう更新。`pytest tests/performance/test_aptamer_graph_integrity.py tests/performance/test_run_aptamer_graph_sweep.py -q` がグリーンで完了。
 - 2025-10-04T17:19:00+00:00 RAPT3 subset 2000 配列で `scripts/performance/run_aptamer_graph_sweep.py --edge-types both --edit-dists 4 6 8 --tree-dists 15 20 25` を docker 版 AptamerRunner で実行。生成物とログを `artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/` に整理し、`clustering_summary.json`・`docs/performance_notes.md` に sweep 結果を反映。`pytest tests/performance/test_aptamer_graph_integrity.py tests/performance/test_run_aptamer_graph_sweep.py -q` を再実行しグリーン確認。
 - 2025-10-04T18:02:00+00:00 `scripts/clustering/graph_partition.py` を新設し、Louvain/Leiden を切り替え可能なヘッドレスクラスタリング CLI として実装。toy XGMML での単体 (`pytest tests/performance/test_graph_partition.py -q`) を追加し、`--min-cluster-size`/`--summary` を含む入出力仕様を固定。
+- 2025-10-04T18:21:00+00:00 Louvain 9 通りのクラスタ TSV を `artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/clusters/` に保存し、`scripts/clustering/evaluate_partition_stability.py` で ARI/AMI を算出。平均 ARI 0.60 / AMI 0.61 を `docs/performance_notes.md` と `clustering_summary.json` に反映し、`pytest tests/performance/test_graph_partition.py tests/performance/test_aptamer_graph_integrity.py tests/performance/test_run_aptamer_graph_sweep.py -q` を再実行してグリーン確認。

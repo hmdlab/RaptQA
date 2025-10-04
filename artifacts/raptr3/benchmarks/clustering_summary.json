@@ -136,6 +136,12 @@
       "e8_d25": 1028817
     },
     "run_summary": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/summary.json",
-    "partition_eval": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/partition_eval.json"
+    "partition_eval": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/partition_eval.json",
+    "ari_avg": 0.6013010256648013,
+    "ari_min": 0.3494465344196459,
+    "ari_max": 1.0,
+    "ami_avg": 0.6071864593972085,
+    "ami_min": 0.3921026227496629,
+    "ami_max": 1.0
   }
 ]
