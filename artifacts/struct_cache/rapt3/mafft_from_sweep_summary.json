@@ -1,0 +1,403 @@
+{
+  "mafft_bin": "mafft",
+  "mafft_args": [
+    "--globalpair",
+    "--maxiterate",
+    "1000"
+  ],
+  "threads": 4,
+  "max_workers": 4,
+  "timeout": 600.0,
+  "results": [
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "cluster": "cluster_1",
+      "status": "ok",
+      "runtime_seconds": 0.16494504502043128,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_1/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_1/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "cluster": "cluster_4",
+      "status": "ok",
+      "runtime_seconds": 0.8994332989677787,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_4/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_4/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "cluster": "cluster_2",
+      "status": "ok",
+      "runtime_seconds": 2.969137644977309,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_2/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_2/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "cluster": "cluster_3",
+      "status": "ok",
+      "runtime_seconds": 5.15593941003317,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_3/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_3/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "cluster": "cluster_5",
+      "status": "ok",
+      "runtime_seconds": 5.747500462981407,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_5/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_5/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "cluster": "cluster_0",
+      "status": "ok",
+      "runtime_seconds": 8.747491168032866,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20/cluster_0/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20/cluster_0/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "cluster": "cluster_2",
+      "status": "ok",
+      "runtime_seconds": 6.435750097036362,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20/cluster_2/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20/cluster_2/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "cluster": "cluster_0",
+      "status": "ok",
+      "runtime_seconds": 15.873083334008697,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_0/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15/cluster_0/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "cluster": "cluster_3",
+      "status": "ok",
+      "runtime_seconds": 4.228692870005034,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20/cluster_3/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20/cluster_3/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "cluster": "cluster_1",
+      "status": "ok",
+      "runtime_seconds": 14.711781046993565,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20/cluster_1/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20/cluster_1/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "cluster": "cluster_2",
+      "status": "ok",
+      "runtime_seconds": 7.961389087955467,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d25/cluster_2/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d25/cluster_2/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "cluster": "cluster_1",
+      "status": "ok",
+      "runtime_seconds": 0.1683631389751099,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_1/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_1/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "cluster": "cluster_2",
+      "status": "ok",
+      "runtime_seconds": 2.9199711640249006,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_2/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_2/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "cluster": "cluster_3",
+      "status": "ok",
+      "runtime_seconds": 5.783257397997659,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_3/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_3/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "cluster": "cluster_4",
+      "status": "ok",
+      "runtime_seconds": 0.8411516770138405,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_4/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_4/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "cluster": "cluster_1",
+      "status": "ok",
+      "runtime_seconds": 19.165565009985585,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d25/cluster_1/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d25/cluster_1/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "cluster": "cluster_0",
+      "status": "ok",
+      "runtime_seconds": 16.4985920030158,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_0/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_0/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "cluster": "cluster_5",
+      "status": "ok",
+      "runtime_seconds": 4.580527349025942,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_5/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15/cluster_5/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "cluster": "cluster_0",
+      "status": "ok",
+      "runtime_seconds": 7.096215361030772,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20/cluster_0/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20/cluster_0/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "cluster": "cluster_2",
+      "status": "ok",
+      "runtime_seconds": 6.398306332994252,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20/cluster_2/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20/cluster_2/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "cluster": "cluster_3",
+      "status": "ok",
+      "runtime_seconds": 3.7418689409969375,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20/cluster_3/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20/cluster_3/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "cluster": "cluster_1",
+      "status": "ok",
+      "runtime_seconds": 21.275774076988455,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20/cluster_1/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20/cluster_1/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "cluster": "cluster_2",
+      "status": "ok",
+      "runtime_seconds": 6.0073169929673895,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d25/cluster_2/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d25/cluster_2/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "cluster": "cluster_0",
+      "status": "ok",
+      "runtime_seconds": 51.4888209849596,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d25/cluster_0/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e4_d25/cluster_0/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "cluster": "cluster_1",
+      "status": "ok",
+      "runtime_seconds": 0.1437135959859006,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_1/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_1/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "cluster": "cluster_1",
+      "status": "ok",
+      "runtime_seconds": 19.312393699015956,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d25/cluster_1/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d25/cluster_1/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "cluster": "cluster_2",
+      "status": "ok",
+      "runtime_seconds": 3.691209541982971,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_2/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_2/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "cluster": "cluster_4",
+      "status": "ok",
+      "runtime_seconds": 1.02644910098752,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_4/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_4/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "cluster": "cluster_3",
+      "status": "ok",
+      "runtime_seconds": 5.063089461007621,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_3/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_3/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "cluster": "cluster_0",
+      "status": "ok",
+      "runtime_seconds": 26.07912547700107,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d25/cluster_0/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e6_d25/cluster_0/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "cluster": "cluster_5",
+      "status": "ok",
+      "runtime_seconds": 4.5076537519926205,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_5/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_5/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "cluster": "cluster_0",
+      "status": "ok",
+      "runtime_seconds": 12.182746228994802,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_0/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15/cluster_0/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "cluster": "cluster_0",
+      "status": "ok",
+      "runtime_seconds": 8.622705586953089,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20/cluster_0/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20/cluster_0/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "cluster": "cluster_3",
+      "status": "ok",
+      "runtime_seconds": 3.602134768036194,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20/cluster_3/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20/cluster_3/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "cluster": "cluster_2",
+      "status": "ok",
+      "runtime_seconds": 6.0876497569843195,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20/cluster_2/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20/cluster_2/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "cluster": "cluster_1",
+      "status": "ok",
+      "runtime_seconds": 9.652699924015906,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20/cluster_1/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20/cluster_1/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "cluster": "cluster_2",
+      "status": "ok",
+      "runtime_seconds": 4.52676492795581,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d25/cluster_2/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d25/cluster_2/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "cluster": "cluster_1",
+      "status": "ok",
+      "runtime_seconds": 20.095269232057035,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d25/cluster_1/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d25/cluster_1/mafft.log"
+    },
+    {
+      "assignment": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "cluster": "cluster_0",
+      "status": "ok",
+      "runtime_seconds": 28.943327271030284,
+      "exit_code": 0,
+      "error": null,
+      "alignment": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d25/cluster_0/alignment.fasta",
+      "log": "artifacts/struct_cache/rapt3/mafft_from_sweep/rapt3_subset_2000_fa_struct_fa_tboth_e8_d25/cluster_0/mafft.log"
+    }
+  ]
+}
