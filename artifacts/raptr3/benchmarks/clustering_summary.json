@@ -135,6 +135,7 @@
       "e8_d20": 576342,
       "e8_d25": 1028817
     },
-    "run_summary": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/summary.json"
+    "run_summary": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/summary.json",
+    "partition_eval": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/partition_eval.json"
   }
 ]

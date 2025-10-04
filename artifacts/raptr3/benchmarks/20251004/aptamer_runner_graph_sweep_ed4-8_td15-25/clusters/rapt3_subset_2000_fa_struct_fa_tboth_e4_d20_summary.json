@@ -1,0 +1,16 @@
+{
+  "algorithm": "louvain",
+  "resolution": 1.0,
+  "seed": 42,
+  "weight_attr": null,
+  "num_nodes": 2000,
+  "num_edges": 576342,
+  "num_clusters": 4,
+  "cluster_sizes": {
+    "0": 525,
+    "1": 623,
+    "2": 416,
+    "3": 436
+  },
+  "modularity": 0.31762164383643415
+}
