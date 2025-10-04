@@ -142,6 +142,7 @@
     "ari_max": 1.0,
     "ami_avg": 0.6071864593972085,
     "ami_min": 0.3921026227496629,
-    "ami_max": 1.0
+    "ami_max": 1.0,
+    "mafft_summary": "artifacts/struct_cache/rapt3/mafft_from_sweep_summary.json"
   }
 ]
