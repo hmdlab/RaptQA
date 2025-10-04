@@ -53,7 +53,6 @@
 - 2025-10-04: `scripts/performance/run_aptamer_graph_sweep.py` で `-t both`、`-e {4,6,8}`、`-d {15,20,25}` を一括実行。いずれも 2,000 ノードで、エッジ数は 165,689（tree≤15）→576,342（tree≤20）→1,028,817（tree≤25）と tree 閾値に依存。各ジョブの runtime は 213.4–231.7 s の範囲に収まり、平均 220.7 s。結果とログは `artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/` に保存し、`clustering_summary.json` に sweep の集約統計を追記した。
 - 2025-10-04: `scripts/clustering/graph_partition.py` で上記 9 通りの XGMML を Louvain 分割し、クラスタ TSV + summary を `.../clusters/` 配下に作成。`scripts/clustering/evaluate_partition_stability.py` で ARI/AMI を算出したところ平均 ARI 0.60（最小 0.35 / 最大 1.00）、平均 AMI 0.61（最小 0.39 / 最大 1.00）。tree 閾値を広げるとクラスタ構造の揺らぎが大きくなる傾向が確認でき、評価結果は `.../partition_eval.json` に保存。
 - 2025-10-04: `scripts/preprocess/extract_cluster_fastas.py` を用意し、上記 Louvain 割り当てからクラスタ別 FASTA を吐き出すワークフローを整備。成果物（FASTA + メタデータ JSON）は `.../clusters/` および `.../cluster_metadata/` に配置し、後続の MAFFT/manifest 生成で再利用可能になった。
-- 2025-10-04: `scripts/preprocess/run_mafft_on_clusters.py` で `mafft --globalpair --maxiterate 1000` を各クラスタに適用。39 クラスタの平均 runtime は **9.55 s**（最大 **51.5 s**）で、整列結果は `artifacts/struct_cache/rapt3/mafft_from_sweep/<assignment>/cluster_*/alignment.fasta` に保存。サマリーは `artifacts/struct_cache/rapt3/mafft_from_sweep_summary.json` に記録した。
 - GraphClust2 (docker-galaxy-graphclust) は 600s pull 後に CLI 実行手段が見つからず、Galaxy Web UI 経由でのワークフロー実行が前提のため現状ベンチマーク不可。ジョブ投入方法が確立し次第リトライ。
 - RNAscClust (Freiburg 配布) は 2025-10-04 現在 404 応答で配布物が取得できず導入失敗。代替ミラー確認またはメンテナンス状況の問い合わせが必要。
 

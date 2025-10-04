@@ -21,8 +21,8 @@
 - [x] Louvain/Leiden のクラスタリングを toy データで検証するユニットテストを `tests/performance/test_graph_partition.py` に追加。（2025-10-04）
 
 ## フェーズC: クラスタ別 MSA と特徴量整備
-- [x] Louvain 出力からクラスタごとの FASTA を生成する `scripts/preprocess/extract_cluster_fastas.py` を実装。（2025-10-04）
-- [x] 各クラスタを MAFFT (--xinsi 相当の高精度設定) で整列し、`artifacts/struct_cache/rapt3/mafft_from_sweep/` に alignment + メタデータを保存。10 分以上かかるクラスタは 600 秒でタイムアウトするよう制御を実装。（2025-10-04）
+- [ ] Louvain 出力からクラスタごとの FASTA を生成する `scripts/preprocess/extract_cluster_fastas.py` を実装。
+- [ ] 各クラスタを MAFFT (--xinsi) で整列し、`artifacts/struct_cache/rapt3/cluster_msa/<cluster_id>/` に alignment + reliability を保存。10 分超過クラスタはスキップ／警告する制御を追加。
 - [ ] MSA 生成結果を manifest（alignment_path、reliability_path、cluster_metadata）として正規化し、StructFeaturePipeline から参照できるよう `scripts/preprocess/generate_cluster_manifest.py` を整備。
 - [ ] フォールバックとして raw sequence one-hot を維持し、旗 `include_base_one_hot` に基づき visible 層へ最終入力を切り替えるテストを更新 (`tests/config/test_struct_feature_sequence_only.py` など)。
 
@@ -58,5 +58,3 @@ AptamerRunner + Louvain によるクラスタリングを標準フローとし�
 - 2025-10-04T17:19:00+00:00 RAPT3 subset 2000 配列で `scripts/performance/run_aptamer_graph_sweep.py --edge-types both --edit-dists 4 6 8 --tree-dists 15 20 25` を docker 版 AptamerRunner で実行。生成物とログを `artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/` に整理し、`clustering_summary.json`・`docs/performance_notes.md` に sweep 結果を反映。`pytest tests/performance/test_aptamer_graph_integrity.py tests/performance/test_run_aptamer_graph_sweep.py -q` を再実行しグリーン確認。
 - 2025-10-04T18:02:00+00:00 `scripts/clustering/graph_partition.py` を新設し、Louvain/Leiden を切り替え可能なヘッドレスクラスタリング CLI として実装。toy XGMML での単体 (`pytest tests/performance/test_graph_partition.py -q`) を追加し、`--min-cluster-size`/`--summary` を含む入出力仕様を固定。
 - 2025-10-04T18:21:00+00:00 Louvain 9 通りのクラスタ TSV を `artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/clusters/` に保存し、`scripts/clustering/evaluate_partition_stability.py` で ARI/AMI を算出。平均 ARI 0.60 / AMI 0.61 を `docs/performance_notes.md` と `clustering_summary.json` に反映し、`pytest tests/performance/test_graph_partition.py tests/performance/test_aptamer_graph_integrity.py tests/performance/test_run_aptamer_graph_sweep.py -q` を再実行してグリーン確認。
-- 2025-10-04T18:32:00+00:00 `scripts/preprocess/extract_cluster_fastas.py` で 9 通りの Louvain 割り当てからクラスタ FASTA とメタデータを生成し、`artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/clusters/` に展開。ユニットテスト (`pytest tests/scripts/test_extract_cluster_fastas.py`) とパフォーマンステスト (`pytest tests/performance/test_graph_partition.py tests/performance/test_aptamer_graph_integrity.py tests/performance/test_run_aptamer_graph_sweep.py -q`) を再実行してグリーン確認。
-- 2025-10-04T19:05:00+00:00 `scripts/preprocess/run_mafft_on_clusters.py` を追加し、`mafft --globalpair --maxiterate 1000` で 39 クラスタすべてを整列。平均 runtime 9.55 s / 最大 51.5 s を `artifacts/struct_cache/rapt3/mafft_from_sweep_summary.json` に記録し、整列結果とメタデータを `artifacts/struct_cache/rapt3/mafft_from_sweep/` に保存。`pytest tests/scripts/test_run_mafft_on_clusters.py tests/scripts/test_extract_cluster_fastas.py tests/performance/test_graph_partition.py tests/performance/test_aptamer_graph_integrity.py tests/performance/test_run_aptamer_graph_sweep.py -q` がグリーンで完了。
