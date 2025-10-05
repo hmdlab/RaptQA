@@ -35,7 +35,7 @@
 - [ ] Amplify/SQBM+/Fujitsu DA 実機モードで QUBO サンプリングを実行し、生成配列・solver メタデータ・runtime を `artifacts/struct_feature_experiments/rapt3_full/` 配下に保存。Amplify トークンを環境変数経由で注入し、`selex_rbm.cli.qubo` の `--solver-mode {sqbm,fujitsu-da4}` について回帰テスト (`pytest tests/training/test_temperature_struct_cluster_pipeline.py::test_qubo_solver_modes -q`) を整備する。実行コマンドと成果物パスを tasks ログに記録。
   - [x] pytest `tests/training/test_temperature_struct_cluster_pipeline.py::test_qubo_solver_modes` / `tests/test_qubo_engine_token_resolution.py` 実行 (2025-10-05)。
   - [x] SQBM annealer ラン実施 (`scripts/annealer/run_annealer_sampling.py --solver-modes sqbm`, 出力: `artifacts/struct_feature_experiments/rapt3_full/annealer_toy/annealer_sqbm/`, 2025-10-05T13:59Z)。
-  - [ ] Fujitsu DA4 ラン: Amplify 401 Unauthorized のため未完了（トークン再確認が必要）。2025-10-05T14:12:19Z 時点で `AMPLIFY_TOKEN` を含む環境変数セットでも 401 が継続発生。 サポート問い合わせ (Amplify/Fujitsu) でトークン発行/更新を依頼。 現在はサポートからのトークン再発行待ちで追加作業なし。 トークン再取得後に annealer ラン再実行予定。
+  - [x] Fujitsu DA4 ラン: 2025-10-05T15:45:58Z に `scripts/annealer/run_annealer_sampling.py --config config/reference/qubo_toy.toml --solver-modes sqbm,fujitsu-da4 --top-k 5 --num-solves 5 --timeout-ms 2000 --ignore-failures` を新トークン `DA/UhiLJtReaetNHBfNMZJoZg4zOVX2acCG` で再実行し成功。出力は `artifacts/struct_feature_experiments/rapt3_full/annealer_toy/annealer_fujitsu-da4/qubo_solutions_20251005_154558.csv` (objective=0.0, 解数=1) と `annealer_summary.json` に success として記録済み。続いて 2025-10-05T15:53:28Z にパラメータを `top_k=10`, `num_solves=20`, `timeout_ms=10000` へ拡張し、`artifacts/struct_feature_experiments/rapt3_full/annealer_toy_tuned/annealer_fujitsu-da4/` で 10 解 (objective 範囲 [-0.5445, -0.4993]) を取得。
 
 ## フェーズE: 比較・ドキュメント更新
 - [x] `docs/development_plan.md` のマイルストーンを「AptamerRunner → ヘッドレスクラスタリング → RBM」の流れに更新。
@@ -46,9 +46,8 @@
 ## フォローアップ（end-to-end 完了後）
 - dot-bracket（二次構造文字列）の直接トークン化モードと MSA ベース入力の性能比較（RBM 学習・サンプリングも含む）
 - dot-bracket 直接入力と MSA ベース入力のハイブリッド化（可視層チャネルの自動選択、クラスタごとの重み付け）
-- Louvain/Leiden 以外のクラスタリング（例: Leiden + leidenalg、Spectral clustering）での比較試験
 - Galaxy/GraphClust2・RNAscClust 環境構築と、AptamerRunner との性能・品質比較
-- dot-bracket 生成出力を評価成果物に含める（生成サンプルの dot-bracket を RNAfold などで推定し、配列ロゴと構造ロゴを併記する）
+- 生成配列に対するdot-bracket 出力を学習に使用する方法の検討（生成サンプルの dot-bracket を RNAfold などで推定したものを学習にどう使うのかを検討する。）
 
 ## フェーズF: dot-bracket 直接トークン化評価
 - [ ] dot-bracket 直接トークン化用ビルダーを設計し、入力として塩基 one-hot + dot-bracket one-hot を併用できる `StructFeaturePipeline` オプションを実装（AptamerRunner 由来の構造か RNAfold 単独かを比較し、最終的な標準経路を選定）。
@@ -62,6 +61,10 @@
 
 ---
 ## 参考リンク・メモ
+- Fixstars Amplify SQBM+ token: SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF
+- Fujitsu Digital Annealer token: DA/UhiLJtReaetNHBfNMZJoZg4zOVX2acCG
+- Annealer-backed sequence generation regression tests are documented in `.sdd/specs/structural-feature-expansion/tasks.md` Phase D; run `PYTHONPATH=. pytest tests/training/test_temperature_struct_cluster_pipeline.py -q` and `PYTHONPATH=. pytest tests/training/test_singlebeta_struct_cluster_smoke.py -q` to cover the RBM sampling path with these tokens.
+- Pending: run an actual Amplify/DA sampling sweep (e.g. `python -m selex_rbm.cli.qubo --config <cfg> --solver-mode sqbm`) to generate new sequences end-to-end; record runtime, solver mode, and outputs under `artifacts/` once executed.
 - `tmp/clustering_bench/aptamer_runner/predict/` … AptamerRunner 出力（構造付き FASTA、グラフ、ログ）
 - `artifacts/raptr3/benchmarks/20251004/` … Louvain クラスタリング結果、runtime ログ
 - `docs/performance_notes.md` … 最新計測のまとめ（AptamerRunner 関連行を 2025-10-04 に更新済み）
@@ -69,6 +72,12 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ
+- 2025-10-05T15:53:28Z Fujitsu DA4 パラメータを `top_k=10`, `num_solves=20`, `timeout_ms=10000` に引き上げて再サンプリング。`artifacts/struct_feature_experiments/rapt3_full/annealer_toy_tuned/` に 10 解 (例: AGGGUUAAUC, AUGGGGAAUG) を保存し、objective 範囲 [-0.5445, -0.4993] を確認。
+- 2025-10-05T15:57:45Z `PYTHONPATH=. pytest tests/test_qubo_engine_token_resolution.py tests/test_qubo_solver_backends.py -q` を再実行し、Fujitsu デコード拡張と追加ユニットテストがグリーンであることを再確認。
+- 2025-10-05T15:46:05Z Fujitsu DA4 annealer を再実行し、`scripts/annealer/run_annealer_sampling.py --config config/reference/qubo_toy.toml --solver-modes sqbm,fujitsu-da4 --top-k 5 --num-solves 5 --timeout-ms 2000 --ignore-failures` で 1 解 (sequence=AAAAAAAAAA, objective=0.0) を取得。`annealer_summary.json` を success に更新し、`artifacts/struct_feature_experiments/rapt3_full/annealer_toy/annealer_fujitsu-da4/` に CSV・metadata・summary を保存。
+- 2025-10-05T15:42:18Z QUBO solver の Fujitsu decode を拡張し、Amplify `client_result.qubo_solution.solutions` からも値を復元できる fallback を実装。`tests/test_qubo_solver_backends.py::test_fujitsu_solver_decodes_client_result` を追加し、`PYTHONPATH=. pytest tests/test_qubo_engine_token_resolution.py tests/test_qubo_solver_backends.py -q` を実行して全件グリーン確認。
+- 2025-10-05T15:25:00Z 本日の作業計画を整理: (1) 401 → 0 解失敗の調査とテスト追加、(2) Fujitsu decode 実装修正、(3) SQBM+Fujitsu 実機 run の再実行と成果物整理、(4) tasks.md/ドキュメント更新・記録までを完了させる方針を確定。
+- 2025-10-05T14:26:30Z Fujitsu DA4 新トークン `DA/UhiLJtReaetNHBfNMZJoZg4zOVX2acCG` を受領し、Phase D のトークン情報を更新。次回ハードウェア実行で利用予定。
 - 2025-10-05T14:25:15Z Fujitsu DA4 ハードウェア実行はサポート対応待ち（401継続）。トークン再取得後に再実行するまで工程停止。
 - 2025-10-05T14:24:12Z Fujitsu DA4 トークンは依然 401 応答のため、サポートからの再発行待ちとした。追加のコード変更は無し。
 - 2025-10-05T14:21:20Z `scripts/annealer/run_annealer_sampling.py --solver-modes sqbm,fujitsu-da4 --ignore-failures` を実行。SQBM は新規 5 配列 (`qubo_solutions_20251005_142119.csv`) を生成し、annealer_summary.json に成功/失敗を記録。Fujitsu DA4 は引き続き RuntimeError: all solves failed (401) を返答。

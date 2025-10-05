@@ -112,6 +112,57 @@ def _build_amplify_formulation(problem: QuboProblem) -> Tuple[Any, Any, Any, Any
     return params, objective, v_var, h_var
 
 
+def _to_id_value_map(values: Any) -> Dict[int, float]:
+    items = getattr(values, "items", None)
+    if items is None:
+        return {}
+    mapping: Dict[int, float] = {}
+    for raw_key, raw_val in items():
+        if hasattr(raw_key, "id"):
+            idx = getattr(raw_key, "id", None)
+        else:
+            try:
+                idx = int(raw_key)
+            except (TypeError, ValueError):
+                continue
+        if idx is None:
+            continue
+        mapping[int(idx)] = float(raw_val)
+    return mapping
+
+
+def _extract_id_value_maps(result: Any) -> List[Dict[int, float]]:
+    id_maps: List[Dict[int, float]] = []
+    solutions = getattr(result, "solutions", None)
+    if solutions:
+        for sol in solutions:
+            values = getattr(sol, "values", None)
+            if values is None:
+                continue
+            mapping = _to_id_value_map(values)
+            if mapping:
+                id_maps.append(mapping)
+    if id_maps:
+        return id_maps
+
+    client_result = getattr(result, "client_result", None)
+    qubo_solution = (
+        getattr(client_result, "qubo_solution", None) if client_result is not None else None
+    )
+    raw_solutions = (
+        getattr(qubo_solution, "solutions", None) if qubo_solution is not None else None
+    )
+    if raw_solutions:
+        for raw in raw_solutions:
+            config = getattr(raw, "configuration", None)
+            if config is None:
+                continue
+            mapping = _to_id_value_map(config)
+            if mapping:
+                id_maps.append(mapping)
+    return id_maps
+
+
 def _decode_amplify_solutions(
     params: RbmParameters,
     v_var: Any,
@@ -123,21 +174,37 @@ def _decode_amplify_solutions(
     sequences: List[QuboSolution] = []
     seen: Set[str] = set()
     base_map = np.array(["A", "C", "G", "U"])
+    D, Q, H = params.weights.shape
 
-    for solution in getattr(result, "solutions", []):
-        v_matrix = np.asarray(v_var.decode(solution.values), dtype=int)
-        if v_matrix.ndim != 2:
-            v_matrix = np.array(v_matrix, dtype=int).reshape(
-                params.sequence_length, params.alphabet_size
-            )
-        v_matrix = v_matrix.astype(np.float64)
-        seq = "".join(base_map[v_matrix.argmax(axis=1)])
+    id_maps = _extract_id_value_maps(result)
+    for id_map in id_maps:
+        v_matrix = np.zeros((D, Q), dtype=np.float64)
+        for i in range(D):
+            for k in range(Q):
+                poly = v_var[i, k]
+                idx = getattr(poly, "id", None)
+                if idx is None:
+                    continue
+                value = id_map.get(int(idx), 0.0)
+                v_matrix[i, k] = 1.0 if value >= 0.5 else 0.0
+
+        h_bits = np.zeros((H,), dtype=int)
+        for j in range(H):
+            poly = h_var[j]
+            idx = getattr(poly, "id", None)
+            if idx is None:
+                continue
+            value = id_map.get(int(idx), 0.0)
+            h_bits[j] = 1 if value >= 0.5 else 0
+
+        if v_matrix.size == 0:
+            continue
+
+        seq = "".join(base_map[v_matrix[i].argmax()] for i in range(D))
         seq = strip_gap_characters(seq)
         if seq in seen:
             continue
 
-        h_bits = np.asarray(h_var.decode(solution.values), dtype=int)
-        h_bits = h_bits.astype(int)
         objective_value, contributions, _ = _score_solution(params, v_matrix, h_bits)
 
         sequences.append(
