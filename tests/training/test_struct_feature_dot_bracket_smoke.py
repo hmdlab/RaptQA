@@ -92,6 +92,8 @@ def test_struct_feature_dot_bracket_smoke(monkeypatch: pytest.MonkeyPatch, tmp_p
     struct_summary = summary["struct_features"]
     assert struct_summary["enabled_blocks"] == ["dot_bracket"]
     assert struct_summary["visible_dim"] == expected_visible_dim(["dot_bracket"])
+    assert struct_summary["dot_bracket_tokens"] == 3
+    assert struct_summary["mask_channels"] == 1
     assert struct_summary["dot_bracket"]["source"] == "stub"
     assert "fasta_path" in struct_summary["dot_bracket"]
 

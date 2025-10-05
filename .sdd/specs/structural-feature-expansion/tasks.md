@@ -50,7 +50,7 @@
 - 生成配列に対するdot-bracket 出力を学習に使用する方法の検討（生成サンプルの dot-bracket を RNAfold などで推定したものを学習にどう使うのかを検討する。）
 
 ## フェーズF: dot-bracket 直接トークン化評価
-- [ ] dot-bracket 直接トークン化用ビルダーを設計し、入力として塩基 one-hot + dot-bracket one-hot を併用できる `StructFeaturePipeline` オプションを実装（AptamerRunner 由来の構造か RNAfold 単独かを比較し、最終的な標準経路を選定）。
+- [x] dot-bracket 直接トークン化用ビルダーを設計し、入力として塩基 one-hot + dot-bracket one-hot を併用できる `StructFeaturePipeline` オプションを実装（AptamerRunner 由来の構造か RNAfold 単独かを比較し、最終的な標準経路を選定）。
   - dot-bracket の one-hot は各位置で塩基 one-hot を縦連結した上で dot-bracket one-hot を追加し、マスクチャンネルで欠損ポジションを表現する。
   - dot-bracket 計算は AptamerRunner の既存成果物を既定としつつ、RNAfold 単独モードも fallback として再利用できるようにする。
   - 生成系では dot-bracket チャネルを無視しつつも、評価指標として dot-bracket 一致度を記録し、構造ロゴ生成に活用する。

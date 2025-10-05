@@ -17,11 +17,20 @@ def test_run_struct_feature_experiment_writes_summaries(monkeypatch: pytest.Monk
     def _fake_run(cfg, output_dir):
         output_dir.mkdir(parents=True, exist_ok=True)
         calls.setdefault("outputs", []).append(output_dir)
+        enabled = tuple(cfg.runtime.struct_features.enabled)
+        visible_dim = 42 if "dot_bracket" in enabled else 36
+        dot_meta = {"source": "stub"} if "dot_bracket" in enabled else None
         return {
             "struct_features": {
                 "enabled_blocks": cfg.runtime.struct_features.enabled,
-                "visible_dim": 42,
-                "dot_bracket": {"source": "stub"},
+                "visible_dim": visible_dim,
+                "sequence_length": 20,
+                "per_base_states": 0,
+                "msa_tokens": 3 if "msa" in enabled else 0,
+                "dot_bracket_tokens": 3 if "dot_bracket" in enabled else 0,
+                "mask_channels": 1,
+                "include_base_one_hot": cfg.runtime.struct_features.include_base_one_hot,
+                "dot_bracket": dot_meta,
             }
         }
 
@@ -53,8 +62,17 @@ def test_run_struct_feature_experiment_writes_summaries(monkeypatch: pytest.Monk
         assert summary_file.is_file()
         payload = json.loads(summary_file.read_text(encoding="utf-8"))
         assert payload["mode"] == name
-    aggregate = json.loads((output_root / "struct_feature_experiments.json").read_text(encoding="utf-8"))
+    aggregate_path = output_root / "struct_feature_experiments.json"
+    aggregate = json.loads(aggregate_path.read_text(encoding="utf-8"))
     assert len(aggregate) == 2
+    for entry in aggregate:
+        assert "include_base_one_hot" in entry
+
+    summary_md = output_root / "struct_feature_summary.md"
+    assert summary_md.exists()
+    contents = summary_md.read_text(encoding="utf-8")
+    assert "dot" in contents and "msa" in contents
+    assert "visible dim" in contents.lower()
 
 
 def test_script_main_invokes_experiment(monkeypatch: pytest.MonkeyPatch) -> None:

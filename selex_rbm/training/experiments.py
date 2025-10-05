@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Dict, Iterable
 
 from selex_rbm.training.config import load_training_config
 from selex_rbm.training.services import run_trainer_with_services
@@ -51,6 +52,9 @@ def run_struct_feature_experiment(
             "sequence_length": struct_summary.get("sequence_length"),
             "per_base_states": struct_summary.get("per_base_states"),
             "msa_tokens": struct_summary.get("msa_tokens"),
+            "dot_bracket_tokens": struct_summary.get("dot_bracket_tokens"),
+            "mask_channels": struct_summary.get("mask_channels"),
+            "include_base_one_hot": struct_summary.get("include_base_one_hot"),
             "meta": struct_summary.get("dot_bracket"),
         }
         aggregated[mode.name] = payload
@@ -63,7 +67,52 @@ def run_struct_feature_experiment(
     aggregate_path = output_root / "struct_feature_experiments.json"
     aggregate_path.write_text(json.dumps(summary_records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
+    _write_markdown_summary(output_root, summary_records)
+
     return aggregated
+
+
+def _write_markdown_summary(output_root: Path, records: Sequence[Mapping[str, object]]) -> None:
+    if not records:
+        return
+
+    headers = [
+        "mode",
+        "enabled blocks",
+        "visible dim",
+        "msa tokens",
+        "dot-bracket tokens",
+        "dot-bracket source",
+        "include base",
+    ]
+    lines = ["# Structural Feature Experiment", "", "| " + " | ".join(headers) + " |", "| " + " | ".join(["---"] * len(headers)) + " |"]
+
+    for entry in records:
+        enabled = ", ".join(entry.get("enabled_blocks", [])) if isinstance(entry.get("enabled_blocks"), (list, tuple)) else str(entry.get("enabled_blocks"))
+        dot_meta = entry.get("meta") if isinstance(entry.get("meta"), Mapping) else {}
+        row = [
+            str(entry.get("mode", "-")),
+            enabled or "-",
+            str(entry.get("visible_dim", "-")),
+            str(entry.get("msa_tokens", "-")),
+            str(entry.get("dot_bracket_tokens", "-")),
+            str(dot_meta.get("source", "-") if isinstance(dot_meta, Mapping) else "-"),
+            "yes" if entry.get("include_base_one_hot") else "no",
+        ]
+        lines.append("| " + " | ".join(row) + " |")
+
+    if len(records) >= 2:
+        a, b = records[0], records[1]
+        a_name = str(a.get("mode", "mode_a"))
+        b_name = str(b.get("mode", "mode_b"))
+        try:
+            diff = int(a.get("visible_dim", 0)) - int(b.get("visible_dim", 0))
+            lines.extend(["", f"Visible dimension difference ({a_name} - {b_name}): {diff}"])
+        except (TypeError, ValueError):
+            pass
+
+    summary_path = output_root / "struct_feature_summary.md"
+    summary_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 __all__ = ["StructExperimentMode", "run_struct_feature_experiment"]
