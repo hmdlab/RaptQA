@@ -21,8 +21,9 @@
 - [x] Louvain/Leiden のクラスタリングを toy データで検証するユニットテストを `tests/performance/test_graph_partition.py` に追加。（2025-10-04）
 
 ## フェーズC: クラスタ別 MSA と特徴量整備
-- [ ] Louvain 出力からクラスタごとの FASTA を生成する `scripts/preprocess/extract_cluster_fastas.py` を実装。
-- [ ] 各クラスタを MAFFT (--xinsi) で整列し、`artifacts/struct_cache/rapt3/cluster_msa/<cluster_id>/` に alignment + reliability を保存。10 分超過クラスタはスキップ／警告する制御を追加。
+- [x] MAFFT `--6merpair (--memsavetree)` で RAPT3 全量のガイドツリーを生成し、`scripts/cluster/mafft_tree_cluster.py` で K 分割（メドイド代表優先）するワークフローを確立。`--treeout` ログと代表 FASTA/TSV を `artifacts/raptr3/mafft_tree/` に保存。
+- [ ] 代表 FASTA を入力とした AptamerRunner (`predict-structures` → `create-graph --spawn`) の実測を取得し、K ≈ 10k／25k で 1 時間以内に完走することを確認。クラスタ割当 TSV を元配列に戻すリレーションファイルを整備。
+- [ ] 元配列にクラスタ割当を再付与し、クラスタ単位で MAFFT `--xinsi` を実行するパイプラインを `scripts/preprocess/run_mafft_on_clusters.py` 周辺に組み込み、アラインメント／信頼度を `artifacts/struct_cache/rapt3/cluster_msa/<cluster>` に保存。
 - [ ] MSA 生成結果を manifest（alignment_path、reliability_path、cluster_metadata）として正規化し、StructFeaturePipeline から参照できるよう `scripts/preprocess/generate_cluster_manifest.py` を整備。
 - [ ] フォールバックとして raw sequence one-hot を維持し、旗 `include_base_one_hot` に基づき visible 層へ最終入力を切り替えるテストを更新 (`tests/config/test_struct_feature_sequence_only.py` など)。
 
@@ -52,7 +53,10 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 
-### 進捗ログ
+-### 進捗ログ
+- 2025-10-05T16:25:00+00:00 `scripts/cluster/build_mafft_tree_workflow.py` を追加し、MAFFT (`--6merpair --memsavetree --treeout`) 実行から `mafft_tree_cluster.py` 呼び出しまでを自動化。スタブ MAFFT を用いた回帰テスト `tests/scripts/test_build_mafft_tree_workflow.py` を実装し、`pytest tests/scripts/test_build_mafft_tree_workflow.py -q` がグリーンで完了。ワークフロー要約 JSON を `workflow_summary.json` に保存する設計を確定。
+- 2025-10-05T08:05:00+00:00 MAFFT ガイドツリー → 代表抽出 → AptamerRunner → クラスタ別 MAFFT → RBM 入力という実装フローに整理。MMseqs2/Starcode 等で圧縮できなかったタスクを撤回し、MAFFT 由来代表列を中心に再設計する方向へ更新。
+- 2025-10-05T02:30:00+00:00 MMseqs2→AptamerRunner 並列フローによる RAPT3 全量完走条件の探索を Phase C の先頭タスクとして追加し、AptamerRunner 実行時に `--spawn` と適切な並列設定を必須化する方針を明記。
 - 2025-10-04T16:36:44+00:00 `scripts/performance/run_aptamer_graph_sweep.py` を新規作成し、AptamerRunner `create-graph` のパラメータスイープを自動化。XGMML からノード/エッジ数を抽出して JSON に保存する処理と、スタブランナーによる単体テスト `tests/performance/test_run_aptamer_graph_sweep.py` を追加。pytest 単体 (`pytest tests/performance/test_run_aptamer_graph_sweep.py -q`) がグリーンで完了。
 - 2025-10-04T16:42:51+00:00 `scripts/performance/aptamer_graph_utils.py` を追加し、XGMML のノード/エッジ属性検証ロジックを提供。`tests/performance/test_aptamer_graph_integrity.py` を実装して正常系/異常系の属性チェックを固定し、グラフスイープスクリプトが検証ロジックを再利用するよう更新。`pytest tests/performance/test_aptamer_graph_integrity.py tests/performance/test_run_aptamer_graph_sweep.py -q` がグリーンで完了。
 - 2025-10-04T17:19:00+00:00 RAPT3 subset 2000 配列で `scripts/performance/run_aptamer_graph_sweep.py --edge-types both --edit-dists 4 6 8 --tree-dists 15 20 25` を docker 版 AptamerRunner で実行。生成物とログを `artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/` に整理し、`clustering_summary.json`・`docs/performance_notes.md` に sweep 結果を反映。`pytest tests/performance/test_aptamer_graph_integrity.py tests/performance/test_run_aptamer_graph_sweep.py -q` を再実行しグリーン確認。
