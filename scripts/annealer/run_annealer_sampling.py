@@ -102,6 +102,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--top-k", type=int, help="Override top_k in the configuration.")
     parser.add_argument("--num-solves", type=int, help="Override num_solves in the configuration.")
     parser.add_argument("--timeout-ms", type=int, help="Override timeout_ms in the configuration.")
+    parser.add_argument(
+        "--ignore-failures",
+        action="store_true",
+        help="Return success even if some solver modes fail (results still logged).",
+    )
 
     args = parser.parse_args(argv)
 
@@ -118,7 +123,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         num_solves=args.num_solves,
         timeout_ms=args.timeout_ms,
     )
-    if all(entry.get("status") == "success" for entry in results):
+    if args.ignore_failures or all(entry.get("status") == "success" for entry in results):
         return 0
     return 1
 

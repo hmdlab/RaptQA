@@ -104,3 +104,30 @@ def test_main_propagates_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     assert exit_code == 1
     summary_payload = json.loads((output_root / "annealer_summary.json").read_text(encoding="utf-8"))
     assert summary_payload["runs"][0]["status"] == "error"
+
+
+def test_main_ignore_failures(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base_cfg: QuboRunConfig) -> None:
+    config_path = tmp_path / "qubo.toml"
+    config_path.write_text("", encoding="utf-8")
+
+    def fake_load(path: str) -> QuboRunConfig:
+        return base_cfg
+
+    def fake_run(cfg: QuboRunConfig) -> Path:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(runner, "load_qubo_config", fake_load)
+    monkeypatch.setattr(runner, "run_from_config", fake_run)
+
+    output_root = tmp_path / "outputs"
+    exit_code = runner.main([
+        "--config",
+        str(config_path),
+        "--output-root",
+        str(output_root),
+        "--solver-modes",
+        "sqbm",
+        "--ignore-failures",
+    ])
+
+    assert exit_code == 0
