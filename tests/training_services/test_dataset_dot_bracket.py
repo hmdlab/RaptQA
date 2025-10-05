@@ -141,3 +141,41 @@ def test_default_builders_include_dot_bracket(tmp_path: Path, monkeypatch: pytes
     assert meta is not None
     assert meta.get("source") == "rnafold"
     assert meta.get("fasta_path") is None
+    assert meta.get("concat_base_one_hot") is False
+
+
+def test_dot_bracket_builder_concat_base_one_hot(tmp_path: Path) -> None:
+    dataset = _DatasetStub({0: "GACT", 1: "TTGC"})
+    fasta_path = tmp_path / "structures.fa"
+    _write_fasta(
+        fasta_path,
+        {
+            "seq0": ("GACU", "(())"),
+            "seq1": ("UUGC", "..()"),
+        },
+    )
+
+    cfg = TrainingConfig()
+    cfg.runtime.struct_features.enabled = ["dot_bracket"]
+    cfg.runtime.struct_features.dot_bracket.fasta = str(fasta_path)
+    cfg.runtime.struct_features.dot_bracket.source = "aptamer_runner"
+    cfg.runtime.struct_features.dot_bracket.concat_base_one_hot = True
+    cfg.runtime.struct_features.cache_root = str(tmp_path / "cache")
+
+    service = DatasetService(cfg)
+    builders = service._default_struct_feature_builders(dataset, cfg.runtime.struct_features, cache_root=tmp_path)
+
+    context = _make_struct_context(tmp_path, sequence_length=4)
+    context.config.dot_bracket.concat_base_one_hot = True
+
+    records = builders["dot_bracket"].build([0], context=context)
+    assert 0 in records
+    tensor = records[0].dot_bracket
+    assert tensor is not None
+    assert tensor.shape == (4, 7)
+    mask = records[0].dot_bracket_mask
+    assert mask is not None
+    assert mask.sum() == 0
+    meta = context.metadata.get("dot_bracket")
+    assert meta is not None
+    assert meta.get("concat_base_one_hot") is True

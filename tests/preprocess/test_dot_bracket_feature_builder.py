@@ -65,6 +65,40 @@ def test_dot_bracket_builder_emits_one_hot_and_mask(tmp_path: Path) -> None:
     assert meta.get("alphabet") == list(alphabet.tokens)
     assert meta.get("source") == "aptamer_runner"
     assert meta.get("fasta_path") == "/tmp/structures.fa"
+    assert meta.get("concat_base_one_hot") is False
+
+
+def test_dot_bracket_builder_concatenates_base_channels(tmp_path: Path) -> None:
+    alphabet = DotBracketAlphabet(tokens=[".", "(", ")"])
+    builder = DotBracketFeatureBuilder(
+        sequence_length=4,
+        seq_to_structure={0: ".()(", 1: "(())"},
+        alphabet=alphabet,
+        source="aptamer_runner",
+        concat_base_one_hot=True,
+        sequence_fetcher=lambda sid: {0: "GACU", 1: "UGGC"}[int(sid)],
+    )
+    context = _make_context(tmp_path)
+
+    records = builder.build([0, 1], context=context)
+
+    tensor = records[0].dot_bracket
+    assert tensor is not None
+    # 4 base channels + 3 dot-bracket channels
+    assert tensor.shape == (4, 7)
+    # First position base 'G' (index 2) and dot token '.' (index 4 when concatenated)
+    base_part = tensor[0, :4]
+    struct_part = tensor[0, 4:]
+    assert torch.allclose(base_part, torch.tensor([0.0, 0.0, 1.0, 0.0]))
+    assert torch.allclose(struct_part, torch.tensor([1.0, 0.0, 0.0]))
+
+    mask = records[0].dot_bracket_mask
+    assert mask is not None
+    assert torch.allclose(mask, torch.zeros(4, dtype=torch.float32))
+
+    meta = context.metadata.get("dot_bracket")
+    assert meta is not None
+    assert meta.get("concat_base_one_hot") is True
 
 
 class _DatasetStub:

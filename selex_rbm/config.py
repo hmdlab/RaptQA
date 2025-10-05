@@ -320,6 +320,7 @@ class StructDotBracketConfig:
     fasta: Optional[str] = None
     alphabet: Optional[list[str]] = None
     source: Optional[str] = None
+    concat_base_one_hot: bool = False
 
     @staticmethod
     def from_mapping(payload: Optional[Dict[str, Any]]) -> "StructDotBracketConfig":
@@ -337,10 +338,16 @@ class StructDotBracketConfig:
             alphabet = [str(ch) for ch in alphabet_raw]
         source_raw = payload.get("source")
         source_norm = _normalise_dot_bracket_source(source_raw)
+        concat_raw = payload.get("concat_base_one_hot", False)
+        if isinstance(concat_raw, str):
+            concat_base = concat_raw.strip().lower() not in {"", "0", "false", "no", "off"}
+        else:
+            concat_base = bool(concat_raw)
         return StructDotBracketConfig(
             fasta=str(fasta) if fasta is not None else None,
             alphabet=alphabet,
             source=source_norm,
+            concat_base_one_hot=concat_base,
         )
 
     def apply_overrides(
@@ -349,6 +356,7 @@ class StructDotBracketConfig:
         fasta: Optional[str] = None,
         alphabet: Optional[Sequence[str]] = None,
         source: Optional[str] = None,
+        concat_base_one_hot: Optional[bool] = None,
     ) -> None:
         if fasta is not None:
             self.fasta = str(Path(fasta).expanduser())
@@ -358,6 +366,8 @@ class StructDotBracketConfig:
             normalised = _normalise_dot_bracket_source(source)
             if normalised is not None:
                 self.source = normalised
+        if concat_base_one_hot is not None:
+            self.concat_base_one_hot = bool(concat_base_one_hot)
 
     def to_mapping(self) -> Dict[str, Any]:
         payload: Dict[str, Any] = {}
@@ -367,6 +377,7 @@ class StructDotBracketConfig:
             payload["alphabet"] = list(self.alphabet)
         if self.source is not None:
             payload["source"] = self.source
+        payload["concat_base_one_hot"] = bool(self.concat_base_one_hot)
         return payload
 
 
@@ -466,6 +477,7 @@ class StructFeatureConfig:
                 fasta=dot_bracket.get("fasta"),
                 alphabet=dot_bracket.get("alphabet"),
                 source=dot_bracket.get("source"),
+                concat_base_one_hot=dot_bracket.get("concat_base_one_hot"),
             )
 
     def to_mapping(self) -> Dict[str, Any]:

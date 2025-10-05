@@ -177,6 +177,8 @@ class DatasetService:
                 "sequence_length": feature_layout.sequence_length,
                 "per_base_states": feature_layout.per_base_states,
                 "msa_tokens": feature_layout.msa_tokens,
+                "dot_bracket_tokens": feature_layout.dot_bracket_tokens,
+                "mask_channels": feature_layout.mask_channels,
                 "visible_dim": visible_dim,
                 "cache_hit": cache_hit,
                 "include_base_one_hot": include_base_flag,
@@ -524,12 +526,15 @@ class DatasetService:
 
         if "dot_bracket" in canonical:
             dot_source = struct_cfg.dot_bracket.source or "aptamer_runner"
+            concat_base = bool(struct_cfg.dot_bracket.concat_base_one_hot)
+            sequence_fetcher = dataset.id_to_sequence if concat_base else None
             if dot_source == "rnafold":
                 rnafold_cmd = struct_cfg.per_base_tools.rnafold
                 builders["dot_bracket"] = RNAfoldDotBracketBuilder(
                     dataset,
                     sequence_length=dataset.get_mode_length(),
                     rnafold_cmd=rnafold_cmd,
+                    concat_base_one_hot=concat_base,
                 )
             else:
                 mapping, alphabet = self._load_dot_bracket_mapping(dataset, struct_cfg)
@@ -542,6 +547,8 @@ class DatasetService:
                     alphabet=alphabet,
                     source=dot_source,
                     fasta_path=fasta_path,
+                    concat_base_one_hot=concat_base,
+                    sequence_fetcher=sequence_fetcher,
                 )
 
         return builders
