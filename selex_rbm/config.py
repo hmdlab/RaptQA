@@ -81,6 +81,17 @@ def _normalise_string_list(values: Optional[Any]) -> list[str]:
     return items
 
 
+def _normalise_dot_bracket_source(value: Optional[Any]) -> Optional[str]:
+    if value is None:
+        return None
+    text = str(value).strip().lower()
+    if not text:
+        return None
+    if text not in DOT_BRACKET_SOURCES:
+        return None
+    return text
+
+
 @dataclass
 class StructPerBaseToolsConfig:
     rnafold: str = "RNAfold"
@@ -301,17 +312,77 @@ class StructMsaToolsConfig:
             self.manifest = str(manifest)
 
 
+DOT_BRACKET_SOURCES = {"aptamer_runner", "rnafold", "external"}
+
+
+@dataclass
+class StructDotBracketConfig:
+    fasta: Optional[str] = None
+    alphabet: Optional[list[str]] = None
+    source: Optional[str] = None
+
+    @staticmethod
+    def from_mapping(payload: Optional[Dict[str, Any]]) -> "StructDotBracketConfig":
+        if payload is None:
+            return StructDotBracketConfig()
+        if isinstance(payload, StructDotBracketConfig):
+            return payload
+        fasta = payload.get("fasta")
+        alphabet_raw = payload.get("alphabet")
+        if alphabet_raw is None:
+            alphabet = None
+        elif isinstance(alphabet_raw, str):
+            alphabet = list(alphabet_raw)
+        else:
+            alphabet = [str(ch) for ch in alphabet_raw]
+        source_raw = payload.get("source")
+        source_norm = _normalise_dot_bracket_source(source_raw)
+        return StructDotBracketConfig(
+            fasta=str(fasta) if fasta is not None else None,
+            alphabet=alphabet,
+            source=source_norm,
+        )
+
+    def apply_overrides(
+        self,
+        *,
+        fasta: Optional[str] = None,
+        alphabet: Optional[Sequence[str]] = None,
+        source: Optional[str] = None,
+    ) -> None:
+        if fasta is not None:
+            self.fasta = str(Path(fasta).expanduser())
+        if alphabet is not None:
+            self.alphabet = [str(ch) for ch in alphabet]
+        if source is not None:
+            normalised = _normalise_dot_bracket_source(source)
+            if normalised is not None:
+                self.source = normalised
+
+    def to_mapping(self) -> Dict[str, Any]:
+        payload: Dict[str, Any] = {}
+        if self.fasta is not None:
+            payload["fasta"] = self.fasta
+        if self.alphabet is not None:
+            payload["alphabet"] = list(self.alphabet)
+        if self.source is not None:
+            payload["source"] = self.source
+        return payload
+
+
 @dataclass
 class StructFeatureConfig:
     enabled: list[str] = field(default_factory=list)
     optional_metrics: list[str] = field(default_factory=list)
     cache_root: Optional[str] = None
+    include_base_one_hot: bool = True
     msa_confidence_threshold: float = 0.8
     strict_mode: bool = False
     enable_msa_consensus: bool = False
     per_base_tools: StructPerBaseToolsConfig = field(default_factory=StructPerBaseToolsConfig)
     parallel: StructFeatureParallelConfig = field(default_factory=StructFeatureParallelConfig)
     msa_tools: StructMsaToolsConfig = field(default_factory=StructMsaToolsConfig)
+    dot_bracket: StructDotBracketConfig = field(default_factory=StructDotBracketConfig)
 
     @staticmethod
     def from_mapping(payload: Optional[Dict[str, Any]]) -> "StructFeatureConfig":
@@ -319,7 +390,7 @@ class StructFeatureConfig:
             return StructFeatureConfig()
         if isinstance(payload, StructFeatureConfig):
             return payload
-        enabled = _normalise_string_list(payload.get("enabled"))
+        enabled = [item.replace("-", "_") for item in _normalise_string_list(payload.get("enabled"))]
         optional_metrics = _normalise_string_list(payload.get("optional_metrics"))
         cache_root = payload.get("cache_root")
         threshold_raw = payload.get("msa_confidence_threshold", 0.8)
@@ -327,21 +398,29 @@ class StructFeatureConfig:
             threshold = float(threshold_raw)
         except (TypeError, ValueError):
             threshold = 0.8
+        include_base_raw = payload.get("include_base_one_hot", True)
+        if isinstance(include_base_raw, str):
+            include_base = include_base_raw.strip().lower() not in {"", "0", "false", "no", "off"}
+        else:
+            include_base = bool(include_base_raw)
         strict_mode = bool(payload.get("strict_mode", False))
         enable_consensus = bool(payload.get("enable_msa_consensus", False))
         per_base_tools = StructPerBaseToolsConfig.from_mapping(payload.get("per_base_tools"))
         parallel = StructFeatureParallelConfig.from_mapping(payload.get("parallel"))
         msa_tools = StructMsaToolsConfig.from_mapping(payload.get("msa_tools"))
+        dot_bracket = StructDotBracketConfig.from_mapping(payload.get("dot_bracket"))
         return StructFeatureConfig(
             enabled=enabled,
             optional_metrics=optional_metrics,
             cache_root=cache_root,
+            include_base_one_hot=include_base,
             msa_confidence_threshold=threshold,
             strict_mode=strict_mode,
             enable_msa_consensus=enable_consensus,
             per_base_tools=per_base_tools,
             parallel=parallel,
             msa_tools=msa_tools,
+            dot_bracket=dot_bracket,
         )
 
     def apply_overrides(
@@ -353,20 +432,24 @@ class StructFeatureConfig:
         optional_metrics: Optional[Any] = None,
         msa_confidence_threshold: Optional[float] = None,
         enable_msa_consensus: Optional[bool] = None,
+        include_base_one_hot: Optional[bool] = None,
         parallel_backend: Optional[str] = None,
         parallel_workers: Optional[int] = None,
         msa_tools: Optional[Mapping[str, Any]] = None,
+        dot_bracket: Optional[Mapping[str, Any]] = None,
     ) -> None:
         """Apply runtime overrides while preserving canonical formatting."""
 
         if enabled is not None:
-            self.enabled = _normalise_string_list(enabled)
+            self.enabled = [item.replace("-", "_") for item in _normalise_string_list(enabled)]
         if optional_metrics is not None:
             self.optional_metrics = _normalise_string_list(optional_metrics)
         if cache_root is not None:
             self.cache_root = str(Path(cache_root).expanduser())
         if strict_mode is not None:
             self.strict_mode = bool(strict_mode)
+        if include_base_one_hot is not None:
+            self.include_base_one_hot = bool(include_base_one_hot)
         if msa_confidence_threshold is not None:
             try:
                 self.msa_confidence_threshold = float(msa_confidence_threshold)
@@ -378,6 +461,12 @@ class StructFeatureConfig:
             self.parallel.apply_overrides(backend=parallel_backend, max_workers=parallel_workers)
         if msa_tools is not None:
             self.msa_tools.apply_overrides(**msa_tools)
+        if dot_bracket is not None:
+            self.dot_bracket.apply_overrides(
+                fasta=dot_bracket.get("fasta"),
+                alphabet=dot_bracket.get("alphabet"),
+                source=dot_bracket.get("source"),
+            )
 
     def to_mapping(self) -> Dict[str, Any]:
         payload: Dict[str, Any] = {
@@ -389,6 +478,7 @@ class StructFeatureConfig:
             "per_base_tools": self.per_base_tools.to_mapping(),
             "parallel": self.parallel.to_mapping(),
             "msa_tools": self.msa_tools.to_mapping(),
+            "dot_bracket": self.dot_bracket.to_mapping(),
         }
         if self.cache_root is not None:
             payload["cache_root"] = self.cache_root

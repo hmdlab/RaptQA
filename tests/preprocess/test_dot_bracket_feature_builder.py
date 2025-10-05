@@ -32,6 +32,8 @@ def test_dot_bracket_builder_emits_one_hot_and_mask(tmp_path: Path) -> None:
         sequence_length=4,
         seq_to_structure={0: ".()(", 1: "(())"},
         alphabet=alphabet,
+        source="aptamer_runner",
+        fasta_path="/tmp/structures.fa",
     )
     context = _make_context(tmp_path)
 
@@ -57,3 +59,5 @@ def test_dot_bracket_builder_emits_one_hot_and_mask(tmp_path: Path) -> None:
     meta = context.metadata.get("dot_bracket")
     assert meta is not None
     assert meta.get("alphabet") == list(alphabet.tokens)
+    assert meta.get("source") == "aptamer_runner"
+    assert meta.get("fasta_path") == "/tmp/structures.fa"

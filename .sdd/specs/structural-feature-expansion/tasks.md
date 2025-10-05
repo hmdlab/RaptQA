@@ -51,7 +51,7 @@
   - dot-bracket の one-hot は各位置で塩基 one-hot を縦連結した上で dot-bracket one-hot を追加し、マスクチャンネルで欠損ポジションを表現する。
   - dot-bracket 計算は AptamerRunner の既存成果物を既定としつつ、RNAfold 単独モードも fallback として再利用できるようにする。
   - 生成系では dot-bracket チャネルを無視しつつも、評価指標として dot-bracket 一致度を記録し、構造ロゴ生成に活用する。
-- [ ] dot-bracket モードを有効化する設定 (`config/tests`, `config/reference`) を整備し、MSA ベースとの切り替えトグル・キャッシュキー・manifest メタデータを拡張。構造ファイルのソース（AptamerRunner / RNAfold）を manifest に記録する。
+- [x] dot-bracket モードを有効化する設定 (`config/tests`, `config/reference`) を整備し、MSA ベースとの切り替えトグル・キャッシュキー・manifest メタデータを拡張。構造ファイルのソース（AptamerRunner / RNAfold）を manifest に記録する。
 - [ ] RBM トレーニング/評価実験（TemperatureDependent・SingleBeta）で dot-bracket vs MSA を比較し、学習曲線・サンプル多様性・再現率を `artifacts/` に記録。
 - [ ] ロゴ・可視化パイプラインを更新し、塩基ロゴと dot-bracket ロゴ（構造ポジション毎の頻度 heatmap）を生成。生成サンプルでは dot-bracket チャネルを無視するが、評価ログには dot-bracket 一致度を追加。
 - [ ] 実験結果（性能差、計測コスト、推奨フロー）を `docs/performance_notes.md` / `docs/development_plan.md` に反映し、Phase F 完了条件を明文化。
@@ -65,8 +65,9 @@
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 
 ### 進捗ログ
-- 2025-10-05T11:17:38+00:00 Phase F dot-bracket 直接トークン化の計画を詳細化し、builder 要件・manifest 記録・生成時の評価指標までタスク化。以降は dot-bracket テスト追加→実装→比較実験の順で進める予定。
+- 2025-10-05T11:34:51+00:00 dot-bracket 設定/manifest 強化を実装。`StructDotBracketConfig` に `source` を追加し CLI フラグ (`--struct-dot-bracket-fasta`/`--struct-dot-bracket-source`) と連動、DatasetService が FASTA パスと source を cache manifest・metadata に記録するよう更新。Toy config・builder/dataset/CLI テストを拡張し、`PYTHONPATH=. pytest tests/preprocess/test_dot_bracket_feature_builder.py tests/training_services/test_dataset_dot_bracket.py tests/config/test_struct_feature_dot_bracket_only.py tests/cli/test_struct_feature_flags.py -q` で検証。
 - 2025-10-05T11:25:35+00:00 dot-bracket 向けの RED→GREEN サイクルを実施。builder/store/dataset/config に対するテストを追加し、dot-bracket マスク生成・レイアウト mask_channels・FASTA 正規化を実装。`PYTHONPATH=. pytest tests/preprocess/test_dot_bracket_feature_builder.py tests/data/test_struct_feature_store.py::test_dot_bracket_features_extend_layout_and_masks tests/training_services/test_dataset_dot_bracket.py tests/config/test_struct_feature_dot_bracket_only.py -q` がグリーン確認。
+- 2025-10-05T11:17:38+00:00 Phase F dot-bracket 直接トークン化の計画を詳細化し、builder 要件・manifest 記録・生成時の評価指標までタスク化。以降は dot-bracket テスト追加→実装→比較実験の順で進める予定。
 - 2025-10-05T10:32:45+00:00 `scripts/setup/verify_struct_tools.sh` を AptamerRunner 必須チェックに更新し、developer/temperature run docs から RaptRanker 必須記述を撤去。RaptRanker は legacy optional として整理し、`pytest tests/docs/test_clustering_summary.py tests/docs/test_performance_notes.py -q` を再実行。
 - 2025-10-05T10:28:34+00:00 `docs/performance_notes.md` の RaptRanker セクションをレガシー扱いへ整理し、標準フローを AptamerRunner → Louvain → MAFFT として明示。`pytest tests/docs/test_clustering_summary.py tests/docs/test_performance_notes.py -q` がグリーンで実行完了。
 - 2025-10-05T10:26:08+00:00 `artifacts/raptr3/benchmarks/clustering_summary.json` を再構成し、AptamerRunner グラフスイープ統計・Louvain モジュラリティ・RBM サービス回帰テスト結果を統合。`tests/docs/test_clustering_summary.py` を追加して新スキーマを検証し、`pytest tests/docs/test_clustering_summary.py tests/docs/test_performance_notes.py -q` がグリーンで完了。

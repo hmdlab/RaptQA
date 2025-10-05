@@ -39,12 +39,16 @@ class DotBracketFeatureBuilder:
         sequence_length: int,
         seq_to_structure: Mapping[int, str],
         alphabet: DotBracketAlphabet,
+        source: Optional[str] = None,
+        fasta_path: Optional[str] = None,
     ) -> None:
         self.sequence_length = int(sequence_length)
         if self.sequence_length <= 0:
             raise ValueError("sequence_length must be positive")
         self._structures = dict(seq_to_structure)
         self._alphabet = alphabet
+        self._source = source
+        self._fasta_path = fasta_path
 
     def build(
         self,
@@ -64,6 +68,10 @@ class DotBracketFeatureBuilder:
         if context is not None:
             meta = context.metadata.setdefault("dot_bracket", {})
             meta.setdefault("alphabet", list(self._alphabet.tokens))
+            if self._source is not None:
+                meta.setdefault("source", self._source)
+            if self._fasta_path is not None:
+                meta.setdefault("fasta_path", self._fasta_path)
         return records
 
     def _encode_structure(self, structure: str) -> torch.Tensor:

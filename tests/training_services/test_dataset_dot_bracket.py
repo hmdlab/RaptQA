@@ -63,6 +63,8 @@ def test_load_dot_bracket_mapping_normalises_thymine(tmp_path: Path) -> None:
     cfg.runtime.struct_features.enabled = ["dot_bracket"]
     cfg.runtime.struct_features.dot_bracket.fasta = str(fasta_path)
     cfg.runtime.struct_features.dot_bracket.alphabet = [".", "(", ")", "?"]
+    cfg.runtime.struct_features.dot_bracket.source = "aptamer_runner"
+    cfg.runtime.struct_features.cache_root = str(tmp_path / "cache")
 
     service = DatasetService(cfg)
 
@@ -86,6 +88,8 @@ def test_load_dot_bracket_mapping_raises_for_missing_sequence(tmp_path: Path) ->
     cfg = TrainingConfig()
     cfg.runtime.struct_features.enabled = ["dot_bracket"]
     cfg.runtime.struct_features.dot_bracket.fasta = str(fasta_path)
+    cfg.runtime.struct_features.dot_bracket.source = "aptamer_runner"
+    cfg.runtime.struct_features.cache_root = str(tmp_path / "cache")
 
     service = DatasetService(cfg)
 
@@ -107,6 +111,8 @@ def test_default_builders_include_dot_bracket(tmp_path: Path) -> None:
     cfg = TrainingConfig()
     cfg.runtime.struct_features.enabled = ["dot_bracket"]
     cfg.runtime.struct_features.dot_bracket.fasta = str(fasta_path)
+    cfg.runtime.struct_features.dot_bracket.source = "rnafold"
+    cfg.runtime.struct_features.cache_root = str(tmp_path / "cache")
 
     service = DatasetService(cfg)
     builders = service._default_struct_feature_builders(dataset, cfg.runtime.struct_features, cache_root=tmp_path)
@@ -117,3 +123,7 @@ def test_default_builders_include_dot_bracket(tmp_path: Path) -> None:
     assert 0 in records
     assert records[0].dot_bracket is not None
     assert records[0].dot_bracket_mask is not None
+    meta = context.metadata.get("dot_bracket")
+    assert meta is not None
+    assert meta.get("source") == "rnafold"
+    assert meta.get("fasta_path") == str(fasta_path)

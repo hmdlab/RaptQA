@@ -254,6 +254,16 @@ class DatasetService:
             except Exception:
                 input_files = None
 
+        canonical_features = {feature.replace("-", "_") for feature in struct_cfg.enabled}
+        dot_bracket_paths: List[str] = []
+        dot_bracket_source = None
+        if "dot_bracket" in canonical_features:
+            dot_bracket_source = struct_cfg.dot_bracket.source or "aptamer_runner"
+            tool_versions.setdefault("dot_bracket_source", dot_bracket_source)
+            if struct_cfg.dot_bracket.fasta:
+                dot_path = Path(struct_cfg.dot_bracket.fasta).expanduser()
+                dot_bracket_paths.append(str(dot_path))
+
         cache_root = struct_cfg.cache_root or (context.metadata.get("struct_cache_root") if context.metadata else None)
         if cache_root is None:
             cache_root = Path("artifacts") / "struct_cache"
@@ -278,12 +288,19 @@ class DatasetService:
             result_factory=result_factory,
         )
 
+        combined_inputs: Optional[List[str]]
+        if input_files is None:
+            combined_inputs = dot_bracket_paths if dot_bracket_paths else None
+        else:
+            combined_inputs = list(input_files)
+            combined_inputs.extend(dot_bracket_paths)
+
         pipeline_result = pipeline.run(
             seq_ids,
             base_dim=base_dim,
             sequence_length=sequence_length,
             tool_versions=tool_versions,
-            input_files=input_files,
+            input_files=combined_inputs,
         )
 
         payload = torch.load(pipeline_result.artifact_path, weights_only=False)
@@ -315,13 +332,18 @@ class DatasetService:
             context.metadata["struct_feature_manifest"] = str(pipeline_result.manifest_path)
             context.metadata["struct_feature_cache_hit"] = bool(pipeline_result.cache_hit)
             context.metadata["struct_feature_tool_versions"] = dict(payload_tool_versions)
-            context.metadata.setdefault("struct_feature_input_files", input_files or [])
+            context.metadata.setdefault("struct_feature_input_files", combined_inputs or [])
             context.metadata.setdefault("struct_feature_enabled", list(struct_cfg.enabled))
             context.metadata["struct_feature_include_base"] = payload_include_base
             if payload_consensus:
                 context.metadata["struct_feature_consensus"] = payload_consensus
             if payload_metadata:
                 context.metadata["struct_feature_metadata"] = payload_metadata
+                if dot_bracket_source is not None:
+                    dot_meta = context.metadata["struct_feature_metadata"].setdefault("dot_bracket", {})
+                    dot_meta.setdefault("source", dot_bracket_source)
+                    if dot_bracket_paths:
+                        dot_meta.setdefault("fasta_path", dot_bracket_paths[0])
 
         return struct_store, payload_metadata
 
@@ -488,10 +510,15 @@ class DatasetService:
 
         if "dot_bracket" in canonical:
             mapping, alphabet = self._load_dot_bracket_mapping(dataset, struct_cfg)
+            fasta_path = None
+            if struct_cfg.dot_bracket.fasta:
+                fasta_path = str(Path(struct_cfg.dot_bracket.fasta).expanduser())
             builders["dot_bracket"] = DotBracketFeatureBuilder(
                 sequence_length=dataset.get_mode_length(),
                 seq_to_structure=mapping,
                 alphabet=alphabet,
+                source=struct_cfg.dot_bracket.source or "aptamer_runner",
+                fasta_path=fasta_path,
             )
 
         return builders
