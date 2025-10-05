@@ -29,6 +29,7 @@ from selex_rbm.preprocess.struct_features import (
 from selex_rbm.preprocess.struct_features.dot_bracket import (
     DotBracketAlphabet,
     DotBracketFeatureBuilder,
+    RNAfoldDotBracketBuilder,
 )
 from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
 from selex_rbm.training.services.context import TrainingServicesContext
@@ -509,17 +510,26 @@ class DatasetService:
             builders["msa"] = msa_builder
 
         if "dot_bracket" in canonical:
-            mapping, alphabet = self._load_dot_bracket_mapping(dataset, struct_cfg)
-            fasta_path = None
-            if struct_cfg.dot_bracket.fasta:
-                fasta_path = str(Path(struct_cfg.dot_bracket.fasta).expanduser())
-            builders["dot_bracket"] = DotBracketFeatureBuilder(
-                sequence_length=dataset.get_mode_length(),
-                seq_to_structure=mapping,
-                alphabet=alphabet,
-                source=struct_cfg.dot_bracket.source or "aptamer_runner",
-                fasta_path=fasta_path,
-            )
+            dot_source = struct_cfg.dot_bracket.source or "aptamer_runner"
+            if dot_source == "rnafold":
+                rnafold_cmd = struct_cfg.per_base_tools.rnafold
+                builders["dot_bracket"] = RNAfoldDotBracketBuilder(
+                    dataset,
+                    sequence_length=dataset.get_mode_length(),
+                    rnafold_cmd=rnafold_cmd,
+                )
+            else:
+                mapping, alphabet = self._load_dot_bracket_mapping(dataset, struct_cfg)
+                fasta_path = None
+                if struct_cfg.dot_bracket.fasta:
+                    fasta_path = str(Path(struct_cfg.dot_bracket.fasta).expanduser())
+                builders["dot_bracket"] = DotBracketFeatureBuilder(
+                    sequence_length=dataset.get_mode_length(),
+                    seq_to_structure=mapping,
+                    alphabet=alphabet,
+                    source=dot_source,
+                    fasta_path=fasta_path,
+                )
 
         return builders
 logger = logging.getLogger(__name__)

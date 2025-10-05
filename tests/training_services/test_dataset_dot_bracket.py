@@ -6,7 +6,10 @@ from pathlib import Path
 import pytest
 
 from selex_rbm.config import TrainingConfig
-from selex_rbm.preprocess.struct_features.command_runner import StructFeatureCommandRunner
+from selex_rbm.preprocess.struct_features.command_runner import (
+    CommandResult,
+    StructFeatureCommandRunner,
+)
 from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
 from selex_rbm.training.services.dataset import DatasetService
 
@@ -97,7 +100,7 @@ def test_load_dot_bracket_mapping_raises_for_missing_sequence(tmp_path: Path) ->
         service._load_dot_bracket_mapping(dataset, cfg.runtime.struct_features)
 
 
-def test_default_builders_include_dot_bracket(tmp_path: Path) -> None:
+def test_default_builders_include_dot_bracket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     dataset = _DatasetStub({0: "GACT", 1: "TTGC"})
     fasta_path = tmp_path / "structures.fa"
     _write_fasta(
@@ -119,6 +122,17 @@ def test_default_builders_include_dot_bracket(tmp_path: Path) -> None:
 
     assert "dot_bracket" in builders
     context = _make_struct_context(tmp_path, sequence_length=4)
+
+    structures = {0: "(())", 1: "..()"}
+
+    def _fake_run(self, label, command, cwd=None, env=None, timeout=None, check=True):
+        seq_idx = int(Path(command[-1]).stem.split("_")[-1])
+        seq = dataset.id_to_sequence(seq_idx).upper().replace("T", "U")
+        stdout = f">seq_{seq_idx}\n{seq}\n{structures[seq_idx]} -1.30\n"
+        return CommandResult(stdout=stdout, stderr="", returncode=0, duration=0.01)
+
+    monkeypatch.setattr(StructFeatureCommandRunner, "run", _fake_run)
+
     records = builders["dot_bracket"].build([0], context=context)
     assert 0 in records
     assert records[0].dot_bracket is not None
@@ -126,4 +140,4 @@ def test_default_builders_include_dot_bracket(tmp_path: Path) -> None:
     meta = context.metadata.get("dot_bracket")
     assert meta is not None
     assert meta.get("source") == "rnafold"
-    assert meta.get("fasta_path") == str(fasta_path)
+    assert meta.get("fasta_path") is None

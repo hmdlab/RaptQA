@@ -1,14 +1,16 @@
-"""Dot-bracket structural feature builder."""
+"""Dot-bracket structural feature builders."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, Iterable, Mapping, Optional, Sequence
 
 import torch
 
 from selex_rbm.data.struct_features import FeatureRecord
 from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
+from selex_rbm.preprocess.struct_features.command_runner import CommandResult
 
 
 @dataclass(frozen=True)
@@ -91,4 +93,88 @@ class DotBracketFeatureBuilder:
         return tensor
 
 
-__all__ = ["DotBracketFeatureBuilder", "DotBracketAlphabet"]
+__all__ = ["DotBracketFeatureBuilder", "DotBracketAlphabet", "RNAfoldDotBracketBuilder"]
+
+
+class RNAfoldDotBracketBuilder:
+    """Generate dot-bracket encodings by invoking RNAfold for each sequence."""
+
+    def __init__(
+        self,
+        dataset,
+        *,
+        sequence_length: int,
+        rnafold_cmd: str = "RNAfold",
+    ) -> None:
+        self._dataset = dataset
+        self.sequence_length = int(sequence_length)
+        if self.sequence_length <= 0:
+            raise ValueError("sequence_length must be positive")
+        self._rnafold_cmd = rnafold_cmd
+
+    @staticmethod
+    def _normalise_sequence(sequence: str) -> str:
+        return sequence.strip().upper().replace("T", "U")
+
+    def _work_dir(self, cache_root: Path) -> Path:
+        path = cache_root / "dot_bracket_rnafold"
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def _run_rnafold(
+        self,
+        *,
+        seq_id: int,
+        sequence: str,
+        context: StructFeatureBuildContext,
+    ) -> str:
+        work_dir = self._work_dir(context.cache_root)
+        fasta_path = work_dir / f"seq_{seq_id}.fa"
+        with fasta_path.open("w", encoding="utf-8") as handle:
+            handle.write(f">seq_{seq_id}\n{sequence}\n")
+
+        result: CommandResult = context.command_runner.run(
+            label="rnafold-dot-bracket",
+            command=[self._rnafold_cmd, "--noPS", fasta_path.name],
+            cwd=str(work_dir),
+        )
+        fasta_path.unlink(missing_ok=True)
+
+        lines = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+        if len(lines) < 2:
+            raise RuntimeError("RNAfold output missing structure line")
+        structure_line = lines[1 if lines[0].startswith(">") else 0]
+        structure = structure_line.split()[0]
+        if len(structure) != self.sequence_length:
+            raise ValueError(
+                "RNAfold structure length mismatch: expected "
+                f"{self.sequence_length}, got {len(structure)}"
+            )
+        return structure
+
+    def build(
+        self,
+        seq_ids: Iterable[int],
+        *,
+        context: Optional[StructFeatureBuildContext] = None,
+    ) -> Dict[int, FeatureRecord]:
+        if context is None:
+            raise ValueError("StructFeatureBuildContext is required for RNAfold builder")
+
+        structures: Dict[int, str] = {}
+        tokens: set[str] = set()
+        for seq_id in seq_ids:
+            raw_seq = self._dataset.id_to_sequence(int(seq_id))
+            sequence = self._normalise_sequence(raw_seq)
+            structure = self._run_rnafold(seq_id=int(seq_id), sequence=sequence, context=context)
+            structures[int(seq_id)] = structure
+            tokens.update(structure)
+
+        alphabet = DotBracketAlphabet(tokens=sorted(tokens or ["."]))
+        builder = DotBracketFeatureBuilder(
+            sequence_length=self.sequence_length,
+            seq_to_structure=structures,
+            alphabet=alphabet,
+            source="rnafold",
+        )
+        return builder.build(seq_ids, context=context)
