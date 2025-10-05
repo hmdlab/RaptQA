@@ -69,6 +69,7 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ
+- 2025-10-05T14:16:10Z annealer runner を強化し、モード毎の成功/失敗を要約 JSON に記録・stderr 中断を回避。pytest tests/scripts/test_run_annealer_sampling.py などを追加して緑確認。
 - 2025-10-05T14:12:19Z Fujitsu DA4 annealer を再実行 (環境変数 AMPLIFY_TOKEN_* を全て設定)。Amplify API が 401 Unauthorized を返し全 solve 失敗、成果物は resolved config のみ。
 - 2025-10-05T14:13:10Z SQBM annealer 出力 (`annealer_sqbm/`) を確認。toy run 用に top_k=5/num_solves=5 を使用し 5 配列を取得。RAPT3 本番構成では既定値 (top_k=200, num_solves=10, timeout_ms=2000) を維持する方針を確認。
 - 2025-10-05T16:45:00+00:00 Amplify/DA 実機サンプリング未実施のため Phase D に TODO を追加。実行コマンド記録と pytest 回帰拡張を計画。

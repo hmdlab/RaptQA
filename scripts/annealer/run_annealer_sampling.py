@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import argparse
 import copy
+import json
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Iterable, List, Sequence
 
 from selex_rbm.qubo import QuboRunConfig, load_qubo_config, run_from_config
 
@@ -32,6 +34,15 @@ def _apply_override(
         cfg.timeout_ms = timeout_ms
 
 
+def _write_summary(output_root: Path, results: List[dict[str, object]]) -> None:
+    payload = {
+        "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "runs": results,
+    }
+    summary_path = output_root / "annealer_summary.json"
+    summary_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def _run_for_modes(
     cfg: QuboRunConfig,
     modes: Iterable[str],
@@ -40,7 +51,8 @@ def _run_for_modes(
     top_k: int | None,
     num_solves: int | None,
     timeout_ms: int | None,
-) -> None:
+) -> List[dict[str, object]]:
+    results: List[dict[str, object]] = []
     for mode in modes:
         mode = mode.lower()
         resolved = copy.deepcopy(cfg)
@@ -49,8 +61,27 @@ def _run_for_modes(
         resolved.output_dir = output_root / f"annealer_{mode}"
         resolved.output_dir.mkdir(parents=True, exist_ok=True)
 
-        out_dir = run_from_config(resolved)
+        try:
+            out_dir = run_from_config(resolved)
+        except Exception as exc:  # pragma: no cover - exercised via unit test
+            message = f"{exc.__class__.__name__}: {exc}"
+            print(f"[annealer] {mode} run failed: {message}")
+            results.append({
+                "mode": mode,
+                "status": "error",
+                "error": message,
+            })
+            continue
+
         print(f"[annealer] {mode} run completed: {out_dir}")
+        results.append({
+            "mode": mode,
+            "status": "success",
+            "output_dir": str(out_dir),
+        })
+
+    _write_summary(output_root, results)
+    return results
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -79,7 +110,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     output_root.mkdir(parents=True, exist_ok=True)
 
     modes = _parse_solver_modes(args.solver_modes)
-    _run_for_modes(
+    results = _run_for_modes(
         cfg,
         modes,
         output_root,
@@ -87,7 +118,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         num_solves=args.num_solves,
         timeout_ms=args.timeout_ms,
     )
-    return 0
+    if all(entry.get("status") == "success" for entry in results):
+        return 0
+    return 1
 
 
 if __name__ == "__main__":
