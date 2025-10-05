@@ -35,7 +35,7 @@
 - [ ] Amplify/SQBM+/Fujitsu DA 実機モードで QUBO サンプリングを実行し、生成配列・solver メタデータ・runtime を `artifacts/struct_feature_experiments/rapt3_full/` 配下に保存。Amplify トークンを環境変数経由で注入し、`selex_rbm.cli.qubo` の `--solver-mode {sqbm,fujitsu-da4}` について回帰テスト (`pytest tests/training/test_temperature_struct_cluster_pipeline.py::test_qubo_solver_modes -q`) を整備する。実行コマンドと成果物パスを tasks ログに記録。
   - [x] pytest `tests/training/test_temperature_struct_cluster_pipeline.py::test_qubo_solver_modes` / `tests/test_qubo_engine_token_resolution.py` 実行 (2025-10-05)。
   - [x] SQBM annealer ラン実施 (`scripts/annealer/run_annealer_sampling.py --solver-modes sqbm`, 出力: `artifacts/struct_feature_experiments/rapt3_full/annealer_toy/annealer_sqbm/`, 2025-10-05T13:59Z)。
-  - [ ] Fujitsu DA4 ラン: Amplify 401 Unauthorized のため未完了（トークン再確認が必要）。2025-10-05T14:12:19Z 時点で `AMPLIFY_TOKEN` を含む環境変数セットでも 401 が継続発生。 サポート問い合わせ (Amplify/Fujitsu) でトークン発行/更新を依頼。 現在はサポートからのトークン再発行待ちで追加作業なし。
+  - [ ] Fujitsu DA4 ラン: Amplify 401 Unauthorized のため未完了（トークン再確認が必要）。2025-10-05T14:12:19Z 時点で `AMPLIFY_TOKEN` を含む環境変数セットでも 401 が継続発生。 サポート問い合わせ (Amplify/Fujitsu) でトークン発行/更新を依頼。 現在はサポートからのトークン再発行待ちで追加作業なし。 トークン再取得後に annealer ラン再実行予定。
 
 ## フェーズE: 比較・ドキュメント更新
 - [x] `docs/development_plan.md` のマイルストーンを「AptamerRunner → ヘッドレスクラスタリング → RBM」の流れに更新。
@@ -69,6 +69,7 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ
+- 2025-10-05T14:25:15Z Fujitsu DA4 ハードウェア実行はサポート対応待ち（401継続）。トークン再取得後に再実行するまで工程停止。
 - 2025-10-05T14:24:12Z Fujitsu DA4 トークンは依然 401 応答のため、サポートからの再発行待ちとした。追加のコード変更は無し。
 - 2025-10-05T14:21:20Z `scripts/annealer/run_annealer_sampling.py --solver-modes sqbm,fujitsu-da4 --ignore-failures` を実行。SQBM は新規 5 配列 (`qubo_solutions_20251005_142119.csv`) を生成し、annealer_summary.json に成功/失敗を記録。Fujitsu DA4 は引き続き RuntimeError: all solves failed (401) を返答。
 - 2025-10-05T14:21:30Z SQBM 出力 5 件の objective 範囲 [-0.5445, -0.5237] (mean=-0.5380, σ=0.0075)・シーケンス重複なしを確認。
