@@ -15,6 +15,7 @@ from rapidfuzz.distance import Levenshtein
 from rapidfuzz.process import cdist
 
 from selex_rbm.data import RnaSeqBetaDataset
+from selex_rbm.utils import strip_gap_characters
 
 from .solvers import QuboSolution
 
@@ -168,7 +169,7 @@ def write_solutions_csv(
         row: Dict[str, object] = {
             "rank": rank,
             "objective": sol.objective,
-            "sequence": sol.sequence,
+            "sequence": strip_gap_characters(sol.sequence),
         }
         for i, bit in enumerate(sol.h_bits):
             row[f"h{i}"] = int(bit)
@@ -176,7 +177,7 @@ def write_solutions_csv(
         for i, contrib in enumerate(sol.contributions):
             row[f"c{i}"] = float(contrib)
         for idx, neighbour in enumerate(sol.nearest, start=1):
-            row[f"nearest{idx}_seq"] = neighbour["seq"]
+            row[f"nearest{idx}_seq"] = strip_gap_characters(neighbour["seq"])
             row[f"dist{idx}"] = neighbour["dist"]
             row[f"orig_count{idx}"] = neighbour["orig_count"]
             row[f"orig_rank{idx}"] = neighbour["orig_rank"]

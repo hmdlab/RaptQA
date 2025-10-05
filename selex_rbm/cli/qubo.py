@@ -7,6 +7,10 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from selex_rbm.cli._struct_feature_args import (
+    add_struct_feature_args,
+    struct_feature_overrides_from_args,
+)
 from selex_rbm.qubo import QuboRunConfig, load_qubo_config, run_from_config
 
 
@@ -84,6 +88,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--csv-encoding", type=str, help="Encoding for the generated CSV (default utf-8-sig)."
     )
 
+    add_struct_feature_args(parser)
     return parser
 
 
@@ -136,6 +141,9 @@ def _build_config_from_args(args: argparse.Namespace) -> QuboRunConfig:
         cfg.seed = args.seed
     if args.csv_encoding:
         cfg.csv_encoding = args.csv_encoding
+    struct_overrides = struct_feature_overrides_from_args(args)
+    if struct_overrides:
+        cfg.struct_features.apply_overrides(**struct_overrides)
     return cfg
 
 
@@ -182,6 +190,9 @@ def _apply_overrides(cfg: QuboRunConfig, args: argparse.Namespace) -> QuboRunCon
         cfg.seed = args.seed
     if args.csv_encoding:
         cfg.csv_encoding = args.csv_encoding
+    struct_overrides = struct_feature_overrides_from_args(args)
+    if struct_overrides:
+        cfg.struct_features.apply_overrides(**struct_overrides)
     return cfg
 
 

@@ -714,9 +714,15 @@ class LocarnaMsaBuilder:
         self._dataset = dataset
         self._work_root = cache_root / "msa_work"
         self._work_root.mkdir(parents=True, exist_ok=True)
-        self._mlocarna_exec = self._resolve_command(mlocarna_cmd, Path.home() / "bin/mlocarna")
-        self._rnaalifold_exec = self._resolve_command(rnaalifold_cmd, Path.home() / "bin/RNAalifold")
-        self._rnafold_exec = self._resolve_command(rnafold_cmd, Path.home() / "bin/RNAfold")
+        # If a manifest is provided, we don't need external tools at construction time.
+        if manifest_path is not None:
+            self._mlocarna_exec = str(mlocarna_cmd)
+            self._rnaalifold_exec = str(rnaalifold_cmd)
+            self._rnafold_exec = str(rnafold_cmd)
+        else:
+            self._mlocarna_exec = self._resolve_command(mlocarna_cmd, Path.home() / "bin/mlocarna")
+            self._rnaalifold_exec = self._resolve_command(rnaalifold_cmd, Path.home() / "bin/RNAalifold")
+            self._rnafold_exec = self._resolve_command(rnafold_cmd, Path.home() / "bin/RNAfold")
         self._threads = threads
         self._mlocarna_args = list(mlocarna_args) if mlocarna_args else []
         self._env = dict(env) if env is not None else None
@@ -765,7 +771,12 @@ class LocarnaMsaBuilder:
             target_dir = work_dir / "mlocarna_out"
             self._run_mlocarna(context, work_dir, fasta_path, target_dir)
 
-            alignment_map = self._parse_alignment(target_dir / "results" / "result.aln", seq_list, context)
+            alignment_map = self._parse_alignment(
+                target_dir / "results" / "result.aln",
+                seq_list,
+                {},
+                context,
+            )
             if not alignment_map:
                 raise RuntimeError("mlocarna output missing alignment data")
 
@@ -818,6 +829,13 @@ class LocarnaMsaBuilder:
 
         clusters: List[Dict[str, Any]] = []
         seq_to_cluster: Dict[int, Dict[str, Any]] = {}
+        dataset_lookup = getattr(self._dataset, "seq_to_id", None)
+        if dataset_lookup:
+            dataset_lookup = {
+                self._normalise_sequence(key): int(value)
+                for key, value in dataset_lookup.items()
+            }
+        num_seqs = getattr(self._dataset, "num_seqs", None)
         for entry in payload.get("clusters", []):
             alignment_raw = entry.get("alignment_path")
             if alignment_raw is None:
@@ -845,14 +863,94 @@ class LocarnaMsaBuilder:
                 except OSError:
                     consensus = None
 
-            cluster_id = int(entry.get("cluster_id", len(clusters)))
-            seq_ids = [int(sid) for sid in entry.get("seq_ids", [])]
+            raw_cluster_id = entry.get("cluster_id", len(clusters))
+            try:
+                cluster_id = int(raw_cluster_id)
+            except (TypeError, ValueError):
+                cluster_id = str(raw_cluster_id)
+
+            seq_labels = entry.get("seq_labels", []) or []
+            seq_sequences = entry.get("seq_sequences", []) or []
+            seq_ids_raw = entry.get("seq_ids", []) or []
+
+            resolved_pairs: List[tuple[int, Optional[str]]] = []
+            seen_ids: set[int] = set()
+            label_lookup = {f"seq_{idx}": idx for idx in range(num_seqs)} if num_seqs else {}
+            label_pattern = re.compile(r"(\d+)")
+
+            reverse_lookup: Optional[Dict[str, int]] = None
+
+            def _resolve_seq_from_sequence(sequence: str | None) -> Optional[int]:
+                nonlocal reverse_lookup
+                if not sequence:
+                    return None
+                seq_norm = self._normalise_sequence(sequence)
+                if dataset_lookup and seq_norm in dataset_lookup:
+                    return int(dataset_lookup[seq_norm])
+                if reverse_lookup is None:
+                    if hasattr(self._dataset, "id_to_sequence") and num_seqs is not None:
+                        reverse_lookup = {
+                            self._normalise_sequence(self._dataset.id_to_sequence(idx)): idx
+                            for idx in range(num_seqs)
+                        }
+                    else:
+                        reverse_lookup = {}
+                return reverse_lookup.get(seq_norm)
+
+            def _resolve_seq_from_label(label: str | None) -> Optional[int]:
+                if not label:
+                    return None
+                label_str = str(label)
+                candidate = label_lookup.get(label_str)
+                if candidate is not None:
+                    return candidate
+                match = label_pattern.search(label_str)
+                if match:
+                    try:
+                        candidate = int(match.group(1))
+                    except ValueError:
+                        return None
+                    if num_seqs is None or 0 <= candidate < num_seqs:
+                        return candidate
+                return None
+
+            max_len = max(len(seq_ids_raw), len(seq_sequences), len(seq_labels), 1)
+            for idx in range(max_len):
+                candidate_id: Optional[int] = None
+                if idx < len(seq_ids_raw):
+                    try:
+                        candidate_id = int(seq_ids_raw[idx])
+                    except (TypeError, ValueError):
+                        candidate_id = None
+                if candidate_id is None and idx < len(seq_sequences):
+                    candidate_id = _resolve_seq_from_sequence(seq_sequences[idx])
+                if candidate_id is None and idx < len(seq_labels):
+                    candidate_id = _resolve_seq_from_label(seq_labels[idx])
+
+                if candidate_id is None:
+                    continue
+                if num_seqs is not None and not (0 <= candidate_id < num_seqs):
+                    continue
+                if candidate_id in seen_ids:
+                    continue
+                label_value = seq_labels[idx] if idx < len(seq_labels) else None
+                resolved_pairs.append((candidate_id, label_value))
+                seen_ids.add(candidate_id)
+
+            if not resolved_pairs:
+                logger.warning("Manifest cluster %s contains no matching sequences", raw_cluster_id)
+                continue
+
+            seq_ids = [sid for sid, _ in resolved_pairs]
+            resolved_labels = [label if label is not None else f"seq_{sid}" for sid, label in resolved_pairs]
 
             cluster_info = {
                 "cluster_id": cluster_id,
                 "alignment_path": alignment_path,
                 "reliability_path": reliability_path,
                 "seq_ids": seq_ids,
+                "seq_labels": resolved_labels,
+                "seq_sequences": seq_sequences,
                 "consensus": consensus,
             }
             clusters.append(cluster_info)
@@ -901,7 +999,18 @@ class LocarnaMsaBuilder:
         for payload in grouped.values():
             cluster = payload["cluster"]
             seq_ids = payload["seq_ids"]
-            alignment_map = self._parse_alignment(cluster["alignment_path"], seq_ids, context)
+            cluster_labels = cluster.get("seq_labels", [])
+            cluster_seq_ids = cluster.get("seq_ids", [])
+            label_map = {
+                int(cluster_seq_ids[idx]): cluster_labels[idx]
+                for idx in range(min(len(cluster_seq_ids), len(cluster_labels)))
+            }
+            alignment_map = self._parse_alignment(
+                cluster["alignment_path"],
+                seq_ids,
+                label_map,
+                context,
+            )
             if not alignment_map:
                 if context.config.strict_mode:
                     raise RuntimeError(
@@ -986,6 +1095,7 @@ class LocarnaMsaBuilder:
         self,
         alignment_path: Path,
         seq_ids: Sequence[int],
+        label_map: Mapping[int, str],
         context: StructFeatureBuildContext,
     ) -> Dict[int, str]:
         if not alignment_path.exists():
@@ -1008,13 +1118,19 @@ class LocarnaMsaBuilder:
 
         alignment_map: Dict[int, str] = {}
         for seq_id in seq_ids:
-            key = f"seq_{seq_id}"
-            if key not in raw:
+            candidates: List[str] = []
+            label = label_map.get(int(seq_id))
+            if label:
+                candidates.append(label)
+            candidates.append(f"seq_{seq_id}")
+
+            found = next((name for name in candidates if name in raw), None)
+            if found is None:
                 if context.config.strict_mode:
-                    raise KeyError(f"Alignment missing sequence {key}")
-                logger.warning("mlocarna alignment missing entry for %s", key)
+                    raise KeyError(f"Alignment missing sequence for id {seq_id}")
+                logger.warning("mlocarna alignment missing entry for seq_%s", seq_id)
                 continue
-            alignment_map[seq_id] = "".join(raw[key])
+            alignment_map[seq_id] = "".join(raw[found])
         return alignment_map
 
     def _parse_reliability(self, reliability_path: Optional[Path], alignment_length: int) -> List[float]:

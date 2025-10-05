@@ -6,7 +6,15 @@ import argparse
 import sys
 from typing import Any, Dict, Sequence
 
-from selex_rbm.training.config import apply_runtime_overrides, load_training_config
+from selex_rbm.cli._struct_feature_args import (
+    add_struct_feature_args,
+    struct_feature_overrides_from_args,
+)
+from selex_rbm.training.config import (
+    apply_runtime_overrides,
+    apply_struct_feature_overrides,
+    load_training_config,
+)
 
 
 def _parse_schedule(raw: str) -> Dict[str, Any]:
@@ -95,6 +103,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=str,
         help="Round identifier to enable the SingleBeta workflow pipeline.",
     )
+    add_struct_feature_args(parser)
     return parser
 
 
@@ -108,6 +117,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     annealing_schedule = None
     if args.annealing_schedule:
         annealing_schedule = _parse_schedule(args.annealing_schedule)
+
+    struct_overrides = struct_feature_overrides_from_args(args)
+    if struct_overrides:
+        apply_struct_feature_overrides(cfg, **struct_overrides)
 
     apply_runtime_overrides(
         cfg,

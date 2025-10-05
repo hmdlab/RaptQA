@@ -10,7 +10,9 @@ import torch
 from selex_rbm.config import TrainingConfig
 from selex_rbm.data import SplitMetadata
 from selex_rbm.data.shared import SplitLoadResult, ValidationReport
+from selex_rbm.training.artifacts import ArtifactManager
 from selex_rbm.training.config import resolve_training_config
+from selex_rbm.training.output import derive_result_directory
 from selex_rbm.training.services.context import TrainingRunContext, TrainingServicesContext
 from selex_rbm.training.services.dataset import DatasetArtifacts, DatasetService
 from selex_rbm.training.services.diagnostics import DiagnosticsService
@@ -35,12 +37,6 @@ DEFAULT_GUARD_CONFIG = VRAMGuardConfig(
     retry=2,
     fallback="cpu",
 )
-
-
-def _default_output_dir(config: TrainingConfig) -> Path:
-    if config.runtime.config_path:
-        return Path(config.runtime.config_path).resolve().parent
-    return Path.cwd()
 
 
 def _coerce_split(artifacts: DatasetArtifacts) -> SplitLoadResult:
@@ -87,8 +83,19 @@ def run_trainer_with_services(
     resolved.runtime.device = device_str
     device = torch.device(device_str)
 
+    if output_dir is not None:
+        artifact_root = Path(output_dir)
+    else:
+        artifact_root = derive_result_directory(resolved)
+
+    artifact_mgr = ArtifactManager.from_path(artifact_root)
+
     context = TrainingServicesContext(config=resolved, device=device)
     context.metadata["service_mode"] = True
+    context.metadata["artifact_dir"] = str(artifact_mgr.base_dir)
+    context.metadata.setdefault(
+        "struct_cache_root", str(artifact_mgr.subdir("struct_cache"))
+    )
 
     dataset_service = dataset_service_cls(resolved)
     dataset_artifacts = dataset_service.build(context)
@@ -117,7 +124,7 @@ def run_trainer_with_services(
         device,
     )
 
-    diagnostics_output = Path(output_dir) if output_dir is not None else _default_output_dir(resolved)
+    diagnostics_output = artifact_mgr.subdir("reports")
     diagnostics = diagnostics_cls(output_dir=diagnostics_output)
 
     main_loop = main_loop_cls(

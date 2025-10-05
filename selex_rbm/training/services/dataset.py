@@ -188,6 +188,14 @@ class DatasetService:
             payload_consensus = (context.metadata.get("struct_feature_consensus") if context.metadata else None)
             if payload_consensus:
                 struct_summary["consensus"] = payload_consensus
+            dot_meta_context = None
+            if context.metadata:
+                dot_meta_context = (context.metadata.get("struct_feature_metadata") or {}).get("dot_bracket")
+            if dot_meta_context:
+                struct_summary["dot_bracket"] = {
+                    "source": dot_meta_context.get("source", "unknown"),
+                    "fasta_path": dot_meta_context.get("fasta_path"),
+                }
             artifact_dir = context.metadata.get("artifact_dir") if context.metadata else None
             if artifact_dir:
                 manifest_path = None
@@ -208,6 +216,11 @@ class DatasetService:
                 struct_summary = logger.log(feature_layout, visible_dim=visible_dim, cache_hit=cache_hit)
                 if payload_consensus:
                     struct_summary["consensus"] = payload_consensus
+                if dot_meta_context:
+                    struct_summary["dot_bracket"] = {
+                        "source": dot_meta_context.get("source", "unknown"),
+                        "fasta_path": dot_meta_context.get("fasta_path"),
+                    }
             dataset = FeatureAwareDataset(dataset, struct_store)
         else:
             visible_dim = D * Q

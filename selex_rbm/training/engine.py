@@ -50,6 +50,7 @@ from selex_rbm.models import (
     reconstruction_error_single,
     single_beta_cd_loss,
 )
+from selex_rbm.models import AugmentedVisibleLayout
 from selex_rbm.training.artifacts import ArtifactManager
 from selex_rbm.training.checkpointing import CheckpointManager
 from selex_rbm.training.config import resolve_training_config
@@ -65,6 +66,7 @@ from selex_rbm.training.metrics import (
     compute_round_wise_recon_and_pl,
     compute_timing_memory,
 )
+from selex_rbm.training.output import derive_result_directory
 from selex_rbm.training.plots import (
     plot_beta_history,
     plot_distribution_metrics_history,
@@ -242,6 +244,63 @@ class Trainer:
         train_seqs = dataset_ctx.train_sequences
         test_seqs = dataset_ctx.test_sequences
 
+        feature_layout = dataset_ctx.feature_layout
+        struct_store = dataset_ctx.struct_features
+        visible_cpu_cache: Optional[torch.Tensor] = None
+        struct_feature_meta = dataset_ctx.struct_feature_metadata or {}
+        seq_meta = struct_feature_meta.get("sequence_attrs", {}) if struct_feature_meta else {}
+        comp_dim = int(seq_meta.get("composition_dim", 0))
+        cluster_dim = int(seq_meta.get("cluster_dim", 0))
+        numeric_dim = int(seq_meta.get("numeric_dim", 0))
+        include_base = bool(struct_feature_meta.get("include_base_one_hot", True))
+        base_dim = feature_layout.base_dim if feature_layout is not None else (D * Q if include_base else 0)
+
+        if feature_layout is not None:
+            if feature_layout.per_base_states:
+                raise NotImplementedError(
+                    "per-base structural features are not supported in the legacy trainer"
+                )
+            if feature_layout.sequence_attr_dim and comp_dim + cluster_dim + numeric_dim < feature_layout.sequence_attr_dim:
+                numeric_dim = feature_layout.sequence_attr_dim - comp_dim - cluster_dim
+            visible_layout = AugmentedVisibleLayout(
+                sequence_length=D,
+                base_states=Q,
+                include_base=include_base,
+                sequence_attr_composition_dim=comp_dim,
+                sequence_attr_cluster_dim=cluster_dim,
+                sequence_attr_numeric_dim=max(0, numeric_dim),
+                msa_tokens=feature_layout.msa_tokens,
+            )
+            if struct_store is not None and feature_layout.total_dim != base_dim:
+                base_dataset = dataset._base if hasattr(dataset, "_base") else dataset
+                base_matrix = base_dataset.onehot_cpu  # type: ignore[attr-defined]
+                data_rows = getattr(base_dataset, "data_list", None)
+                if data_rows is None:
+                    raise ValueError("Base dataset missing data_list for structural feature stitching")
+                total_rows = base_matrix.size(0)
+                visible_cpu_cache = torch.empty(
+                    (total_rows, feature_layout.total_dim),
+                    dtype=base_matrix.dtype,
+                )
+                for idx_row, entry in enumerate(data_rows):
+                    seq_id = int(entry[0])
+                    base_vector = (
+                        base_matrix[idx_row]
+                        if feature_layout.base_dim
+                        else base_matrix[idx_row].new_empty((0,), dtype=base_matrix.dtype)
+                    )
+                    visible_cpu_cache[idx_row] = struct_store.concat_visible(seq_id, base_vector)
+        else:
+            visible_layout = AugmentedVisibleLayout.base_only(D, Q)
+            base_dataset = dataset._base if hasattr(dataset, "_base") else dataset
+            visible_cpu_cache = base_dataset.onehot_cpu  # type: ignore[attr-defined]
+
+        supports_pseudo_likelihood = visible_layout.base_dim > 0
+
+        if visible_cpu_cache is None:
+            base_dataset = dataset._base if hasattr(dataset, "_base") else dataset
+            visible_cpu_cache = base_dataset.onehot_cpu  # type: ignore[attr-defined]
+
         sampler_service = SamplerService(self.config)
         sampler_ctx = sampler_service.prepare(services_context, dataset_ctx)
         sampling = sampler_ctx.sampling_resources
@@ -260,6 +319,35 @@ class Trainer:
         subset_recycling = sampler_ctx.subset_recycling
         ds_train = sampling.train_subset
         ds_test = sampling.test_subset
+
+        # If structural features are present, replace the base one-hot caches used by
+        # the GPU sampling path with the augmented visible matrix so the training
+        # loop consumes the correct dimensionality (sequence attrs/MSA).
+        if (
+            use_gpu_sampling
+            and gpu_sampling is not None
+            and visible_cpu_cache is not None
+            and visible_cpu_cache.numel() > 0
+            and visible_cpu_cache.size(1) != base_dim
+        ):
+            aug_gpu = visible_cpu_cache.to(device, non_blocking=True)
+            gpu_sampling.all_onehot = aug_gpu
+            all_onehot = aug_gpu
+
+        def _extract_visible_and_beta(batch: Any) -> tuple[torch.Tensor, torch.Tensor]:
+            """Normalise batched samples to (visible, beta_idx).
+
+            Legacy loaders yielded `(visible, beta)` while FeatureAwareDataset returns
+            `(visible, beta, read_count, seq_id)`. This helper keeps the legacy
+            training loop agnostic to the underlying tuple width.
+            """
+
+            if isinstance(batch, (list, tuple)):
+                if len(batch) >= 2:
+                    return batch[0], batch[1]
+            raise ValueError(
+                "Unexpected batch format; expected at least (visible, beta_index)."
+            )
 
         # -----------------------------
         # 3) Round-wise read-count totals (train / test)
@@ -575,24 +663,7 @@ class Trainer:
         # Derive the legacy-compatible directory name (many downstream scripts
         # rely on the exact format). The string intentionally mirrors the
         # historical naming scheme so that regression comparisons remain valid.
-        param_str = (
-            f"lrMain{lr_main}_lrBeta{lr_beta}"
-            f"_l1sq{l1_square_lambda}_betaReg{beta_reg_lambda}"
-            # f"_div{diversity_lambda}_nonNeg{use_non_negative}"
-            # f"_actSparse{activation_sparsity_lambda}_actTarget{target_active_units}"
-        )
-        if pretrain_E or pretrain_G:
-            pretrain_info_str = (
-                f"_lrE{lr_preE}_lrG{lr_preG}"
-                f"_useE{pretrain_E}_useG{pretrain_G}_Npre{N_top_pretrain}"
-                f"_epE{epochs_pre_E}_epG_{epochs_pre_G}_cdPre{cd_k_pre}"
-            )
-            param_str += pretrain_info_str
-
-        param_str += f"_epMain{epochs_main}_usePCD{use_pcd}_hE{hidden_units_factor_E}_hG{hidden_units_factor_G}_batch{batch_size}"
-        param_str += f"_pctStart{pct_start}_divFactor{div_factor}_finalDiv{final_div_factor}_threePhase{three_phase}"
-
-        output_dir = Path(data_dir) / f"Result_{param_str}"
+        output_dir = derive_result_directory(cfg)
         artifact_mgr = ArtifactManager.from_path(output_dir)
         # Persist a snapshot of the resolved configuration so we can
         # reconstruct exact runs even if the CLI inputs were partially derived
@@ -643,13 +714,16 @@ class Trainer:
                     r_err = reconstruction_error_single(rbm, v_batch).detach().cpu().item()
                     sum_recon_ += r_err * B_
 
-                    pl_val = (
-                        compute_pseudo_likelihood_incr_single(rbm, v_batch, single_random_site=True)
-                        .detach()
-                        .cpu()
-                        .item()
-                    )
-                    sum_pl_ += pl_val * B_
+                    if supports_pseudo_likelihood:
+                        pl_val = (
+                            compute_pseudo_likelihood_incr_single(
+                                rbm, v_batch, single_random_site=True
+                            )
+                            .detach()
+                            .cpu()
+                            .item()
+                        )
+                        sum_pl_ += pl_val * B_
 
             if cnt_ == 0:
                 return 0.0, 0.0, 0.0
@@ -879,6 +953,7 @@ class Trainer:
                 l1_lambda=l1_lambda,
                 diversity_lambda=diversity_lambda,
                 use_non_negative=use_non_negative,
+                visible_layout=visible_layout,
             ).to(device)
             if pretrain_G:
                 # Copy the pretrained G parameters into the BetaPotts model so
@@ -1176,6 +1251,7 @@ class Trainer:
             l1_lambda=l1_lambda,
             diversity_lambda=diversity_lambda,
             use_non_negative=use_non_negative,
+            visible_layout=visible_layout,
         ).to(device)
 
         # Copy the pretrained E parameters when available.
@@ -1293,11 +1369,39 @@ class Trainer:
             persistent_buffers = []
             persistent_bytes = 0
             for _ in range(num_betas):
+                buf = torch.zeros(chain_count, visible_layout.total_dim, device=device)
                 cats_2d = torch.randint(Q, (chain_count, D), device=device)
-                one_hot_init = F.one_hot(cats_2d, num_classes=Q).float()
+                base_onehot = F.one_hot(cats_2d, num_classes=Q).float().view(chain_count, D * Q)
+                if visible_layout.base_dim:
+                    buf[:, visible_layout.base_slice] = base_onehot
+
+                if visible_layout.sequence_attr_cluster_dim and visible_layout.sequence_cluster_slice is not None:
+                    cluster_probs = torch.full(
+                        (chain_count, visible_layout.sequence_attr_cluster_dim),
+                        1.0 / visible_layout.sequence_attr_cluster_dim,
+                        device=device,
+                    )
+                    cluster_idx = torch.multinomial(cluster_probs, 1)
+                    cluster_onehot = torch.zeros_like(cluster_probs).scatter_(1, cluster_idx, 1.0)
+                    buf[:, visible_layout.sequence_cluster_slice] = cluster_onehot
+
+                if visible_layout.sequence_composition_slice is not None:
+                    width = visible_layout.sequence_composition_slice.stop - visible_layout.sequence_composition_slice.start
+                    buf[:, visible_layout.sequence_composition_slice] = torch.rand(chain_count, width, device=device)
+                if visible_layout.sequence_numeric_slice is not None:
+                    width = visible_layout.sequence_numeric_slice.stop - visible_layout.sequence_numeric_slice.start
+                    buf[:, visible_layout.sequence_numeric_slice] = torch.rand(chain_count, width, device=device)
+
+                if visible_layout.msa_tokens and visible_layout.msa_slice is not None:
+                    rows = torch.arange(chain_count, device=device)
+                    for pos in range(D):
+                        cats = torch.randint(visible_layout.msa_tokens, (chain_count,), device=device)
+                        offset = visible_layout.msa_slice.start + pos * visible_layout.msa_tokens
+                        buf[rows, offset + cats] = 1.0
+
                 if memory_debug_enabled():
-                    persistent_bytes += tensor_nbytes(one_hot_init)
-                persistent_buffers.append(one_hot_init.view(chain_count, D * Q))
+                    persistent_bytes += tensor_nbytes(buf)
+                persistent_buffers.append(buf)
             if memory_debug_enabled():
                 extra = (
                     f"persistent_buffers={format_bytes(persistent_bytes)} "
@@ -1325,7 +1429,8 @@ class Trainer:
             #     directly on the device without host interaction.
             if not use_gpu_sampling:
                 # CPU-backed path: move each batch onto the device on demand.
-                for v_batch_cpu, bidx_batch_cpu in train_loader_eval:
+                for batch in train_loader_eval:
+                    v_batch_cpu, bidx_batch_cpu = _extract_visible_and_beta(batch)
                     step_start = time.time()
                     B_ = v_batch_cpu.size(0)
                     count_train_ep += B_
@@ -1643,7 +1748,8 @@ class Trainer:
                 sum_test_count_ = 0
 
                 if not use_gpu_sampling:
-                    for v_batch_cpu, bidx_batch_cpu in test_loader_eval:
+                    for batch in test_loader_eval:
+                        v_batch_cpu, bidx_batch_cpu = _extract_visible_and_beta(batch)
                         Bv_ = v_batch_cpu.size(0)
                         v_batch = v_batch_cpu.to(device)
                         bidx_batch = bidx_batch_cpu.to(device)
@@ -1680,7 +1786,8 @@ class Trainer:
                 if not use_gpu_sampling:
                     sum_recon_train = 0.0
                     cnt_recon_train = 0
-                    for v_batch_cpu, bidx_batch_cpu in train_loader_eval:
+                    for batch in train_loader_eval:
+                        v_batch_cpu, bidx_batch_cpu = _extract_visible_and_beta(batch)
                         batch_size_train = v_batch_cpu.size(0)
                         v_batch = v_batch_cpu.to(device)
                         bidx_batch = bidx_batch_cpu.to(device)
@@ -1714,7 +1821,8 @@ class Trainer:
                 if not use_gpu_sampling:
                     sum_recon_test = 0.0
                     cnt_recon_test = 0
-                    for v_batch_cpu, bidx_batch_cpu in test_loader_eval:
+                    for batch in test_loader_eval:
+                        v_batch_cpu, bidx_batch_cpu = _extract_visible_and_beta(batch)
                         batch_size_test = v_batch_cpu.size(0)
                         v_batch = v_batch_cpu.to(device)
                         bidx_batch = bidx_batch_cpu.to(device)
@@ -1751,9 +1859,12 @@ class Trainer:
                     train_onehot_eval, train_bidx_eval = gpu_sampling.materialise_train()
                     test_onehot_eval, test_bidx_eval = gpu_sampling.materialise_test()
                 else:
-                    train_onehot_eval = dataset.onehot_cpu.to(device)
+                    base_visible_cpu = (
+                        visible_cpu_cache if visible_cpu_cache is not None else dataset.onehot_cpu
+                    )
+                    train_onehot_eval = base_visible_cpu.to(device)
                     train_bidx_eval = dataset.bidx_cpu.to(device)
-                    test_onehot_eval = dataset.onehot_cpu.to(device)
+                    test_onehot_eval = base_visible_cpu.to(device)
                     test_bidx_eval = dataset.bidx_cpu.to(device)
 
                 recon_dict_tr, pl_dict_tr = compute_round_wise_recon_and_pl(

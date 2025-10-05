@@ -77,6 +77,13 @@ def normalise_device(device_str: Optional[str]) -> Tuple[str, Optional[str]]:
     return remapped, device_str
 
 
+
+def strip_gap_characters(sequence: str) -> str:
+    """Remove gap tokens from RNA sequences produced by downstream tooling."""
+
+    return sequence.replace('-', '')
+
+
 _MEMORY_DEBUG_FLAG = os.getenv("SELEX_RBM_MEMORY_DEBUG", "").strip()
 _MEMORY_STATE: Dict[str, Tuple[int, int]] = {}
 
@@ -182,4 +189,5 @@ __all__ = [
     "format_bytes",
     "log_cuda_memory",
     "random_one_hot_sequences",
+    "strip_gap_characters",
 ]

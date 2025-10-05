@@ -104,3 +104,49 @@ def test_cli_roundtrip(tmp_path: Path, repo_root: Path, toy_xgmml: Path, algorit
     assert summary["algorithm"] == algorithm
     assert summary["num_nodes"] == 6
     assert summary["num_edges"] == 4
+
+
+def test_evaluate_partition_stability_cli(tmp_path: Path, repo_root: Path) -> None:
+    assignment_a = tmp_path / "clusters_a.tsv"
+    assignment_b = tmp_path / "clusters_b.tsv"
+
+    header = "node_id\tlabel\tcluster_id\n"
+    rows_a = [
+        "seq_0\tseq_0\t0\n",
+        "seq_1\tseq_1\t0\n",
+        "seq_2\tseq_2\t1\n",
+    ]
+    rows_b = [
+        "seq_0\tseq_0\t0\n",
+        "seq_1\tseq_1\t1\n",
+        "seq_2\tseq_2\t1\n",
+    ]
+    assignment_a.write_text(header + "".join(rows_a), encoding="utf-8")
+    assignment_b.write_text(header + "".join(rows_b), encoding="utf-8")
+
+    summary_a = tmp_path / "summary_a.json"
+    summary_b = tmp_path / "summary_b.json"
+    summary_a.write_text(json.dumps({"modularity": 0.5}), encoding="utf-8")
+    summary_b.write_text(json.dumps({"modularity": 0.4}), encoding="utf-8")
+
+    output_json = tmp_path / "evaluation.json"
+    cmd = [
+        sys.executable,
+        str(repo_root / "scripts" / "clustering" / "evaluate_partition_stability.py"),
+        "--assignment",
+        f"A={assignment_a}",
+        "--assignment",
+        f"B={assignment_b}",
+        "--summary",
+        f"A={summary_a}",
+        "--summary",
+        f"B={summary_b}",
+        "--output",
+        str(output_json),
+    ]
+    subprocess.run(cmd, check=True)
+
+    data = json.loads(output_json.read_text(encoding="utf-8"))
+    assert set(data["assignments"].keys()) == {"A", "B"}
+    assert data["assignments"]["A"]["modularity"] == 0.5
+    assert any(entry["ari"] < 1.0 for entry in data["pairwise_ari"])

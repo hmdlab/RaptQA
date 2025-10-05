@@ -56,3 +56,7 @@ def test_dot_bracket_only_struct_features(monkeypatch, tmp_path: Path) -> None:
     assert manifest_meta.get("source") == "aptamer_runner"
     expected_path = str(Path(cfg.runtime.struct_features.dot_bracket.fasta).expanduser())
     assert manifest_meta.get("fasta_path") == expected_path
+    summary_dot_meta = artifacts.struct_feature_summary.get("dot_bracket")
+    assert summary_dot_meta is not None
+    assert summary_dot_meta["source"] == "aptamer_runner"
+    assert summary_dot_meta["fasta_path"] == expected_path

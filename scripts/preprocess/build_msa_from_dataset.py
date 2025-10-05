@@ -19,11 +19,12 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import re
 import subprocess
 import time
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, Iterable, List, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 
 def _load_sequences(data_dir: Path) -> Dict[int, str]:
@@ -34,6 +35,10 @@ def _load_sequences(data_dir: Path) -> Dict[int, str]:
     for seq_id, seq in enumerate(ds.id_to_seq):
         seqs[int(seq_id)] = seq
     return seqs
+
+
+def _normalise_sequence(seq: str) -> str:
+    return seq.strip().upper().replace("T", "U")
 
 
 def _hash_cluster(seq: str, clusters: int) -> int:
@@ -57,6 +62,90 @@ def _write_fasta(entries: Iterable[Tuple[int, str]], path: Path) -> None:
     with path.open("w", encoding="utf-8") as fh:
         for sid, seq in entries:
             fh.write(f">seq_{sid}\n{seq}\n")
+
+
+def _cluster_slug(raw_id: object, fallback_index: int) -> str:
+    if raw_id is None:
+        return f"{fallback_index:04d}"
+    try:
+        value = int(raw_id)
+    except (TypeError, ValueError):
+        slug = re.sub(r"[^0-9A-Za-z_-]+", "_", str(raw_id)).strip("_")
+        return slug or f"{fallback_index:04d}"
+    return f"{value:04d}"
+
+
+def _clusters_from_manifest(
+    manifest_path: Path,
+    sequences: Dict[int, str],
+    *,
+    max_per_cluster: Optional[int],
+) -> Tuple[List[Tuple[str, List[Tuple[int, str]], Dict[str, object]]], Dict[str, object]]:
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    clusters_data: Sequence[Dict[str, object]] = payload.get("clusters", [])  # type: ignore[assignment]
+    reverse_lookup = {
+        _normalise_sequence(seq): sid
+        for sid, seq in sequences.items()
+    }
+
+    cluster_specs: List[Tuple[str, List[Tuple[int, str]], Dict[str, object]]] = []
+    for idx, cluster in enumerate(clusters_data):
+        raw_cluster_id = cluster.get("cluster_id", idx)
+        slug = _cluster_slug(raw_cluster_id, idx)
+        seq_entries: List[Tuple[int, str]] = []
+        missing_ids: List[int] = []
+        seen: set[int] = set()
+
+        seq_ids: Sequence[object] = cluster.get("seq_ids", [])  # type: ignore[assignment]
+        for candidate in seq_ids:
+            try:
+                seq_id = int(candidate)
+            except (TypeError, ValueError):
+                continue
+            seq = sequences.get(seq_id)
+            if seq is None:
+                missing_ids.append(seq_id)
+                continue
+            if seq_id in seen:
+                continue
+            seq_entries.append((seq_id, seq))
+            seen.add(seq_id)
+
+        cluster_sequences: Sequence[str] = cluster.get("sequences", [])  # type: ignore[assignment]
+        for seq in cluster_sequences:
+            if max_per_cluster is not None and len(seq_entries) >= max_per_cluster:
+                break
+            seq_norm = _normalise_sequence(seq)
+            seq_id = reverse_lookup.get(seq_norm)
+            if seq_id is None or seq_id in seen:
+                continue
+            seq_entries.append((seq_id, sequences[seq_id]))
+            seen.add(seq_id)
+
+        if max_per_cluster is not None and len(seq_entries) > max_per_cluster:
+            seq_entries = seq_entries[:max_per_cluster]
+
+        metadata = {
+            "source": "raptranker",
+            "cluster_index": idx,
+            "raptranker_cluster_id": cluster.get("cluster_id"),
+            "size": cluster.get("size"),
+            "sum_value": cluster.get("sum_value"),
+        }
+        if missing_ids:
+            metadata["missing_seq_ids"] = missing_ids
+        cluster_specs.append((slug, seq_entries, metadata))
+
+    extras: Dict[str, object] = {}
+    if "stage" in payload:
+        extras["stage"] = payload["stage"]
+    if "num_sequences" in payload:
+        extras["raptranker_num_sequences"] = payload["num_sequences"]
+    unassigned = payload.get("unassigned_seq_ids")
+    if isinstance(unassigned, Sequence):
+        extras["unassigned_seq_id_count"] = len(unassigned)
+    extras["cluster_count"] = len(cluster_specs)
+    return cluster_specs, extras
 
 
 def _run_mlocarna(fasta: Path, results_dir: Path, *, threads: int, mlocarna: str | None = None) -> None:
@@ -136,10 +225,29 @@ def main() -> None:
         default=600.0,
         help="Abort processing if a single cluster runtime exceeds this many seconds (<=0 to disable)",
     )
+    ap.add_argument(
+        "--raptranker-manifest",
+        type=Path,
+        default=None,
+        help="Optional path to RaptRanker cluster_manifest.json to define clusters",
+    )
     args = ap.parse_args()
 
     sequences = _load_sequences(args.data_dir)
-    buckets = _partition(sequences, clusters=args.clusters, max_per_cluster=args.max_per_cluster)
+
+    raptranker_info: Dict[str, object] = {}
+    if args.raptranker_manifest is not None:
+        cluster_specs, raptranker_info = _clusters_from_manifest(
+            args.raptranker_manifest,
+            sequences,
+            max_per_cluster=args.max_per_cluster,
+        )
+    else:
+        buckets = _partition(sequences, clusters=args.clusters, max_per_cluster=args.max_per_cluster)
+        cluster_specs = [
+            (f"{cid:04d}", items, {"source": "hash", "cluster_index": cid})
+            for cid, items in sorted(buckets.items())
+        ]
 
     output_root = args.output_root
     output_root.mkdir(parents=True, exist_ok=True)
@@ -155,7 +263,7 @@ def main() -> None:
         "started_at": dt.datetime.utcnow().isoformat() + "Z",
         "data_dir": str(args.data_dir.resolve()),
         "output_root": str(output_root.resolve()),
-        "clusters_requested": args.clusters,
+        "clusters_requested": len(cluster_specs) if args.raptranker_manifest is not None else args.clusters,
         "max_per_cluster": args.max_per_cluster,
         "max_clusters": args.max_clusters,
         "threads": args.threads,
@@ -166,22 +274,42 @@ def main() -> None:
         "cluster_timeout_seconds": args.cluster_timeout,
         "entries": [],
     }
+    if args.raptranker_manifest is not None:
+        run_summary["raptranker_manifest"] = str(args.raptranker_manifest.resolve())
+        run_summary.update({key: value for key, value in raptranker_info.items() if value is not None})
 
     aborted = False
 
-    for processed, (cid, items) in enumerate(sorted(buckets.items())):
+    for processed, spec in enumerate(cluster_specs):
         if args.max_clusters is not None and processed >= args.max_clusters:
             break
-        cluster_dir = output_root / f"cluster_{cid:04d}" / "results"
+        cluster_slug, items, metadata = spec
+        cluster_dir = output_root / f"cluster_{cluster_slug}" / "results"
         aln_path = cluster_dir / "result.aln"
         reliability_path = cluster_dir / "result.bmreliability"
         entry: Dict[str, object] = {
-            "cluster_index": int(cid),
+            "cluster_index": int(metadata.get("cluster_index", processed)),
+            "cluster_key": cluster_slug,
             "num_sequences": len(items),
             "alignment_path": str(aln_path),
             "status": "pending",
         }
+        if metadata.get("raptranker_cluster_id") is not None:
+            entry["raptranker_cluster_id"] = metadata["raptranker_cluster_id"]
+            entry["cluster_source"] = metadata.get("source", "raptranker")
+        if metadata.get("sum_value") is not None:
+            entry["sum_value"] = metadata.get("sum_value")
+        if metadata.get("size") is not None:
+            entry["manifest_cluster_size"] = metadata.get("size")
+        if metadata.get("missing_seq_ids"):
+            entry["missing_seq_ids"] = metadata["missing_seq_ids"]
         start_time = time.perf_counter()
+
+        if not items:
+            entry["status"] = "skipped_no_sequences"
+            entry["runtime_seconds"] = 0.0
+            run_summary["entries"].append(entry)
+            continue
 
         if args.resume and aln_path.exists():
             entry["status"] = "skipped"

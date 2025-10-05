@@ -70,8 +70,10 @@ class MainLoopService:
         self.diagnostics.start_run(run_context, dataset_artifacts, sampler_artifacts)
 
         requested_mib = self._estimate_requested_mib(dataset_artifacts)
-        if self.vram_guard.config.chunk_candidates:
-            chunk_candidates = list(self.vram_guard.config.chunk_candidates)
+        guard_config = getattr(self.vram_guard, "config", None)
+        chunk_candidates: list[int]
+        if guard_config is not None and getattr(guard_config, "chunk_candidates", None):
+            chunk_candidates = list(getattr(guard_config, "chunk_candidates"))
         else:
             chunk_candidates = [max(1, len(dataset_artifacts.train_indices) // 2)]
         decision: VRAMDecision = self.vram_guard.evaluate(
@@ -103,6 +105,8 @@ class MainLoopService:
             "counts_metadata": metadata,
             "epoch_metrics": epoch_metrics,
         }
+        if dataset_artifacts.struct_feature_summary:
+            summary["struct_features"] = dict(dataset_artifacts.struct_feature_summary)
         self.diagnostics.finish_run(summary)
         return summary
 

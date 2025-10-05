@@ -68,6 +68,12 @@ class DiagnosticsService:
 
     def finish_run(self, summary: Dict[str, Any]) -> None:
         self.last_summary = dict(summary)
+        if self.output_dir:
+            reports_dir = self.output_dir
+            reports_dir.mkdir(parents=True, exist_ok=True)
+            summary_path = reports_dir / "summary.json"
+            with summary_path.open("w", encoding="utf-8") as fp:
+                json.dump(self.last_summary, fp, indent=2, ensure_ascii=False)
 
     def iter_epoch_metrics(self) -> Iterable[Dict[str, Any]]:
         return iter(self.epoch_history)

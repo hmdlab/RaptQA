@@ -7,6 +7,7 @@ import json
 import pytest
 
 from scripts.performance import batch_compare_sampling as batch
+from scripts.performance import render_sampling_summary as render_summary
 from selex_rbm.sampling.config import SampleRunConfig
 
 
@@ -105,3 +106,15 @@ def test_write_summary_outputs_csv(tmp_path: Path) -> None:
     content = summary.read_text(encoding="utf-8")
     assert "warm" in content
     assert "0.4" in content
+
+
+def test_render_summary_to_markdown(tmp_path: Path) -> None:
+    csv_path = tmp_path / "summary.csv"
+    csv_path.write_text(
+        "schedule,top_x,overlap_ratio,gibbs_reference_coverage,annealing_reference_coverage,kl_divergence\n"
+        "warm,200,0.5,0.15,0.18,7.4\n",
+        encoding="utf-8",
+    )
+    markdown = render_summary.render_summary(csv_path)
+    assert "| schedule |" in markdown
+    assert "warm" in markdown

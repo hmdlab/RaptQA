@@ -16,7 +16,13 @@ from selex_rbm.preprocess.struct_features.context import StructFeatureBuildConte
 
 class _DatasetStub:
     def __init__(self, sequences: Dict[int, str]) -> None:
-        self._sequences = sequences
+        self._sequences = {idx: self._normalise(seq) for idx, seq in sequences.items()}
+        self.seq_to_id = {seq: idx for idx, seq in self._sequences.items()}
+        self.num_seqs = len(self._sequences)
+
+    @staticmethod
+    def _normalise(seq: str) -> str:
+        return seq.upper().replace("T", "U")
 
     def id_to_sequence(self, seq_id: int) -> str:
         return self._sequences[int(seq_id)]
@@ -207,6 +213,57 @@ def test_locarna_msa_builder_handles_nonzero_exit_when_alignment_exists(
     assert records[0].msa is not None
 
 
+def test_locarna_msa_builder_gap_columns_are_skipped(
+    msa_builder: LocarnaMsaBuilder,
+    build_context: StructFeatureBuildContext,
+    command_runner: _CommandRunnerStub,
+) -> None:
+    def _handle_mlocarna_with_gaps(cmd: List[str], cwd: Path) -> CommandResult:
+        if "--tgtdir" in cmd:
+            target = Path(cmd[cmd.index("--tgtdir") + 1])
+        else:
+            target = cwd / "mlocarna_out"
+        assert target.is_absolute()
+        results_dir = target / "results"
+        results_dir.mkdir(parents=True, exist_ok=True)
+        alignment = (
+            "CLUSTAL W (1.83) multiple sequence alignment\n\n"
+            "seq_0    A-CGU\n"
+            "seq_1    ACC-U\n\n"
+        )
+        (results_dir / "result.aln").write_text(alignment, encoding="utf-8")
+        reliability_lines = [
+            "1 0.95\n",
+            "2 0.40\n",
+            "3 0.90\n",
+            "4 0.75\n",
+            "5 0.88\n",
+        ]
+        (results_dir / "result.bmreliability").write_text("".join(reliability_lines), encoding="utf-8")
+        return CommandResult(stdout="mlocarna ok", stderr="", returncode=0, duration=0.1)
+
+    command_runner.add_handler("mlocarna", _handle_mlocarna_with_gaps)
+
+    records = msa_builder.build([0, 1], context=build_context)
+    gap_index = LocarnaMsaBuilder._TOKEN_INDEX["-"]
+
+    for record in records.values():
+        assert record.msa is not None
+        # Gap token channel remains zero for sequence-length-aligned tensors.
+        assert torch.all(record.msa[:, gap_index] == 0.0)
+
+    record0 = records[0]
+    assert torch.isclose(record0.msa[0, LocarnaMsaBuilder._TOKEN_INDEX["A"]], torch.tensor(1.0))
+    assert torch.isclose(record0.msa[1, LocarnaMsaBuilder._TOKEN_INDEX["C"]], torch.tensor(1.0))
+    assert torch.isclose(record0.msa[2, LocarnaMsaBuilder._TOKEN_INDEX["G"]], torch.tensor(1.0))
+    assert torch.isclose(record0.msa[3, LocarnaMsaBuilder._TOKEN_INDEX["U"]], torch.tensor(1.0))
+
+    assert torch.allclose(
+        record0.msa_mask,
+        torch.tensor([0.0, 0.0, 1.0, 0.0], dtype=torch.float32),
+    )
+
+
 def test_locarna_msa_builder_uses_manifest_without_invoking_tools(
     tmp_path: Path,
 ) -> None:
@@ -260,6 +317,55 @@ def test_locarna_msa_builder_uses_manifest_without_invoking_tools(
     assert torch.isclose(records[0].msa[1, 1], torch.tensor(1.0))
     assert records[0].consensus is not None
     assert records[0].consensus["structure"] == "...."
+
+
+def test_locarna_msa_builder_manifest_maps_seq_sequences(tmp_path: Path) -> None:
+    dataset = _DatasetStub({0: "ACGU", 1: "UAGC"})
+    alignment_path = tmp_path / "cluster2.aln"
+    alignment_path.write_text(
+        "CLUSTAL W (1.83) multiple sequence alignment\n\n"
+        "seq_0    ACGU\n"
+        "seq_1    UAGC\n\n",
+        encoding="utf-8",
+    )
+    reliability_path = tmp_path / "cluster2.bmreliability"
+    reliability_path.write_text("1 0.90\n2 0.95\n3 0.85\n4 0.80\n", encoding="utf-8")
+
+    manifest_path = tmp_path / "manifest.json"
+    manifest_payload = {
+        "sequence_length": 4,
+        "clusters": [
+            {
+                "cluster_id": 7,
+                "alignment_path": str(alignment_path),
+                "reliability_path": str(reliability_path),
+                "seq_sequences": ["ACGU", "UAGC"],
+            }
+        ],
+    }
+    manifest_path.write_text(json.dumps(manifest_payload), encoding="utf-8")
+
+    builder = LocarnaMsaBuilder(
+        dataset,
+        cache_root=tmp_path,
+        manifest_path=manifest_path,
+    )
+
+    runner = _CommandRunnerStub()
+    context = StructFeatureBuildContext(
+        config=StructFeatureConfig(enabled=["msa"], msa_confidence_threshold=0.8),
+        command_runner=runner,
+        cache_root=tmp_path,
+        tool_versions={},
+        sequence_length=4,
+        num_sequences=2,
+    )
+
+    records = builder.build([0, 1], context=context)
+    assert not runner.calls
+    assert set(records) == {0, 1}
+    assert torch.isclose(records[0].msa[0, LocarnaMsaBuilder._TOKEN_INDEX["A"]], torch.tensor(1.0))
+    assert torch.isclose(records[1].msa[1, LocarnaMsaBuilder._TOKEN_INDEX["A"]], torch.tensor(1.0))
 
 
 def test_locarna_msa_builder_propagates_environment(

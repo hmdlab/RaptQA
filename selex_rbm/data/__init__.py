@@ -17,6 +17,8 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset, Subset
 
+from selex_rbm.data.augmented_dataset import FeatureAwareDataset
+
 
 class RnaSeqBetaDataset(Dataset):
     """Dataset wrapping multiple SELEX rounds with one-hot representations."""
@@ -302,6 +304,7 @@ __all__ = [
     "SplitManager",
     "build_data_counts_map_gpu",
     "prepare_train_test_split",
+    "FeatureAwareDataset",
 ]
 
 

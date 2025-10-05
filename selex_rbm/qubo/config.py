@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional, cast
 
+from selex_rbm.config import StructFeatureConfig
 
 @dataclass
 class SolverConfig:
@@ -37,6 +38,7 @@ class QuboRunConfig:
     seed: int = 1234
     output_dir: Optional[Path] = None
     solver: SolverConfig = field(default_factory=SolverConfig)
+    struct_features: StructFeatureConfig = field(default_factory=StructFeatureConfig)
 
 
 def _ensure_path(value: Any) -> Optional[Path]:
@@ -113,6 +115,7 @@ def load_qubo_config(path: str | Path) -> QuboRunConfig:
         seed=int(payload.get("seed", 1234)),
         output_dir=_ensure_path(payload.get("output_dir")),
         solver=solver_cfg,
+        struct_features=StructFeatureConfig.from_mapping(payload.get("struct_features")),
     )
 
 
@@ -145,6 +148,7 @@ def serialise_qubo_config(cfg: QuboRunConfig) -> Dict[str, Any]:
             "simulation_samples": cfg.solver.simulation_samples,
             "simulation_device": cfg.solver.simulation_device,
         },
+        "struct_features": cfg.struct_features.to_mapping(),
     }
     solver_payload = cast(Dict[str, Any], result["solver"])
 

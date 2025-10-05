@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Dict, Optional
+
+from selex_rbm.config import StructFeatureConfig
 
 
 @dataclass
@@ -27,9 +29,13 @@ class SampleRunConfig:
     annealing_temperatures: Optional[list[float]] = None
     annealing_steps_per_temp: int = 10
     annealing_burn_in: Optional[int] = None
+    struct_features: StructFeatureConfig = field(default_factory=StructFeatureConfig)
 
     def with_updates(self, **overrides: Any) -> "SampleRunConfig":
         payload = {f.name: getattr(self, f.name) for f in fields(self)}
+        if "struct_features" in overrides:
+            overrides = dict(overrides)
+            overrides["struct_features"] = StructFeatureConfig.from_mapping(overrides["struct_features"])
         payload.update(overrides)
         return SampleRunConfig(**payload)
 
@@ -57,6 +63,8 @@ def load_sample_config(path: str | Path) -> SampleRunConfig:
                 init_kwargs[name] = [float(part) for part in value.split(",") if part]
             else:
                 init_kwargs[name] = [float(part) for part in value]
+        elif name == "struct_features":
+            init_kwargs[name] = StructFeatureConfig.from_mapping(value)
         else:
             init_kwargs[name] = value
 
@@ -102,6 +110,7 @@ def serialise_sample_config(cfg: SampleRunConfig) -> Dict[str, Dict[str, object]
         "runtime": {
             "config_path": _maybe_str(resolved.get("config_path")),
             "save_config_copy": resolved.get("save_config_copy"),
+            "struct_features": resolved.get("struct_features").to_mapping(),
         },
     }
 

@@ -35,6 +35,7 @@ class PartitionResult:
     resolution: float
     seed: Optional[int]
     weight_attr: Optional[str]
+    modularity: Optional[float]
 
 
 def _local_name(tag: str) -> str:
@@ -94,7 +95,8 @@ def load_xgmml_graph(path: Path, weight_attr: Optional[str] = None) -> nx.Graph:
 
 def run_louvain(graph: nx.Graph, resolution: float, seed: Optional[int], weight_attr: Optional[str]) -> PartitionResult:
     partition = community_louvain.best_partition(graph, resolution=resolution, weight="weight", random_state=seed)
-    return PartitionResult(partition, "louvain", resolution, seed, weight_attr)
+    modularity = community_louvain.modularity(partition, graph, weight="weight")
+    return PartitionResult(partition, "louvain", resolution, seed, weight_attr, modularity)
 
 
 def run_leiden(graph: nx.Graph, resolution: float, seed: Optional[int], weight_attr: Optional[str]) -> PartitionResult:
@@ -120,7 +122,8 @@ def run_leiden(graph: nx.Graph, resolution: float, seed: Optional[int], weight_a
         seed=seed,
     )
     assignments = {inv_mapping[idx]: int(cid) for idx, cid in enumerate(partition.membership)}
-    return PartitionResult(assignments, "leiden", resolution, seed, weight_attr)
+    modularity = partition.modularity
+    return PartitionResult(assignments, "leiden", resolution, seed, weight_attr, modularity)
 
 
 def apply_min_cluster_size(assignments: Dict[str, int], min_size: int) -> Dict[str, int]:
@@ -158,6 +161,7 @@ def write_summary(result: PartitionResult, assignments: Dict[str, int], graph: n
         "num_edges": graph.number_of_edges(),
         "num_clusters": len(clusters),
         "cluster_sizes": dict(sorted(clusters.items())),
+        "modularity": result.modularity,
     }
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

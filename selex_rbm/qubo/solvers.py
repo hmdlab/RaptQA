@@ -11,6 +11,7 @@ import numpy.typing as npt
 import torch
 
 from selex_rbm.models import SingleTemperatureRBM, onehot_to_rna_seq, sample_from_single_rbm
+from selex_rbm.utils import strip_gap_characters
 
 from .builder import QuboProblem, RbmParameters, initialise_single_rbm
 from .config import SolverConfig
@@ -131,6 +132,7 @@ def _decode_amplify_solutions(
             )
         v_matrix = v_matrix.astype(np.float64)
         seq = "".join(base_map[v_matrix.argmax(axis=1)])
+        seq = strip_gap_characters(seq)
         if seq in seen:
             continue
 
