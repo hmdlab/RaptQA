@@ -21,11 +21,19 @@ def canonical_enabled(enabled: Sequence[str]) -> List[str]:
     return [block.replace("-", "_") for block in enabled]
 
 
-def expected_visible_dim(enabled: Sequence[str]) -> int:
+def expected_visible_dim(
+    enabled: Sequence[str],
+    *,
+    include_base: bool = True,
+    base_dim: int | None = None,
+) -> int:
     """Compute the visible dimension for the provided block set."""
 
     canon = set(canonical_enabled(enabled))
-    base_dim = BASE_SEQUENCE_LENGTH * BASE_Q
+    if base_dim is None:
+        base_dim = BASE_SEQUENCE_LENGTH * BASE_Q
+    if not include_base:
+        base_dim = 0
     sequence_attr = 2 if "sequence" in canon else 0
     per_base = BASE_SEQUENCE_LENGTH * 4 if "per_base" in canon else 0
     msa = BASE_SEQUENCE_LENGTH * 3 if "msa" in canon else 0
@@ -101,6 +109,7 @@ class StubPipeline:
             toggles=list(self.config.enabled),
             tool_versions=dict(tool_versions),
             input_files=list(input_files) if input_files is not None else [],
+            include_base_one_hot=self.config.include_base_one_hot,
         )
         cache_dir = self.cache.cache_root / manifest.cache_key
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -152,6 +161,15 @@ class StubPipeline:
             "sequence_length": sequence_length,
             "base_dim": base_dim,
             "input_files": list(input_files) if input_files is not None else [],
+            "metadata": {
+                "sequence_attrs": {
+                    "composition_dim": 0,
+                    "cluster_dim": sequence_attr_dim,
+                    "numeric_dim": 0,
+                },
+                "include_base_one_hot": self.config.include_base_one_hot,
+            },
+            "include_base_one_hot": self.config.include_base_one_hot,
         }
 
         torch.save(payload, artifact_path)
@@ -167,4 +185,3 @@ __all__ = [
     "canonical_enabled",
     "expected_visible_dim",
 ]
-
