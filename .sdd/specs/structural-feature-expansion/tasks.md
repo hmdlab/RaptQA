@@ -45,6 +45,13 @@
 - Louvain/Leiden 以外のクラスタリング（例: Leiden + leidenalg、Spectral clustering）での比較試験
 - Galaxy/GraphClust2・RNAscClust 環境構築と、AptamerRunner との性能・品質比較
 
+## フェーズF: dot-bracket 直接トークン化評価
+- [ ] dot-bracket 直接トークン化用ビルダーを設計し、入力として塩基 one-hot + dot-bracket one-hot を併用できる `StructFeaturePipeline` オプションを実装（AptamerRunner 由来の構造か RNAfold 単独かを比較し、最終的な標準経路を選定）。
+- [ ] dot-bracket モードを有効化する設定 (`config/tests`, `config/reference`) を整備し、MSA ベースとの切り替えトグル・キャッシュキー・manifest メタデータを拡張。
+- [ ] RBM トレーニング/評価実験（TemperatureDependent・SingleBeta）で dot-bracket vs MSA を比較し、学習曲線・サンプル多様性・再現率を `artifacts/` に記録。
+- [ ] ロゴ・可視化パイプラインを更新し、塩基ロゴと dot-bracket ロゴ（構造ポジション毎の頻度 heatmap）を生成。生成サンプルでは dot-bracket チャネルを無視するが、評価ログには dot-bracket 一致度を追加。
+- [ ] 実験結果（性能差、計測コスト、推奨フロー）を `docs/performance_notes.md` / `docs/development_plan.md` に反映し、Phase F 完了条件を明文化。
+
 ---
 ## 参考リンク・メモ
 - `tmp/clustering_bench/aptamer_runner/predict/` … AptamerRunner 出力（構造付き FASTA、グラフ、ログ）
