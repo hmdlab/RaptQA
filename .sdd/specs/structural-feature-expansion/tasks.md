@@ -70,6 +70,7 @@
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ
 - 2025-10-05T14:21:20Z `scripts/annealer/run_annealer_sampling.py --solver-modes sqbm,fujitsu-da4 --ignore-failures` を実行。SQBM は新規 5 配列 (`qubo_solutions_20251005_142119.csv`) を生成し、annealer_summary.json に成功/失敗を記録。Fujitsu DA4 は引き続き RuntimeError: all solves failed (401) を返答。
+- 2025-10-05T14:21:30Z SQBM 出力 5 件の objective 範囲 [-0.5445, -0.5237] (mean=-0.5380, σ=0.0075)・シーケンス重複なしを確認。
 - 2025-10-05T14:19:52Z Fujitsu DA4 トークン問題について Amplify/Fujitsu サポートへの連絡を todo として明記。
 - 2025-10-05T14:16:10Z annealer runner を強化し、モード毎の成功/失敗を要約 JSON に記録・stderr 中断を回避。pytest tests/scripts/test_run_annealer_sampling.py などを追加して緑確認。
 - 2025-10-05T14:12:19Z Fujitsu DA4 annealer を再実行 (環境変数 AMPLIFY_TOKEN_* を全て設定)。Amplify API が 401 Unauthorized を返し全 solve 失敗、成果物は resolved config のみ。
