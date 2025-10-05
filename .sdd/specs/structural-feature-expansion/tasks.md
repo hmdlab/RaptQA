@@ -61,6 +61,8 @@
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 
 ### 進捗ログ
+- 2025-10-05T10:17:16+00:00 `docs/development_plan.md` の Phase ステータス表と Current Focus を更新し、構造特徴拡張 (AptamerRunner → ヘッドレスクラスタリング → RBM) の進捗と今後の Phase E/F 作業を反映。
+- 2025-10-05T10:16:25+00:00 sequence-cluster map generation planning noted (no implementation changes this iteration).
 - 2025-10-05T10:12:10+00:00 `scripts/analysis/compare_cluster_sampling.py` を新設し、クラスタメタデータとシーケンス→クラスタ対応から KL divergence・L1 距離・Top-N オーバーラップを算出する分析 CLI を追加。`tests/scripts/test_compare_cluster_sampling.py` で直接関数と CLI を検証し、`pytest tests/scripts/test_compare_cluster_sampling.py -q` がグリーンで完了。
 - 2025-10-05T10:07:05+00:00 `tests/training/test_singlebeta_struct_cluster_smoke.py` を追加し、SingleBetaRuntimeConfig を有効化した StructFeature パイプライン構成で学習→SingleBeta サマリ生成までをスタブ実行するスモークテストを実装。struct_features サマリと single_beta_summary.json の生成を検証し、`pytest tests/training/test_singlebeta_struct_cluster_smoke.py -q` がグリーンで完了。
 - 2025-10-05T10:03:43+00:00 `tests/training/test_temperature_struct_cluster_pipeline.py` を新設し、Stub Pipeline/Mock Dataset で TemperatureDependentRBM 向け構造クラスタ構成の学習→評価→サンプリングを擬似実行する回帰テストを追加。Evaluation/SamplingEngine をモンキーパッチして構造トグルと成果物出力を検証し、`pytest tests/training/test_temperature_struct_cluster_pipeline.py -q` がグリーンで完了。

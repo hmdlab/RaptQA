@@ -18,13 +18,14 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
 | **4. Performance & Behaviour Parity** | Match legacy throughput / outputs on GPU + CPU. | ✅ Done (2025-09-26) | Monitor scheduled GPU smoke artefacts for regressions. |
 | **5. Release Preparation** | Final onboarding docs, release checklist, packaging. | ✅ Done (2025-09-26) | Follow post-release runbook for telemetry & comms. |
 | **6. Operational Stabilisation (v0.3.0 Post-Release)** | Ensure telemetry, docs, and artefacts remain healthy after the tag. | 🟡 In progress | Week‑1 check: telemetry + backlog review (as soon as practical). |
-| **7. v0.4.0 Execution** | Deliver modular training services, data/eval harmonisation, sampler scalability, SingleBeta flow. | ⚪ Planned | Design freeze once prerequisites complete. |
+| **7. Structural Feature Expansion** | AptamerRunner → headless clustering → RBM visible-layer integration (Phase A–F). | 🟡 In progress (2025-10-05) | Phase E: documentation + tooling alignment; Phase F: dot-bracket evaluation. |
+| **8. v0.4.0 Execution** | Deliver modular training services, data/eval harmonisation, sampler scalability, SingleBeta flow. | ⚪ Planned | Design freeze once prerequisites complete. |
 
 ## Current Focus (2025-09-26)
-1. **Training services RFC** — Draft architecture note (service boundaries, data flow, migration plan) for review by Training/Ops/Docs. Prepare skeleton modules in `selex_rbm/training/services/` behind a feature flag.
-2. **Shared data utility plan** — Catalogue required helpers (split persistence, top‑N selection, metadata validation) and define regression tests to lock current behaviour before refactors. Produce design checklist for Objective B. _Status (2025-09-27)_: Draft plan captured in `docs/shared_data_utility_plan.md`; circulate with Data/Eval WGs.
-3. **Sampler fallback heuristics** — Quantify VRAM thresholds and logging schema, prototype CPU fallback triggers on toy data, and record assumptions in `docs/performance_notes.md` for Objective C.
-4. **Post-release telemetry** — Execute Week‑1 tasks from `docs/post_release_runbook.md` (GPU smoke artefact review, nightly CI audit, backlog grooming) and capture notable results in the Progress Log.
+1. **Structural Feature Expansion – Phase E** — Align documentation (`docs/development_plan.md`, `docs/structural_toolchain_installation.md`) and shared artefacts (`clustering_summary.json`, analysis scripts) with the AptamerRunner → Louvain → RBM pipeline established in Phases A–D. Capture new CLI/testing workflows and update progress logs.
+2. **Structural Feature Expansion – Phase F preparation** — Finalise dot-bracket tokenisation design notes, define evaluation metrics (RBM learning curves, sample diversity, structural logos), and schedule required manifests/tooling.
+3. **Trainer/SingleBeta regression guardrails** — Keep newly added service-mode characterisation tests green (TemperatureDependent + SingleBeta) as structural features evolve; extend coverage when new manifests land.
+4. **Post-release telemetry** — Continue Week‑1/Week‑2 follow-ups from `docs/post_release_runbook.md` (GPU smoke artefact review, nightly CI audit, backlog grooming) while incorporating structural-feature signals into the dashboards.
 
 ### Plan Adjustment (2025-09-29)
 - Modular trainer now shares the legacy `Result_*` naming/artefact layout via a common helper and ArtifactManager wiring. This keeps downstream scripts and reviewers aligned regardless of the trainer path and enables struct-feature summaries to flow into `reports/summary.json` consistently.
