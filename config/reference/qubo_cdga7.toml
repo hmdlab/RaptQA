@@ -14,5 +14,5 @@ csv_encoding = "utf-8-sig"
 
 [solver]
 mode = "sqbm"            # use SQBM hardware solver for CDga7 pipeline
-token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"
+# solver.token is resolved from environment variables (e.g. AMPLIFY_TOKEN_SQBM)
 simulation_samples = 2000  # retained for parity when switching to simulator

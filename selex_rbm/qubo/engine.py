@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 
 from selex_rbm.config import write_toml_config
 
@@ -22,6 +23,40 @@ from .postprocess import (
 )
 from .reporting import SummaryLogger, write_metadata
 from .solvers import QuboSolution, SimulatedSolver, get_solver
+
+_CANONICAL_SOLVER_MODE = {
+    "sqbm": "sqbm",
+    "fixstars": "fixstars",
+    "fixstars-amplify": "fixstars",
+    "amplify": "fixstars",
+    "fujitsu": "fujitsu-da4",
+    "fujitsu-da": "fujitsu-da4",
+    "fujitsu-da4": "fujitsu-da4",
+    "digital-annealer": "fujitsu-da4",
+}
+
+_SOLVER_ENV_VARS = {
+    "sqbm": ("AMPLIFY_TOKEN_SQBM", "AMPLIFY_TOKEN_FIXSTARS", "AMPLIFY_TOKEN"),
+    "fixstars": ("AMPLIFY_TOKEN_FIXSTARS", "AMPLIFY_TOKEN_SQBM", "AMPLIFY_TOKEN"),
+    "fujitsu-da4": ("AMPLIFY_TOKEN_FUJITSU_DA", "AMPLIFY_TOKEN_DA", "AMPLIFY_TOKEN"),
+}
+
+
+def _resolve_solver_token(
+    mode: str,
+    explicit_token: Optional[str],
+    current_source: Optional[str],
+) -> Tuple[Optional[str], Optional[str]]:
+    canonical = _CANONICAL_SOLVER_MODE.get(mode.lower(), mode.lower())
+    if explicit_token:
+        return explicit_token, current_source or "config"
+
+    env_candidates = _SOLVER_ENV_VARS.get(canonical, ())
+    for env_var in env_candidates:
+        value = os.getenv(env_var)
+        if value:
+            return value.strip(), f"env:{env_var}"
+    return None, current_source
 
 
 @dataclass
@@ -57,20 +92,14 @@ class QuboEngine:
         cfg.output_dir = output_dir
 
         solver_mode = cfg.solver.mode.lower()
-        if (
-            solver_mode
-            in {
-                "sqbm",
-                "fixstars",
-                "fixstars-amplify",
-                "amplify",
-                "fujitsu",
-                "fujitsu-da",
-                "fujitsu-da4",
-                "digital-annealer",
-            }
-            and not cfg.solver.token
-        ):
+        resolved_token, token_source = _resolve_solver_token(
+            solver_mode, cfg.solver.token, cfg.solver.token_source
+        )
+        cfg.solver.token = resolved_token
+        cfg.solver.token_source = token_source
+
+        canonical_mode = _CANONICAL_SOLVER_MODE.get(solver_mode, solver_mode)
+        if canonical_mode in {"sqbm", "fixstars", "fujitsu-da4"} and not cfg.solver.token:
             raise ValueError("Solver token is required for remote solver modes.")
         self.config = cfg
         return cfg
@@ -82,6 +111,14 @@ class QuboEngine:
 
         summary_path = output_dir / "qubo_summary.txt"
         logger = SummaryLogger(summary_path)
+        if cfg.solver.token_source:
+            if cfg.solver.token_source.startswith("env:"):
+                env_var = cfg.solver.token_source.split(":", 1)[1]
+                logger.log(
+                    f"[INFO] Solver token resolved from environment variable {env_var}."
+                )
+            elif cfg.solver.token_source == "config":
+                logger.log("[INFO] Solver token supplied directly by configuration.")
 
         resolved_cfg_path = output_dir / "qubo_config_resolved.toml"
         write_toml_config(serialise_qubo_config(cfg), resolved_cfg_path)

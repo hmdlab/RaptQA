@@ -17,6 +17,6 @@ csv_encoding = "utf-8-sig"
 
 [solver]
 mode = "simulated"      # switch to "sqbm" when using Amplify SQBM access
-token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"  # optional; required for SQBM/Fixstars
+# solver.token is resolved from environment variables (e.g. AMPLIFY_TOKEN_SQBM)
 simulation_samples = 2000
 simulation_device = "auto"  # fall back to CPU when CUDA is unavailable

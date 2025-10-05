@@ -16,6 +16,8 @@ if str(ROOT) not in sys.path:
 from selex_rbm.data.shared import SplitLoadResult, ValidationReport
 from selex_rbm.eval import EvalRunConfig, run_from_config as run_eval_from_config
 from selex_rbm.eval.engine import EvaluationResult
+from selex_rbm.qubo.config import QuboRunConfig, SolverConfig
+from selex_rbm.qubo.engine import QuboEngine
 from selex_rbm.sampling import SampleRunConfig, run_from_config as run_sample_from_config
 from selex_rbm.sampling.engine import SamplingResult
 from selex_rbm.training.config import load_training_config
@@ -238,3 +240,39 @@ def test_temperature_struct_cluster_pipeline(monkeypatch: pytest.MonkeyPatch, tm
     assert (sample_output / "samples.csv").exists()
     assert RecordingSamplingEngine.records
 
+
+@pytest.mark.parametrize(
+    "mode, env_var",
+    [
+        ("sqbm", "AMPLIFY_TOKEN_SQBM"),
+        ("fixstars", "AMPLIFY_TOKEN_FIXSTARS"),
+        ("fujitsu-da4", "AMPLIFY_TOKEN_FUJITSU_DA"),
+    ],
+)
+def test_qubo_solver_modes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: str, env_var: str) -> None:
+    for var in (
+        "AMPLIFY_TOKEN",
+        "AMPLIFY_TOKEN_SQBM",
+        "AMPLIFY_TOKEN_FIXSTARS",
+        "AMPLIFY_TOKEN_FUJITSU_DA",
+        "AMPLIFY_TOKEN_DA",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    token_value = f"integration-token-{mode}"
+    monkeypatch.setenv(env_var, token_value)
+
+    cfg = QuboRunConfig(
+        data_dir=tmp_path,
+        checkpoint_dir=tmp_path,
+        epoch=0,
+        solver=SolverConfig(mode=mode, token=None),
+    )
+
+    engine = QuboEngine(cfg)
+    resolved = engine._resolve_config()
+
+    assert resolved.solver.token == token_value
+    assert resolved.solver.token_source == f"env:{env_var}"
+    assert resolved.output_dir is not None
+    assert resolved.output_dir.exists()

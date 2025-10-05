@@ -19,6 +19,7 @@ class SolverConfig:
     fixstars_num_outputs: Optional[int] = None
     fujitsu_time_limit_sec: Optional[float] = None
     fujitsu_one_way_one_hot: Optional[bool] = None
+    token_source: Optional[str] = None
 
 
 @dataclass
@@ -99,6 +100,8 @@ def load_qubo_config(path: str | Path) -> QuboRunConfig:
         fujitsu_time_limit_sec=_maybe_float(fujitsu_section.get("time_limit_sec")),
         fujitsu_one_way_one_hot=_maybe_bool(fujitsu_section.get("one_way_one_hot_groups")),
     )
+    if solver_cfg.token:
+        solver_cfg.token_source = "config"
 
     return QuboRunConfig(
         data_dir=_require("data_dir"),
@@ -128,6 +131,11 @@ def serialise_qubo_config(cfg: QuboRunConfig) -> Dict[str, Any]:
     def _compact(mapping: Dict[str, Any]) -> Dict[str, Any]:
         return {key: value for key, value in mapping.items() if value is not None}
 
+    if cfg.solver.token_source and cfg.solver.token_source != "config":
+        token_repr = f"<{cfg.solver.token_source}>"
+    else:
+        token_repr = cfg.solver.token
+
     result: Dict[str, Any] = {
         "data_dir": _maybe_str(cfg.data_dir),
         "checkpoint_dir": _maybe_str(cfg.checkpoint_dir),
@@ -144,13 +152,16 @@ def serialise_qubo_config(cfg: QuboRunConfig) -> Dict[str, Any]:
         "output_dir": _maybe_str(cfg.output_dir) if cfg.output_dir else None,
         "solver": {
             "mode": cfg.solver.mode,
-            "token": cfg.solver.token,
+            "token": token_repr,
             "simulation_samples": cfg.solver.simulation_samples,
             "simulation_device": cfg.solver.simulation_device,
+            "token_source": cfg.solver.token_source,
         },
         "struct_features": cfg.struct_features.to_mapping(),
     }
     solver_payload = cast(Dict[str, Any], result["solver"])
+    if solver_payload.get("token_source") is None:
+        solver_payload.pop("token_source")
 
     fixstars_payload = _compact(
         {
