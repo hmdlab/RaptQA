@@ -42,7 +42,7 @@
 - 生成物: `artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json`（クラスタ manifest）、`..._metadata.csv`（クラスタ統計）、`.../cluster_fastas/`（クラスタ別 FASTA）。
 - 10 分超過クラスタは発生せず。構成パラメータは `[runtime.struct_features.msa_tools].manifest` を同 manifest に切り替えるだけで再利用できる。
 - クラスタサイズは上限 200 配列で切り詰められており、stage10/50/全量いずれの metadata CSV でも `num_sequences`=200 が維持される（`--max-per-cluster 200` 設定による）。より偏りを反映させる場合は上限値を緩和して再生成する。
-- TODO (任意): LocARNA 版との精度比較（STAR 信頼度、ΔG、SCI）および RaptRanker クラスタ分布との相関分析。
+- TODO (任意): LocARNA 版との精度比較（STAR 信頼度、ΔG、SCI）と legacy RaptRanker クラスタ分布との相関分析（参考値のみ保持）。
 
 ## クラスタリングツール比較ログ (2025-10-04)
 
@@ -66,22 +66,12 @@
 - GraphClust2 (docker-galaxy-graphclust) は 600s pull 後に CLI 実行手段が見つからず、Galaxy Web UI 経由でのワークフロー実行が前提のため現状ベンチマーク不可。ジョブ投入方法が確立し次第リトライ。
 - RNAscClust (Freiburg 配布) は 2025-10-04 現在 404 応答で配布物が取得できず導入失敗。代替ミラー確認またはメンテナンス状況の問い合わせが必要。
 
-## RaptRanker クラスタリング Runtime (2025-10-03)
+## Legacy Snapshot: RaptRanker Runtime (2025-10-03)
 
-- 入力準備: `python -m scripts.preprocess.prepare_raptranker_inputs --data-dir data/RAPT3/processed/counts --output-dir artifacts/raptr3/raptranker_inputs`（stage_5000 / stage_20000 / full FASTA を生成済み）。
-- 実行コマンド例: `python -m scripts.preprocess.run_raptranker --input-fasta artifacts/raptr3/raptranker_inputs/stages/stage_5000_raptranker.fasta --output-dir artifacts/raptr3/raptranker_runs/stage_5000 --stage-name stage_5000 --raptranker-bin external/RaptRanker/bin/RaptRanker --threads 4`。`stage_20000` / `stage_full` では `--threads 8` を指定する。
-- 推奨段階実行: 1) stage_5000（ドライラン, threads=4）で SQLite と cluster_manifest.json を生成、2) stage_20000（threads=8）で 20k 件のクラスタリングを本番値で計測、3) stage_full（threads=8）で最終 manifest を固定。各ステージの成果物は `artifacts/raptr3/raptranker_runs/<stage>/` に保存し、`metrics.json` と `cluster_manifest.json` をアーカイブする。
-- 計測結果（`artifacts/raptr3/raptranker_runs/summary.json`）:
-
-| Stage       | 配列数 | Threads | Runtime (s) | Cluster 数 |
-|-------------|--------|---------|-------------|-------------|
-| stage_5000  | 5,000  | 4       | 23.50       | 123,691     |
-| stage_20000 | 20,000 | 8       | 106.68      | 568,870     |
-| stage_full  | 20,000 | 8       | 110.00      | 568,870     |
-
-- CPU リソース: RaptRanker は CPU のみを使用し、GPU 消費は 0。`--threads` で並列度を制御し、現状は 8 スレッドまで検証済み（stage_20000 / stage_full）。それ以上の並列度は未計測のため、CI や夜間バッチでも `threads≤8` を上限として運用する。
-- 追加メトリクス: 集計ビュー `artifacts/raptr3/raptranker_runs/20251003/metrics.json` にステージ別の runtime / スレッド数 / manifest パスをまとめている。再実行時はこのファイルを更新してドリフトを監視する。
-- stage_full は現状 stage_20000 と同じ 20k サブセットを対象としており、117k まで拡張する追加ステージは別タスクで追跡中。
+- RaptRanker ベースのクラスタリングは **比較・参考用途のみ**。標準フローは
+  AptamerRunner → Louvain → MAFFT へ移行済みであり、再実行は不要。
+- 過去の実行手順とメトリクスは `artifacts/raptr3/raptranker_runs/` 以下に保存。
+  再検証が必要になった場合のみ `scripts/preprocess/run_raptranker.py` を利用する。
 
 
 ## Simulated Annealing Sampler (2025-09-28)

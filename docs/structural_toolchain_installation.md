@@ -217,6 +217,13 @@ and run `bash scripts/setup/verify_struct_tools.sh` to log the current toolchain
   - `python scripts/analysis/compare_cluster_sampling.py --help`
 
 ---
+## 6. Legacy Helpers
+- RaptRanker: legacy clustering pipeline kept for comparison. Binaries remain
+  under `external/RaptRanker/` and related scripts live in
+  `scripts/preprocess/run_raptranker.py`. Use only when reproducing historical
+  results; not required for the AptamerRunner-based flow.
+
+---
 ## References
 Consult these primary sources while installing:
 - AptamerRunner documentation: https://github.com/ui-icts/thiel-aptamer

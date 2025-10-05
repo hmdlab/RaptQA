@@ -28,7 +28,7 @@
   - MSA のみ … `config/tests/toy_struct_msa.toml` (`tests/config/test_struct_feature_msa_only.py`)
   - 全ブロック … `config/tests/toy_struct_all.toml` (`tests/config/test_struct_feature_all_enabled.py`)
   `tests/run_smoke_suite.py` は baseline + 構造 ON の 2 パスを常に実行し、差分を artifacts にまとめる。
-- **MAFFT / ViennaRNA** — 構造特徴パイプラインの必須依存。`scripts/setup/verify_struct_tools.sh` でパスとバージョンを記録し、`scripts/preprocess.build_msa_from_dataset` が `mafft --globalpair` を呼び出せることを確認する。`runtime.struct_features.msa_tools.manifest` は MAFFT で生成した manifest (`artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json` 等) を指す。
+- **AptamerRunner / MAFFT / ViennaRNA** — 構造特徴パイプラインの必須依存。`scripts/setup/verify_struct_tools.sh` で AptamerRunner (docker または self-contained), MAFFT, 任意ツールの存在を確認し、`scripts/preprocess.build_msa_from_dataset` が `mafft --globalpair` を呼び出せることをチェックする。`runtime.struct_features.msa_tools.manifest` は MAFFT で生成した manifest (`artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json` 等) を参照する。
 - **LocARNA / RNAclust (任意)** — 現在は実行時間と環境準備コストが大きいため RAPT3 パイプラインでは保留中。将来的に比較する場合の参考として以下を残す:
   1. LocARNA/MLocarna をビルドし、`PATH`, `LD_LIBRARY_PATH`, `PERL5LIB`, `LOCARNA_DATA_PATH` を適切に設定する。
   2. RNAclust でクラスタリング (`RNAclust.pl --malig ...`) → 各クラスタを `mlocarna` で整列。CI では `tests/preprocess/test_locarna_msa_builder.py` が挙動をモックしている。

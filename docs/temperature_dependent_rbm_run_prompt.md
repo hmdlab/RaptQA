@@ -23,6 +23,8 @@ pip install --index-url https://download.pytorch.org/whl/cu124 torch==2.4.0
 
 export CUDA_VISIBLE_DEVICES=0  # GPU0 を固定して MultiTemperatureRBM を実行
 
+export APTAMER_RUNNER_MODE=docker
+export APTAMER_RUNNER_IMAGE=ghcr.io/ui-icts/thiel-aptamer:latest
 export PATH=$HOME/local/capr/bin:$HOME/local/locarna/bin:$HOME/local/rnaclust/bin:$HOME/local/viennarna/bin:$PATH
 export PERL5LIB=$HOME/local/locarna/share/locarna/perl5:${PERL5LIB:-}
 export LD_LIBRARY_PATH=$HOME/local/locarna/lib:$HOME/local/viennarna/lib:${LD_LIBRARY_PATH:-}
@@ -31,6 +33,8 @@ export LOCARNA_DATA_PATH=$HOME/local/locarna/share/locarna/data:${LOCARNA_DATA_P
 scripts/setup/verify_struct_tools.sh
 
 nvidia-smi -L
+docker image inspect "$APTAMER_RUNNER_IMAGE" >/dev/null 2>&1 || docker pull "$APTAMER_RUNNER_IMAGE"
+python tools/aptamer_pkg/aptamer/predict_structures.py --help
 capr --help
 RNAfold --version
 locarna --version

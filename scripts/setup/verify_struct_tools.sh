@@ -4,23 +4,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-find_raptranker() {
-  if [[ -n "${RAPTRANKER_BIN:-}" ]] && [[ -x "${RAPTRANKER_BIN}" ]]; then
-    echo "${RAPTRANKER_BIN}"
-    return 0
-  fi
-  if command -v raptranker >/dev/null 2>&1; then
-    command -v raptranker
-    return 0
-  fi
-  local fallback="${REPO_ROOT}/external/RaptRanker/bin/RaptRanker"
-  if [[ -x "${fallback}" ]]; then
-    echo "${fallback}"
-    return 0
-  fi
-  return 1
-}
-
 stamp="$(date +%Y%m%dT%H%M%S)"
 log="artifacts/struct_cache/tool_checks/${stamp}_verify.log"
 mkdir -p "$(dirname "$log")"
@@ -33,18 +16,6 @@ missing=0
 echo "== TOOLCHAIN VERIFY ($stamp) =="
 echo "PREFIX=${PREFIX:-unset}"
 
-if raptranker_path="$(find_raptranker)"; then
-  raptranker_path="$(realpath "$raptranker_path")"
-  echo "RaptRanker:"
-  echo "  path: ${raptranker_path}"
-  echo "  sha256: $(sha256sum "$raptranker_path" | cut -d' ' -f1)"
-  echo "  size_bytes: $(wc -c < "$raptranker_path")"
-  echo "  mtime: $(date -r "$raptranker_path" '+%Y-%m-%dT%H:%M:%S%z')"
-else
-  echo "RaptRanker: NOT FOUND (required)"
-  missing=1
-fi
-
 if command -v mafft >/dev/null 2>&1; then
   mafft_path="$(command -v mafft)"
   echo "MAFFT:"
@@ -54,6 +25,31 @@ else
   echo "MAFFT: NOT FOUND (required)"
   missing=1
 fi
+
+case "${APTAMER_RUNNER_MODE:-}" in
+  docker)
+    image="${APTAMER_RUNNER_IMAGE:-ghcr.io/ui-icts/thiel-aptamer:latest}"
+    if docker image inspect "$image" >/dev/null 2>&1; then
+      echo "AptamerRunner (docker): ${image} present"
+    else
+      echo "AptamerRunner (docker): ${image} missing (required)"
+      missing=1
+    fi
+    ;;
+  binary)
+    if [[ -n "${APTAMER_RUNNER_BIN:-}" ]] && [[ -x "${APTAMER_RUNNER_BIN}" ]]; then
+      echo "AptamerRunner (binary): ${APTAMER_RUNNER_BIN}"
+      echo "  sha256: $(sha256sum "$APTAMER_RUNNER_BIN" | cut -d' ' -f1)"
+    else
+      echo "AptamerRunner (binary): path not set or not executable (required)"
+      missing=1
+    fi
+    ;;
+  *)
+    echo "AptamerRunner: mode not configured (set APTAMER_RUNNER_MODE=docker|binary)"
+    missing=1
+    ;;
+esac
 
 if command -v locarna >/dev/null 2>&1; then
   echo "LocARNA: $(locarna --version)"
@@ -65,6 +61,12 @@ if command -v mlocarna >/dev/null 2>&1; then
   echo "MLocARNA path: $(command -v mlocarna)"
 else
   echo "MLocARNA: not found (optional)"
+fi
+
+if [[ -n "${RAPTRANKER_BIN:-}" ]] || command -v raptranker >/dev/null 2>&1 || [[ -x "${REPO_ROOT}/external/RaptRanker/bin/RaptRanker" ]]; then
+  echo "RaptRanker: AVAILABLE (legacy/optional)"
+else
+  echo "RaptRanker: not found (optional)"
 fi
 
 if [[ "$missing" -ne 0 ]]; then
