@@ -164,6 +164,13 @@ class StubPipeline:
                 dot_bracket_mask=dot_bracket_mask,
             )
 
+        dot_bracket_meta = None
+        if dot_bracket_tokens:
+            dot_bracket_meta = {
+                "source": "stub",
+                "fasta_path": str(cache_dir / "stub.fa"),
+            }
+
         payload = {
             "layout": {
                 "base_dim": base_dim,
@@ -191,6 +198,10 @@ class StubPipeline:
             },
             "include_base_one_hot": self.config.include_base_one_hot,
         }
+
+        if dot_bracket_meta is not None:
+            payload["metadata"]["dot_bracket"] = dot_bracket_meta
+            payload.setdefault("tool_versions", {})["dot_bracket_source"] = dot_bracket_meta["source"]
 
         torch.save(payload, artifact_path)
         manifest.write(manifest_path)

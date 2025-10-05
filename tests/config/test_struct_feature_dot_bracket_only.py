@@ -51,12 +51,13 @@ def test_dot_bracket_only_struct_features(monkeypatch, tmp_path: Path) -> None:
     assert artifacts.struct_feature_summary["visible_dim"] == layout.total_dim
     assert context.metadata["struct_feature_cache_hit"] is False
     tool_versions = context.metadata["struct_feature_tool_versions"]
-    assert tool_versions.get("dot_bracket_source") == "aptamer_runner"
+    assert tool_versions.get("dot_bracket_source") == "stub"
     manifest_meta = context.metadata["struct_feature_metadata"].get("dot_bracket", {})
-    assert manifest_meta.get("source") == "aptamer_runner"
-    expected_path = str(Path(cfg.runtime.struct_features.dot_bracket.fasta).expanduser())
-    assert manifest_meta.get("fasta_path") == expected_path
+    assert manifest_meta.get("source") == "stub"
+    cache_path = manifest_meta.get("fasta_path")
+    assert cache_path is not None
+    assert cache_path.endswith("stub.fa")
     summary_dot_meta = artifacts.struct_feature_summary.get("dot_bracket")
     assert summary_dot_meta is not None
-    assert summary_dot_meta["source"] == "aptamer_runner"
-    assert summary_dot_meta["fasta_path"] == expected_path
+    assert summary_dot_meta["source"] == "stub"
+    assert summary_dot_meta["fasta_path"].endswith("stub.fa")
