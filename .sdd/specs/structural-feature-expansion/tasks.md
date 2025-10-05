@@ -35,7 +35,7 @@
 
 ## フェーズE: 比較・ドキュメント更新
 - [ ] `docs/development_plan.md` のマイルストーンを「AptamerRunner → ヘッドレスクラスタリング → RBM」の流れに更新。
-- [ ] `docs/structural_toolchain_installation.md` に AptamerRunner / Docker / Python ツール群の導入手順を記載し、旧 RaptRanker-only 記述を整理。
+- [x] `docs/structural_toolchain_installation.md` に AptamerRunner / Docker / Python ツール群の導入手順を記載し、旧 RaptRanker-only 記述を整理。
 - [ ] `clustering_summary.json` のスキーマを更新（アルゴリズム、閾値、クラスタ統計、RBM テスト結果）し、差分テストを `tests/docs/test_performance_notes.py` に追加。
 - [ ] 既存コード・設定・ドキュメントから RaptRanker 固有フローへの依存や記述を廃止し、AptamerRunner ベースを標準に統一。
 
@@ -61,6 +61,7 @@
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 
 ### 進捗ログ
+- 2025-10-05T10:19:29+00:00 `docs/structural_toolchain_installation.md` を AptamerRunner/Docker フロー中心に更新し、RaptRanker 依存を撤去。必須ツールは AptamerRunner + MAFFT、任意ツールは LocARNA/ViennaRNA として整理。
 - 2025-10-05T10:17:16+00:00 `docs/development_plan.md` の Phase ステータス表と Current Focus を更新し、構造特徴拡張 (AptamerRunner → ヘッドレスクラスタリング → RBM) の進捗と今後の Phase E/F 作業を反映。
 - 2025-10-05T10:16:25+00:00 sequence-cluster map generation planning noted (no implementation changes this iteration).
 - 2025-10-05T10:12:10+00:00 `scripts/analysis/compare_cluster_sampling.py` を新設し、クラスタメタデータとシーケンス→クラスタ対応から KL divergence・L1 距離・Top-N オーバーラップを算出する分析 CLI を追加。`tests/scripts/test_compare_cluster_sampling.py` で直接関数と CLI を検証し、`pytest tests/scripts/test_compare_cluster_sampling.py -q` がグリーンで完了。
