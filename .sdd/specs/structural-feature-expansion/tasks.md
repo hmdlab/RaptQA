@@ -29,7 +29,7 @@
 
 ## フェーズD: RBM 学習・サンプリング統合
 - [x] TemperatureDependentRBM 用設定をアップデートし、AptamerRunner クラスタ ID + MSA 特徴を読み込む学習パイプラインを `config/reference/rapt3_struct_clusters.toml` として整備。
-- [ ] `tests/training/test_temperature_struct_cluster_pipeline.py` を追加し、学習→評価→サンプリングの最小ケースを通す。生成結果を `artifacts/struct_cache/rapt3/samples/20251004/` へ保存。
+- [x] `tests/training/test_temperature_struct_cluster_pipeline.py` を追加し、学習→評価→サンプリングの最小ケースを通す。生成結果を `artifacts/struct_cache/rapt3/samples/20251004/` へ保存。
 - [ ] SingleBetaRBM でも同じクラスタ特徴を利用するスモークテスト (`tests/training/test_singlebeta_struct_cluster_smoke.py`) を実装。
 - [ ] サンプリング結果と元クラスタの分布を比較する分析スクリプト `scripts/analysis/compare_cluster_sampling.py` を追加し、KL divergence・top-n overlap を記録。
 
@@ -60,7 +60,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 
--### 進捗ログ
+### 進捗ログ
+- 2025-10-05T10:03:43+00:00 `tests/training/test_temperature_struct_cluster_pipeline.py` を新設し、Stub Pipeline/Mock Dataset で TemperatureDependentRBM 向け構造クラスタ構成の学習→評価→サンプリングを擬似実行する回帰テストを追加。Evaluation/SamplingEngine をモンキーパッチして構造トグルと成果物出力を検証し、`pytest tests/training/test_temperature_struct_cluster_pipeline.py -q` がグリーンで完了。
 - 2025-10-05T09:38+00:00 `config/reference/rapt3_struct_clusters.toml` を追加し、構造クラスタ manifest (`./artifacts/struct_cache/rapt3/cluster_manifests/rapt3_struct_clusters_manifest.json`) を参照する TemperatureDependentRBM 設定を整備。`generate_cluster_manifest.py`／`generate_msa_manifest.py`／`build_msa_from_relation.py` に `--[no-]include-base-one-hot` を導入し、manifest に base one-hot フラグと alignment root を記録。`tests/scripts/test_generate_msa_manifest.py`・`tests/scripts/test_generate_cluster_manifest.py`・`tests/scripts/test_build_msa_from_relation.py`・`tests/config/test_struct_feature_sequence_only.py`・`tests/training/test_struct_feature_rapt3_config.py` を更新し、`pytest tests/scripts/test_generate_msa_manifest.py tests/scripts/test_generate_cluster_manifest.py tests/scripts/test_build_msa_from_relation.py tests/config/test_struct_feature_sequence_only.py tests/training/test_struct_feature_rapt3_config.py -q` がグリーンで完了。
 - 2025-10-05T09:35+00:00 `scripts/preprocess/generate_cluster_manifest.py` を追加し、MAFFT 出力と relation JSON を統合した manifest 生成を自動化。`generate_msa_manifest.py` に `--include-base-one-hot` を追加し、manifest に base one-hot 可否を記録。`tests/scripts/test_generate_cluster_manifest.py`・`tests/scripts/test_generate_msa_manifest.py`・`tests/config/test_struct_feature_sequence_only.py` を更新し、`pytest tests/scripts/test_generate_msa_manifest.py tests/scripts/test_generate_cluster_manifest.py tests/scripts/test_build_msa_from_relation.py tests/config/test_struct_feature_sequence_only.py -q` がグリーンで完了。
 - 2025-10-05T09:21+00:00 `scripts/preprocess/build_msa_from_relation.py` を実装し、代表リレーション JSON からクラスタ FASTA を再生成後に `run_mafft_on_clusters` (`--mafft-args=--xinsi`) を呼び出すパイプラインを整備。スタブ MAFFT を用いた回帰テスト `tests/scripts/test_build_msa_from_relation.py` を追加し、`pytest tests/scripts/test_build_mafft_tree_workflow.py tests/scripts/test_run_aptamer_on_representatives.py tests/scripts/test_build_msa_from_relation.py -q` がグリーンで完了。
