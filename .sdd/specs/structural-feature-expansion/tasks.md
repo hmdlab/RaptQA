@@ -34,9 +34,9 @@
 - [x] サンプリング結果と元クラスタの分布を比較する分析スクリプト `scripts/analysis/compare_cluster_sampling.py` を追加し、KL divergence・top-n overlap を記録。
 
 ## フェーズE: 比較・ドキュメント更新
-- [ ] `docs/development_plan.md` のマイルストーンを「AptamerRunner → ヘッドレスクラスタリング → RBM」の流れに更新。
+- [x] `docs/development_plan.md` のマイルストーンを「AptamerRunner → ヘッドレスクラスタリング → RBM」の流れに更新。
 - [x] `docs/structural_toolchain_installation.md` に AptamerRunner / Docker / Python ツール群の導入手順を記載し、旧 RaptRanker-only 記述を整理。
-- [ ] `clustering_summary.json` のスキーマを更新（アルゴリズム、閾値、クラスタ統計、RBM テスト結果）し、差分テストを `tests/docs/test_performance_notes.py` に追加。
+- [x] `clustering_summary.json` のスキーマを更新（アルゴリズム、閾値、クラスタ統計、RBM テスト結果）し、差分テストを `tests/docs/test_performance_notes.py` に追加。
 - [ ] 既存コード・設定・ドキュメントから RaptRanker 固有フローへの依存や記述を廃止し、AptamerRunner ベースを標準に統一。
 
 ## フォローアップ（end-to-end 完了後）
@@ -61,6 +61,7 @@
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 
 ### 進捗ログ
+- 2025-10-05T10:26:08+00:00 `artifacts/raptr3/benchmarks/clustering_summary.json` を再構成し、AptamerRunner グラフスイープ統計・Louvain モジュラリティ・RBM サービス回帰テスト結果を統合。`tests/docs/test_clustering_summary.py` を追加して新スキーマを検証し、`pytest tests/docs/test_clustering_summary.py tests/docs/test_performance_notes.py -q` がグリーンで完了。
 - 2025-10-05T10:19:29+00:00 `docs/structural_toolchain_installation.md` を AptamerRunner/Docker フロー中心に更新し、RaptRanker 依存を撤去。必須ツールは AptamerRunner + MAFFT、任意ツールは LocARNA/ViennaRNA として整理。
 - 2025-10-05T10:17:16+00:00 `docs/development_plan.md` の Phase ステータス表と Current Focus を更新し、構造特徴拡張 (AptamerRunner → ヘッドレスクラスタリング → RBM) の進捗と今後の Phase E/F 作業を反映。
 - 2025-10-05T10:16:25+00:00 sequence-cluster map generation planning noted (no implementation changes this iteration).

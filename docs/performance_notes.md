@@ -46,7 +46,16 @@
 
 ## クラスタリングツール比較ログ (2025-10-04)
 
-- `artifacts/raptr3/benchmarks/clustering_summary.json` に AptaSuite-AptaCluster, AptamerRunner, FASTAptamer の計測まとめを収録。各エントリは共通スキーマ（tool/mode/dataset/sequences/runtime_seconds/command など）で整理している。
+- `artifacts/raptr3/benchmarks/clustering_summary.json` は `entries` 配列に
+  アルゴリズム別のメタデータを保持する。主要フィールドは下記の通り:
+  - `algorithm`: `aptamer_runner` / `fastaptamer` / `rbm` など。
+  - `stage`: 実行フェーズ。例: `create_graph_sweep`, `legacy_chroot_runs`,
+    `struct_cluster_checks`。
+  - `parameters`: ハイパーパラメータや sweep 条件。
+  - `metrics`: ノード/エッジ数、runtime、モジュラリティ、ARI/AMI の統計。
+  - `configurations`: 個別条件ごとの詳細メトリクス。
+  - `tests` (rbm only): TemperatureDependent/SingleBeta の回帰テスト結果。
+  - `artifacts`: 参照すべき summary JSON やクラスタ TSV のパス。
 - 元データは同ディレクトリ内の個別 JSON や `tmp/clustering_bench/fastaptamer_clusters.tsv` に残している。追加ツールを試した際は同じフォーマットで追記すること。
 - 2025-10-04: AptamerRunner docker (`predict-structures` 2.55s, `create-graph` 229.94s) を RAPT3 subset 2000 配列で再計測。`tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000` に構造 FASTA と XGMML (2000 nodes / 3 edges) を保存し、ログは `artifacts/raptr3/benchmarks/20251004/aptamer_runner_{predict,create_graph}.log` に残した。
 - 2025-10-04: `create-graph` を `-t both -e 6 -d 20` で再実行し、576,342 本のエッジを持つグラフを生成。`python -m community` (Louvain) でクラスタリングすると 4 クラスター（最大 623 配列）が得られた。割り当ては `artifacts/raptr3/benchmarks/20251004/aptamer_runner_clusters_louvain.tsv`、概要は `aptamer_runner_clusters_louvain.json` に保存。
