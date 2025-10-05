@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+from selex_rbm.config import TrainingConfig
+from selex_rbm.preprocess.struct_features.command_runner import StructFeatureCommandRunner
+from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
+from selex_rbm.training.services.dataset import DatasetService
+
+
+@dataclass
+class _DatasetStub:
+    sequences: dict[int, str]
+
+    def __post_init__(self) -> None:
+        self.num_seqs = len(self.sequences)
+        self.sequence_length = len(next(iter(self.sequences.values()))) if self.sequences else 0
+
+    def id_to_sequence(self, seq_id: int) -> str:
+        return self.sequences[int(seq_id)]
+
+    def __len__(self) -> int:
+        return self.num_seqs
+
+    def get_mode_length(self) -> int:
+        return self.sequence_length
+
+
+def _write_fasta(path: Path, entries: dict[str, tuple[str, str]]) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        for header, (sequence, structure) in entries.items():
+            handle.write(f">{header}\n{sequence}\n{structure}\n")
+
+
+def _make_struct_context(tmp_path: Path, sequence_length: int) -> StructFeatureBuildContext:
+    cfg = TrainingConfig().runtime.struct_features
+    cfg.enabled = ["dot_bracket"]
+    return StructFeatureBuildContext(
+        config=cfg,
+        command_runner=StructFeatureCommandRunner(),
+        cache_root=tmp_path,
+        tool_versions={},
+        sequence_length=sequence_length,
+        num_sequences=2,
+    )
+
+
+def test_load_dot_bracket_mapping_normalises_thymine(tmp_path: Path) -> None:
+    dataset = _DatasetStub({0: "GACT", 1: "TTGC"})
+    fasta_path = tmp_path / "structures.fa"
+    _write_fasta(
+        fasta_path,
+        {
+            "seq0": ("GACU", "(() )".replace(" ", "")),
+            "seq1": ("UUGC", "..()"),
+        },
+    )
+
+    cfg = TrainingConfig()
+    cfg.runtime.struct_features.enabled = ["dot_bracket"]
+    cfg.runtime.struct_features.dot_bracket.fasta = str(fasta_path)
+    cfg.runtime.struct_features.dot_bracket.alphabet = [".", "(", ")", "?"]
+
+    service = DatasetService(cfg)
+
+    mapping, alphabet = service._load_dot_bracket_mapping(dataset, cfg.runtime.struct_features)
+
+    assert mapping == {0: "(() )".replace(" ", ""), 1: "..()"}
+    assert alphabet.tokens == [".", "(", ")", "?"]
+
+
+def test_load_dot_bracket_mapping_raises_for_missing_sequence(tmp_path: Path) -> None:
+    dataset = _DatasetStub({0: "AAAA"})
+    fasta_path = tmp_path / "structures.fa"
+    _write_fasta(
+        fasta_path,
+        {
+            "seq0": ("GACU", "(())"),
+            "seq1": ("UUGC", "..()"),
+        },
+    )
+
+    cfg = TrainingConfig()
+    cfg.runtime.struct_features.enabled = ["dot_bracket"]
+    cfg.runtime.struct_features.dot_bracket.fasta = str(fasta_path)
+
+    service = DatasetService(cfg)
+
+    with pytest.raises(KeyError):
+        service._load_dot_bracket_mapping(dataset, cfg.runtime.struct_features)
+
+
+def test_default_builders_include_dot_bracket(tmp_path: Path) -> None:
+    dataset = _DatasetStub({0: "GACT", 1: "TTGC"})
+    fasta_path = tmp_path / "structures.fa"
+    _write_fasta(
+        fasta_path,
+        {
+            "seq0": ("GACU", "(())"),
+            "seq1": ("UUGC", "..()"),
+        },
+    )
+
+    cfg = TrainingConfig()
+    cfg.runtime.struct_features.enabled = ["dot_bracket"]
+    cfg.runtime.struct_features.dot_bracket.fasta = str(fasta_path)
+
+    service = DatasetService(cfg)
+    builders = service._default_struct_feature_builders(dataset, cfg.runtime.struct_features, cache_root=tmp_path)
+
+    assert "dot_bracket" in builders
+    context = _make_struct_context(tmp_path, sequence_length=4)
+    records = builders["dot_bracket"].build([0], context=context)
+    assert 0 in records
+    assert records[0].dot_bracket is not None
+    assert records[0].dot_bracket_mask is not None

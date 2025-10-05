@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set
 
@@ -14,16 +15,22 @@ from selex_rbm.config import TrainingConfig
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data import shared as shared_utils
 from selex_rbm.data.shared import SplitLoadResult
-from selex_rbm.data.struct_features import StructFeatureLayout, StructuralFeatureStore
+from selex_rbm.data.struct_features import FeatureRecord, StructFeatureLayout, StructuralFeatureStore
 from selex_rbm.data.augmented_dataset import FeatureAwareDataset
 from selex_rbm.logging.struct_features import StructFeatureLogger
 from selex_rbm.preprocess.struct_features import (
     CompositionSequenceBuilder,
     FeatureCache,
+    SequenceAttributeBuilder,
     ExternalPerBaseBuilder,
     LocarnaMsaBuilder,
     StructFeaturePipeline,
 )
+from selex_rbm.preprocess.struct_features.dot_bracket import (
+    DotBracketAlphabet,
+    DotBracketFeatureBuilder,
+)
+from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
 from selex_rbm.training.services.context import TrainingServicesContext
 
 
@@ -46,6 +53,60 @@ class DatasetArtifacts:
     feature_layout: Optional[StructFeatureLayout] = None
     struct_feature_summary: Optional[Dict[str, object]] = None
     struct_features: Optional[StructuralFeatureStore] = None
+    struct_feature_metadata: Optional[Dict[str, object]] = None
+
+
+class _CombinedSequenceBuilder:
+    """Compose composition-based and metadata-based sequence features."""
+
+    def __init__(
+        self,
+        dataset: RnaSeqBetaDataset,
+        metadata: Dict[int, Dict[str, object]],
+        optional_metrics: Sequence[str],
+    ) -> None:
+        self._composition = CompositionSequenceBuilder(dataset)
+        required_metrics = ["cluster_id"]
+        self._attributes = SequenceAttributeBuilder(
+            metadata=metadata,
+            required_metrics=required_metrics,
+            optional_metrics=optional_metrics,
+        )
+
+    def build(
+        self,
+        seq_ids: Sequence[int],
+        *,
+        context: StructFeatureBuildContext | None = None,
+    ) -> Dict[int, FeatureRecord]:
+        composition = self._composition.build(seq_ids, context=context)
+        attributes = self._attributes.build(seq_ids, context=context)
+        results: Dict[int, FeatureRecord] = {}
+
+        comp_dim: int = 0
+        for seq_id in seq_ids:
+            seq_id_int = int(seq_id)
+            comp_record = composition.get(seq_id_int)
+            attr_record = attributes.get(seq_id_int)
+            parts = []
+            if comp_record and comp_record.sequence_attrs is not None:
+                parts.append(comp_record.sequence_attrs)
+                if comp_dim == 0:
+                    comp_dim = int(comp_record.sequence_attrs.numel())
+            if attr_record and attr_record.sequence_attrs is not None:
+                parts.append(attr_record.sequence_attrs)
+            if not parts:
+                continue
+            vector = torch.cat(parts) if len(parts) > 1 else parts[0]
+            results[seq_id_int] = FeatureRecord(sequence_attrs=vector)
+
+        if context is not None:
+            meta = context.metadata.setdefault("sequence_attrs", {})
+            meta.setdefault("composition_dim", comp_dim)
+            meta.setdefault("cluster_dim", self._attributes.cluster_dim)
+            meta.setdefault("numeric_dim", self._attributes.total_numeric_dim)
+
+        return results
 
 
 class DatasetService:
@@ -94,7 +155,7 @@ class DatasetService:
         train_sequences = _indices_to_sequences(train_indices)
         test_sequences = _indices_to_sequences(test_indices)
 
-        struct_store = self._load_struct_features(context, dataset)
+        struct_store, struct_metadata = self._load_struct_features(context, dataset)
         feature_layout: Optional[StructFeatureLayout] = None
         struct_summary: Optional[Dict[str, object]] = None
 
@@ -104,6 +165,12 @@ class DatasetService:
             visible_dim = feature_layout.total_dim
             enabled_blocks = feature_layout.enabled_blocks
             cache_hit = bool(context.metadata.get("struct_feature_cache_hit")) if context.metadata else False
+            include_base_flag = bool(
+                (struct_metadata or {}).get(
+                    "include_base_one_hot",
+                    getattr(self.config.runtime.struct_features, "include_base_one_hot", True),
+                )
+            )
             struct_summary = {
                 "enabled_blocks": enabled_blocks,
                 "sequence_length": feature_layout.sequence_length,
@@ -111,9 +178,12 @@ class DatasetService:
                 "msa_tokens": feature_layout.msa_tokens,
                 "visible_dim": visible_dim,
                 "cache_hit": cache_hit,
+                "include_base_one_hot": include_base_flag,
                 "parallel_backend": self.config.runtime.struct_features.parallel.backend,
                 "parallel_workers": self.config.runtime.struct_features.parallel.max_workers,
             }
+            if struct_metadata and struct_metadata.get("sequence_attrs"):
+                struct_summary["sequence_attrs"] = struct_metadata["sequence_attrs"]
             payload_consensus = (context.metadata.get("struct_feature_consensus") if context.metadata else None)
             if payload_consensus:
                 struct_summary["consensus"] = payload_consensus
@@ -131,6 +201,7 @@ class DatasetService:
                         "input_files": context.metadata.get("struct_feature_input_files")
                         if context.metadata
                         else None,
+                        "include_base_one_hot": include_base_flag,
                     },
                 )
                 struct_summary = logger.log(feature_layout, visible_dim=visible_dim, cache_hit=cache_hit)
@@ -156,6 +227,7 @@ class DatasetService:
             feature_layout=feature_layout,
             struct_feature_summary=struct_summary,
             struct_features=struct_store,
+            struct_feature_metadata=(struct_metadata or {}) if struct_store is not None else None,
         )
 
     def _load_dataset(self, data_dir: str) -> RnaSeqBetaDataset:
@@ -168,10 +240,11 @@ class DatasetService:
     ) -> Optional[StructuralFeatureStore]:
         struct_cfg = getattr(self.config.runtime, "struct_features", None)
         if struct_cfg is None or not struct_cfg.enabled:
-            return None
+            return None, None
 
         sequence_length = dataset.get_mode_length()
-        base_dim = sequence_length * 4
+        include_base = getattr(struct_cfg, "include_base_one_hot", True)
+        base_dim = sequence_length * 4 if include_base else 0
         seq_ids = list(range(getattr(dataset, "num_seqs", len(dataset))))
         tool_versions = dict((context.metadata or {}).get("struct_feature_tool_versions", {}))
         input_files: Optional[List[str]] = None
@@ -218,7 +291,19 @@ class DatasetService:
         payload_tool_versions = payload.get("tool_versions", tool_versions)
         payload_base_dim = int(payload.get("base_dim", base_dim))
         payload_seq_len = int(payload.get("sequence_length", sequence_length))
+        payload_include_base = bool(payload.get("include_base_one_hot", include_base))
         payload_consensus = payload.get("consensus")
+        payload_metadata = payload.get("metadata")
+        if payload_metadata is None:
+            payload_metadata = {}
+        else:
+            payload_metadata = dict(payload_metadata)
+        seq_meta = payload_metadata.setdefault("sequence_attrs", {})
+        seq_meta.setdefault("composition_dim", 0)
+        seq_meta.setdefault("cluster_dim", 0)
+        seq_meta.setdefault("numeric_dim", 0)
+        payload_metadata["include_base_one_hot"] = payload_include_base
+
 
         struct_store = StructuralFeatureStore.from_records(
             base_dim=payload_base_dim,
@@ -232,10 +317,116 @@ class DatasetService:
             context.metadata["struct_feature_tool_versions"] = dict(payload_tool_versions)
             context.metadata.setdefault("struct_feature_input_files", input_files or [])
             context.metadata.setdefault("struct_feature_enabled", list(struct_cfg.enabled))
+            context.metadata["struct_feature_include_base"] = payload_include_base
             if payload_consensus:
                 context.metadata["struct_feature_consensus"] = payload_consensus
+            if payload_metadata:
+                context.metadata["struct_feature_metadata"] = payload_metadata
 
-        return struct_store
+        return struct_store, payload_metadata
+
+    def _load_sequence_metadata(
+        self,
+        dataset: RnaSeqBetaDataset,
+        struct_cfg,
+        cache_root: Path,
+    ) -> Dict[int, Dict[str, object]]:
+        num_seqs = getattr(dataset, "num_seqs", len(dataset))
+        metadata: Dict[int, Dict[str, object]] = {
+            seq_id: {"cluster_id": "unknown"} for seq_id in range(num_seqs)
+        }
+
+        manifest_path = getattr(struct_cfg.msa_tools, "manifest", None)
+        if manifest_path:
+            path = Path(manifest_path).expanduser()
+            if not path.exists():
+                path = (cache_root / manifest_path).expanduser()
+            if path.exists():
+                try:
+                    payload = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    payload = {}
+                for cluster in payload.get("clusters", []):
+                    cluster_id = str(cluster.get("cluster_id", "unknown"))
+                    for seq_idx in cluster.get("seq_ids", []) or []:
+                        try:
+                            seq_id = int(seq_idx)
+                        except (TypeError, ValueError):
+                            continue
+                        if 0 <= seq_id < num_seqs:
+                            metadata.setdefault(seq_id, {"cluster_id": "unknown"})["cluster_id"] = cluster_id
+        optional_keys = [key for key in struct_cfg.optional_metrics if key != "cluster_id"]
+        if optional_keys:
+            for record in metadata.values():
+                for key in optional_keys:
+                    record.setdefault(key, 0.0)
+        return metadata
+
+    def _load_dot_bracket_mapping(
+        self,
+        dataset: RnaSeqBetaDataset,
+        struct_cfg,
+    ) -> Tuple[Dict[int, str], DotBracketAlphabet]:
+        cfg = struct_cfg.dot_bracket
+        if not cfg.fasta:
+            raise ValueError("Dot-bracket fasta must be provided when dot_bracket block is enabled")
+        fasta_path = Path(cfg.fasta).expanduser()
+        if not fasta_path.is_file():
+            raise ValueError(f"Dot-bracket fasta {fasta_path} is not a file")
+
+        seq_to_structure: Dict[str, str] = {}
+        alphabet_chars: set[str] = set()
+        with fasta_path.open("r", encoding="utf-8") as handle:
+            sequence: Optional[str] = None
+            structure: Optional[str] = None
+            for raw_line in handle:
+                line = raw_line.strip()
+                if not line:
+                    continue
+                if line.startswith(">"):
+                    if sequence is not None and structure is not None:
+                        seq_to_structure[sequence] = structure
+                        alphabet_chars.update(structure)
+                    sequence = None
+                    structure = None
+                    continue
+                if sequence is None:
+                    sequence = line.upper().replace("T", "U")
+                elif structure is None:
+                    structure = line.strip()
+                if sequence is not None and structure is not None:
+                    seq_to_structure[sequence] = structure
+                    alphabet_chars.update(structure)
+                    sequence = None
+                    structure = None
+            if sequence is not None and structure is not None:
+                seq_to_structure[sequence] = structure
+                alphabet_chars.update(structure)
+
+        if not seq_to_structure:
+            raise ValueError("Dot-bracket fasta did not yield any structures")
+
+        mapping: Dict[int, str] = {}
+        num_sequences = getattr(dataset, "num_seqs", len(dataset))
+        for seq_id in range(num_sequences):
+            seq_raw = dataset.id_to_sequence(seq_id)
+            seq_norm = str(seq_raw).strip().upper().replace("T", "U")
+            structure = seq_to_structure.get(seq_norm)
+            if structure is None:
+                raise KeyError(f"Dot-bracket structure missing for sequence {seq_raw}")
+            mapping[seq_id] = structure
+
+        if cfg.alphabet:
+            tokens: List[str] = []
+            seen: set[str] = set()
+            for token in cfg.alphabet:
+                if token not in seen:
+                    seen.add(token)
+                    tokens.append(token)
+            alphabet = DotBracketAlphabet(tokens=tokens)
+        else:
+            alphabet = DotBracketAlphabet(tokens=sorted(alphabet_chars))
+        return mapping, alphabet
 
     def _default_struct_feature_builders(
         self,
@@ -249,9 +440,9 @@ class DatasetService:
         builders: Dict[str, Any] = {}
 
         if "sequence" in canonical:
-            seq_builder = CompositionSequenceBuilder(dataset)
+            metadata = self._load_sequence_metadata(dataset, struct_cfg, cache_root)
+            seq_builder = _CombinedSequenceBuilder(dataset, metadata, struct_cfg.optional_metrics)
             builders["sequence"] = seq_builder
-            builders["sequence_attributes"] = seq_builder
 
         if "per_base" in canonical:
             per_tools = struct_cfg.per_base_tools
@@ -294,6 +485,14 @@ class DatasetService:
                 manifest_path=manifest_path,
             )
             builders["msa"] = msa_builder
+
+        if "dot_bracket" in canonical:
+            mapping, alphabet = self._load_dot_bracket_mapping(dataset, struct_cfg)
+            builders["dot_bracket"] = DotBracketFeatureBuilder(
+                sequence_length=dataset.get_mode_length(),
+                seq_to_structure=mapping,
+                alphabet=alphabet,
+            )
 
         return builders
 logger = logging.getLogger(__name__)

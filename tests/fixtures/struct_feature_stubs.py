@@ -37,7 +37,8 @@ def expected_visible_dim(
     sequence_attr = 2 if "sequence" in canon else 0
     per_base = BASE_SEQUENCE_LENGTH * 4 if "per_base" in canon else 0
     msa = BASE_SEQUENCE_LENGTH * 3 if "msa" in canon else 0
-    return base_dim + sequence_attr + per_base + msa
+    dot_bracket = BASE_SEQUENCE_LENGTH * 3 if "dot_bracket" in canon else 0
+    return base_dim + sequence_attr + per_base + msa + dot_bracket
 
 
 class MockDataset:
@@ -99,11 +100,17 @@ class StubPipeline:
         input_files: Sequence[str] | None = None,
     ) -> StructPipelineResult:
         canon = canonical_enabled(self.config.enabled)
-        enabled_blocks = [block for block in ["sequence", "per_base", "msa"] if block in canon]
+        enabled_blocks = [
+            block
+            for block in ["sequence", "per_base", "msa", "dot_bracket"]
+            if block in canon
+        ]
 
         sequence_attr_dim = 2 if "sequence" in canon else 0
         per_base_states = 4 if "per_base" in canon else 0
         msa_tokens = 3 if "msa" in canon else 0
+        dot_bracket_tokens = 3 if "dot_bracket" in canon else 0
+        mask_channels = int(per_base_states > 0) + int(msa_tokens > 0) + int(dot_bracket_tokens > 0)
 
         manifest = CacheManifest.build(
             toggles=list(self.config.enabled),
@@ -137,12 +144,24 @@ class StubPipeline:
                 else None
             )
             msa_mask = torch.zeros(sequence_length, dtype=torch.float32) if msa_tensor is not None else None
+            dot_bracket_tensor = (
+                torch.full((sequence_length, dot_bracket_tokens), 0.75, dtype=torch.float32)
+                if dot_bracket_tokens
+                else None
+            )
+            dot_bracket_mask = (
+                torch.zeros(sequence_length, dtype=torch.float32)
+                if dot_bracket_tensor is not None
+                else None
+            )
             records[int(seq_id)] = FeatureRecord(
                 sequence_attrs=sequence_attrs,
                 per_base=per_base_tensor,
                 per_base_mask=per_base_mask,
                 msa=msa_tensor,
                 msa_mask=msa_mask,
+                dot_bracket=dot_bracket_tensor,
+                dot_bracket_mask=dot_bracket_mask,
             )
 
         payload = {
@@ -152,7 +171,8 @@ class StubPipeline:
                 "sequence_attr_dim": sequence_attr_dim,
                 "per_base_states": per_base_states,
                 "msa_tokens": msa_tokens,
-                "mask_channels": 0,
+                "dot_bracket_tokens": dot_bracket_tokens,
+                "mask_channels": mask_channels,
                 "enabled_blocks": enabled_blocks,
             },
             "records": records,
