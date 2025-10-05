@@ -106,3 +106,11 @@ def test_rapt3_temperature_dependent_manifest_path() -> None:
     manifest = cfg.runtime.struct_features.msa_tools.manifest
     assert manifest is not None
     assert manifest.endswith("mafft_ginsi_full_manifest.json")
+
+
+def test_rapt3_struct_clusters_config_flags() -> None:
+    cfg = load_training_config("config/reference/rapt3_struct_clusters.toml")
+    struct_cfg = cfg.runtime.struct_features
+    assert struct_cfg.include_base_one_hot is False
+    assert struct_cfg.cache_root == "./artifacts/struct_cache/rapt3/struct_clusters/cache"
+    assert struct_cfg.msa_tools.manifest.endswith("rapt3_struct_clusters_manifest.json")
