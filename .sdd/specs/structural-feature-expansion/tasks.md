@@ -23,7 +23,7 @@
 ## フェーズC: クラスタ別 MSA と特徴量整備
 - [x] MAFFT `--6merpair (--memsavetree)` で RAPT3 全量のガイドツリーを生成し、`scripts/cluster/mafft_tree_cluster.py` で K 分割（メドイド代表優先）するワークフローを確立。`--treeout` ログと代表 FASTA/TSV を `artifacts/raptr3/mafft_tree/` に保存。
 - [x] 代表 FASTA を入力とした AptamerRunner (`predict-structures` → `create-graph --spawn`) の実測を取得し、K ≈ 10k／25k で 1 時間以内に完走することを確認。クラスタ割当 TSV を元配列に戻すリレーションファイルを整備。
-- [ ] 元配列にクラスタ割当を再付与し、クラスタ単位で MAFFT `--xinsi` を実行するパイプラインを `scripts/preprocess/run_mafft_on_clusters.py` 周辺に組み込み、アラインメント／信頼度を `artifacts/struct_cache/rapt3/cluster_msa/<cluster>` に保存。
+- [x] 元配列にクラスタ割当を再付与し、クラスタ単位で MAFFT `--xinsi` を実行するパイプラインを `scripts/preprocess/run_mafft_on_clusters.py` 周辺に組み込み、アラインメント／信頼度を `artifacts/struct_cache/rapt3/cluster_msa/<cluster>` に保存。
 - [ ] MSA 生成結果を manifest（alignment_path、reliability_path、cluster_metadata）として正規化し、StructFeaturePipeline から参照できるよう `scripts/preprocess/generate_cluster_manifest.py` を整備。
 - [ ] フォールバックとして raw sequence one-hot を維持し、旗 `include_base_one_hot` に基づき visible 層へ最終入力を切り替えるテストを更新 (`tests/config/test_struct_feature_sequence_only.py` など)。
 
@@ -54,6 +54,7 @@
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 
 -### 進捗ログ
+- 2025-10-05T09:21+00:00 `scripts/preprocess/build_msa_from_relation.py` を実装し、代表リレーション JSON からクラスタ FASTA を再生成後に `run_mafft_on_clusters` (`--mafft-args=--xinsi`) を呼び出すパイプラインを整備。スタブ MAFFT を用いた回帰テスト `tests/scripts/test_build_msa_from_relation.py` を追加し、`pytest tests/scripts/test_build_mafft_tree_workflow.py tests/scripts/test_run_aptamer_on_representatives.py tests/scripts/test_build_msa_from_relation.py -q` がグリーンで完了。
 - 2025-10-05T09:16+00:00 `scripts/cluster/run_aptamer_on_representatives.py` を実装し、MAFFT 代表 FASTA から AptamerRunner `predict-structures` + `create-graph --spawn` を自動化。代表ノードと元配列を束ねる `representative_relation.{tsv,json}` を生成し、スタブ実行で回帰テスト `tests/scripts/test_run_aptamer_on_representatives.py` を追加。`pytest tests/scripts/test_build_mafft_tree_workflow.py tests/scripts/test_run_aptamer_on_representatives.py -q` がグリーンで完了。
 - 2025-10-05T16:25:00+00:00 `scripts/cluster/build_mafft_tree_workflow.py` を追加し、MAFFT (`--6merpair --memsavetree --treeout`) 実行から `mafft_tree_cluster.py` 呼び出しまでを自動化。スタブ MAFFT を用いた回帰テスト `tests/scripts/test_build_mafft_tree_workflow.py` を実装し、`pytest tests/scripts/test_build_mafft_tree_workflow.py -q` がグリーンで完了。ワークフロー要約 JSON を `workflow_summary.json` に保存する設計を確定。
 - 2025-10-05T08:05:00+00:00 MAFFT ガイドツリー → 代表抽出 → AptamerRunner → クラスタ別 MAFFT → RBM 入力という実装フローに整理。MMseqs2/Starcode 等で圧縮できなかったタスクを撤回し、MAFFT 由来代表列を中心に再設計する方向へ更新。
