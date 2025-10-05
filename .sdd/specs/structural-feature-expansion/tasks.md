@@ -72,6 +72,7 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ
+- 2025-10-05T16:18:20Z `PYTHONPATH=. python scripts/performance/run_struct_feature_experiment.py --config tmp/toy_struct_experiment_minimal.toml --modes dot=dot_bracket --output-root artifacts/struct_feature_experiments/toy_struct_concat` を実行し、dot-bracket モードのメタデータ（concat_base_one_hot=true）を `struct_feature_summary.md` と `struct_feature_experiments.json` に記録。LocARNA 未導入のため MSA モードは後日環境準備後に再試行する。
 - 2025-10-05T16:05:12Z dot-bracket 直接トークナイザを実装し、base one-hot と dot-bracket one-hot を連結する `concat_base_one_hot` フラグを追加。`DotBracketFeatureBuilder` / `RNAfoldDotBracketBuilder` を更新し、`tests/preprocess/test_dot_bracket_feature_builder.py` と `tests/training_services/test_dataset_dot_bracket.py` の新ケースをグリーン確認。
 - 2025-10-05T15:53:28Z Fujitsu DA4 パラメータを `top_k=10`, `num_solves=20`, `timeout_ms=10000` に引き上げて再サンプリング。`artifacts/struct_feature_experiments/rapt3_full/annealer_toy_tuned/` に 10 解 (例: AGGGUUAAUC, AUGGGGAAUG) を保存し、objective 範囲 [-0.5445, -0.4993] を確認。
 - 2025-10-05T15:57:45Z `PYTHONPATH=. pytest tests/test_qubo_engine_token_resolution.py tests/test_qubo_solver_backends.py -q` を再実行し、Fujitsu デコード拡張と追加ユニットテストがグリーンであることを再確認。
