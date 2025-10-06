@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Sequence
 
@@ -34,6 +35,8 @@ from selex_rbm.eval import EvalRunConfig
 from selex_rbm.eval import run_from_config as run_eval_from_config
 from selex_rbm.qubo import QuboRunConfig
 from selex_rbm.qubo import run_from_config as run_qubo_from_config
+from selex_rbm.sampling import load_sample_config
+from selex_rbm.config import StructFeatureConfig
 from selex_rbm.utils import init_seed
 
 TOY_DIR = ROOT / "data/toy_data_10"
@@ -45,9 +48,30 @@ DEFAULT_STRUCT_FEATURES: tuple[str, ...] = ("sequence", "per-base", "msa")
 STRUCT_CACHE_ROOT = ROOT / "artifacts" / "struct_cache" / "toy_smoke"
 STRUCT_PARALLEL_BACKEND = "thread"
 STRUCT_PARALLEL_WORKERS = "1"
-STRUCT_PASSES: tuple[tuple[str, Sequence[str] | None], ...] = (
-    ("baseline", None),
-    ("struct", DEFAULT_STRUCT_FEATURES),
+
+
+@dataclass(frozen=True)
+class SmokePassSpec:
+    label: str
+    cli_struct_features: Sequence[str] | None
+    train_config: Path
+    sample_config: Path | None
+
+
+SMOKE_PASSES: tuple[SmokePassSpec, ...] = (
+    SmokePassSpec("baseline", None, TRAIN_CONFIG, None),
+    SmokePassSpec(
+        "dot",
+        ("dot_bracket",),
+        Path("config/tests/toy_struct_dot_bracket.toml"),
+        Path("config/tests/toy_struct_dot_sampling.toml"),
+    ),
+    SmokePassSpec(
+        "msa",
+        DEFAULT_STRUCT_FEATURES,
+        Path("config/tests/toy_struct_msa.toml"),
+        Path("config/tests/toy_struct_sampling.toml"),
+    ),
 )
 
 
@@ -56,13 +80,17 @@ def run_cmd(cmd: List[str], *, cwd: Path | None = None) -> None:
     subprocess.run(cmd, check=True, cwd=cwd or ROOT)
 
 
-def training_command(struct_features: Sequence[str] | None = None) -> List[str]:
+def training_command(
+    struct_features: Sequence[str] | None = None,
+    *,
+    config_path: Path | None = None,
+) -> List[str]:
     cmd: List[str] = [
         sys.executable,
         "-m",
         "selex_rbm.cli.train",
         "--config",
-        str(TRAIN_CONFIG),
+        str(config_path or TRAIN_CONFIG),
         "--no-config-copy",
     ]
     if struct_features:
@@ -103,9 +131,13 @@ def latest_epoch(run_dir: Path) -> int:
     return int(re.search(r"(\d+)", last.stem).group(1))
 
 
-def ensure_training(struct_features: Sequence[str] | None = None) -> Path:
+def ensure_training(
+    struct_features: Sequence[str] | None = None,
+    *,
+    config_path: Path | None = None,
+) -> Path:
     print("[SMOKE] Ensuring training artefacts exist")
-    run_cmd(training_command(struct_features))
+    run_cmd(training_command(struct_features, config_path=config_path))
     return find_latest_result()
 
 
@@ -158,19 +190,37 @@ def run_qubo(run_dir: Path, epoch: int) -> Path:
     return run_qubo_from_config(cfg)
 
 
-def run_sample_rbm(run_dir: Path, epoch: int) -> Path:
+def run_sample_rbm(
+    run_dir: Path,
+    epoch: int,
+    *,
+    label: str,
+    sample_config: Path | None,
+) -> Path:
     print("[SMOKE] Sampling RBM")
-    cfg = SampleRbmConfig(
-        data_dir=TOY_COUNTS_DIR,
-        checkpoint_dir=run_dir,
-        epoch=epoch,
-        beta_index=-1,
-        num_samples=500,
-        top_x=50,
-        top_y=5,
-        burn_in=20,
-        ignore_g=False,
-    )
+    if sample_config:
+        cfg = load_sample_config(sample_config)
+        struct_cfg = StructFeatureConfig.from_mapping(cfg.struct_features.to_mapping())
+        struct_cfg.apply_overrides(cache_root=STRUCT_CACHE_ROOT / label)
+        cfg = cfg.with_updates(
+            data_dir=TOY_COUNTS_DIR,
+            checkpoint_dir=run_dir,
+            epoch=epoch,
+            output_dir=run_dir / f"samples_{label}",
+            struct_features=struct_cfg,
+        )
+    else:
+        cfg = SampleRbmConfig(
+            data_dir=TOY_COUNTS_DIR,
+            checkpoint_dir=run_dir,
+            epoch=epoch,
+            beta_index=-1,
+            num_samples=500,
+            top_x=50,
+            top_y=5,
+            burn_in=20,
+            ignore_g=False,
+        )
     return run_sample_analysis(cfg)
 
 
@@ -261,13 +311,21 @@ def run_diversity_plots(qubo_dir: Path) -> Path:
     return run_diversity_analysis(cfg)
 
 
-def run_smoke_pass(struct_features: Sequence[str] | None) -> Dict[str, Path]:
-    run_dir = ensure_training(struct_features)
+def run_smoke_pass(pass_spec: SmokePassSpec) -> Dict[str, Path]:
+    run_dir = ensure_training(
+        pass_spec.cli_struct_features,
+        config_path=pass_spec.train_config,
+    )
     epoch = latest_epoch(run_dir)
 
     evaluation = run_evaluation(run_dir, epoch)
     qubo_dir = run_qubo(run_dir, epoch)
-    sample_dir = run_sample_rbm(run_dir, epoch)
+    sample_dir = run_sample_rbm(
+        run_dir,
+        epoch,
+        label=pass_spec.label,
+        sample_config=pass_spec.sample_config,
+    )
     contribution_dir = run_qubo_contribution(run_dir, epoch)
     energy_dir = run_energy_vs_enrichment(run_dir, epoch)
     qubo_metrics_dir = run_qubo_metrics(run_dir, qubo_dir, epoch)
@@ -290,9 +348,9 @@ def run_smoke_pass(struct_features: Sequence[str] | None) -> Dict[str, Path]:
 def run_all_passes() -> Dict[str, Dict[str, Path]]:
     init_seed(123)
     results: Dict[str, Dict[str, Path]] = {}
-    for label, features in STRUCT_PASSES:
-        print(f"[SMOKE] === Running pass: {label} ===")
-        results[label] = run_smoke_pass(features)
+    for spec in SMOKE_PASSES:
+        print(f"[SMOKE] === Running pass: {spec.label} ===")
+        results[spec.label] = run_smoke_pass(spec)
     return results
 
 
