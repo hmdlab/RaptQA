@@ -14,6 +14,10 @@ include_base_one_hot = false
 msa_confidence_threshold = 0.80
 enable_msa_consensus = true
 
+[runtime.struct_features.sequence_context]
+prefix = "UAAUACGACUCACUAUAGGGAGAACUUCGACCAGAAG"
+suffix = "UAUGUGCGCAUACAUGGAUCCUC"
+
 [runtime.struct_features.parallel]
 backend = "thread"
 max_workers = 8

@@ -13,6 +13,10 @@ optional_metrics = []
 msa_confidence_threshold = 0.75
 enable_msa_consensus = false
 
+[runtime.struct_features.sequence_context]
+prefix = "UAAUACGACUCACUAUAGGGAGAACUUCGACCAGAAG"
+suffix = "UAUGUGCGCAUACAUGGAUCCUC"
+
 [runtime.struct_features.parallel]
 backend = "thread"
 max_workers = 2
