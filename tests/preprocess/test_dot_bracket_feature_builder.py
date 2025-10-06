@@ -112,7 +112,10 @@ class _DatasetStub:
 
 def test_rnafold_builder_generates_structures(tmp_path: Path, monkeypatch) -> None:
     dataset = _DatasetStub({0: "GACU", 1: "UGGC"})
-    builder = RNAfoldDotBracketBuilder(dataset, sequence_length=4, rnafold_cmd="RNAfold")
+    stub = tmp_path / "rnafold_stub.sh"
+    stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    stub.chmod(0o755)
+    builder = RNAfoldDotBracketBuilder(dataset, sequence_length=4, rnafold_cmd=str(stub))
     context = StructFeatureBuildContext(
         config=StructFeatureConfig(enabled=["dot_bracket"]),
         command_runner=StructFeatureCommandRunner(),

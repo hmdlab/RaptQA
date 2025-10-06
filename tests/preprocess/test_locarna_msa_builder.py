@@ -14,6 +14,13 @@ from selex_rbm.preprocess.struct_features.command_runner import CommandResult
 from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
 
 
+def _make_stub(tmp_path: Path, name: str) -> str:
+    path = tmp_path / f"{name}_stub.sh"
+    path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    path.chmod(0o755)
+    return str(path)
+
+
 class _DatasetStub:
     def __init__(self, sequences: Dict[int, str]) -> None:
         self._sequences = {idx: self._normalise(seq) for idx, seq in sequences.items()}
@@ -62,12 +69,15 @@ def fixture_msa_builder(tmp_path: Path) -> LocarnaMsaBuilder:
         1: "ACGU",
     }
     dataset = _DatasetStub(sequences)
+    mlocarna_stub = _make_stub(tmp_path, "mlocarna")
+    rnaalifold_stub = _make_stub(tmp_path, "rnaalifold")
+    rnafold_stub = _make_stub(tmp_path, "rnafold")
     builder = LocarnaMsaBuilder(
         dataset,
         cache_root=tmp_path,
-        mlocarna_cmd="mlocarna",
-        rnaalifold_cmd="RNAalifold",
-        rnafold_cmd="RNAfold",
+        mlocarna_cmd=mlocarna_stub,
+        rnaalifold_cmd=rnaalifold_stub,
+        rnafold_cmd=rnafold_stub,
         threads=1,
     )
     return builder
@@ -378,12 +388,15 @@ def test_locarna_msa_builder_propagates_environment(
         "PERL5LIB": "/opt/locarna/lib/perl5",
         "LD_LIBRARY_PATH": "/opt/locarna/lib",
     }
+    mlocarna_stub = _make_stub(tmp_path, "mlocarna_env")
+    rnaalifold_stub = _make_stub(tmp_path, "rnaalifold_env")
+    rnafold_stub = _make_stub(tmp_path, "rnafold_env")
     builder = LocarnaMsaBuilder(
         dataset,
         cache_root=tmp_path,
-        mlocarna_cmd="mlocarna",
-        rnaalifold_cmd="RNAalifold",
-        rnafold_cmd="RNAfold",
+        mlocarna_cmd=mlocarna_stub,
+        rnaalifold_cmd=rnaalifold_stub,
+        rnafold_cmd=rnafold_stub,
         threads=1,
         env=requested_env,
     )

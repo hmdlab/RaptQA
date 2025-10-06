@@ -19,6 +19,28 @@ from selex_rbm.preprocess.struct_features.per_base import PerBaseFeatureBuilder
 _CAPR_ORDER = ["bulge", "exterior", "hairpin", "internal", "multibranch", "stem"]
 _RNAFOLD_SYMBOLS = [".", "(", ")", "?"]
 
+_TOOL_INSTALL_URLS = {
+    "capr": "https://rna.naist.jp/capr/",
+    "rnafold": "https://www.tbi.univie.ac.at/RNA/",
+}
+
+
+def _resolve_command(candidate: str, fallback: Path, *, tool_name: str) -> str:
+    resolved = shutil.which(candidate)
+    if resolved:
+        return resolved
+    candidate_path = Path(candidate)
+    if candidate_path.exists():
+        return str(candidate_path)
+    if fallback.exists():
+        return str(fallback)
+    help_url = _TOOL_INSTALL_URLS.get(tool_name.lower())
+    message = [f"Unable to locate command '{candidate}' for {tool_name}."]
+    message.append(f"Tried fallback '{fallback}'.")
+    if help_url:
+        message.append(f"Install instructions: {help_url}")
+    raise RuntimeError(" ".join(message))
+
 
 @dataclass
 class SequenceFeatureOptions:
@@ -74,8 +96,10 @@ class ExternalPerBaseBuilder:
         work_root: Path | None = None,
     ) -> None:
         self._dataset = dataset
-        self._capr_cmd = capr_cmd
-        self._rnafold_cmd = rnafold_cmd
+        self._capr_cmd = _resolve_command(capr_cmd, Path.home() / "local/capr/bin/capr", tool_name="capr")
+        self._rnafold_cmd = _resolve_command(
+            rnafold_cmd, Path.home() / "local/viennarna/bin/RNAfold", tool_name="rnafold"
+        )
         self._capr_args = list(capr_args) if capr_args else []
         self._work_root = Path(work_root) if work_root is not None else Path(tempfile.gettempdir())
         self._work_root.mkdir(parents=True, exist_ok=True)

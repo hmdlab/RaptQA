@@ -6,11 +6,29 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, Mapping, Optional, Sequence
 
+import shutil
 import torch
 
 from selex_rbm.data.struct_features import FeatureRecord
 from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
 from selex_rbm.preprocess.struct_features.command_runner import CommandResult
+
+_RNAFOLD_INSTALL_URL = "https://www.tbi.univie.ac.at/RNA/"
+
+
+def _resolve_rnafold(candidate: str) -> str:
+    fallback = Path.home() / "local/viennarna/bin/RNAfold"
+    resolved = shutil.which(candidate)
+    if resolved:
+        return resolved
+    candidate_path = Path(candidate)
+    if candidate_path.exists():
+        return str(candidate_path)
+    if fallback.exists():
+        return str(fallback)
+    raise RuntimeError(
+        f"Unable to locate command '{candidate}'. Tried fallback '{fallback}'. Install instructions: {_RNAFOLD_INSTALL_URL}"
+    )
 
 
 @dataclass(frozen=True)
@@ -153,7 +171,7 @@ class RNAfoldDotBracketBuilder:
         self.sequence_length = int(sequence_length)
         if self.sequence_length <= 0:
             raise ValueError("sequence_length must be positive")
-        self._rnafold_cmd = rnafold_cmd
+        self._rnafold_exec = _resolve_rnafold(rnafold_cmd)
         self._concat_base_one_hot = bool(concat_base_one_hot)
 
     @staticmethod
@@ -179,7 +197,7 @@ class RNAfoldDotBracketBuilder:
 
         result: CommandResult = context.command_runner.run(
             label="rnafold-dot-bracket",
-            command=[self._rnafold_cmd, "--noPS", fasta_path.name],
+            command=[self._rnafold_exec, "--noPS", fasta_path.name],
             cwd=str(work_dir),
         )
         fasta_path.unlink(missing_ok=True)

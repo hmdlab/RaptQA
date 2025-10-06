@@ -9,7 +9,6 @@ import re
 import shutil
 import uuid
 from pathlib import Path
-from shutil import which
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence
 
 import torch
@@ -23,6 +22,39 @@ logger = logging.getLogger(__name__)
 
 _CAPR_ORDER = ["bulge", "exterior", "hairpin", "internal", "multibranch", "stem"]
 _RNAFOLD_TOKENS = [".", "(", ")", "?"]
+
+_TOOL_INSTALL_URLS = {
+    "capr": "https://rna.naist.jp/capr/",
+    "rnafold": "https://www.tbi.univie.ac.at/RNA/",
+    "rnaalifold": "https://www.tbi.univie.ac.at/RNA/",
+    "mlocarna": "https://www.bioinf.uni-freiburg.de/Software/LocARNA/",
+}
+
+
+def _resolve_command(candidate: str, fallback: Path, *, tool_name: str | None = None) -> str:
+    """Return a usable executable path or raise with installation guidance."""
+
+    # Direct lookup via PATH
+    resolved = shutil.which(candidate)
+    if resolved:
+        return resolved
+
+    candidate_path = Path(candidate)
+    if candidate_path.exists():
+        return str(candidate_path)
+
+    if fallback.exists():
+        return str(fallback)
+
+    key = (tool_name or candidate).lower()
+    help_url = _TOOL_INSTALL_URLS.get(key)
+    message = [f"Unable to locate command '{candidate}'."]
+    if tool_name and tool_name != candidate:
+        message.append(f"(tool: {tool_name})")
+    message.append(f"Tried fallback '{fallback}'.")
+    if help_url:
+        message.append(f"Install instructions: {help_url}")
+    raise RuntimeError(" ".join(message))
 
 
 class CompositionSequenceBuilder:
@@ -71,20 +103,11 @@ class ExternalPerBaseBuilder:
     ) -> None:
         self._dataset = dataset
         self._cache_root = cache_root
-        self._capr_exec = self._resolve_command(capr_cmd, Path.home() / "local/capr/bin/capr")
-        self._rnafold_exec = self._resolve_command(rnafold_cmd, Path.home() / "local/viennarna/bin/RNAfold")
+        self._capr_exec = _resolve_command(capr_cmd, Path.home() / "local/capr/bin/capr", tool_name="capr")
+        self._rnafold_exec = _resolve_command(
+            rnafold_cmd, Path.home() / "local/viennarna/bin/RNAfold", tool_name="rnafold"
+        )
         self._capr_args = list(capr_args) if capr_args else []
-
-    @staticmethod
-    def _resolve_command(candidate: str, fallback: Path) -> str:
-        if which(candidate):
-            return candidate
-        candidate_path = Path(candidate)
-        if candidate_path.exists():
-            return str(candidate_path)
-        if fallback.exists():
-            return str(fallback)
-        raise FileNotFoundError(f"Unable to locate command '{candidate}'. Tried fallback '{fallback}'.")
 
     @staticmethod
     def _normalise_sequence(seq: str) -> str:
@@ -720,24 +743,17 @@ class LocarnaMsaBuilder:
             self._rnaalifold_exec = str(rnaalifold_cmd)
             self._rnafold_exec = str(rnafold_cmd)
         else:
-            self._mlocarna_exec = self._resolve_command(mlocarna_cmd, Path.home() / "bin/mlocarna")
-            self._rnaalifold_exec = self._resolve_command(rnaalifold_cmd, Path.home() / "bin/RNAalifold")
-            self._rnafold_exec = self._resolve_command(rnafold_cmd, Path.home() / "bin/RNAfold")
+            self._mlocarna_exec = _resolve_command(mlocarna_cmd, Path.home() / "bin/mlocarna", tool_name="mlocarna")
+            self._rnaalifold_exec = _resolve_command(
+                rnaalifold_cmd, Path.home() / "bin/RNAalifold", tool_name="rnaalifold"
+            )
+            self._rnafold_exec = _resolve_command(
+                rnafold_cmd, Path.home() / "bin/RNAfold", tool_name="rnafold"
+            )
         self._threads = threads
         self._mlocarna_args = list(mlocarna_args) if mlocarna_args else []
         self._env = dict(env) if env is not None else None
         self._manifest = self._load_manifest(manifest_path) if manifest_path is not None else None
-
-    @staticmethod
-    def _resolve_command(candidate: str, fallback: Path) -> str:
-        if which(candidate):
-            return candidate
-        candidate_path = Path(candidate)
-        if candidate_path.exists():
-            return str(candidate_path)
-        if fallback.exists():
-            return str(fallback)
-        raise FileNotFoundError(f"Unable to locate command '{candidate}'. Tried fallback '{fallback}'.")
 
     @staticmethod
     def _normalise_sequence(seq: str) -> str:

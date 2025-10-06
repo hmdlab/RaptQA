@@ -110,10 +110,19 @@ def test_external_per_base_builder_invokes_command_runner(tmp_path) -> None:
         num_sequences=2,
     )
 
+    def _create_stub(name: str) -> Path:
+        path = tmp_path / name
+        path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        path.chmod(0o755)
+        return path
+
+    capr_stub = _create_stub("capr_stub.sh")
+    rnafold_stub = _create_stub("rnafold_stub.sh")
+
     builder = ExternalPerBaseBuilder(
         dataset,
-        capr_cmd="capr",
-        rnafold_cmd="RNAfold",
+        capr_cmd=str(capr_stub),
+        rnafold_cmd=str(rnafold_stub),
         work_root=tmp_path,
     )
 
