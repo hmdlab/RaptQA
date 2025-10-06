@@ -521,6 +521,8 @@ class DatasetService:
                 mlocarna_args=msa_tools.mlocarna_args,
                 env=env,
                 manifest_path=manifest_path,
+                prefix=getattr(struct_cfg.sequence_context, "prefix", None),
+                suffix=getattr(struct_cfg.sequence_context, "suffix", None),
             )
             builders["msa"] = msa_builder
 
@@ -535,6 +537,8 @@ class DatasetService:
                     sequence_length=dataset.get_mode_length(),
                     rnafold_cmd=rnafold_cmd,
                     concat_base_one_hot=concat_base,
+                    prefix=getattr(struct_cfg.sequence_context, "prefix", None),
+                    suffix=getattr(struct_cfg.sequence_context, "suffix", None),
                 )
             else:
                 mapping, alphabet = self._load_dot_bracket_mapping(dataset, struct_cfg)

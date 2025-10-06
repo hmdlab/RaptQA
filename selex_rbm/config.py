@@ -316,6 +316,43 @@ DOT_BRACKET_SOURCES = {"aptamer_runner", "rnafold", "external"}
 
 
 @dataclass
+class StructSequenceContextConfig:
+    """Optional context around the random region used during structure analysis.
+
+    Prefix/suffix are prepended/appended when running external structure tools
+    (e.g., RNAfold/LocARNA) so that analysis includes fixed regions flanking
+    the random region. Downstream visible units remain the random-region slice.
+    """
+
+    prefix: Optional[str] = None
+    suffix: Optional[str] = None
+
+    @staticmethod
+    def from_mapping(payload: Optional[Dict[str, Any]]) -> "StructSequenceContextConfig":
+        if payload is None:
+            return StructSequenceContextConfig()
+        if isinstance(payload, StructSequenceContextConfig):
+            return payload
+        def _norm(value: Any) -> Optional[str]:
+            if value is None:
+                return None
+            text = str(value).strip().upper().replace("T", "U")
+            return text or None
+        return StructSequenceContextConfig(
+            prefix=_norm(payload.get("prefix")),
+            suffix=_norm(payload.get("suffix")),
+        )
+
+    def to_mapping(self) -> Dict[str, Any]:
+        payload: Dict[str, Any] = {}
+        if self.prefix is not None:
+            payload["prefix"] = self.prefix
+        if self.suffix is not None:
+            payload["suffix"] = self.suffix
+        return payload
+
+
+@dataclass
 class StructDotBracketConfig:
     fasta: Optional[str] = None
     alphabet: Optional[list[str]] = None
@@ -394,6 +431,7 @@ class StructFeatureConfig:
     parallel: StructFeatureParallelConfig = field(default_factory=StructFeatureParallelConfig)
     msa_tools: StructMsaToolsConfig = field(default_factory=StructMsaToolsConfig)
     dot_bracket: StructDotBracketConfig = field(default_factory=StructDotBracketConfig)
+    sequence_context: StructSequenceContextConfig = field(default_factory=StructSequenceContextConfig)
 
     @staticmethod
     def from_mapping(payload: Optional[Dict[str, Any]]) -> "StructFeatureConfig":
@@ -420,6 +458,7 @@ class StructFeatureConfig:
         parallel = StructFeatureParallelConfig.from_mapping(payload.get("parallel"))
         msa_tools = StructMsaToolsConfig.from_mapping(payload.get("msa_tools"))
         dot_bracket = StructDotBracketConfig.from_mapping(payload.get("dot_bracket"))
+        seq_context = StructSequenceContextConfig.from_mapping(payload.get("sequence_context"))
         return StructFeatureConfig(
             enabled=enabled,
             optional_metrics=optional_metrics,
@@ -432,6 +471,7 @@ class StructFeatureConfig:
             parallel=parallel,
             msa_tools=msa_tools,
             dot_bracket=dot_bracket,
+            sequence_context=seq_context,
         )
 
     def apply_overrides(
@@ -448,6 +488,7 @@ class StructFeatureConfig:
         parallel_workers: Optional[int] = None,
         msa_tools: Optional[Mapping[str, Any]] = None,
         dot_bracket: Optional[Mapping[str, Any]] = None,
+        sequence_context: Optional[Mapping[str, Any]] = None,
     ) -> None:
         """Apply runtime overrides while preserving canonical formatting."""
 
@@ -479,6 +520,13 @@ class StructFeatureConfig:
                 source=dot_bracket.get("source"),
                 concat_base_one_hot=dot_bracket.get("concat_base_one_hot"),
             )
+        if sequence_context is not None:
+            # Accept partial overrides; normalise via from_mapping
+            merged = StructSequenceContextConfig.from_mapping({
+                **self.sequence_context.to_mapping(),
+                **{k: v for k, v in dict(sequence_context).items() if v is not None},
+            })
+            self.sequence_context = merged
 
     def to_mapping(self) -> Dict[str, Any]:
         payload: Dict[str, Any] = {
@@ -494,6 +542,9 @@ class StructFeatureConfig:
         }
         if self.cache_root is not None:
             payload["cache_root"] = self.cache_root
+        # Only emit sequence_context if set
+        if self.sequence_context.prefix is not None or self.sequence_context.suffix is not None:
+            payload["sequence_context"] = self.sequence_context.to_mapping()
         return payload
 
 

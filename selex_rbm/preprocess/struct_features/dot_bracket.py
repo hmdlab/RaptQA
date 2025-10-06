@@ -166,13 +166,18 @@ class RNAfoldDotBracketBuilder:
         sequence_length: int,
         rnafold_cmd: str = "RNAfold",
         concat_base_one_hot: bool = False,
+        prefix: str | None = None,
+        suffix: str | None = None,
     ) -> None:
         self._dataset = dataset
+        # Length of the random region (RBM visible layer slice)
         self.sequence_length = int(sequence_length)
         if self.sequence_length <= 0:
             raise ValueError("sequence_length must be positive")
         self._rnafold_exec = _resolve_rnafold(rnafold_cmd)
         self._concat_base_one_hot = bool(concat_base_one_hot)
+        self._prefix = (prefix or "").upper().replace("T", "U")
+        self._suffix = (suffix or "").upper().replace("T", "U")
 
     @staticmethod
     def _normalise_sequence(sequence: str) -> str:
@@ -189,6 +194,7 @@ class RNAfoldDotBracketBuilder:
         seq_id: int,
         sequence: str,
         context: StructFeatureBuildContext,
+        expected_length: int,
     ) -> str:
         work_dir = self._work_dir(context.cache_root)
         fasta_path = work_dir / f"seq_{seq_id}.fa"
@@ -207,10 +213,10 @@ class RNAfoldDotBracketBuilder:
             raise RuntimeError("RNAfold output missing structure line")
         structure_line = lines[1 if lines[0].startswith(">") else 0]
         structure = structure_line.split()[0]
-        if len(structure) != self.sequence_length:
+        if len(structure) != expected_length:
             raise ValueError(
                 "RNAfold structure length mismatch: expected "
-                f"{self.sequence_length}, got {len(structure)}"
+                f"{expected_length}, got {len(structure)}"
             )
         return structure
 
@@ -228,11 +234,18 @@ class RNAfoldDotBracketBuilder:
         sequences: Dict[int, str] = {}
         for seq_id in seq_ids:
             raw_seq = self._dataset.id_to_sequence(int(seq_id))
-            sequence = self._normalise_sequence(raw_seq)
-            structure = self._run_rnafold(seq_id=int(seq_id), sequence=sequence, context=context)
+            rand_seq = self._normalise_sequence(raw_seq)
+            full_seq = f"{self._prefix}{rand_seq}{self._suffix}"
+            structure_full = self._run_rnafold(
+                seq_id=int(seq_id), sequence=full_seq, context=context, expected_length=len(full_seq)
+            )
+            # Slice back to random-region window
+            start = len(self._prefix)
+            end = start + len(rand_seq)
+            structure = structure_full[start:end]
             structures[int(seq_id)] = structure
             tokens.update(structure)
-            sequences[int(seq_id)] = sequence
+            sequences[int(seq_id)] = rand_seq
 
         alphabet = DotBracketAlphabet(tokens=sorted(tokens or ["."]))
         sequence_fetcher: Optional[Callable[[int], str]]

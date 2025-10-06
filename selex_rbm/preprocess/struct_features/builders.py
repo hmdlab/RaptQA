@@ -733,6 +733,8 @@ class LocarnaMsaBuilder:
         mlocarna_args: Sequence[str] | None = None,
         env: Optional[Mapping[str, str]] = None,
         manifest_path: Optional[str | Path] = None,
+        prefix: Optional[str] = None,
+        suffix: Optional[str] = None,
     ) -> None:
         self._dataset = dataset
         self._work_root = cache_root / "msa_work"
@@ -754,6 +756,8 @@ class LocarnaMsaBuilder:
         self._mlocarna_args = list(mlocarna_args) if mlocarna_args else []
         self._env = dict(env) if env is not None else None
         self._manifest = self._load_manifest(manifest_path) if manifest_path is not None else None
+        self._prefix = (prefix or "").upper().replace("T", "U")
+        self._suffix = (suffix or "").upper().replace("T", "U")
 
     @staticmethod
     def _normalise_sequence(seq: str) -> str:
@@ -781,9 +785,11 @@ class LocarnaMsaBuilder:
             seq_id: self._normalise_sequence(self._dataset.id_to_sequence(seq_id))
             for seq_id in seq_list
         }
+        # Expand with fixed regions for structure analysis
+        sequences_full = {sid: f"{self._prefix}{seq}{self._suffix}" for sid, seq in sequences.items()}
         work_dir = self._work_dir()
         try:
-            fasta_path = self._write_fasta(sequences, work_dir)
+            fasta_path = self._write_fasta(sequences_full, work_dir)
             target_dir = work_dir / "mlocarna_out"
             self._run_mlocarna(context, work_dir, fasta_path, target_dir)
 
@@ -802,12 +808,16 @@ class LocarnaMsaBuilder:
                 alignment_length,
             )
 
+            # Slice back to random-region window after alignment over full length
+            region_start = len(self._prefix)
             tokens_map, mask_map = self._build_tokens(
                 alignment_map,
                 column_conf,
                 context.sequence_length,
                 threshold=context.config.msa_confidence_threshold,
                 strict=context.config.strict_mode,
+                region_start=region_start,
+                region_length=context.sequence_length,
             )
 
             consensus_payload = None
@@ -1178,6 +1188,8 @@ class LocarnaMsaBuilder:
         *,
         threshold: float,
         strict: bool,
+        region_start: Optional[int] = None,
+        region_length: Optional[int] = None,
     ) -> tuple[Dict[int, torch.Tensor], Dict[int, torch.Tensor]]:
         tokens_map: Dict[int, torch.Tensor] = {}
         mask_map: Dict[int, torch.Tensor] = {}
@@ -1185,22 +1197,29 @@ class LocarnaMsaBuilder:
         for seq_id, alignment in alignment_map.items():
             tensor = torch.zeros((sequence_length, len(self._TOKEN_ORDER)), dtype=torch.float32)
             mask = torch.zeros(sequence_length, dtype=torch.float32)
-            pos = 0
+            pos = 0  # position in full ungapped sequence
+            out_pos = 0  # position within the target random-region slice
+            start = int(region_start) if region_start is not None else 0
+            length = int(region_length) if region_length is not None else sequence_length
+            end = start + length
             for col, char in enumerate(alignment):
                 if char == "-":
                     continue
-                if pos >= sequence_length:
-                    if strict:
-                        raise ValueError("Alignment longer than expected sequence length")
-                    break
-                token_idx = self._TOKEN_INDEX.get(char, self._TOKEN_INDEX["-"])
-                tensor[pos, token_idx] = 1.0
-                confidence = column_conf[col] if col < len(column_conf) else 1.0
-                mask[pos] = 1.0 if confidence < threshold else 0.0
+                # Only project tokens for positions inside the requested slice
+                if start <= pos < end:
+                    if out_pos >= sequence_length:
+                        if strict:
+                            raise ValueError("Alignment longer than expected slice length")
+                        break
+                    token_idx = self._TOKEN_INDEX.get(char, self._TOKEN_INDEX["-"])
+                    tensor[out_pos, token_idx] = 1.0
+                    confidence = column_conf[col] if col < len(column_conf) else 1.0
+                    mask[out_pos] = 1.0 if confidence < threshold else 0.0
+                    out_pos += 1
                 pos += 1
 
-            if strict and pos != sequence_length:
-                raise ValueError("Alignment did not cover full sequence length")
+            if strict and out_pos != sequence_length:
+                raise ValueError("Alignment did not cover full slice length")
             tokens_map[seq_id] = tensor
             mask_map[seq_id] = mask
         return tokens_map, mask_map
