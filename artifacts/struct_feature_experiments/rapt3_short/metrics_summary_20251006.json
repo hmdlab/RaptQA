@@ -1,0 +1,38 @@
+{
+  "generated_at": "2025-10-06T15:32:24.041248Z",
+  "dot": {
+    "summary_path": "artifacts/struct_feature_experiments/rapt3_short/dot/reports/summary.json",
+    "epochs_completed": 10,
+    "visible_dim": 320,
+    "fallback_sequences": 0,
+    "final_loss": 1.0
+  },
+  "msa": {
+    "summary_path": "artifacts/struct_feature_experiments/rapt3_short/msa/reports/summary.json",
+    "epochs_completed": 2,
+    "visible_dim": 426,
+    "fallback_sequences": 0,
+    "final_loss": 1.0
+  },
+  "comparison": {
+    "compare_json": "artifacts/struct_feature_experiments/rapt3_short/dot_vs_msa_summary_20251006_new.json",
+    "final_loss_delta": -0.8,
+    "visible_dim_delta": -106,
+    "kl": {
+      "dot_to_msa": 18.4206803855388,
+      "msa_to_dot": 18.42068038553892,
+      "symmetric": 18.42068038553886
+    },
+    "top_sequences": {
+      "top_n": 500,
+      "overlap_count": 0,
+      "overlap_ratio": 0.0
+    },
+    "sample_totals": {
+      "dot": 500,
+      "msa": 500,
+      "dot_unique": 500,
+      "msa_unique": 500
+    }
+  }
+}
