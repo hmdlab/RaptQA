@@ -7,7 +7,7 @@ import os
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Sequence
+from typing import Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -16,6 +16,8 @@ from rapidfuzz.process import cdist
 
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.utils import strip_gap_characters
+
+from .struct_annotations import StructuralAnnotationProvider
 
 from .solvers import QuboSolution
 
@@ -28,9 +30,15 @@ class ReferenceSequences:
 
 
 def load_reference_sequences(
-    data_dir: Path, *, target_length: int, beta_index: int
+    data_source: Path | RnaSeqBetaDataset,
+    *,
+    target_length: int,
+    beta_index: int,
 ) -> ReferenceSequences:
-    dataset = RnaSeqBetaDataset(str(data_dir))
+    if isinstance(data_source, RnaSeqBetaDataset):
+        dataset = data_source
+    else:
+        dataset = RnaSeqBetaDataset(str(data_source))
     round_files = dataset.get_rounds_sorted()
     if not round_files:
         raise RuntimeError(f"No rounds discovered under {data_dir}")
@@ -150,6 +158,7 @@ def write_solutions_csv(
     *,
     near_k: int,
     encoding: str,
+    struct_provider: Optional[StructuralAnnotationProvider] = None,
 ) -> Path:
     if not solutions:
         raise ValueError("No solutions to persist.")
@@ -161,6 +170,21 @@ def write_solutions_csv(
         + ["h_on"]
         + [f"c{i}" for i in range(H)]
     )
+    struct_columns: List[str] = []
+    if struct_provider is not None:
+        struct_columns = [
+            "cluster_id",
+            "cluster_alignment_path",
+            "cluster_alignment_label",
+            "msa_alignment",
+            "msa_recovered_sequence",
+            "msa_low_conf_mask",
+            "dot_bracket",
+            "consensus_structure",
+            "consensus_delta_g",
+            "consensus_sci",
+        ]
+        columns += struct_columns
     for k in range(1, near_k + 1):
         columns += [f"nearest{k}_seq", f"dist{k}", f"orig_count{k}", f"orig_rank{k}"]
 
@@ -181,6 +205,10 @@ def write_solutions_csv(
             row[f"dist{idx}"] = neighbour["dist"]
             row[f"orig_count{idx}"] = neighbour["orig_count"]
             row[f"orig_rank{idx}"] = neighbour["orig_rank"]
+        if struct_provider is not None:
+            annotations = struct_provider.annotate(sol.sequence)
+            for name in struct_columns:
+                row[name] = annotations.get(name)
         rows.append(row)
 
     df = pd.DataFrame(rows, columns=columns)

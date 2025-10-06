@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from selex_rbm.config import write_toml_config
+from selex_rbm.data import RnaSeqBetaDataset
 
 from .builder import (
     build_qubo_problem,
@@ -23,6 +24,7 @@ from .postprocess import (
 )
 from .reporting import SummaryLogger, write_metadata
 from .solvers import QuboSolution, SimulatedSolver, get_solver
+from .struct_annotations import StructuralAnnotationProvider
 
 _CANONICAL_SOLVER_MODE = {
     "sqbm": "sqbm",
@@ -150,29 +152,57 @@ class QuboEngine:
         )
         logger.log(f"[INFO] Obtained {len(solutions)} candidate solutions.")
 
+        dataset = RnaSeqBetaDataset(str(cfg.data_dir))
         reference: ReferenceSequences = load_reference_sequences(
-            cfg.data_dir,
+            dataset,
             target_length=params.sequence_length,
             beta_index=cfg.beta_index,
         )
         annotate_nearest_neighbours(solutions, reference, cfg.near_k)
         logger.log(f"[INFO] Annotated nearest neighbours using round index {cfg.beta_index}.")
 
+        struct_provider: Optional[StructuralAnnotationProvider] = None
+        if cfg.struct_features.enabled:
+            try:
+                struct_provider = StructuralAnnotationProvider(
+                    dataset=dataset,
+                    struct_cfg=cfg.struct_features,
+                    cache_root=Path(cfg.struct_features.cache_root).expanduser()
+                    if cfg.struct_features.cache_root
+                    else None,
+                )
+                summary = struct_provider.summary()
+                logger.log("[INFO] Structural annotations enabled for CSV output.")
+                logger.extend(
+                    [
+                        f"[INFO] struct_cache_root={summary.get('cache_root')}",
+                        f"[INFO] struct_manifest={summary.get('cluster_manifest')}",
+                    ]
+                )
+            except Exception as exc:  # pragma: no cover - defensive guard
+                logger.log(
+                    f"[WARN] Failed to initialise structural annotation provider: {exc}"
+                )
+                struct_provider = None
+
         csv_path = write_solutions_csv(
             output_dir,
             solutions,
             near_k=cfg.near_k,
             encoding=cfg.csv_encoding,
+            struct_provider=struct_provider,
         )
         logger.log(f"[INFO] Saved solutions CSV to {csv_path}")
 
         metadata_path = output_dir / "qubo_metadata.json"
         metadata_payload: Dict[str, object] = serialise_qubo_config(cfg)
+        struct_summary = struct_provider.summary() if struct_provider is not None else None
         write_metadata(
             metadata_path,
             checkpoint_path=checkpoint_path,
             config_dict=metadata_payload,
             solutions=solutions,
+            struct_summary=struct_summary,
         )
         logger.log(f"[INFO] Wrote metadata to {metadata_path}")
 
