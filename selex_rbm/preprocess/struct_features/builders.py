@@ -334,7 +334,18 @@ class ExternalPerBaseBuilder:
         for payload in grouped.values():
             cluster = payload["cluster"]
             seq_ids = payload["seq_ids"]
-            alignment_map = self._parse_alignment(cluster["alignment_path"], seq_ids, context)
+            cluster_labels = cluster.get("seq_labels", [])
+            cluster_seq_ids = cluster.get("seq_ids", [])
+            label_map = {
+                int(cluster_seq_ids[idx]): cluster_labels[idx]
+                for idx in range(min(len(cluster_seq_ids), len(cluster_labels)))
+            }
+            alignment_map = self._parse_alignment(
+                cluster["alignment_path"],
+                seq_ids,
+                label_map,
+                context,
+            )
             if not alignment_map:
                 if context.config.strict_mode:
                     raise RuntimeError(
@@ -351,12 +362,15 @@ class ExternalPerBaseBuilder:
             reliability_path = cluster.get("reliability_path")
             column_conf = self._parse_reliability(reliability_path, alignment_length)
 
+            region_start = len(self._prefix)
             tokens_map, mask_map = self._build_tokens(
                 alignment_map,
                 column_conf,
                 context.sequence_length,
                 threshold=context.config.msa_confidence_threshold,
                 strict=context.config.strict_mode,
+                region_start=region_start,
+                region_length=context.sequence_length,
             )
 
             consensus = cluster.get("consensus")
