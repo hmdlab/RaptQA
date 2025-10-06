@@ -28,6 +28,11 @@
 - [x] フォールバックとして raw sequence one-hot を維持し、旗 `include_base_one_hot` に基づき visible 層へ最終入力を切り替えるテストを更新 (`tests/config/test_struct_feature_sequence_only.py` など)。
 
 ## フェーズD: RBM 学習・サンプリング統合
+- [ ] Annealer 出力 CSV/JSON を構造メタデータ付きで再生成できるポストプロセスを整備する。
+  - Annealer 成果物 (QUBO CSV) を構造キャッシュ (`features.pt`) と突き合わせ、配列に加えてクラスタ ID、MSA トークン、dot-bracket などを列として追記する。
+  - MSA の場合はギャップ文字 (`-`) を除去して配列復元し、クラスタ ID・信頼度を付与する。dot-bracket は `concat_base_one_hot` 設定に応じて配列復元パスを分岐し、source・構造文字列等を記録する。
+  - `enable_msa_consensus=true` で生成されたクラスタコンセンサス構造 (`RNAalifold` 出力) を CSV/JSON に出力し、ΔG/Sci をメタ情報として残す。
+  - 既存の解析スクリプト・テストが新しい列構成に追随するよう調整し、`pytest` を追加。
 - [x] TemperatureDependentRBM 用設定をアップデートし、AptamerRunner クラスタ ID + MSA 特徴を読み込む学習パイプラインを `config/reference/rapt3_struct_clusters.toml` として整備。
 - [x] `tests/training/test_temperature_struct_cluster_pipeline.py` を追加し、学習→評価→サンプリングの最小ケースを通す。生成結果を `artifacts/struct_cache/rapt3/samples/20251004/` へ保存。
 - [x] SingleBetaRBM でも同じクラスタ特徴を利用するスモークテスト (`tests/training/test_singlebeta_struct_cluster_smoke.py`) を実装。
