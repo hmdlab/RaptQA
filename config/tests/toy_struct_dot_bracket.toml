@@ -9,6 +9,10 @@ cache_root = "./artifacts/struct_cache/toy_struct_dot_bracket"
 strict_mode = false
 include_base_one_hot = true
 
+[runtime.struct_features.sequence_context]
+prefix = "GGGAA"
+suffix = "UUCC"
+
 [runtime.struct_features.dot_bracket]
 fasta = "./tests/fixtures/struct_features/dot_bracket_sample.fa"
 alphabet = [".", "(", ")"]
