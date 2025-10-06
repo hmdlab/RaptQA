@@ -160,10 +160,14 @@ def test_struct_annotation_provider_decodes_structural_metadata(tmp_path):
         }
     )
 
+    def fake_rnafold(seq: str) -> str:
+        return "(" * len(seq)
+
     provider = StructuralAnnotationProvider(
         dataset=dataset,
         struct_cfg=struct_cfg,
         cache_root=cache_root,
+        rnafold_runner=fake_rnafold,
     )
 
     annotations = provider.annotate("AA")
@@ -174,11 +178,15 @@ def test_struct_annotation_provider_decodes_structural_metadata(tmp_path):
     assert annotations["dot_bracket"] == ".("
     assert annotations["consensus_structure"] in {"()", "(.)"}
 
-    missing = provider.annotate("GG")
-    assert all(value is None for value in missing.values())
+    fallback = provider.annotate("GG")
+    assert fallback["cluster_id"] == "unassigned"
+    assert fallback["dot_bracket"] == "(("
+    assert fallback["msa_alignment"] is None
+    assert fallback["consensus_structure"] is None
 
     summary = provider.summary()
     assert summary["annotated_sequences"] >= 2
+    assert summary["fallback_sequences"] == 1
 
     solution = QuboSolution(
         sequence="AA",
@@ -187,9 +195,16 @@ def test_struct_annotation_provider_decodes_structural_metadata(tmp_path):
         contributions=np.array([0.1, 0.2], dtype=float),
     )
 
+    fallback_solution = QuboSolution(
+        sequence="GG",
+        objective=-0.75,
+        h_bits=np.array([0, 1], dtype=int),
+        contributions=np.array([0.2, 0.3], dtype=float),
+    )
+
     csv_path = write_solutions_csv(
         tmp_path,
-        [solution],
+        [solution, fallback_solution],
         near_k=0,
         encoding="utf-8",
         struct_provider=provider,
@@ -197,5 +212,6 @@ def test_struct_annotation_provider_decodes_structural_metadata(tmp_path):
     frame = pd.read_csv(csv_path, index_col=0)
     assert "cluster_id" in frame.index
     assert frame.loc["cluster_id", "1"] == "C001"
+    assert frame.loc["cluster_id", "2"] == "unassigned"
     assert frame.loc["dot_bracket", "1"] == ".("
-
+    assert frame.loc["dot_bracket", "2"] == "(("

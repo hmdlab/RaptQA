@@ -6,9 +6,11 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, Iterator, Mapping, MutableMapping, Optional
+from typing import Callable, Dict, Iterable, Iterator, Mapping, MutableMapping, Optional
 
 import torch
+import shutil
+import subprocess
 
 from selex_rbm.config import StructFeatureConfig
 from selex_rbm.data import RnaSeqBetaDataset
@@ -86,6 +88,7 @@ class StructuralAnnotationProvider:
         dataset: RnaSeqBetaDataset,
         struct_cfg: StructFeatureConfig,
         cache_root: Optional[Path] = None,
+        rnafold_runner: Optional[Callable[[str], Optional[str]]] = None,
     ) -> None:
         self._dataset = dataset
         self._config = struct_cfg
@@ -100,6 +103,9 @@ class StructuralAnnotationProvider:
 
         self._alignment_cache: Dict[Path, Dict[str, str]] = {}
         self._summary_cache: Dict[str, object] = {}
+        self._fallback_cache: Dict[str, str] = {}
+        self._rnafold_runner = rnafold_runner or self._rnafold_structure
+        self._rnafold_available = self._detect_rnafold_available() if rnafold_runner is None else True
 
     @staticmethod
     def _resolve_cache_root(struct_cfg: StructFeatureConfig) -> Path:
@@ -246,41 +252,31 @@ class StructuralAnnotationProvider:
     def annotate(self, sequence: str) -> Dict[str, Optional[object]]:
         normalized = _normalise_sequence(sequence)
         seq_id = self._seq_to_id.get(normalized)
-        if seq_id is None:
-            return {
-                "cluster_id": None,
-                "cluster_alignment_path": None,
-                "cluster_alignment_label": None,
-                "msa_alignment": None,
-                "msa_recovered_sequence": None,
-                "msa_low_conf_mask": None,
-                "dot_bracket": None,
-                "consensus_structure": None,
-                "consensus_delta_g": None,
-                "consensus_sci": None,
-            }
-
-        cluster = self._clusters.get(seq_id)
+        cluster = None
         alignment_str = None
         recovered_seq = None
         mask = None
-        if cluster is not None:
-            mapping = self._load_alignment_map(cluster.alignment_path)
-            alignment_str = mapping.get(cluster.label)
-            if alignment_str:
-                recovered_seq = alignment_str.replace("-", "")
-        if alignment_str is None:
-            alignment_str, recovered_seq, mask = self._decode_msa(seq_id)
-        else:
-            _, _, mask = self._decode_msa(seq_id)
-
-        dot_bracket = self._decode_dot_bracket(seq_id)
-
+        dot_bracket = None
         consensus_payload: Optional[Mapping[str, object]] = None
-        if cluster and cluster.consensus:
-            consensus_payload = cluster.consensus
-        elif self._msa_bundle and seq_id in self._msa_bundle.consensus:
-            consensus_payload = self._msa_bundle.consensus[seq_id]
+
+        if seq_id is not None:
+            cluster = self._clusters.get(seq_id)
+            if cluster is not None:
+                mapping = self._load_alignment_map(cluster.alignment_path)
+                alignment_str = mapping.get(cluster.label)
+                if alignment_str:
+                    recovered_seq = alignment_str.replace("-", "")
+            if alignment_str is None:
+                alignment_str, recovered_seq, mask = self._decode_msa(seq_id)
+            else:
+                _, _, mask = self._decode_msa(seq_id)
+
+            dot_bracket = self._decode_dot_bracket(seq_id)
+
+            if cluster and cluster.consensus:
+                consensus_payload = cluster.consensus
+            elif self._msa_bundle and seq_id in self._msa_bundle.consensus:
+                consensus_payload = self._msa_bundle.consensus[seq_id]
 
         delta_g = None
         sci = None
@@ -297,12 +293,26 @@ class StructuralAnnotationProvider:
             except (TypeError, ValueError):
                 sci = None
 
+        fallback_dot = None
+        if dot_bracket is None:
+            fallback_dot = self._fallback_dot_bracket(normalized)
+            if fallback_dot is not None:
+                dot_bracket = fallback_dot
+
+        cluster_id: Optional[str]
+        if cluster:
+            cluster_id = cluster.cluster_id
+        elif fallback_dot is not None:
+            cluster_id = "unassigned"
+        else:
+            cluster_id = None
+
         return {
-            "cluster_id": cluster.cluster_id if cluster else None,
+            "cluster_id": cluster_id,
             "cluster_alignment_path": str(cluster.alignment_path) if cluster else None,
             "cluster_alignment_label": cluster.label if cluster else None,
             "msa_alignment": alignment_str,
-            "msa_recovered_sequence": recovered_seq,
+            "msa_recovered_sequence": recovered_seq if recovered_seq is not None else (normalized if fallback_dot else None),
             "msa_low_conf_mask": mask,
             "dot_bracket": dot_bracket,
             "consensus_structure": structure,
@@ -324,9 +334,64 @@ class StructuralAnnotationProvider:
             summary["msa_layout"] = self._msa_bundle.layout.to_dict()
         if self._dot_bundle:
             summary["dot_bracket_layout"] = self._dot_bundle.layout.to_dict()
+        if self._fallback_cache:
+            summary["fallback_sequences"] = len(self._fallback_cache)
+            summary["fallback_source"] = "rnafold"
         self._summary_cache.update(summary)
         return summary
 
+    def _fallback_dot_bracket(self, sequence: str) -> Optional[str]:
+        if not self._rnafold_available:
+            return None
+        cached = self._fallback_cache.get(sequence)
+        if cached is not None:
+            return cached
+        structure = self._rnafold_runner(sequence)
+        if structure is None or len(structure) != len(sequence):
+            return None
+        self._fallback_cache[sequence] = structure
+        self._summary_cache.clear()
+        return structure
+
+    def _detect_rnafold_available(self) -> bool:
+        cmd = getattr(self._config.dot_bracket, "source", None)
+        # source may not hold executable; fall back to default
+        candidate = "RNAfold"
+        if cmd and shutil.which(cmd):
+            return True
+        return shutil.which(candidate) is not None
+
+    def _rnafold_structure(self, sequence: str) -> Optional[str]:
+        executable = "RNAfold"
+        cmd_candidate = getattr(self._config.dot_bracket, "source", None)
+        if cmd_candidate and shutil.which(cmd_candidate):
+            executable = cmd_candidate
+        elif shutil.which("RNAfold") is None:
+            return None
+
+        try:
+            proc = subprocess.run(
+                [executable, "--noPS"],
+                input=f">seq\n{sequence}\n",
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        except (OSError, subprocess.CalledProcessError):
+            return None
+
+        lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+        if not lines:
+            return None
+        if lines[0].startswith(">"):
+            lines = lines[1:]
+        if not lines:
+            return None
+        structure = lines[0].split()[0]
+        structure = structure.strip()
+        if len(structure) != len(sequence):
+            return None
+        return structure
+
 
 __all__ = ["StructuralAnnotationProvider"]
-
