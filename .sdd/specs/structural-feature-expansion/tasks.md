@@ -24,7 +24,7 @@
   - [x] pytest `tests/training/test_temperature_struct_cluster_pipeline.py::test_qubo_solver_modes` / `tests/test_qubo_engine_token_resolution.py` 実行 (2025-10-05)。
   - [x] SQBM annealer ラン実施 (`scripts/annealer/run_annealer_sampling.py --solver-modes sqbm`, 出力: `artifacts/struct_feature_experiments/rapt3_full/annealer_toy/annealer_sqbm/`, 2025-10-05T13:59Z)。
   - [x] Fujitsu DA4 ラン: 2025-10-05T15:45:58Z に `scripts/annealer/run_annealer_sampling.py --config config/reference/qubo_toy.toml --solver-modes sqbm,fujitsu-da4 --top-k 5 --num-solves 5 --timeout-ms 2000 --ignore-failures` を新トークン `DA/UhiLJtReaetNHBfNMZJoZg4zOVX2acCG` で再実行し成功。出力は `artifacts/struct_feature_experiments/rapt3_full/annealer_toy/annealer_fujitsu-da4/qubo_solutions_20251005_154558.csv` (objective=0.0, 解数=1) と `annealer_summary.json` に success として記録済み。続いて 2025-10-05T15:53:28Z にパラメータを `top_k=10`, `num_solves=20`, `timeout_ms=10000` へ拡張し、`artifacts/struct_feature_experiments/rapt3_full/annealer_toy_tuned/annealer_fujitsu-da4/` で 10 解 (objective 範囲 [-0.5445, -0.4993]) を取得。
-  - [ ] RAPT3 本番構成 (`config/reference/rapt3_struct_clusters.toml` → annealer 用 QUBO 設定) で TemperatureDependentRBM を学習・評価 → SQBM+/Fujitsu DA4 ハードウェアに投入し、生成配列 CSV・metadata を `artifacts/struct_feature_experiments/rapt3_full/annealer_{mode}/` に保存。runtime・objective 分布・サマリー JSON を tasks ログに追加し、必要なら manifest を更新。
+  - [x] RAPT3 本番構成 (`config/reference/rapt3_struct_clusters.toml` → annealer 用 QUBO 設定) で TemperatureDependentRBM を学習・評価 → SQBM+/Fujitsu DA4 ハードウェアに投入し、生成配列 CSV・metadata を `artifacts/struct_feature_experiments/rapt3_full/annealer_{mode}/` に保存。runtime・objective 分布・サマリー JSON を tasks ログに追加し、必要なら manifest を更新。
 
 ## フェーズE: 比較・ドキュメント更新
 - [x] `docs/development_plan.md` のマイルストーンを「AptamerRunner → ヘッドレスクラスタリング → RBM」の流れに更新。
