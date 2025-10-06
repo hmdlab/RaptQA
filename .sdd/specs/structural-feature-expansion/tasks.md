@@ -11,7 +11,7 @@
 > フェーズA〜Cおよび完了済みタスクの詳細は `.sdd/specs/structural-feature-expansion/tasks_archive.md` を参照してください。
 
 ## フェーズD: RBM 学習・サンプリング統合
-- [ ] Annealer 出力 CSV/JSON を構造メタデータ付きで再生成できるポストプロセスを整備する。
+- [x] Annealer 出力 CSV/JSON を構造メタデータ付きで再生成できるポストプロセスを整備する。
   - Annealer 成果物 (QUBO CSV) を構造キャッシュ (`features.pt`) と突き合わせ、配列に加えてクラスタ ID、MSA トークン、dot-bracket などを列として追記する。
   - MSA の場合はギャップ文字 (`-`) を除去して配列復元し、クラスタ ID・信頼度を付与する。dot-bracket は `concat_base_one_hot` 設定に応じて配列復元パスを分岐し、source・構造文字列等を記録する。
   - `enable_msa_consensus=true` で生成されたクラスタコンセンサス構造 (`RNAalifold` 出力) を CSV/JSON に出力し、ΔG/Sci をメタ情報として残す。
@@ -69,5 +69,6 @@ AptamerRunner + Louvain によるクラスタリングを標準フローとし�
 - 2025-10-06T04:02:00Z `StructuralAnnotationProvider` にフォールバック機構を実装。既存キャッシュに未登録の配列に対して RNAfold を呼び出して dot-bracket を生成し、`cluster_id="unassigned"`, `msa_recovered_sequence=<元配列>` を付与。フォールバック結果はキャッシュし、`struct_summary` に `fallback_sequences` を記録するように拡張。テストではモック runner を注入し、フォールバックが CSV に反映されることを `tests/test_qubo_struct_annotations.py` で検証、既存の `tests/test_qubo_postprocess.py` / `tests/smoke/test_gap_channel_end_to_end.py` も再実行して全て green を確認。今後は RNAfold 実行環境が無い場合でも graceful にスキップすること、MSA 未生成のシーケンスに対するクラスタ付与戦略（新規クラスタ生成 or manifest 更新）を詰める。
 - 2025-10-06T04:45:00Z フォールバック挙動のポリシーを厳格化。`StructuralAnnotationProvider` が RNAfold を使用できない場合は RuntimeError を送出し、ViennaRNA Toolkit インストール URL を提示するよう変更（同ポリシーを他ツールにも順次適用予定）。SQBM サンプルを再実行 (`qubo_solutions_20251006_032522.csv`) した結果、200 解中 192 解で `cluster_id` / `msa_recovered_sequence` が埋まり、186 解が RNAfold フォールバック経由 (`struct_summary.fallback_sequences=186`)。Fujitsu DA4 は 1 解 (`cluster_id="unassigned"`, dot-bracket は RNAfold 生成)。今後は他ツール（mlocarna / RNAalifold / capr 等）についても未導入時は明示的にエラーを出し、インストール案内をタスクに反映する。
 - 2025-10-06T05:05:00Z 構造特徴ビルダー全般で外部ツール検出ロジックを統一。CapR・RNAfold・RNAalifold・mlocarna・RNAfold(dot-bracket) について、PATH/パス解決に失敗した場合は RuntimeError で処理を中断し、対応するインストールサイトの URL とともに案内するよう更新。既存 pytest（`tests/preprocess/test_external_per_base_builder.py`, `tests/preprocess/test_locarna_msa_builder.py`, `tests/preprocess/test_dot_bracket_feature_builder.py` など）にはスタブ実行ファイルを注入する形で追随済み。これにより、環境構築漏れ時には即座に具体的な修復手順が提示され、タスクの要求どおり「ツールが無い場合はメッセージと導入方法を示して終了」という運用に揃った。
+- 2025-10-06T05:20:00Z 構造付き Annealer CSV/JSON の最終検証を実施。`artifacts/struct_feature_experiments/rapt3_full/annealer_sqbm/qubo_solutions_20251006_032522.csv` をチェックし、`cluster_id` から `consensus_sci` までの構造列が揃っていること、および `qubo_metadata.json` の `struct_summary` に構造レイアウト＋フォールバック統計が記録されていることを確認。これにより Phase D の「構造メタ付きポストプロセス整備」チェックボックスを完了扱いとした。
 
 > 過去の詳細ログは `.sdd/specs/structural-feature-expansion/tasks_archive.md` を参照。
