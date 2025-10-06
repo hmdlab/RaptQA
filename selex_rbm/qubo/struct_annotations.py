@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import json
 import math
+import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, Iterator, Mapping, MutableMapping, Optional
 
 import torch
-import shutil
-import subprocess
 
 from selex_rbm.config import StructFeatureConfig
 from selex_rbm.data import RnaSeqBetaDataset
@@ -18,6 +18,7 @@ from selex_rbm.data.struct_features import FeatureRecord, StructFeatureLayout
 
 
 _TOKENS_MSA = ("A", "C", "G", "U", "-")
+_RNAFOLD_INSTALL_URL = "https://www.tbi.univie.ac.at/RNA/"
 
 
 def _normalise_sequence(seq: str) -> str:
@@ -342,7 +343,10 @@ class StructuralAnnotationProvider:
 
     def _fallback_dot_bracket(self, sequence: str) -> Optional[str]:
         if not self._rnafold_available:
-            return None
+            raise RuntimeError(
+                f"RNAfold executable not found; install ViennaRNA Toolkit ({_RNAFOLD_INSTALL_URL}) "
+                "or update the configuration to disable structural fallback."
+            )
         cached = self._fallback_cache.get(sequence)
         if cached is not None:
             return cached
@@ -387,8 +391,15 @@ class StructuralAnnotationProvider:
             lines = lines[1:]
         if not lines:
             return None
-        structure = lines[0].split()[0]
-        structure = structure.strip()
+
+        structure = None
+        for candidate in lines:
+            token = candidate.split()[0]
+            if any(ch in token for ch in "()."):
+                structure = token.strip()
+                break
+        if structure is None:
+            return None
         if len(structure) != len(sequence):
             return None
         return structure

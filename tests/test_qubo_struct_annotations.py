@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 import torch
 
 from selex_rbm.config import StructFeatureConfig
@@ -45,7 +46,7 @@ def _build_feature_payload(
     return payload
 
 
-def test_struct_annotation_provider_decodes_structural_metadata(tmp_path):
+def test_struct_annotation_provider_decodes_structural_metadata(tmp_path, monkeypatch):
     data_dir = tmp_path / "data"
     _write_csv(data_dir / "toy_1R_counts.csv", [("AA", 10), ("AC", 5)])
     dataset = RnaSeqBetaDataset(str(data_dir))
@@ -215,3 +216,16 @@ def test_struct_annotation_provider_decodes_structural_metadata(tmp_path):
     assert frame.loc["cluster_id", "2"] == "unassigned"
     assert frame.loc["dot_bracket", "1"] == ".("
     assert frame.loc["dot_bracket", "2"] == "(("
+
+    monkeypatch.setattr(
+        StructuralAnnotationProvider,
+        "_detect_rnafold_available",
+        lambda self: False,
+    )
+    provider_missing_tool = StructuralAnnotationProvider(
+        dataset=dataset,
+        struct_cfg=struct_cfg,
+        cache_root=cache_root,
+    )
+    with pytest.raises(RuntimeError, match="RNAfold executable not found"):
+        provider_missing_tool.annotate("GG")
