@@ -27,7 +27,7 @@ alphabet = [".", "(", ")"]
 source = "aptamer_runner"
 
 [runtime.struct_features.msa_tools]
-manifest = "./artifacts/struct_cache/rapt3/mafft_full_manifest.json"
+manifest = "./artifacts/struct_cache/rapt3/fixed_context_manifest.json"
 threads = 8
 mlocarna = "/home/uno/bin/mlocarna"
 rnaalifold = "/home/uno/bin/RNAalifold"
