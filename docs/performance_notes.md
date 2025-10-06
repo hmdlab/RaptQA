@@ -32,6 +32,24 @@
   - 実バイナリ (CapR/LocARNA/ViennaRNA) を用いたサービスモード実行で同じスクリプトを再実施し、ここに追記する。
   - `/usr/bin/time -v` の VRAM 計測値（ON/OFF）のペアも取得して本メモに追記、回帰監視に活用する。
 
+### Phase F Short-Run Comparison (2025-10-06)
+
+- Scripted command:
+  ```bash
+  PYTHONPATH=. python scripts/pipeline/run_rapt3_short_pipeline.py \
+    --auto-dot-root artifacts/struct_feature_experiments/rapt3_short/dot \
+    --auto-msa-root artifacts/struct_feature_experiments/rapt3_short/msa \
+    --auto-output-dir artifacts/struct_feature_experiments/rapt3_short \
+    --auto-output-name dot_vs_msa_summary_20251006_new.json \
+    --sample-top-n 500 --sample-smoothing 1e-8
+  ```
+- Aggregated metrics (`scripts/analysis/summarize_rapt3_short.py` → `artifacts/struct_feature_experiments/rapt3_short/metrics_summary_20251006.json`):
+  - dot (TemperatureDependent, short run) — epochs_completed: **10**, final_loss: **1.0**, visible_dim: **320**, fallback_sequences: **0**.
+  - msa (同設定) — epochs_completed: **2**, final_loss: **1.0**, visible_dim: **426**, fallback_sequences: **0**.
+  - Samples (top-500, smoothing 1e-8): KL(dot→msa) = **18.42**, KL(msa→dot) = **18.42**, symmetric KL = **18.42**.
+  - top-500 overlap = **0**、総サンプル数 dot/ms a ともに **500**。
+- Interpretation: dot モードの短縮ランでは収束が浅く、MSA モードとの差分が大きい。次の迭代では (1) dot の学習 epoch 延長、(2) サンプル数増加、(3) smoothing・top-N 再調整を検討する。改善後は同スクリプトで metrics を再生成し比較する想定。
+
 ## MAFFT Cluster MSA Runtime (2025-10-03)
 
 - コマンド: `python -m scripts.preprocess.build_msa_from_dataset --data-dir data/RAPT3/processed/counts --output-root artifacts/struct_cache/rapt3/mafft_ginsi_full --clusters 200 --max-per-cluster 200 --threads 32 --mafft $(command -v mafft) --mafft-mode=--globalpair`

@@ -41,6 +41,14 @@ Deliver a modular, well-tested `selex_rbm` package where training, evaluation, s
   3. Transition service-mode smokes to real pipeline coverage: once the external binaries are validated on toy inputs, replace the stub pipeline in `tests/smoke/test_struct_feature_smoke.py` with actual builders guarded by `pytest.importorskip` for tool availability; promote the job into `tests/run_smoke_suite.py` with ON/OFF toggles.
   4. Wire the persisted benchmark payloads into CLI regression assertions (train/eval/sample) so ON vs OFF comparisons are continuously enforced in CI.
 
+### Plan Adjustment (2025-10-06 15:32 UTC) – Short-Run Metrics Snapshot
+- Ran the dot/MSA short pipelines via the new auto-mode (`scripts/pipeline/run_rapt3_short_pipeline.py`) and summarised outputs with `scripts/analysis/summarize_rapt3_short.py`.
+  - dot short run (10 epochs, TemperatureDependent) — final_loss 1.0, visible_dim 320, fallback_sequences 0.
+  - MSA short run (2 epochs) — final_loss 1.0, visible_dim 426, fallback_sequences 0.
+  - symmetric KL (dot↔msa) ≈ 18.42, top-500 overlap 0 (see `artifacts/struct_feature_experiments/rapt3_short/metrics_summary_20251006.json`).
+- Action: extend dot training horizon / sampling budgets, then re-run the summariser to confirm overlap >0 before scaling to long RAPT3 evaluations; capture the improved metrics back in both this plan and `docs/performance_notes.md`.
+- The end-to-end helper `scripts/pipeline/run_rapt3_short_end_to_end.py` is now the preferred entry point for regenerating training → sampling → manifest → comparison artefacts.
+
 ### Plan Adjustment (2025-09-29 23:40 UTC) – LocARNA/MSA Integration Push
 - **Goal:** replace the RNAclust placeholder with a first-class LocARNA distance matrix + `mlocarna` alignment flow so `struct_features.enabled` including `msa` produces real tokens, STAR confidence masks, and optional consensus metadata end to end.
 - **Scope:**

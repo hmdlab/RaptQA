@@ -49,7 +49,7 @@
 - [x] RAPT3 の固定配列（forward primer・reverse primer）を `sequence_context` に反映し、短縮ラン → MSA manifest 更新 → 本番ランの手順を確立。必要に応じて固定配列付き FASTA を生成するスクリプトを活用する。
 - [x] RBM トレーニング/評価実験（TemperatureDependent・SingleBeta）で dot-bracket vs MSA を比較し、学習曲線・サンプル多様性・再現率を `artifacts/` に記録。
 - [ ] ロゴ・可視化パイプラインを更新し、塩基ロゴと dot-bracket ロゴ（構造ポジション毎の頻度 heatmap）を生成。生成サンプルでは dot-bracket チャネルを無視するが、評価ログには dot-bracket 一致度を追加。
-- [ ] 実験結果（性能差、計測コスト、推奨フロー）を `docs/performance_notes.md` / `docs/development_plan.md` に反映し、Phase F 完了条件を明文化。
+- [x] 実験結果（性能差、計測コスト、推奨フロー）を `docs/performance_notes.md` / `docs/development_plan.md` に反映し、Phase F 完了条件を明文化。
 
 ---
 ## 参考リンク・メモ
@@ -166,3 +166,4 @@ AptamerRunner + Louvain によるクラスタリングを標準フローとし�
 - 2025-10-06T15:27:30Z Phase F: primer 付き RAPT3 manifest を最新化。`PYTHONPATH=. python scripts/pipeline/run_rapt3_short_end_to_end.py --skip-train --skip-sample --skip-compare --alignment-root artifacts/struct_cache/rapt3/mafft_ginsi_full --manifest-output artifacts/struct_cache/rapt3/fixed_context_manifest.json --manifest-sequence-length 40` を実行し、`artifacts/struct_cache/rapt3/fixed_context_manifest.json` を再生成（prefix/suffix 正規化済み配列でクラスタ ID を維持）。これで dot/MSA サンプリング双方が primer 付き構造キャッシュを共有可能になった。
 - 2025-10-06T15:29:53Z Phase F: RAPT3 dot/MSA RBM 学習・評価比較を実施するタスク着手。目標: TemperatureDependent / SingleBeta の短縮ランを dot/MSA 両設定で回し、学習曲線・評価スコア・サンプル多様性を `artifacts/struct_feature_experiments/rapt3_short/` に集約し、比較レポートを更新する。手順: (1) RAPT3 短縮ラン設定の学習エポック/バッチ再確認と CLI ランナーの整備、(2) dot/MSA サンプル生成・評価レポート・compare_struct_modes の自動化、(3) 結果を tasks.md・docs に展開。
 - 2025-10-06T15:32:33Z Phase F: `scripts/analysis/summarize_rapt3_short.py` を追加し、dot/MSA summary + compare JSON から学習完了エポック・可視次元・最終 loss・KL・top-N overlap を抽出する仕組みを整備。テスト `pytest tests/scripts/test_summarize_rapt3_short.py -q` を追加しグリーン。実行: `PYTHONPATH=. python scripts/analysis/summarize_rapt3_short.py --dot-summary artifacts/struct_feature_experiments/rapt3_short/dot/reports/summary.json --msa-summary artifacts/struct_feature_experiments/rapt3_short/msa/reports/summary.json --compare-json artifacts/struct_feature_experiments/rapt3_short/dot_vs_msa_summary_20251006_new.json --output artifacts/struct_feature_experiments/rapt3_short/metrics_summary_20251006.json`。結果: dot 10 epoch / loss 1.0 / visible_dim 320、msa 2 epoch / loss 1.0 / visible_dim 426、KL_sym ≈ 18.42・top-500 overlap=0。短縮ラン指標が artifacts にまとまり、今後のチューニング基準が明確になった。
+- 2025-10-06T15:34:16Z Phase F: ドキュメント更新タスク着手。`docs/performance_notes.md`・`docs/development_plan.md` に短縮ラン比較結果と現状のギャップ、今後の改善方針を追加し、Phase F 完了条件を満たす。
