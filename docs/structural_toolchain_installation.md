@@ -4,22 +4,24 @@ This document records a reproducible installation workflow for the external
 binaries required by the structural-feature pipeline. Follow these steps on a
 fresh workstation before attempting the RAPT3 TemperatureDependentRBM run.
 
-**2025-10-05 更新:** 構造クラスタリングは AptamerRunner → Louvain（ヘッドレス）→
-MAFFT → StructFeaturePipeline が標準経路です。RaptRanker は任意ツールとなり、
-必須セットから除外されました。LocARNA / ViennaRNA / CapR などの per-base ツールは
-将来比較実験でのみ利用します。
+**2025-10-07 更新:** 構造クラスタリングと MSA 経路は
+`sequence (mmseqs/complet+/FASTAptamerR/MAFFT-tree)` →
+`structure (AptamerRunner, GraphClust2, RNAscClust)` →
+`MSA (LocARNA / MAFFT --xinsi / LinearTurboFold)` を標準構成とします。
+RaptRanker は任意ツールに降格済み。per-base 系（ViennaRNA, CapR）や追加
+アラインメントツールは比較実験で必要になった際に導入してください。
 
 ---
 ## 0. Directory Layout & Environment
 - Installers expect a writable prefix under `$HOME/local`. Create per-tool
-  directories such as `$HOME/local/aptamer_runner`, `$HOME/local/mafft`, and
-  optional `$HOME/local/locarna`.
+  directories such as `$HOME/local/aptamer_runner`, `$HOME/local/mafft`,
+  `$HOME/local/locarna`, `$HOME/local/linearturbofold`.
 - Export these environment variables before building or running the tools:
   ```bash
   export PREFIX=$HOME/local
   export PATH=$PREFIX/mafft/bin:$PATH
-  # Optional LocARNA support
-  export PATH=$PREFIX/locarna/bin:$PATH
+  export PATH=$PREFIX/locarna/bin:$PATH  # LocARNA / MLocARNA
+  export PATH=$PREFIX/linearturbofold/bin:$PATH  # LinearTurboFold (optional)
   export PERL5LIB=$PREFIX/locarna/share/locarna/perl5:${PERL5LIB:-}
   export LD_LIBRARY_PATH=$PREFIX/locarna/lib:${LD_LIBRARY_PATH:-}
   export LOCARNA_DATA_PATH=$PREFIX/locarna/share/locarna/data:${LOCARNA_DATA_PATH:-}
@@ -28,7 +30,26 @@ MAFFT → StructFeaturePipeline が標準経路です。RaptRanker は任意ツ�
   auditing.
 
 ---
-## 1. AptamerRunner（必須）
+## 1. 必須ツール概要
+
+| カテゴリ | ツール | 必須 | 備考 |
+| --- | --- | --- | --- |
+| Sequence | MMseqs2 easy-linclust | ✅ | `mmseqs easy-linclust` が実行できること |
+| Sequence | Complet+ | ✅ | Java CLI `complet` が PATH に必要 |
+| Sequence | FASTAptamerR | ✅ | `FASTAptamer_enrich.R` スクリプト |
+| Structure | AptamerRunner | ✅ | docker もしくは self-contained バイナリ |
+| Structure | GraphClust2 | ✅ | Docker Galaxy イメージ推奨 / CLI ラッパー |
+| Structure | RNAscClust | ✅ | Python2 / LocARNA 依存、`external/rnascclust` 参照 |
+| MSA | MAFFT >=7.526 (--xinsi) | ✅ | `mafft` バイナリを 7.526 以降に更新 |
+| MSA | LocARNA / MLocARNA | ✅ | `locarna`, `mlocarna` が利用可能 |
+| MSA | LinearTurboFold | ✅ | `linear_turbo`（オプションだが pipeline 標準想定） |
+| Feature | ViennaRNA (RNAfold) | ⭕ | per-base 特徴利用時に必要 |
+| Feature | CapR | ⭕ | per-base 特徴利用時に必要 |
+
+以降のセクションで各ツールの導入手順を説明します。必須マークは
+`scripts/tools/check_toolchain_env.py` がエラー判定する項目です。
+
+## 2. AptamerRunner（必須）
 AptamerRunner provides dot-bracket predictions and structure-distance graphs for
 Aptamer datasets. Two installation paths are supported; choose one.
 
@@ -69,7 +90,7 @@ Aptamer datasets. Two installation paths are supported; choose one.
    python tools/aptamer_pkg/aptamer/create_graph.py --help
    ```
 
-### 1.3 Runtime Notes
+### 2.3 Runtime Notes
 - Docker mode requires the host user to have permission to run `docker`.
 - Binary mode bundles the .NET runtime; no additional dependencies are needed.
 - Both modes support the `--spawn` flag used by
@@ -77,7 +98,63 @@ Aptamer datasets. Two installation paths are supported; choose one.
   generation.
 
 ---
-## 2. MAFFT（必須）
+## 3. GraphClust2（必須）
+
+GraphClust2 は Galaxy ワークフローを Docker コンテナで提供しています。
+
+### 3.1 Docker イメージの取得（推奨）
+```bash
+docker pull backofenlab/galaxy-graphclust:2.9.0
+```
+コンテナを CLI から起動するラッパー `graphclust2` を `tools/graphclust2`
+配下に用意しています。`scripts/tools/check_toolchain_env.py` は
+`graphclust2` もしくは `graphclust2-run` が PATH 上にあることを確認します。
+
+### 3.2 CLI ラッパー設定
+1. `.env` などに以下を追加:
+   ```bash
+   export GRAPHCLUST2_IMAGE=backofenlab/galaxy-graphclust:2.9.0
+   export GRAPHCLUST2_WORKDIR=$HOME/local/graphclust2
+   ```
+2. ラッパースクリプトに実行権限を付与し、PATH に追加:
+   ```bash
+   chmod +x tools/graphclust2/graphclust2
+   export PATH=$PWD/tools/graphclust2:$PATH
+   ```
+3. Smoke テスト:
+   ```bash
+   graphclust2 --help
+   graphclust2 run --help
+   ```
+
+Docker を使用できない環境では `external/GraphClust-2/CLI-workflow-executor`
+を利用するか、手動で Galaxy サーバを構築する必要があります。
+
+---
+## 4. RNAscClust（必須）
+
+`external/rnascclust` ディレクトリにソースと補助スクリプトを同梱してい
+ます。Python2 と LocARNA、ViennaRNA への依存を持つため、専用仮想環境を
+準備してください。
+
+### 4.1 依存インストール
+```bash
+cd external/rnascclust
+python2 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 4.2 PATH 登録
+```bash
+export RNASC_CLUST_HOME=$PWD
+export PATH=$RNASC_CLUST_HOME/bin:$PATH
+```
+
+`check_toolchain_env.py` は `rnascclust` コマンドの有無を検証します。
+
+---
+## 5. MAFFT（必須）
 1. Download and install MAFFT (>=7.526):
    ```bash
    cd /tmp
@@ -98,9 +175,7 @@ MAFFT powers alignment steps in `scripts/preprocess/run_mafft_on_clusters.py` an
 `generate_cluster_manifest.py`. Reinstall or upgrade MAFFT before regenerating
 cluster manifests.
 
----
-## 3. Optional Tooling
-### 3.1 LocARNA / MLocARNA
+## 6. LocARNA / MLocARNA（必須）
 Required only when generating per-base or consensus features beyond the MAFFT
 pipeline.
 ```bash
@@ -115,18 +190,67 @@ make install
 After installation ensure `locarna --version` succeeds and the Perl modules are
 reachable via `PERL5LIB`.
 
-### 3.2 ViennaRNA, RNAfold, CapR など
+---
+## 7. LinearTurboFold / LinearSankoff（必須想定）
+
+LinearTurboFold はハイパフォーマンスな構造 MSA ツールです。公式バイナリ
+は Singularity コンテナまたは prebuilt package として提供されます。
+
+### 7.1 事前ビルドバイナリ
+```bash
+cd "$PREFIX"
+curl -LO https://raw.githubusercontent.com/LinearFold/LinearTurboFold/main/bin/linear_turbo_ubuntu20.tar.gz
+tar xf linear_turbo_ubuntu20.tar.gz
+mv linear_turbo "$PREFIX/linearturbofold"
+export PATH=$PREFIX/linearturbofold:$PATH
+```
+
+### 7.2 Singularity イメージ
+```bash
+singularity pull linearturbofold.sif docker://linearfold/linearturbofold:latest
+export LINEARTURBO_CMD="singularity exec linearturbofold.sif linear_turbo"
+```
+環境変数 `LINEARTURBO_CMD` を設定すると pipeline が singlarity 経由で
+起動できます。`check_toolchain_env.py` は `linearturbofold` のコマンド
+登録（または override）を検証します。
+
+### 7.3 LinearSankoff モード
+LinearTurboFold と同じバイナリに `--mode linear_sankoff` オプションが
+含まれます。`linearturbo_mode=LinearSankoff` を `StructFeaturePipeline`
+設定で渡すことで切り替え可能です。
+
+---
+## 8. Optional Tooling
+### 8.1 ViennaRNA, RNAfold, CapR など
 These remain optional, primarily for per-base probability channels. Install them
 only when enabling the `per_base` structural feature builders. Capture versions
 in `artifacts/struct_cache/tool_checks/` following the same logging convention.
 
+## 9. ツールチェーン検証スクリプト
+
+構造パイプラインの導入状況は `scripts/tools/check_toolchain_env.py` に
+集約しました。CI でも同スクリプトを呼び出しており、以下のように使えます。
+
+```bash
+python scripts/tools/check_toolchain_env.py --toolchains \
+    sequence_clustering,structure_clustering,msa_generation,struct_feature_generation
+```
+
+`--allow-missing` や `--no-version` フラグで挙動を調整可能です。JSON レポー
+トを保存する例:
+```bash
+python scripts/tools/check_toolchain_env.py --json artifacts/struct_cache/tool_checks/$(date +%Y%m%dT%H%M%S)_toolchain.json
+```
+
+レガシーの `scripts/setup/verify_struct_tools.sh` も残していますが、今後は
+`check_toolchain_env.py` の利用を推奨します。
+
 ---
-## 4. Post-Install Verification Script
-Store the following helper as `scripts/setup/verify_struct_tools.sh` (already
-present in the repository). Run it whenever you enter a new shell to confirm the
-required tools are visible. The script writes logs under
-`artifacts/struct_cache/tool_checks/` and exits non-zero if required tools are
-missing.
+## 10. Post-Install Verification Script（互換用）
+従来の bash スクリプトを継続利用したい場合は以下を参照してください。
+`scripts/setup/verify_struct_tools.sh` を実行すると、ログを
+`artifacts/struct_cache/tool_checks/` に保存します。必要に応じて最新の
+必須ツールが反映されるようにラッパーを更新してください。
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail

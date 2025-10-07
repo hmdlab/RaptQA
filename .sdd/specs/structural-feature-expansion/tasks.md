@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T05:01:12Z Phase G: toolchain ドキュメント更新完了。GraphClust2/RNAscClust/LinearTurboFold 等の手順と `check_toolchain_env.py` の使い方を追記し、`PYTHONPATH=. pytest tests/docs/test_developer_guide.py tests/docs/test_performance_notes.py -q` を実行。
+- 2025-10-07T04:59:15Z Phase G: toolchain ドキュメント更新タスク着手。ステップ: (1) docs/structural_toolchain_installation.md の現状整理, (2) GraphClust2/RNAscClust/LinearTurboFold など新依存の手順追記と check_toolchain_env.py の導入説明, (3) ドキュメントテスト確認後コミット。
 - 2025-10-07T04:56:46Z Phase G: sequence×structure×MSA 主要組合せスモークを追加。`tests/pipeline/test_pipeline_combination_smoke.py` で mmseqs/complet × graphclust2/rnascclust × locarna/mafft_xinsi/linearturbo をカバーし、`PYTHONPATH=. pytest tests/pipeline/test_pipeline_combination_smoke.py -q` を実行。
 - 2025-10-07T04:54:36Z Phase G: 組み合わせスモークスイート整備タスク着手。ステップ: (1) 既存スモーク範囲の棚卸し, (2) sequence×structure×MSA の代表組合せテストを新設, (3) pytest 実行・tasks.md 更新・コミット。
 - 2025-10-07T04:52:12Z Phase G: MSA FeatureRecord 変換処理を実装。`structure_msa_to_feature_records` で MSA アライメント (FASTA/Stockholm) からトークン化・マスク生成を行い、pytest (`tests/pipeline/test_msa_feature_conversion.py` 他) を通過。
