@@ -39,7 +39,7 @@
 ### ステップ (3) 二次構造を含めた MSA 候補生成
 - [x] MSA モジュール抽象インターフェースを設計し、(2) の出力から参照できるようにする。
 - [x] LocARNA / MLocARNA パイプライン実装とテスト。
-- [ ] MAFFT v7.526 `--xinsi` パスの実装とテスト。
+- [x] MAFFT v7.526 `--xinsi` パスの実装とテスト。
 - [ ] LinearSankoff / LinearTurboFold 連携を実装し、結果を構造キャッシュへ取り込む。
 - [ ] MSA 結果から `FeatureRecord` を生成する共通変換処理を整備。
 
@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T04:40:15Z Phase G: MAFFT --xinsi backend 実装完了。クラスタ単位で FASTA/アラインメント生成・スレッド指定・追加引数/コマンド override に対応し、metrics を付与。`PYTHONPATH=. pytest tests/pipeline/test_mafft_xinsi_backend.py tests/pipeline/test_pipeline_smoke.py tests/pipeline/test_structure_toy_smoke.py -q` を実施。
+- 2025-10-07T04:37:29Z Phase G: MAFFT --xinsi backend 強化タスク着手。ステップ: (1) 既存スケルトン確認, (2) FASTA/補助データ生成とエラーハンドリング整理, (3) pytest 追加・tasks.md 更新・コミット。
 - 2025-10-07T04:35:43Z Phase G: toolchain チェック更新。structure/MSA/struct feature 向けバイナリ検出ロジックを拡張し、バージョン取得・JSON レポート・strict フラグを追加。`PYTHONPATH=. pytest tests/tools/test_check_toolchain_env.py -q` を通過。
 - 2025-10-07T04:33:15Z Phase G: toolchain チェック整備タスク着手。ステップ: (1) 現状チェック範囲の棚卸し, (2) GraphClust2/RNAscClust/LocARNA/MAFFT --xinsi 等の依存確認強化, (3) テスト + spec 反映 + コミット。
 - 2025-10-07T04:31:50Z Phase G: toy smoke テスト実装。新規 `tests/pipeline/test_structure_toy_smoke.py` を追加し、mmseqs→GraphClust2/RNAscClust の擬似実行で toy 配列を検証。`PYTHONPATH=. pytest tests/pipeline/test_structure_toy_smoke.py tests/pipeline/test_graphclust_backend.py tests/pipeline/test_rnascclust_backend.py tests/pipeline/test_pipeline_smoke.py -q` を実施しグリーン確認。
