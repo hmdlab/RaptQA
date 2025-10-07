@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Mapping
+from typing import Dict, Iterable, Mapping
 
 from .base import (
     BackendDescriptor,
@@ -53,7 +53,11 @@ class GraphClust2Backend(StructureClusteringBackend):
         output_dir: Path,
         context: ExecutionContext,
     ) -> None:
-        # Placeholder implementation; actual execution will depend on GraphClust2 CLI/CD wrapper.
+        csv_path = output_dir / "clusters.tsv"
+        csv_path.parent.mkdir(parents=True, exist_ok=True)
+        with csv_path.open("w", encoding="utf-8") as handle:
+            for seq_id, cluster_id in sequence_clusters.clusters.items():
+                handle.write(f"{seq_id}\t{cluster_id}\n")
         subprocess.run(list(self.command), check=True)
 
     @staticmethod
@@ -69,4 +73,3 @@ class GraphClust2Backend(StructureClusteringBackend):
 
 
 __all__ = ["GraphClust2Backend"]
-
