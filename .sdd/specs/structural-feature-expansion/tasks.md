@@ -41,7 +41,7 @@
 - [x] LocARNA / MLocARNA パイプライン実装とテスト。
 - [x] MAFFT v7.526 `--xinsi` パスの実装とテスト。
 - [x] LinearSankoff / LinearTurboFold 連携を実装し、結果を構造キャッシュへ取り込む。
-- [ ] MSA 結果から `FeatureRecord` を生成する共通変換処理を整備。
+- [x] MSA 結果から `FeatureRecord` を生成する共通変換処理を整備。
 
 ### 組み合わせ・ドキュメント
 - [ ] (1)×(2)×(3) の主要な組み合わせで最低限のスモークスイートを作成。
@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T04:52:12Z Phase G: MSA FeatureRecord 変換処理を実装。`structure_msa_to_feature_records` で MSA アライメント (FASTA/Stockholm) からトークン化・マスク生成を行い、pytest (`tests/pipeline/test_msa_feature_conversion.py` 他) を通過。
+- 2025-10-07T04:44:53Z Phase G: FeatureRecord 生成処理タスク着手。ステップ: (1) MSA → FeatureStore 要件整理, (2) 共通変換ユーティリティ実装と pipeline 組込み, (3) pytest 追加・tasks.md 更新・コミット。
 - 2025-10-07T04:43:04Z Phase G: LinearTurboFold backend 実装完了。クラスタ単位 FASTA 生成・thread/extra args/command override 対応と mode metrics 追加。`PYTHONPATH=. pytest tests/pipeline/test_linearturbo_backend.py tests/pipeline/test_pipeline_smoke.py tests/pipeline/test_structure_toy_smoke.py -q` を実施。
 - 2025-10-07T04:41:26Z Phase G: LinearTurboFold backend 実装タスク着手。ステップ: (1) 既存 skeleton/テスト確認, (2) コマンド/FASTA/metrics 実装と LinearSankoff optional 状態整理, (3) pytest ＋ tasks.md 更新・コミット。
 - 2025-10-07T04:40:15Z Phase G: MAFFT --xinsi backend 実装完了。クラスタ単位で FASTA/アラインメント生成・スレッド指定・追加引数/コマンド override に対応し、metrics を付与。`PYTHONPATH=. pytest tests/pipeline/test_mafft_xinsi_backend.py tests/pipeline/test_pipeline_smoke.py tests/pipeline/test_structure_toy_smoke.py -q` を実施。
