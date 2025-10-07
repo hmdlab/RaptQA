@@ -62,6 +62,7 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T05:43:43Z Phase F: 短期バリデーション再試行。`tmp/rapt3_struct_validation.toml` で `use_gpu_sampling=false` に変更し 5 epoch 実行、成功。チェックポイントと可視化を `data/RAPT3/processed/counts/Result_lrMain0.0005_lrBeta0.0001_l1sq0.001_betaReg1e-06_epMain5_usePCDTrue_hE8_hG4_batch32768_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/` に出力。長期ランでは GPU サンプリングまたは RBM 可視層の整合を再検討する必要あり。
 - 2025-10-07T05:11:20Z Phase F: バリデーション試行。`tmp/rapt3_struct_validation.toml` で 5 epoch 検証を試みたが dot-bracket FASTA (tmp/clustering_bench/aptamer_runner/predict/rapt3_full/rapt3_all.struct.fa) が存在せず失敗。AptamerRunner 出力の再生成またはパス修正が前提。`python scripts/tools/check_toolchain_env.py ...` で AptamerRunner/GraphClust2/RNAscClust 等が未導入であることを確認。
 - 2025-10-07T05:06:35Z Phase F: RAPT3 長期ラン準備タスク着手。ステップ: (1) 実行計画と依存確認, (2) 事前チェック (toolchain, cache) と必要なら短縮ラン検証, (3) 進捗記録と次アクション整理。
 - 2025-10-07T05:01:12Z Phase G: toolchain ドキュメント更新完了。GraphClust2/RNAscClust/LinearTurboFold 等の手順と `check_toolchain_env.py` の使い方を追記し、`PYTHONPATH=. pytest tests/docs/test_developer_guide.py tests/docs/test_performance_notes.py -q` を実行。
