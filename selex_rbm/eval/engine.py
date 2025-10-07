@@ -13,6 +13,7 @@ import torch
 from selex_rbm.config import TrainingConfig, write_toml_config
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data.struct_features import StructuralFeatureStore
+from selex_rbm.data.struct_metrics import compute_dot_bracket_metrics
 from selex_rbm.models import (
     AugmentedVisibleLayout,
     MultiTemperatureRBM,
@@ -145,6 +146,7 @@ class EvaluationEngine:
             sequence_attr_cluster_dim=cluster_dim,
             sequence_attr_numeric_dim=max(0, numeric_dim),
             msa_tokens=layout.msa_tokens,
+            dot_tokens=layout.dot_bracket_tokens,
         )
 
         return struct_store, visible_layout, metadata
@@ -330,6 +332,15 @@ class EvaluationEngine:
             raise RuntimeError(f"No Top-{cfg.top_n} sequences available.")
 
         top_indices = [t[0] for t in top_n_tuples]
+        top_seq_ids = [
+            int(dataset.get_full_record(idx)[3]) for idx in top_indices
+        ]
+        dot_metrics_top = None
+        if struct_store is not None:
+            dot_metrics_top = compute_dot_bracket_metrics(
+                struct_store,
+                sequence_ids=top_seq_ids,
+            )
         rc_weights = np.array([t[2] for t in top_n_tuples], dtype=np.float64)
         counts_bundle = prepare_count_tensors(
             dataset=dataset,
@@ -438,6 +449,31 @@ class EvaluationEngine:
             correlation_table.headers,
             correlation_table.rows,
         )
+
+        if dot_metrics_top is not None:
+            reporter.log(
+                "[INFO] Dot-bracket consistency (top-%d): matched=%d/%d (%.4f)"
+                % (
+                    cfg.top_n,
+                    dot_metrics_top["annotated"],
+                    dot_metrics_top["total"],
+                    float(dot_metrics_top["match_ratio"]),
+                )
+            )
+            if dot_metrics_top["coverage_samples"]:
+                reporter.log(
+                    "[INFO] Dot-bracket coverage (annotated top-%d): mean=%.4f, std=%.4f"
+                    % (
+                        cfg.top_n,
+                        float(dot_metrics_top["coverage_mean"]),
+                        float(dot_metrics_top["coverage_std"]),
+                    )
+                )
+            else:
+                reporter.log(
+                    "[INFO] Dot-bracket coverage (annotated top-%d): no dot-bracket records available"
+                    % cfg.top_n
+                )
 
         scatter_plot_metrics_vs_rc(
             read_counts_for_x=rc_weights,

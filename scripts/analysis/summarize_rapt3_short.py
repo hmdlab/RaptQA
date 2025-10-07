@@ -7,12 +7,19 @@ import argparse
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 
 def load_json(path: Path) -> Dict[str, Any]:
     with path.open("r", encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def _load_logo_summary(summary_path: Path) -> Optional[Dict[str, Any]]:
+    logo_path = summary_path.parent / "logos" / "logo_summary.json"
+    if logo_path.is_file():
+        return load_json(logo_path)
+    return None
 
 
 def _final_loss(summary: Dict[str, Any]) -> float:
@@ -47,6 +54,8 @@ def build_summary(dot_summary: Path, msa_summary: Path, compare_json: Path) -> D
         "visible_dim": _visible_dim(dot_payload),
         "fallback_sequences": _fallback_sequences(dot_payload),
         "final_loss": _final_loss(dot_payload),
+        "dot_bracket_consistency": dot_payload.get("struct_features", {}).get("dot_bracket_consistency"),
+        "logo_summary": _load_logo_summary(dot_summary),
     }
     msa_section = {
         "summary_path": str(msa_summary),
@@ -54,6 +63,8 @@ def build_summary(dot_summary: Path, msa_summary: Path, compare_json: Path) -> D
         "visible_dim": _visible_dim(msa_payload),
         "fallback_sequences": _fallback_sequences(msa_payload),
         "final_loss": _final_loss(msa_payload),
+        "dot_bracket_consistency": msa_payload.get("struct_features", {}).get("dot_bracket_consistency"),
+        "logo_summary": _load_logo_summary(msa_summary),
     }
 
     samples = compare_payload.get("samples", {})
@@ -110,4 +121,3 @@ def main(argv: Iterable[str] | None = None) -> int:
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
-

@@ -32,6 +32,74 @@ def _resolve_auto_paths(root: Path) -> Tuple[Path, Optional[Path]]:
     return summary_path, latest_csv
 
 
+def _resolve_candidate(base: Path, raw: str) -> Path:
+    candidate = Path(raw).expanduser()
+    if candidate.exists():
+        return candidate.resolve()
+    if not candidate.is_absolute():
+        alt = (base / candidate).expanduser()
+        if alt.exists():
+            return alt.resolve()
+    return candidate.resolve()
+
+
+def _run_logos(
+    label: str,
+    summary_path: Path,
+    sample_csv: Optional[Path],
+    output_dir: Path,
+    *,
+    dry_run: bool,
+) -> None:
+    if sample_csv is None:
+        print(f"[logos:{label}] Skipping (no sample CSV provided)")
+        return
+    summary_payload = _load_summary(summary_path)
+    struct_section = summary_payload.get("struct_features") or {}
+    manifest_raw = struct_section.get("cache_manifest")
+    if not manifest_raw:
+        print(f"[logos:{label}] Skipping (cache_manifest missing in summary)")
+        return
+    manifest_path = _resolve_candidate(summary_path.parent, manifest_raw)
+    features_path = manifest_path.with_name("features.pt")
+    input_files = struct_section.get("input_files") or []
+    data_dir: Optional[Path] = None
+    for raw in input_files:
+        candidate = _resolve_candidate(summary_path.parent, raw)
+        if candidate.suffix.lower() == ".csv":
+            data_dir = candidate.parent
+            break
+    if data_dir is None:
+        print(f"[logos:{label}] Skipping (failed to resolve data directory)")
+        return
+    sequence_length = int(struct_section.get("sequence_length", 0))
+    cmd = [
+        sys.executable,
+        "scripts/analysis/generate_structure_logos.py",
+        "--data-dir",
+        str(data_dir),
+        "--sample-csv",
+        str(sample_csv),
+        "--features",
+        str(features_path),
+        "--output-dir",
+        str(output_dir),
+    ]
+    if sequence_length:
+        cmd.extend(["--sequence-length", str(sequence_length)])
+    print(f"[logos:{label}]", " ".join(cmd))
+    if dry_run:
+        return
+    if not features_path.exists():
+        print(f"[logos:{label}] Skipping execution (features file missing: {features_path})")
+        return
+    if not sample_csv.exists():
+        print(f"[logos:{label}] Skipping execution (sample CSV missing: {sample_csv})")
+        return
+    output_dir.mkdir(parents=True, exist_ok=True)
+    subprocess.run(cmd, check=True)
+
+
 def _run_compare(
     *,
     dot_summary: Path,
@@ -140,6 +208,7 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--annealer-timeout-ms", type=int)
     parser.add_argument("--annealer-ignore-failures", action="store_true")
 
+    parser.add_argument("--skip-logos", action="store_true", help="Skip sequence/logo visualisation generation.")
     parser.add_argument("--dry-run", action="store_true", help="Print actions without executing")
     return parser.parse_args(argv)
 
@@ -180,6 +249,24 @@ def main(argv: Iterable[str] | None = None) -> int:
         sample_smoothing=args.sample_smoothing,
         dry_run=args.dry_run,
     )
+
+    if not args.skip_logos:
+        dot_logo_dir = dot_summary.parent / "logos"
+        msa_logo_dir = msa_summary.parent / "logos"
+        _run_logos(
+            "dot",
+            dot_summary,
+            dot_samples,
+            dot_logo_dir,
+            dry_run=args.dry_run,
+        )
+        _run_logos(
+            "msa",
+            msa_summary,
+            msa_samples,
+            msa_logo_dir,
+            dry_run=args.dry_run,
+        )
 
     if args.annealer_config:
         output_root = (

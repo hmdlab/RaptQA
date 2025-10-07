@@ -6,7 +6,7 @@ import json
 import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 import torch
 
@@ -140,15 +140,26 @@ class StructuralFeatureStore:
                 msa_tokens=0,
                 dot_bracket_tokens=0,
                 mask_channels=0,
-            )
+        )
         return self._layout
 
     @property
     def enabled_blocks(self) -> List[str]:
         return self.get_layout().enabled_blocks
 
+    def record_ids(self) -> Sequence[int]:
+        """Return the registered sequence ids in ascending order."""
+
+        return tuple(sorted(self._records.keys()))
+
     def has_record(self, seq_id: int) -> bool:
         return seq_id in self._records
+
+    def get_record(self, seq_id: int) -> FeatureRecord:
+        try:
+            return self._records[int(seq_id)]
+        except KeyError as exc:
+            raise KeyError(f"No structural features registered for sequence id {seq_id}") from exc
 
     def concat_visible(self, seq_id: int, base_one_hot: torch.Tensor) -> torch.Tensor:
         """Concatenate base one-hot vector with registered structural features."""

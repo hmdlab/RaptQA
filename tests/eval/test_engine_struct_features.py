@@ -124,3 +124,6 @@ def test_evaluation_engine_handles_struct_features(tmp_path):
 
     assert result.output_dir.exists()
     assert result.summary_path.exists()
+    summary_text = result.summary_path.read_text(encoding="utf-8")
+    assert "Dot-bracket consistency" in summary_text
+    assert "no dot-bracket records available" in summary_text

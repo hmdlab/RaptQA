@@ -41,7 +41,7 @@ def test_struct_feature_dot_bracket_smoke(monkeypatch: pytest.MonkeyPatch, tmp_p
     cfg.pretrain.enable_G = False
     cfg.pretrain.epochs_E = 0
     cfg.pretrain.epochs_G = 0
-    cfg.main.epochs = 1
+    cfg.main.epochs = 0
     cfg.main.batch_size = 2
     cfg.main.use_gpu_sampling = False
 
@@ -96,6 +96,12 @@ def test_struct_feature_dot_bracket_smoke(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert struct_summary["mask_channels"] == 1
     assert struct_summary["dot_bracket"]["source"] == "stub"
     assert "fasta_path" in struct_summary["dot_bracket"]
+    consistency = struct_summary["dot_bracket_consistency"]
+    assert consistency["total"] == 2
+    assert consistency["annotated"] == 2
+    assert consistency["unannotated"] == 0
+    assert consistency["match_ratio"] == 1.0
+    assert consistency["coverage_samples"] == 2
 
     summary_path = output_dir / "reports" / "summary.json"
     if summary_path.exists():

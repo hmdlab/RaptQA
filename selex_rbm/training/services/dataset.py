@@ -16,6 +16,7 @@ from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data import shared as shared_utils
 from selex_rbm.data.shared import SplitLoadResult
 from selex_rbm.data.struct_features import FeatureRecord, StructFeatureLayout, StructuralFeatureStore
+from selex_rbm.data.struct_metrics import compute_dot_bracket_metrics
 from selex_rbm.data.augmented_dataset import FeatureAwareDataset
 from selex_rbm.logging.struct_features import StructFeatureLogger
 from selex_rbm.preprocess.struct_features import (
@@ -185,6 +186,19 @@ class DatasetService:
                 "parallel_backend": self.config.runtime.struct_features.parallel.backend,
                 "parallel_workers": self.config.runtime.struct_features.parallel.max_workers,
             }
+            seq_total_attr = getattr(dataset, "num_seqs", None)
+            if seq_total_attr is not None:
+                seq_total = int(seq_total_attr)
+            else:
+                try:
+                    seq_total = len(dataset)  # type: ignore[arg-type]
+                except TypeError:
+                    seq_total = feature_layout.sequence_length
+            dot_metrics = compute_dot_bracket_metrics(
+                struct_store,
+                sequence_ids=range(max(0, seq_total)),
+            )
+            struct_summary["dot_bracket_consistency"] = dot_metrics
             if struct_metadata and struct_metadata.get("sequence_attrs"):
                 struct_summary["sequence_attrs"] = struct_metadata["sequence_attrs"]
             payload_consensus = (context.metadata.get("struct_feature_consensus") if context.metadata else None)
@@ -223,6 +237,7 @@ class DatasetService:
                         "source": dot_meta_context.get("source", "unknown"),
                         "fasta_path": dot_meta_context.get("fasta_path"),
                     }
+                struct_summary["dot_bracket_consistency"] = dot_metrics
             dataset = FeatureAwareDataset(dataset, struct_store)
         else:
             visible_dim = D * Q

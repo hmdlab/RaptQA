@@ -54,6 +54,8 @@ class MockDataset:
             1: (one_hot[1], 0, 1.0, 1),
         }
         self._seqs = {0: "SEQ0", 1: "SEQ1"}
+        self.onehot_cpu = torch.stack([one_hot[0], one_hot[1]], dim=0)
+        self.data_list = [self._records[idx] for idx in range(self.num_seqs)]
 
     def get_full_record(self, idx: int):
         return self._records[idx]
