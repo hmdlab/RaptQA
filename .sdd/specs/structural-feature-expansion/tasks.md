@@ -31,8 +31,8 @@
 ### ステップ (2) 二次構造を含めたクラスタリング
 - [x] 構造クラスタリング抽象インターフェースを設計し、(1) の出力を入力として受け取れるようにする。
 - [x] AptamerRunner パイプラインを新インターフェースに接続。
-- [ ] GraphClust2 連携（コンテナ／CLI）を実装し、出力を共通フォーマットへ変換。
-- [ ] RNAscClust + LocARNA 連携を実装し、共通フォーマットへ変換。
+- [x] GraphClust2 連携（コンテナ／CLI）を実装し、出力を共通フォーマットへ変換。
+- [x] RNAscClust + LocARNA 連携を実装し、共通フォーマットへ変換。
 - [ ] 各ツールの依存関係チェック・セットアップスクリプトを整備。
 - [ ] toy データでの smoke テストを追加。
 
@@ -62,6 +62,9 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T04:27:11Z Phase G: RNAscClust backend を本実装。FASTA 入出力ユーティリティを共通化し、manifest 生成と CLI 引数調整を追加。`PYTHONPATH=. pytest tests/pipeline/test_rnascclust_backend.py tests/pipeline/test_backend_utils.py -q` を通過。
+- 2025-10-07T04:26:40Z Phase G: GraphClust2 backend を本実装。入力 FASTA/manifest 書き出しと CLI 拡張、構造パイプライン smoke を更新し `PYTHONPATH=. pytest tests/pipeline/test_graphclust_backend.py tests/pipeline/test_pipeline_smoke.py -q` をグリーン確認。
+- 2025-10-07T04:21:19Z Phase G: GraphClust2/RNAscClust backend integration プラン策定。ステップ: (1) 現行プレースホルダー仕様の精査, (2) GraphClust2 実処理・テスト整備, (3) RNAscClust 実処理・テスト整備, (4) toolchain/docs/tasks 更新, (5) pytest 実行とコミット。
 - 2025-10-07T02:33:59Z Phase G: GraphClust2 backend の実行ロジック実装を開始し、共通マニフェストに吐き出す。
 - 2025-10-07T02:32:23Z Phase G: structure clustering 結果の共通フォーマット変換アダプタを追加し、GraphClust2/RNAscClust 連携に備える。
 - 2025-10-07T02:31:25Z Phase G: sequence→structure→MSA スモークテスト (`tests/pipeline/test_pipeline_smoke.py`) を追加し、統合 CI の土台を整備。

@@ -58,6 +58,8 @@ class SequenceClusteringBackend(Protocol):
 class StructureClusteringInput:
     sequence_clusters: SequenceClusteringResult
     structure_cache: Optional[Path] = None
+    sequences: Optional[Mapping[str, str]] = None
+    fasta_path: Optional[Path] = None
     extra_metadata: Optional[Mapping[str, Any]] = None
 
 

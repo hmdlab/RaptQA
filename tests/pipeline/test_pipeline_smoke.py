@@ -17,15 +17,15 @@ def test_full_pipeline_smoke(tmp_path: Path) -> None:
     fasta = tmp_path / "input.fa"
     fasta.write_text(">SEQ1\nAAAA\n", encoding="utf-8")
 
-    def fake_run(cmd, check, stdout=None):  # type: ignore[no-untyped-def]
+    def fake_run(cmd, check, stdout=None, env=None):  # type: ignore[no-untyped-def]
         if cmd[0] == "mmseqs":
             cluster_path = seq_context.work_dir / "clusters" / "cluster.tsv"
             cluster_path.parent.mkdir(parents=True, exist_ok=True)
             cluster_path.write_text("SEQ1\tSEQ1\n", encoding="utf-8")
         elif cmd[0] == "graphclust2":
-            cluster_path = struct_context.work_dir / "graphclust2" / "clusters.tsv"
-            cluster_path.parent.mkdir(parents=True, exist_ok=True)
-            cluster_path.write_text("SEQ1\tcluster-0\n", encoding="utf-8")
+            output_dir = Path(cmd[cmd.index("--output") + 1])
+            output_dir.mkdir(parents=True, exist_ok=True)
+            (output_dir / "clusters.tsv").write_text("SEQ1\tcluster-0\n", encoding="utf-8")
         elif cmd[0] == "locarna":
             alignment_path = msa_context.work_dir / "locarna" / "alignment.sto"
             alignment_path.parent.mkdir(parents=True, exist_ok=True)
@@ -39,7 +39,11 @@ def test_full_pipeline_smoke(tmp_path: Path) -> None:
         msa_pipeline = StructureMSAPipeline(backend_id="locarna")
 
         manifest = seq_pipeline.run(fasta_path=fasta, context=seq_context)
-        struct = struct_pipeline.run(sequence_manifest=manifest, context=struct_context)
+        struct = struct_pipeline.run(
+            sequence_manifest=manifest,
+            context=struct_context,
+            sequences={"SEQ1": "AAAA"},
+        )
         result = msa_pipeline.run(
             clustering_result=struct,
             context=msa_context,
