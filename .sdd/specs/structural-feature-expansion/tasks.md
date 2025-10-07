@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T02:08:20Z Phase G: MAFFT --treeout backend を実装し、registry 登録とテスト (`tests/pipeline/test_mafft_tree_backend.py`) を追加。ステップ(1) のツール統合は全て揃ったので、次は共通フォーマット変換とスモークテスト整備へ進む。
+- 2025-10-07T02:07:17Z Phase G: MAFFT --treeout backend 実装に着手。ステップ: (1) MAFFT コマンドと出力 (Newick/Clustal) を調査、(2) SequenceClusteringBackend 実装でクラスタ抽出ロジックを作成、(3) モックテストを追加し registry に登録、(4) 共通フォーマットへの変換計画を整理。
 - 2025-10-07T02:06:26Z Phase G: FASTAptamerR backend を実装し、registry 登録とテスト (`tests/pipeline/test_fastaaptamer_backend.py`) を追加。ステップ(1) の残タスクは MAFFT --treeout 経路と共通フォーマット変換、CI smoke 追加。
 - 2025-10-07T02:05:02Z Phase G: FASTAptamerR backend 実装に着手。ステップ: (1) CLI 呼び出しコマンドと出力フォーマットの定義、(2) SequenceClusteringBackend 実装と TSV パーサ追加、(3) モック subprocess を用いたユニットテスト、(4) registry 登録とドキュメント更新。
 - 2025-10-07T02:04:04Z Phase G: Complet+ backend を実装し、registry 登録とテスト (`tests/pipeline/test_complet_backend.py`) を追加。次は FASTAptamerR バックエンド実装へ進む。
