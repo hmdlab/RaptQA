@@ -83,6 +83,7 @@ class StructureClusteringBackend(Protocol):
 class StructureMSAInput:
     structure_clusters: StructureClusteringResult
     sequence_context: Optional[Mapping[str, Any]] = None
+    sequences: Optional[Mapping[str, str]] = None
 
 
 @dataclass

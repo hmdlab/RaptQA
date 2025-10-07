@@ -62,6 +62,7 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T02:23:33Z Phase G: MAFFT --xinsi backend を実運用に向け強化する。ステップ: (1) StructureMSAInput に配列データを含めるよう設計変更、(2) backend でクラスタ FASTA を生成し mafft --xinsi を実行、(3) ユニットテストで FASTA/Stockholm 出力を確認。
 - 2025-10-07T02:21:49Z Phase G: MAFFT --xinsi backend の実装に取り掛かる。LocARNA backend と同様に MSA パイプラインへ統合する。
 - 2025-10-07T02:20:10Z Phase G: LocARNA MSA backend と orchestrator を追加し、単体テストを通過。ステップ(3) の他 backend 連携と共通フォーマット変換は継続課題。
 - 2025-10-07T02:18:42Z Phase G: LocARNA/MLocARNA MSA backendの設計・実装に着手。MSAオーケストレーション層と共に整備する。

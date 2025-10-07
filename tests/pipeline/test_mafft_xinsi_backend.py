@@ -22,7 +22,8 @@ def test_mafft_xinsi_backend_placeholder(tmp_path: Path) -> None:
         context = ExecutionContext(work_dir=tmp_path)
         pipeline = StructureMSAPipeline(backend_id="mafft_xinsi")
         clustering = StructureClusteringResult(clusters={"cluster-0": ["SEQ1", "SEQ2"]})
-        result = pipeline.run(clustering_result=clustering, context=context)
+        sequences = {"SEQ1": "AAAA", "SEQ2": "AAAU"}
+        result = pipeline.run(clustering_result=clustering, context=context, sequences=sequences)
 
-    assert "default" in result.alignments
-    assert result.alignments["default"].exists()
+    assert "cluster-0" in result.alignments
+    assert result.alignments["cluster-0"].exists()
