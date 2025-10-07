@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T02:31:25Z Phase G: sequence→structure→MSA スモークテスト (`tests/pipeline/test_pipeline_smoke.py`) を追加し、統合 CI の土台を整備。
+- 2025-10-07T02:30:09Z Phase G: sequence→structure→MSA 統合スモークテストを追加し、CI 対応の準備を進める。
 - 2025-10-07T02:28:42Z Phase G: Sequence backend の toy smoke 組み合わせをテストする orchestrator を実装し、CI 向け土台を整備する。
 - 2025-10-07T02:26:18Z Phase G: LinearSankoff/LinearTurboFold backend 実装の準備に着手。
 - 2025-10-07T02:23:33Z Phase G: MAFFT --xinsi backend を実運用に向け強化する。ステップ: (1) StructureMSAInput に配列データを含めるよう設計変更、(2) backend でクラスタ FASTA を生成し mafft --xinsi を実行、(3) ユニットテストで FASTA/Stockholm 出力を確認。
