@@ -21,6 +21,7 @@ from .backends.graphclust import GraphClust2Backend
 from .backends.rnascclust import RNAscClustBackend
 from .backends.locarna import LocarnaBackend
 from .backends.mafft_xinsi import MafftXinsiBackend
+from .backends.linearturbo import LinearTurboFoldBackend
 from .backends.registry import (
     register_sequence_backend,
     get_sequence_backend,
@@ -71,6 +72,7 @@ def _register_default_backends() -> None:
     msa_backends = (
         LocarnaBackend(),
         MafftXinsiBackend(),
+        LinearTurboFoldBackend(),
     )
 
     for backend in sequence_backends:
