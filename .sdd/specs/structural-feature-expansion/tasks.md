@@ -62,6 +62,7 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T02:13:50Z Phase G: GraphClust2 バックエンドの実装方針を整理し、構造クラスタリングインターフェースの骨格を整える。
 - 2025-10-07T02:11:52Z Phase G: 構造クラスタリング抽象レイヤー設計タスクを開始。Sequence 結果を入力として Structure backend を起動する orchestrator と manifest 変換を整備する。
 - 2025-10-07T02:09:56Z Phase G: 共通フォーマット変換アダプタの設計・実装を開始。ステップ: (1) backends 出力から共通マニフェスト形式への変換仕様整理、(2) adapter モジュール実装、(3) ユニットテスト追加、(4) pipeline への統合ポイントを定義。
 - 2025-10-07T02:08:20Z Phase G: MAFFT --treeout backend を実装し、registry 登録とテスト (`tests/pipeline/test_mafft_tree_backend.py`) を追加。ステップ(1) のツール統合は全て揃ったので、次は共通フォーマット変換とスモークテスト整備へ進む。
