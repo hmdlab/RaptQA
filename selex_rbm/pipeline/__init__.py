@@ -13,6 +13,7 @@ from .backends.base import (
     SequenceClusteringInput,
     SequenceClusteringResult,
 )
+from .backends.mmseqs import MMseqsEasyLinclustBackend
 from .backends.registry import (
     register_sequence_backend,
     get_sequence_backend,
@@ -47,3 +48,14 @@ __all__ = [
     "get_msa_backend",
     "list_msa_backends",
 ]
+
+
+def _register_default_backends() -> None:
+    for backend in (MMseqsEasyLinclustBackend(),):
+        try:
+            register_sequence_backend(backend)
+        except ValueError:
+            pass
+
+
+_register_default_backends()
