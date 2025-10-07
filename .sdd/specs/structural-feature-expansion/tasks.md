@@ -20,25 +20,25 @@
 - [ ] Fixstars Amplify SQBM+ / Fujitsu DA4 ハードウェアサンプリングを再実行し、`artifacts/struct_feature_experiments/rapt3_full/annealer_{mode}/` を更新する（現在は DNS 障害のため保留）。
 ## フェーズG: クラスタリング/構造 MSA ツール統合
 ### ステップ (1) 配列類似度ベース事前クラスタリング
-- [ ] 共通インターフェースを設計し、CLI/設定からツール選択できるようにする。
-- [ ] MMseqs2 `easy-linclust` ラッパー実装と最小テスト（toy データでクラスタ生成→manifest 化）。
-- [ ] Complet+ ラッパー実装と最小テスト。
-- [ ] FASTAptamerR スクリプト連携と結果パーサ実装。
-- [ ] MAFFT `--treeout` を用いたクラスタリングルートの実装と検証。
-- [ ] 上記ツールで生成したクラスタ情報を共通フォーマットに変換するアダプタを実装。
+- [x] 共通インターフェースを設計し、CLI/設定からツール選択できるようにする。
+- [x] MMseqs2 `easy-linclust` ラッパー実装と最小テスト（toy データでクラスタ生成→manifest 化）。
+- [x] Complet+ ラッパー実装と最小テスト。
+- [x] FASTAptamerR スクリプト連携と結果パーサ実装。
+- [x] MAFFT `--treeout` を用いたクラスタリングルートの実装と検証。
+- [x] 上記ツールで生成したクラスタ情報を共通フォーマットに変換するアダプタを実装。
 - [ ] CI/pytest に toy 向け smoke テストを追加。
 
 ### ステップ (2) 二次構造を含めたクラスタリング
-- [ ] 構造クラスタリング抽象インターフェースを設計し、(1) の出力を入力として受け取れるようにする。
-- [ ] AptamerRunner パイプラインを新インターフェースに接続。
+- [x] 構造クラスタリング抽象インターフェースを設計し、(1) の出力を入力として受け取れるようにする。
+- [x] AptamerRunner パイプラインを新インターフェースに接続。
 - [ ] GraphClust2 連携（コンテナ／CLI）を実装し、出力を共通フォーマットへ変換。
 - [ ] RNAscClust + LocARNA 連携を実装し、共通フォーマットへ変換。
 - [ ] 各ツールの依存関係チェック・セットアップスクリプトを整備。
 - [ ] toy データでの smoke テストを追加。
 
 ### ステップ (3) 二次構造を含めた MSA 候補生成
-- [ ] MSA モジュール抽象インターフェースを設計し、(2) の出力から参照できるようにする。
-- [ ] LocARNA / MLocARNA パイプライン実装とテスト。
+- [x] MSA モジュール抽象インターフェースを設計し、(2) の出力から参照できるようにする。
+- [x] LocARNA / MLocARNA パイプライン実装とテスト。
 - [ ] MAFFT v7.526 `--xinsi` パスの実装とテスト。
 - [ ] LinearSankoff / LinearTurboFold 連携を実装し、結果を構造キャッシュへ取り込む。
 - [ ] MSA 結果から `FeatureRecord` を生成する共通変換処理を整備。
@@ -62,6 +62,7 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T02:21:49Z Phase G: MAFFT --xinsi backend の実装に取り掛かる。LocARNA backend と同様に MSA パイプラインへ統合する。
 - 2025-10-07T02:20:10Z Phase G: LocARNA MSA backend と orchestrator を追加し、単体テストを通過。ステップ(3) の他 backend 連携と共通フォーマット変換は継続課題。
 - 2025-10-07T02:18:42Z Phase G: LocARNA/MLocARNA MSA backendの設計・実装に着手。MSAオーケストレーション層と共に整備する。
 - 2025-10-07T02:16:56Z Phase G: RNAscClust+LocARNA バックエンドの骨組み着手。GraphClust2 と同様に構造クラスタリングレイヤへ登録する。
