@@ -40,7 +40,7 @@
 - [x] MSA モジュール抽象インターフェースを設計し、(2) の出力から参照できるようにする。
 - [x] LocARNA / MLocARNA パイプライン実装とテスト。
 - [x] MAFFT v7.526 `--xinsi` パスの実装とテスト。
-- [ ] LinearSankoff / LinearTurboFold 連携を実装し、結果を構造キャッシュへ取り込む。
+- [x] LinearSankoff / LinearTurboFold 連携を実装し、結果を構造キャッシュへ取り込む。
 - [ ] MSA 結果から `FeatureRecord` を生成する共通変換処理を整備。
 
 ### 組み合わせ・ドキュメント
@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T04:43:04Z Phase G: LinearTurboFold backend 実装完了。クラスタ単位 FASTA 生成・thread/extra args/command override 対応と mode metrics 追加。`PYTHONPATH=. pytest tests/pipeline/test_linearturbo_backend.py tests/pipeline/test_pipeline_smoke.py tests/pipeline/test_structure_toy_smoke.py -q` を実施。
+- 2025-10-07T04:41:26Z Phase G: LinearTurboFold backend 実装タスク着手。ステップ: (1) 既存 skeleton/テスト確認, (2) コマンド/FASTA/metrics 実装と LinearSankoff optional 状態整理, (3) pytest ＋ tasks.md 更新・コミット。
 - 2025-10-07T04:40:15Z Phase G: MAFFT --xinsi backend 実装完了。クラスタ単位で FASTA/アラインメント生成・スレッド指定・追加引数/コマンド override に対応し、metrics を付与。`PYTHONPATH=. pytest tests/pipeline/test_mafft_xinsi_backend.py tests/pipeline/test_pipeline_smoke.py tests/pipeline/test_structure_toy_smoke.py -q` を実施。
 - 2025-10-07T04:37:29Z Phase G: MAFFT --xinsi backend 強化タスク着手。ステップ: (1) 既存スケルトン確認, (2) FASTA/補助データ生成とエラーハンドリング整理, (3) pytest 追加・tasks.md 更新・コミット。
 - 2025-10-07T04:35:43Z Phase G: toolchain チェック更新。structure/MSA/struct feature 向けバイナリ検出ロジックを拡張し、バージョン取得・JSON レポート・strict フラグを追加。`PYTHONPATH=. pytest tests/tools/test_check_toolchain_env.py -q` を通過。
