@@ -45,8 +45,8 @@
 
 ### 組み合わせ・ドキュメント
 - [x] (1)×(2)×(3) の主要な組み合わせで最低限のスモークスイートを作成。
-- [ ] 新しい設定スキーマと CLI オプションを docs (`structural_toolchain_installation.md`, `development_plan.md`) に反映。
-- [ ] toolchain チェック (`scripts/tools/check_toolchain_env.py`) を更新して必要バイナリを検証。
+- [x] 新しい設定スキーマと CLI オプションを docs (`structural_toolchain_installation.md`, `development_plan.md`) に反映。
+- [x] toolchain チェック (`scripts/tools/check_toolchain_env.py`) を更新して必要バイナリを検証。
 
 
 
