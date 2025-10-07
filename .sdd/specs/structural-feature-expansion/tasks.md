@@ -26,7 +26,7 @@
 - [x] FASTAptamerR スクリプト連携と結果パーサ実装。
 - [x] MAFFT `--treeout` を用いたクラスタリングルートの実装と検証。
 - [x] 上記ツールで生成したクラスタ情報を共通フォーマットに変換するアダプタを実装。
-- [ ] CI/pytest に toy 向け smoke テストを追加。
+- [x] CI/pytest に toy 向け smoke テストを追加。
 
 ### ステップ (2) 二次構造を含めたクラスタリング
 - [x] 構造クラスタリング抽象インターフェースを設計し、(1) の出力を入力として受け取れるようにする。
@@ -34,7 +34,7 @@
 - [x] GraphClust2 連携（コンテナ／CLI）を実装し、出力を共通フォーマットへ変換。
 - [x] RNAscClust + LocARNA 連携を実装し、共通フォーマットへ変換。
 - [ ] 各ツールの依存関係チェック・セットアップスクリプトを整備。
-- [ ] toy データでの smoke テストを追加。
+- [x] toy データでの smoke テストを追加。
 
 ### ステップ (3) 二次構造を含めた MSA 候補生成
 - [x] MSA モジュール抽象インターフェースを設計し、(2) の出力から参照できるようにする。
@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T04:31:50Z Phase G: toy smoke テスト実装。新規 `tests/pipeline/test_structure_toy_smoke.py` を追加し、mmseqs→GraphClust2/RNAscClust の擬似実行で toy 配列を検証。`PYTHONPATH=. pytest tests/pipeline/test_structure_toy_smoke.py tests/pipeline/test_graphclust_backend.py tests/pipeline/test_rnascclust_backend.py tests/pipeline/test_pipeline_smoke.py -q` を実施しグリーン確認。
+- 2025-10-07T04:30:37Z Phase G: toy smoke テスト計画。ステップ: (1) 残タスクのテスト要件レビュー, (2) Sequence→Structure toy smoke 実装, (3) tasks.md 更新・pytest・コミット。
 - 2025-10-07T04:27:11Z Phase G: RNAscClust backend を本実装。FASTA 入出力ユーティリティを共通化し、manifest 生成と CLI 引数調整を追加。`PYTHONPATH=. pytest tests/pipeline/test_rnascclust_backend.py tests/pipeline/test_backend_utils.py -q` を通過。
 - 2025-10-07T04:26:40Z Phase G: GraphClust2 backend を本実装。入力 FASTA/manifest 書き出しと CLI 拡張、構造パイプライン smoke を更新し `PYTHONPATH=. pytest tests/pipeline/test_graphclust_backend.py tests/pipeline/test_pipeline_smoke.py -q` をグリーン確認。
 - 2025-10-07T04:21:19Z Phase G: GraphClust2/RNAscClust backend integration プラン策定。ステップ: (1) 現行プレースホルダー仕様の精査, (2) GraphClust2 実処理・テスト整備, (3) RNAscClust 実処理・テスト整備, (4) toolchain/docs/tasks 更新, (5) pytest 実行とコミット。
