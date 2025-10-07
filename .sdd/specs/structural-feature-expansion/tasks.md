@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T05:11:20Z Phase F: バリデーション試行。`tmp/rapt3_struct_validation.toml` で 5 epoch 検証を試みたが dot-bracket FASTA (tmp/clustering_bench/aptamer_runner/predict/rapt3_full/rapt3_all.struct.fa) が存在せず失敗。AptamerRunner 出力の再生成またはパス修正が前提。`python scripts/tools/check_toolchain_env.py ...` で AptamerRunner/GraphClust2/RNAscClust 等が未導入であることを確認。
+- 2025-10-07T05:06:35Z Phase F: RAPT3 長期ラン準備タスク着手。ステップ: (1) 実行計画と依存確認, (2) 事前チェック (toolchain, cache) と必要なら短縮ラン検証, (3) 進捗記録と次アクション整理。
 - 2025-10-07T05:01:12Z Phase G: toolchain ドキュメント更新完了。GraphClust2/RNAscClust/LinearTurboFold 等の手順と `check_toolchain_env.py` の使い方を追記し、`PYTHONPATH=. pytest tests/docs/test_developer_guide.py tests/docs/test_performance_notes.py -q` を実行。
 - 2025-10-07T04:59:15Z Phase G: toolchain ドキュメント更新タスク着手。ステップ: (1) docs/structural_toolchain_installation.md の現状整理, (2) GraphClust2/RNAscClust/LinearTurboFold など新依存の手順追記と check_toolchain_env.py の導入説明, (3) ドキュメントテスト確認後コミット。
 - 2025-10-07T04:56:46Z Phase G: sequence×structure×MSA 主要組合せスモークを追加。`tests/pipeline/test_pipeline_combination_smoke.py` で mmseqs/complet × graphclust2/rnascclust × locarna/mafft_xinsi/linearturbo をカバーし、`PYTHONPATH=. pytest tests/pipeline/test_pipeline_combination_smoke.py -q` を実行。
