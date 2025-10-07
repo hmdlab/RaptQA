@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T02:20:10Z Phase G: LocARNA MSA backend と orchestrator を追加し、単体テストを通過。ステップ(3) の他 backend 連携と共通フォーマット変換は継続課題。
+- 2025-10-07T02:18:42Z Phase G: LocARNA/MLocARNA MSA backendの設計・実装に着手。MSAオーケストレーション層と共に整備する。
 - 2025-10-07T02:16:56Z Phase G: RNAscClust+LocARNA バックエンドの骨組み着手。GraphClust2 と同様に構造クラスタリングレイヤへ登録する。
 - 2025-10-07T02:13:50Z Phase G: GraphClust2 バックエンドの実装方針を整理し、構造クラスタリングインターフェースの骨格を整える。
 - 2025-10-07T02:11:52Z Phase G: 構造クラスタリング抽象レイヤー設計タスクを開始。Sequence 結果を入力として Structure backend を起動する orchestrator と manifest 変換を整備する。

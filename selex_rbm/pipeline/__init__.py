@@ -14,6 +14,12 @@ from .backends.base import (
     SequenceClusteringResult,
 )
 from .backends.mmseqs import MMseqsEasyLinclustBackend
+from .backends.complet import CompletPlusBackend
+from .backends.fastaaptamer import FASTAptamerBackend
+from .backends.mafft_tree import MafftTreeBackend
+from .backends.graphclust import GraphClust2Backend
+from .backends.rnascclust import RNAscClustBackend
+from .backends.locarna import LocarnaBackend
 from .backends.registry import (
     register_sequence_backend,
     get_sequence_backend,
@@ -51,9 +57,35 @@ __all__ = [
 
 
 def _register_default_backends() -> None:
-    for backend in (MMseqsEasyLinclustBackend(),):
+    sequence_backends = (
+        MMseqsEasyLinclustBackend(),
+        CompletPlusBackend(),
+        FASTAptamerBackend(),
+        MafftTreeBackend(),
+    )
+    structure_backends = (
+        GraphClust2Backend(),
+        RNAscClustBackend(),
+    )
+    msa_backends = (
+        LocarnaBackend(),
+    )
+
+    for backend in sequence_backends:
         try:
             register_sequence_backend(backend)
+        except ValueError:
+            pass
+
+    for backend in structure_backends:
+        try:
+            register_structure_backend(backend)
+        except ValueError:
+            pass
+
+    for backend in msa_backends:
+        try:
+            register_msa_backend(backend)
         except ValueError:
             pass
 
