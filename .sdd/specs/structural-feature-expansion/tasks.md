@@ -62,6 +62,8 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T02:06:26Z Phase G: FASTAptamerR backend を実装し、registry 登録とテスト (`tests/pipeline/test_fastaaptamer_backend.py`) を追加。ステップ(1) の残タスクは MAFFT --treeout 経路と共通フォーマット変換、CI smoke 追加。
+- 2025-10-07T02:05:02Z Phase G: FASTAptamerR backend 実装に着手。ステップ: (1) CLI 呼び出しコマンドと出力フォーマットの定義、(2) SequenceClusteringBackend 実装と TSV パーサ追加、(3) モック subprocess を用いたユニットテスト、(4) registry 登録とドキュメント更新。
 - 2025-10-07T02:04:04Z Phase G: Complet+ backend を実装し、registry 登録とテスト (`tests/pipeline/test_complet_backend.py`) を追加。次は FASTAptamerR バックエンド実装へ進む。
 - 2025-10-07T01:59:43Z Phase G: MMseqs2 easy-linclust backend のプロトタイプ実装に着手する。ステップ: (1) 既存 MMseqs2 出力フォーマットと manifest 互換性の確認、(2) SequenceClusteringBackend 実装と CLI コマンドの組み立て、(3) toy FASTA を用いた smoke テストと registry 連携、(4) 成果物配置とドキュメント更新。
 - 2025-10-07T01:58:24Z Phase G: Sequence/Structure/MSA backend 抽象層を skeleton 実装 (`selex_rbm/pipeline/backends`) とテスト (`tests/pipeline/test_backend_registry.py`) で追加。次は MMseqs2 backend プロトタイプ着手。
