@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Mapping
+from typing import Dict, Iterable, Mapping
 
-from .base import SequenceClusteringResult
+from .base import SequenceClusteringResult, StructureClusteringResult
 
 
 @dataclass
@@ -22,3 +22,17 @@ def to_manifest(result: SequenceClusteringResult) -> ClusterManifest:
 
 __all__ = ["ClusterManifest", "to_manifest"]
 
+
+@dataclass
+class StructureClusterManifest:
+    clusters: Dict[str, Iterable[str]]
+    backend: str
+
+
+def to_structure_manifest(result: StructureClusteringResult) -> StructureClusterManifest:
+    clusters = {cluster_id: list(members) for cluster_id, members in result.clusters.items()}
+    backend = str(result.metrics.get("backend", "unknown")) if result.metrics else "unknown"
+    return StructureClusterManifest(clusters=clusters, backend=backend)
+
+
+__all__.extend(["StructureClusterManifest", "to_structure_manifest"])

@@ -62,6 +62,7 @@
 
 AptamerRunner + Louvain によるクラスタリングを標準フローとし、MSA と RBM 学習・生成まで一気通貫で実施し、成果物・ログを artifacts 配下に集約する。
 ### 進捗ログ（最近のメモ）
+- 2025-10-07T02:32:23Z Phase G: structure clustering 結果の共通フォーマット変換アダプタを追加し、GraphClust2/RNAscClust 連携に備える。
 - 2025-10-07T02:31:25Z Phase G: sequence→structure→MSA スモークテスト (`tests/pipeline/test_pipeline_smoke.py`) を追加し、統合 CI の土台を整備。
 - 2025-10-07T02:30:09Z Phase G: sequence→structure→MSA 統合スモークテストを追加し、CI 対応の準備を進める。
 - 2025-10-07T02:28:42Z Phase G: Sequence backend の toy smoke 組み合わせをテストする orchestrator を実装し、CI 向け土台を整備する。
