@@ -15,8 +15,16 @@ beta_index = -1           # default to last beta
 seed = 4321               # kept for parity with legacy diff scripts
 csv_encoding = "utf-8-sig"
 
+[struct_features]
+enabled = [ "sequence", "msa", "dot_bracket" ]
+cache_root = "./artifacts/struct_cache/rapt3"
+enable_msa_consensus = true
+
+[struct_features.msa_tools]
+manifest = "./artifacts/struct_cache/rapt3/struct_msa_manifest_full.json"
+
 [solver]
 mode = "simulated"      # switch to "sqbm" when using Amplify SQBM access
-token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"  # optional; required for SQBM/Fixstars
+# solver.token is resolved from environment variables (e.g. AMPLIFY_TOKEN_SQBM)
 simulation_samples = 2000
 simulation_device = "auto"  # fall back to CPU when CUDA is unavailable

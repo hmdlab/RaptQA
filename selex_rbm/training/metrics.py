@@ -7,6 +7,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from selex_rbm.models import (
@@ -203,14 +204,29 @@ def compute_free_energy_for_random_data_by_beta(
 
     rbm.eval()
     with torch.no_grad():
-        v_rand = random_one_hot_sequences(
+        base = random_one_hot_sequences(
             num_samples,
             D,
             Q,
             device=device,
         )
+        visible = torch.zeros(num_samples, rbm.visible_dim, device=device, dtype=base.dtype)
+        visible[:, rbm._base_slice] = base
+
+        if rbm.visible_layout.msa_tokens > 0 and rbm._msa_slice is not None:
+            tokens = rbm.visible_layout.msa_tokens
+            idx = torch.randint(tokens, (num_samples, D), device=device)
+            msa = F.one_hot(idx, num_classes=tokens).to(base.dtype).view(num_samples, rbm.visible_layout.msa_dim)
+            visible[:, rbm._msa_slice] = msa
+
+        if rbm.visible_layout.sequence_attr_cluster_dim > 0 and rbm._cluster_slice is not None:
+            cluster_dim = rbm.visible_layout.sequence_attr_cluster_dim
+            cluster_idx = torch.randint(cluster_dim, (num_samples,), device=device)
+            cluster = F.one_hot(cluster_idx, num_classes=cluster_dim).to(base.dtype)
+            visible[:, rbm._cluster_slice] = cluster
+
         beta_tensor = torch.full((num_samples,), beta_index, device=device, dtype=torch.long)
-        free_energy = rbm.free_energy(v_rand, beta_tensor)
+        free_energy = rbm.free_energy(visible, beta_tensor)
     return free_energy.cpu().tolist()
 
 
@@ -268,6 +284,7 @@ def compute_round_wise_recon_and_pl(
     cnt_recon = torch.zeros(num_betas, device=device)
     sum_pl = torch.zeros(num_betas, device=device)
     cnt_pl = torch.zeros(num_betas, device=device)
+    supports_pl = getattr(rbm, "_has_base", True)
 
     for start in range(0, total_samples, batch_size):
         end = min(start + batch_size, total_samples)
@@ -275,14 +292,17 @@ def compute_round_wise_recon_and_pl(
         bidx_batch = bidx_tensor[start:end]
 
         per_seq_recon = reconstruction_error(rbm, v_batch, bidx_batch, reduction="none")
-        per_seq_pl = compute_pseudo_likelihood_incr(
-            rbm,
-            v_batch,
-            bidx_batch,
-            single_random_site=single_random_site,
-            reduction="none",
-            chunk_size=pl_chunk_size,
-        )
+        if supports_pl:
+            per_seq_pl = compute_pseudo_likelihood_incr(
+                rbm,
+                v_batch,
+                bidx_batch,
+                single_random_site=single_random_site,
+                reduction="none",
+                chunk_size=pl_chunk_size,
+            )
+        else:
+            per_seq_pl = torch.zeros_like(per_seq_recon)
 
         unique_betas = torch.unique(bidx_batch)
         for beta_index in unique_betas:
@@ -298,7 +318,7 @@ def compute_round_wise_recon_and_pl(
         if cnt_recon[beta_index] > 0:
             recon_dict[beta_index] = (sum_recon[beta_index] / cnt_recon[beta_index]).item()
 
-        if cnt_pl[beta_index] > 0:
+        if cnt_pl[beta_index] > 0 and supports_pl:
             pl_dict[beta_index] = (sum_pl[beta_index] / cnt_pl[beta_index]).item()
 
     return recon_dict, pl_dict

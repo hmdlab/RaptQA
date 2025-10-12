@@ -11,6 +11,7 @@ from .checkpoints import (
     CheckpointQueryConfig,
     find_latest_checkpoints,
 )
+from .struct_features import StructFeatureLogger
 
 __all__ = [
     "persist_run_metadata",
@@ -19,4 +20,5 @@ __all__ = [
     "CheckpointQueryConfig",
     "CheckpointInfo",
     "find_latest_checkpoints",
+    "StructFeatureLogger",
 ]

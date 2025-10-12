@@ -1,0 +1,324 @@
+{
+  "assignments": {
+    "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15": {
+      "num_clusters": 6,
+      "cluster_counts": {
+        "0": 600,
+        "1": 1,
+        "2": 347,
+        "3": 368,
+        "4": 216,
+        "5": 468
+      },
+      "modularity": 0.48121275797675467,
+      "source": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15.tsv"
+    },
+    "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20": {
+      "num_clusters": 4,
+      "cluster_counts": {
+        "0": 525,
+        "1": 623,
+        "2": 416,
+        "3": 436
+      },
+      "modularity": 0.31762164383643415,
+      "source": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20.tsv"
+    },
+    "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25": {
+      "num_clusters": 3,
+      "cluster_counts": {
+        "0": 834,
+        "1": 744,
+        "2": 422
+      },
+      "modularity": 0.2004720448170013,
+      "source": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e4_d25.tsv"
+    },
+    "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15": {
+      "num_clusters": 6,
+      "cluster_counts": {
+        "0": 600,
+        "1": 1,
+        "2": 347,
+        "3": 368,
+        "4": 216,
+        "5": 468
+      },
+      "modularity": 0.48121275797675467,
+      "source": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15.tsv"
+    },
+    "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20": {
+      "num_clusters": 4,
+      "cluster_counts": {
+        "0": 525,
+        "1": 623,
+        "2": 416,
+        "3": 436
+      },
+      "modularity": 0.31762164383643415,
+      "source": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20.tsv"
+    },
+    "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25": {
+      "num_clusters": 3,
+      "cluster_counts": {
+        "0": 834,
+        "1": 744,
+        "2": 422
+      },
+      "modularity": 0.2004720448170013,
+      "source": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d25.tsv"
+    },
+    "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15": {
+      "num_clusters": 6,
+      "cluster_counts": {
+        "0": 600,
+        "1": 1,
+        "2": 347,
+        "3": 368,
+        "4": 216,
+        "5": 468
+      },
+      "modularity": 0.48121275797675467,
+      "source": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15.tsv"
+    },
+    "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20": {
+      "num_clusters": 4,
+      "cluster_counts": {
+        "0": 525,
+        "1": 623,
+        "2": 416,
+        "3": 436
+      },
+      "modularity": 0.31762164383643415,
+      "source": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20.tsv"
+    },
+    "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25": {
+      "num_clusters": 3,
+      "cluster_counts": {
+        "0": 834,
+        "1": 744,
+        "2": 422
+      },
+      "modularity": 0.2004720448170013,
+      "source": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e8_d25.tsv"
+    }
+  },
+  "pairwise_ari": [
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "ari": 0.6127266387728776,
+      "ami": 0.6090433025750892
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "ari": 0.3494465344196459,
+      "ami": 0.3921026227496629
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "ari": 1.0,
+      "ami": 1.0
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "ari": 0.6127266387728776,
+      "ami": 0.6090433025750892
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "ari": 0.3494465344196459,
+      "ami": 0.3921026227496629
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "ari": 1.0,
+      "ami": 1.0
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "ari": 0.6127266387728776,
+      "ami": 0.6090433025750892
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "ari": 0.3494465344196459,
+      "ami": 0.3921026227496629
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "ari": 0.4430309294666813,
+      "ami": 0.4275999122640817
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "ari": 0.6127266387728776,
+      "ami": 0.6090433025750895
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "ari": 1.0,
+      "ami": 1.0
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "ari": 0.4430309294666813,
+      "ami": 0.4275999122640817
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "ari": 0.6127266387728776,
+      "ami": 0.6090433025750895
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "ari": 1.0,
+      "ami": 1.0
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "ari": 0.4430309294666813,
+      "ami": 0.4275999122640817
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "ari": 0.3494465344196459,
+      "ami": 0.39210262274966423
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "ari": 0.4430309294666813,
+      "ami": 0.4275999122640812
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "ari": 1.0,
+      "ami": 1.0
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "ari": 0.3494465344196459,
+      "ami": 0.39210262274966423
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "ari": 0.4430309294666813,
+      "ami": 0.4275999122640812
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "ari": 1.0,
+      "ami": 1.0
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "ari": 0.6127266387728776,
+      "ami": 0.6090433025750892
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "ari": 0.3494465344196459,
+      "ami": 0.3921026227496629
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "ari": 1.0,
+      "ami": 1.0
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "ari": 0.6127266387728776,
+      "ami": 0.6090433025750892
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "ari": 0.3494465344196459,
+      "ami": 0.3921026227496629
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "ari": 0.4430309294666813,
+      "ami": 0.4275999122640817
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "ari": 0.6127266387728776,
+      "ami": 0.6090433025750895
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "ari": 1.0,
+      "ami": 1.0
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "ari": 0.4430309294666813,
+      "ami": 0.4275999122640817
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "ari": 0.3494465344196459,
+      "ami": 0.39210262274966423
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "ari": 0.4430309294666813,
+      "ami": 0.4275999122640812
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "ari": 1.0,
+      "ami": 1.0
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "ari": 0.6127266387728776,
+      "ami": 0.6090433025750892
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "ari": 0.3494465344196459,
+      "ami": 0.3921026227496629
+    },
+    {
+      "a": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20",
+      "b": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25",
+      "ari": 0.4430309294666813,
+      "ami": 0.4275999122640817
+    }
+  ]
+}

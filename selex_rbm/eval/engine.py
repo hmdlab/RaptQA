@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import random
+import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
-from selex_rbm.config import write_toml_config
+from selex_rbm.config import TrainingConfig, write_toml_config
 from selex_rbm.data import RnaSeqBetaDataset
+from selex_rbm.data.struct_features import StructuralFeatureStore
+from selex_rbm.data.struct_metrics import compute_dot_bracket_metrics
 from selex_rbm.models import (
+    AugmentedVisibleLayout,
     MultiTemperatureRBM,
     SingleTemperatureRBM,
     onehot_to_rna_seq,
@@ -19,6 +23,8 @@ from selex_rbm.models import (
     sample_from_single_rbm,
 )
 from selex_rbm.utils import pick_free_gpu
+from selex_rbm.training.services.context import TrainingServicesContext
+from selex_rbm.training.services.dataset import DatasetService
 
 from .config import (
     EvalRunConfig,
@@ -29,8 +35,8 @@ from .config import (
 from .metrics import (
     MetricSamples,
     calculate_overlap_ratio,
-    collapse_potts_to_single,
     compute_ais_log_likelihood_temperature_annealing,
+    compute_beta_metrics,
     compute_single_metrics,
     weighted_mean,
 )
@@ -95,6 +101,55 @@ class EvaluationEngine:
 
     def __init__(self, config: EvalRunConfig) -> None:
         self.config = config
+
+    def _prepare_struct_features(
+        self, dataset: RnaSeqBetaDataset
+    ) -> Tuple[Optional[StructuralFeatureStore], Optional[AugmentedVisibleLayout], Dict[str, object]]:
+        struct_cfg = self.config.struct_features
+        if not struct_cfg.enabled:
+            return None, None, {}
+
+        training_cfg = TrainingConfig()
+        training_cfg.runtime.struct_features = copy.deepcopy(struct_cfg)
+        training_cfg.data.data_dir = str(self.config.data_dir)
+        if self.config.split_json is not None:
+            training_cfg.data.split_file = str(self.config.split_json)
+
+        context = TrainingServicesContext(config=training_cfg, device=torch.device("cpu"))
+        dataset_service = DatasetService(training_cfg)
+
+        struct_store, _ = dataset_service._load_struct_features(context, dataset)  # type: ignore[attr-defined]
+        if struct_store is None:
+            raise RuntimeError(
+                "Structural features were requested but no cached artefacts were found. "
+                "Run the structural feature pipeline before evaluation."
+            )
+
+        metadata = dict(context.metadata)
+        struct_meta = metadata.get("struct_feature_metadata", {}) or {}
+        include_base = bool(
+            struct_meta.get("include_base_one_hot", struct_cfg.include_base_one_hot)
+        )
+        layout = struct_store.get_layout()
+        seq_meta = struct_meta.get("sequence_attrs", {}) or {}
+        comp_dim = int(seq_meta.get("composition_dim", 0))
+        cluster_dim = int(seq_meta.get("cluster_dim", 0))
+        numeric_dim = int(seq_meta.get("numeric_dim", 0))
+        if layout.sequence_attr_dim and comp_dim + cluster_dim + numeric_dim < layout.sequence_attr_dim:
+            numeric_dim = layout.sequence_attr_dim - comp_dim - cluster_dim
+
+        visible_layout = AugmentedVisibleLayout(
+            sequence_length=layout.sequence_length,
+            base_states=4,
+            include_base=include_base,
+            sequence_attr_composition_dim=comp_dim,
+            sequence_attr_cluster_dim=cluster_dim,
+            sequence_attr_numeric_dim=max(0, numeric_dim),
+            msa_tokens=layout.msa_tokens,
+            dot_tokens=layout.dot_bracket_tokens,
+        )
+
+        return struct_store, visible_layout, metadata
 
     def _resolve_config(self) -> EvalRunConfig:
         cfg = self.config
@@ -172,11 +227,28 @@ class EvaluationEngine:
         reporter.log(f"[INFO] Random seeds set to {cfg.seed}.")
 
         dataset = RnaSeqBetaDataset(str(cfg.data_dir))
+        struct_store: Optional[StructuralFeatureStore] = None
+        visible_layout: Optional[AugmentedVisibleLayout] = None
+        struct_metadata: Dict[str, object] = {}
+        if cfg.struct_features.enabled:
+            struct_store, visible_layout, struct_metadata = self._prepare_struct_features(dataset)
+
         D_len = dataset.get_mode_length()
         num_betas = dataset.get_num_betas()
         reporter.log(
             f"[INFO] Loaded dataset with {len(dataset)} samples; rounds={dataset.get_rounds_sorted()}"
         )
+        if visible_layout is not None:
+            enabled_blocks = struct_metadata.get(
+                "struct_feature_enabled", list(cfg.struct_features.enabled)
+            )
+            reporter.log(
+                f"[INFO] Struct features enabled: blocks={enabled_blocks}, include_base={visible_layout.include_base}, "
+                f"msa_tokens={visible_layout.msa_tokens}"
+            )
+            manifest_path = struct_metadata.get("struct_feature_manifest")
+            if manifest_path:
+                reporter.log(f"[INFO] Struct feature manifest: {manifest_path}")
 
         H_E_units = D_len * fac_hidden_unit_e
         H_G_units = D_len * fac_hidden_unit_g
@@ -217,11 +289,26 @@ class EvaluationEngine:
         single_rbm.eval()
         reporter.log(f"[INFO] Loaded single-β RBM from {single_ckpt_path}")
 
-        potts_rbm = MultiTemperatureRBM(D_len, 4, H_E_units, num_betas, H_G_units).to(device)
+        if visible_layout is not None:
+            potts_rbm = MultiTemperatureRBM(
+                D_len,
+                4,
+                H_E_units,
+                num_betas,
+                H_G_units,
+                visible_layout=visible_layout,
+            ).to(device)
+        else:
+            potts_rbm = MultiTemperatureRBM(D_len, 4, H_E_units, num_betas, H_G_units).to(device)
         potts_state = torch.load(
             Path(cfg.checkpoint_dir) / f"checkpoint_epoch_{cfg.epoch}.pth", map_location=device
         )
-        potts_rbm.load_state_dict(potts_state["model_state_dict"])
+        try:
+            potts_rbm.load_state_dict(potts_state["model_state_dict"])
+        except RuntimeError as exc:
+            raise RuntimeError(
+                "Failed to load multi-β checkpoint; verify structural feature layout matches training."
+            ) from exc
         potts_rbm.eval()
         reporter.log(f"[INFO] Loaded multi-β RBM epoch {cfg.epoch}")
 
@@ -245,32 +332,46 @@ class EvaluationEngine:
             raise RuntimeError(f"No Top-{cfg.top_n} sequences available.")
 
         top_indices = [t[0] for t in top_n_tuples]
+        top_seq_ids = [
+            int(dataset.get_full_record(idx)[3]) for idx in top_indices
+        ]
+        dot_metrics_top = None
+        if struct_store is not None:
+            dot_metrics_top = compute_dot_bracket_metrics(
+                struct_store,
+                sequence_ids=top_seq_ids,
+            )
         rc_weights = np.array([t[2] for t in top_n_tuples], dtype=np.float64)
         counts_bundle = prepare_count_tensors(
             dataset=dataset,
             indices=top_indices,
             device=device,
             round_count=num_betas,
+            struct_store=struct_store,
+            include_base_one_hot=visible_layout.include_base if visible_layout else True,
         )
-        v_batch = counts_bundle.onehot
+        base_batch = counts_bundle.onehot
+        v_augmented = counts_bundle.augmented if counts_bundle.augmented is not None else base_batch
         b_batch = counts_bundle.beta_indices
 
-        recon_single, pseudo_single = compute_single_metrics(single_rbm, v_batch)
-        collapsed_potts = collapse_potts_to_single(
+        recon_single, pseudo_single = compute_single_metrics(single_rbm, base_batch)
+        recon_potts, pseudo_potts = compute_beta_metrics(
             potts_rbm,
-            int(b_batch[0].item()),
-            include_g=not cfg.ignore_g,
-            device=device,
-        ).eval()
-        recon_potts, pseudo_potts = compute_single_metrics(collapsed_potts, v_batch)
+            v_augmented,
+            b_batch,
+            reduction="none",
+        )
 
         ais_neg_single = ais_neg_potts = None
         ais_sem_single = ais_sem_potts = np.nan
         ais_neg_single_weighted = ais_neg_potts_weighted = np.nan
-        if cfg.compute_ais:
+        can_compute_ais = cfg.compute_ais and (
+            visible_layout is None or visible_layout.total_dim == D_len * 4
+        )
+        if can_compute_ais:
             ais_tensor_single, sem_single = compute_ais_log_likelihood_temperature_annealing(
                 single_rbm,
-                v_batch,
+                base_batch,
                 None,
                 cfg.ais_chains,
                 cfg.ais_intermediates,
@@ -281,7 +382,7 @@ class EvaluationEngine:
             )
             ais_tensor_potts, sem_potts = compute_ais_log_likelihood_temperature_annealing(
                 potts_rbm,
-                v_batch,
+                v_augmented,
                 b_batch,
                 cfg.ais_chains,
                 cfg.ais_intermediates,
@@ -296,6 +397,10 @@ class EvaluationEngine:
             ais_sem_potts = float(sem_potts.cpu().item())
             ais_neg_single_weighted = weighted_mean(ais_neg_single, rc_weights)
             ais_neg_potts_weighted = weighted_mean(ais_neg_potts, rc_weights)
+        elif cfg.compute_ais:
+            reporter.log(
+                "[WARN] Skipping AIS computation: augmented visible layout currently unsupported."
+            )
 
         metric_samples_single = MetricSamples(
             reconstruction=recon_single,
@@ -345,6 +450,31 @@ class EvaluationEngine:
             correlation_table.rows,
         )
 
+        if dot_metrics_top is not None:
+            reporter.log(
+                "[INFO] Dot-bracket consistency (top-%d): matched=%d/%d (%.4f)"
+                % (
+                    cfg.top_n,
+                    dot_metrics_top["annotated"],
+                    dot_metrics_top["total"],
+                    float(dot_metrics_top["match_ratio"]),
+                )
+            )
+            if dot_metrics_top["coverage_samples"]:
+                reporter.log(
+                    "[INFO] Dot-bracket coverage (annotated top-%d): mean=%.4f, std=%.4f"
+                    % (
+                        cfg.top_n,
+                        float(dot_metrics_top["coverage_mean"]),
+                        float(dot_metrics_top["coverage_std"]),
+                    )
+                )
+            else:
+                reporter.log(
+                    "[INFO] Dot-bracket coverage (annotated top-%d): no dot-bracket records available"
+                    % cfg.top_n
+                )
+
         scatter_plot_metrics_vs_rc(
             read_counts_for_x=rc_weights,
             recon_err_s=metric_samples_single.reconstruction,
@@ -391,13 +521,33 @@ class EvaluationEngine:
         for line in stats_summary.recommendations:
             reporter.log(line)
 
+        def _log_table(title: str, headers: Sequence[str], rows: Sequence[Sequence[object]]) -> None:
+            if isinstance(rows, Sequence) and rows:
+                reporter.log_table(title, headers, rows)
+
         if cfg.unweighted_stats:
-            reporter.log_table("Paired t-test (Unweighted)", ["Metric", "t", "p-value", "Cohen's d", "Magnitude"], stats_summary.unweighted_t_rows)
-            reporter.log_table("Wilcoxon signed-rank (Unweighted)", ["Metric", "W", "p-value", "Rank-biserial", "Magnitude"], stats_summary.unweighted_w_rows)
+            _log_table(
+                "Paired t-test (Unweighted)",
+                ["Metric", "t", "p-value", "Cohen's d", "Magnitude"],
+                stats_summary.unweighted_t_rows,
+            )
+            _log_table(
+                "Wilcoxon signed-rank (Unweighted)",
+                ["Metric", "W", "p-value", "Rank-biserial", "Magnitude"],
+                stats_summary.unweighted_w_rows,
+            )
 
         if cfg.weighted_stats:
-            reporter.log_table("Weighted Paired t-test", ["Metric", "t", "p-value", "Cohen's d", "Magnitude"], stats_summary.weighted_t_rows)
-            reporter.log_table("Weighted Wilcoxon signed-rank", ["Metric", "z", "p-value", "Rank-biserial", "Magnitude"], stats_summary.weighted_w_rows)
+            _log_table(
+                "Weighted Paired t-test",
+                ["Metric", "t", "p-value", "Cohen's d", "Magnitude"],
+                stats_summary.weighted_t_rows,
+            )
+            _log_table(
+                "Weighted Wilcoxon signed-rank",
+                ["Metric", "z", "p-value", "Rank-biserial", "Magnitude"],
+                stats_summary.weighted_w_rows,
+            )
 
         raw_counts = np.power(10, rc_weights) if freq_already_log else rc_weights
         plot_difference_histogram(

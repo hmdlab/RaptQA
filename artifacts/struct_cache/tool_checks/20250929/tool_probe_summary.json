@@ -1,0 +1,40 @@
+{
+  "counts": "data/RAPT3/processed/counts/RAPT3-3R_Result_Counts.csv",
+  "num_sequences": 10,
+  "outputs": {
+    "rnafold": {
+      "command": [
+        "RNAfold",
+        "--noPS"
+      ],
+      "returncode": 0,
+      "stdout_path": "artifacts/struct_cache/tool_checks/20250929/rnafold_time.txt",
+      "elapsed": "0:00.00",
+      "cpu_percent": "77"
+    },
+    "capr": {
+      "command": [
+        "capr",
+        "-i",
+        "artifacts/struct_cache/tool_checks/20250929/probe_sequences.fa",
+        "-o",
+        "artifacts/struct_cache/tool_checks/20250929/capr_output.txt"
+      ],
+      "returncode": 0,
+      "stdout_path": "artifacts/struct_cache/tool_checks/20250929/capr_time.txt",
+      "elapsed": "0:00.00",
+      "cpu_percent": "33"
+    },
+    "locarna": {
+      "command": [
+        "locarna",
+        "artifacts/struct_cache/tool_checks/20250929/probe_seqA.fa",
+        "artifacts/struct_cache/tool_checks/20250929/probe_seqB.fa"
+      ],
+      "returncode": 0,
+      "stdout_path": "artifacts/struct_cache/tool_checks/20250929/locarna_time.txt",
+      "elapsed": "0:00.01",
+      "cpu_percent": "75"
+    }
+  }
+}

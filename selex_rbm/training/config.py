@@ -14,6 +14,7 @@ from selex_rbm.config import (
     PretrainConfig,
     RuntimeVRAMGuardConfig,
     SingleBetaRuntimeConfig,
+    StructFeatureConfig,
     TrainingConfig,
     load_training_config,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "TrainingConfig",
     "load_training_config",
     "apply_runtime_overrides",
+    "apply_struct_feature_overrides",
     "resolve_training_config",
 ]
 
@@ -88,6 +90,41 @@ def apply_runtime_overrides(
         runtime.single_beta = single_beta
     if use_trainer_services is not None:
         runtime.use_trainer_services = bool(use_trainer_services)
+    return config
+
+
+def apply_struct_feature_overrides(
+    config: TrainingConfig,
+    *,
+    enabled: Optional[Any] = None,
+    cache_root: Optional[Path | str] = None,
+    strict_mode: Optional[bool] = None,
+    optional_metrics: Optional[Any] = None,
+    msa_confidence_threshold: Optional[float] = None,
+    enable_msa_consensus: Optional[bool] = None,
+    include_base_one_hot: Optional[bool] = None,
+    parallel_backend: Optional[str] = None,
+    parallel_workers: Optional[int] = None,
+    dot_bracket: Optional[Mapping[str, Any]] = None,
+) -> TrainingConfig:
+    """Mutate the runtime struct feature configuration based on overrides."""
+
+    struct_cfg = getattr(config.runtime, 'struct_features', None)
+    if struct_cfg is None:
+        struct_cfg = StructFeatureConfig()
+        config.runtime.struct_features = struct_cfg
+    struct_cfg.apply_overrides(
+        enabled=enabled,
+        cache_root=cache_root,
+        strict_mode=strict_mode,
+        optional_metrics=optional_metrics,
+        msa_confidence_threshold=msa_confidence_threshold,
+        enable_msa_consensus=enable_msa_consensus,
+        include_base_one_hot=include_base_one_hot,
+        parallel_backend=parallel_backend,
+        parallel_workers=parallel_workers,
+        dot_bracket=dot_bracket,
+    )
     return config
 
 

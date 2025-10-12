@@ -7,12 +7,13 @@ import logging
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import tomllib
 
 import matplotlib
 
 matplotlib.use("Agg", force=True)
-import tomllib
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -22,7 +23,7 @@ from logomaker import Logo
 from scipy.special import expit
 
 from selex_rbm.data import RnaSeqBetaDataset
-from selex_rbm.models import MultiTemperatureRBM, SingleTemperatureRBM
+from selex_rbm.models import AugmentedVisibleLayout, MultiTemperatureRBM, SingleTemperatureRBM
 
 LOGGER = logging.getLogger(__name__)
 
@@ -49,6 +50,7 @@ class HiddenUnitPlotConfig:
     csv_encoding: str = "utf-8-sig"
     output_dir: Optional[Path] = None
     max_units: Optional[int] = None  # Optional cap for smoke/unit tests
+    emit_dot_logo: bool = False
 
 
 @dataclass
@@ -117,6 +119,7 @@ def load_hidden_unit_config(path: str | Path) -> HiddenUnitPlotConfig:
         csv_encoding=str(payload.get("csv_encoding", "utf-8-sig")),
         output_dir=_optional_path("output_dir"),
         max_units=(int(payload["max_units"]) if "max_units" in payload else None),
+        emit_dot_logo=bool(payload.get("emit_dot_logo", False)),
     )
 
 
@@ -146,18 +149,48 @@ def _infer_num_betas(state_dict: dict) -> int:
 def _load_scaled_parameters(
     ckpt_path: Path,
     beta_index: int,
-) -> Tuple[str, np.ndarray, np.ndarray, int, float]:
+) -> Tuple[
+    str,
+    Optional[np.ndarray],
+    Optional[np.ndarray],
+    int,
+    float,
+    Optional[np.ndarray],
+    Optional[np.ndarray],
+    AugmentedVisibleLayout,
+]:
     payload = torch.load(ckpt_path, map_location="cpu")
     state = payload.get("model_state_dict", payload)
 
-    weight_param = next(v for k, v in state.items() if k.endswith("W"))
-    D, Q, hidden_e = weight_param.shape
+    weight_param = state.get("W")
+    dot_param = state.get("W_dot")
+    has_base = isinstance(weight_param, torch.Tensor)
+    if has_base:
+        D, Q, hidden_e = weight_param.shape
+    elif isinstance(dot_param, torch.Tensor):
+        D, _, hidden_e = dot_param.shape
+        Q = 4
+    else:
+        raise ValueError("Unable to infer visible dimensions from checkpoint.")
+
+    dot_tokens = dot_param.shape[1] if isinstance(dot_param, torch.Tensor) else 0
 
     schedule_keys = [k for k in state if k.startswith("beta_schedule")]
     if schedule_keys:
         u_param = next((v for k, v in state.items() if k.endswith("U")), None)
-        hidden_g = u_param.shape[2] if u_param is not None else hidden_e
+        if isinstance(u_param, torch.Tensor):
+            hidden_g = u_param.shape[2]
+        elif isinstance(state.get("U_dot"), torch.Tensor):
+            hidden_g = state["U_dot"].shape[2]
+        else:
+            hidden_g = hidden_e
         num_betas = _infer_num_betas(state)
+        visible_layout = AugmentedVisibleLayout(
+            sequence_length=D,
+            base_states=Q,
+            include_base=has_base,
+            dot_tokens=dot_tokens,
+        )
         potts_model = MultiTemperatureRBM(
             D,
             Q,
@@ -169,20 +202,40 @@ def _load_scaled_parameters(
             l1_lambda=0.0,
             diversity_lambda=0.0,
             use_non_negative=False,
+            visible_layout=visible_layout,
         ).to(torch.device("cpu"))
         potts_model.load_state_dict(state, strict=False)
         betas = potts_model.beta_schedule().detach().cpu().numpy()
         idx = beta_index % len(betas) if len(betas) else 0
         beta = float(betas[idx])
-        weight = (potts_model.W.detach().cpu().numpy()) * beta
-        bias = (potts_model.b_h.detach().cpu().numpy()) * beta
-        return "MultiTemperatureRBM", weight, bias, idx, beta
+        weight = (
+            (potts_model.W.detach().cpu().numpy()) * beta
+            if potts_model.W is not None
+            else None
+        )
+        bias = (
+            (potts_model.b_h.detach().cpu().numpy()) * beta
+            if potts_model.b_h is not None
+            else None
+        )
+        dot_weight = (
+            (potts_model.W_dot.detach().cpu().numpy()) * beta
+            if potts_model.W_dot is not None
+            else None
+        )
+        dot_bias = (
+            (potts_model.b_dot.detach().cpu().numpy()) * beta
+            if potts_model.b_dot is not None
+            else None
+        )
+        return "MultiTemperatureRBM", weight, bias, idx, beta, dot_weight, dot_bias, visible_layout
 
     single_model = SingleTemperatureRBM(D, Q, hidden_e).to(torch.device("cpu"))
     single_model.load_state_dict(state, strict=False)
     weight = single_model.W.detach().cpu().numpy()
     bias = single_model.b_h.detach().cpu().numpy()
-    return "SingleTemperatureRBM", weight, bias, 0, 1.0
+    layout = AugmentedVisibleLayout.base_only(D, Q)
+    return "SingleTemperatureRBM", weight, bias, 0, 1.0, None, None, layout
 
 
 def _information_content(weight_matrix: np.ndarray) -> float:
@@ -243,6 +296,65 @@ def _draw_unit_figure(
     plt.close(fig)
 
 
+def _draw_dot_logo(
+    w_unit_dot: np.ndarray,
+    cfg: HiddenUnitPlotConfig,
+    title: str,
+    output_path: Path,
+    tokens: Sequence[str],
+) -> None:
+    fig, ax = plt.subplots(1, 1, figsize=(9, 2.5), dpi=cfg.out_dpi, constrained_layout=True)
+    columns = list(tokens)
+    if len(columns) != w_unit_dot.shape[1]:
+        columns = [str(i) for i in range(w_unit_dot.shape[1])]
+    color_scheme = {
+        ".": "#2ca02c",
+        "(": "#1f77b4",
+        ")": "#ff7f0e",
+    }
+    Logo(
+        pd.DataFrame(w_unit_dot, columns=columns),
+        ax=ax,
+        color_scheme=color_scheme,
+        shade_below=0.0,
+        vpad=0.05,
+    )
+    seq_len = w_unit_dot.shape[0]
+    tick_positions = [i - 0.5 for i in range(5, seq_len + 1, 5)]
+    tick_labels = [str(i) for i in range(5, seq_len + 1, 5)]
+    for pos in tick_positions:
+        ax.axvline(x=pos, color="gray", linestyle="--", linewidth=0.7, alpha=0.8)
+    ax.set_xticks(tick_positions)
+    ax.set_xticklabels(tick_labels, fontsize=8)
+    ax.set_ylabel("Weight")
+    ax.set_xlabel("Position")
+    ax.set_title(title)
+    fig.savefig(output_path, dpi=cfg.out_dpi)
+    plt.close(fig)
+
+
+def _infer_dot_alphabet(checkpoint_dir: Path, expected: int) -> List[str]:
+    if expected <= 0:
+        return []
+    default = [".", "(", ")"][:expected]
+    config_path = checkpoint_dir / "config_resolved.toml"
+    if config_path.exists():
+        try:
+            payload = tomllib.load(config_path.open("rb"))
+        except (OSError, tomllib.TOMLDecodeError):
+            return default
+        dot_cfg = (
+            payload.get("runtime", {})
+            .get("struct_features", {})
+            .get("dot_bracket", {})
+        )
+        if isinstance(dot_cfg, dict):
+            alphabet = dot_cfg.get("alphabet")
+            if isinstance(alphabet, list) and len(alphabet) == expected:
+                return [str(sym) for sym in alphabet]
+    return default
+
+
 def _compute_stats_for_unit(
     w_unit: np.ndarray,
     bias: float,
@@ -283,9 +395,16 @@ def run_from_config(cfg: HiddenUnitPlotConfig) -> HiddenUnitDiagnostics:
     output_dir = _resolve_output_dir(cfg)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    model_kind, weight, bias, beta_idx, beta_value = _load_scaled_parameters(
-        ckpt_path, cfg.beta_index
-    )
+    (
+        model_kind,
+        weight,
+        bias,
+        beta_idx,
+        beta_value,
+        dot_weight,
+        _dot_bias,
+        _visible_layout,
+    ) = _load_scaled_parameters(ckpt_path, cfg.beta_index)
     LOGGER.info(
         "Loaded %s checkpoint for hidden-unit diagnostics (beta_idx=%d, beta=%.3f)",
         model_kind,
@@ -293,11 +412,16 @@ def run_from_config(cfg: HiddenUnitPlotConfig) -> HiddenUnitDiagnostics:
         beta_value,
     )
 
+    if weight is None or bias is None:
+        raise ValueError("Base weight matrix is required for hidden-unit diagnostics.")
+
     dataset = RnaSeqBetaDataset(str(cfg.data_dir))
     onehot = dataset.onehot_cpu.numpy()
     D = dataset.get_mode_length()
     sequences = onehot.reshape(-1, D, 4)
     X_flat = onehot
+    dot_tokens = dot_weight.shape[1] if dot_weight is not None else 0
+    dot_alphabet = _infer_dot_alphabet(Path(cfg.checkpoint_dir), dot_tokens)
 
     stats: List[HiddenUnitStats] = []
     figure_paths: List[Path] = []
@@ -320,6 +444,16 @@ def run_from_config(cfg: HiddenUnitPlotConfig) -> HiddenUnitDiagnostics:
         fig_path = output_dir / f"rbm_hidden_unit{unit_idx:03d}_beta{beta_idx}.png"
         _draw_unit_figure(w_unit, sequences, logits, cfg, title, fig_path)
         figure_paths.append(fig_path)
+
+        if cfg.emit_dot_logo and dot_weight is not None and dot_tokens > 0:
+            w_unit_dot = dot_weight[:, :, unit_idx]
+            dot_title = f"Unit {unit_idx} dot-weights | β idx {beta_idx}"
+            dot_path = (
+                output_dir
+                / f"rbm_hidden_unit{unit_idx:03d}_beta{beta_idx}_dot.png"
+            )
+            _draw_dot_logo(w_unit_dot, cfg, dot_title, dot_path, dot_alphabet)
+            figure_paths.append(dot_path)
 
     stats_records = [s.as_dict() for s in stats]
     stats_csv = output_dir / f"rbm_hidden_stats_beta{beta_idx}.csv"

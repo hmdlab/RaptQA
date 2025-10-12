@@ -3,6 +3,7 @@ import types
 import numpy as np
 import pytest
 import torch
+from typing import Any, Dict
 
 import selex_rbm.qubo.solvers as solvers
 from selex_rbm.qubo.builder import QuboProblem, RbmParameters
@@ -19,39 +20,51 @@ def stub_problem():
 
 
 @pytest.fixture()
-def stub_decode_components():
-    v_matrix = np.array([[1, 0, 0, 0], [0, 1, 0, 0]], dtype=int)
-    h_bits = np.array([1], dtype=int)
+def stub_amplify(monkeypatch, stub_problem):
+    from amplify import VariableGenerator
 
-    class Decoder:
-        def __init__(self, payload):
-            self.payload = payload
-
-        def decode(self, _):
-            return self.payload
-
-    v_var = Decoder(v_matrix)
-    h_var = Decoder(h_bits)
-    params = RbmParameters(
-        weights=np.zeros((2, 4, 1), dtype=np.float64),
-        visible_bias=np.zeros((2, 4), dtype=np.float64),
-        hidden_bias=np.zeros((1,), dtype=np.float64),
-    )
-    return params, v_var, h_var
-
-
-@pytest.fixture()
-def stub_amplify(monkeypatch, stub_decode_components):
-    params, v_var, h_var = stub_decode_components
+    params = stub_problem.rbm
+    D, Q, H = params.weights.shape
+    gen = VariableGenerator()
+    v_var = gen.array("Binary", shape=(D, Q))
+    h_var = gen.array("Binary", shape=(H,))
 
     def fake_builder(problem):
+        assert problem is stub_problem
         return params, object(), v_var, h_var
 
     monkeypatch.setattr(solvers, "_build_amplify_formulation", fake_builder)
 
+    value_map: Dict[Any, float] = {}
+    for i in range(D):
+        for k in range(Q):
+            poly = v_var[i, k]
+            value_map[poly] = 1.0 if k == 0 else 0.0
+    for j in range(H):
+        poly = h_var[j]
+        value_map[poly] = 0.0
+
+    configuration = {
+        str(getattr(poly, "id")): bool(val)
+        for poly, val in value_map.items()
+        if hasattr(poly, "id")
+    }
+
     class FakeResult:
         def __init__(self):
-            self.solutions = [types.SimpleNamespace(values={})]
+            self.solutions = [types.SimpleNamespace(values=value_map)]
+            self.filter_solution = True
+            self.num_solves = 1
+            self.client_result = types.SimpleNamespace(
+                qubo_solution=types.SimpleNamespace(
+                    solutions=[types.SimpleNamespace(configuration=configuration)],
+                    result_status=True,
+                    progress=[],
+                    timing={},
+                ),
+                status="Success",
+                message="",
+            )
 
     def fake_solve(objective, client, *, filter_solution, num_solves):
         return FakeResult()
@@ -154,6 +167,79 @@ def test_fujitsu_solver_supports_time_limit(monkeypatch, stub_problem, stub_ampl
     else:
         assert time_limit == pytest.approx(12.5)
     assert client.set_one_way_one_hot_groups is True
+
+
+def test_fujitsu_solver_decodes_client_result(monkeypatch, stub_problem):
+    from amplify import VariableGenerator
+
+    StubFujitsuClient.instances.clear()
+    monkeypatch.setattr("amplify.FujitsuDA4Client", StubFujitsuClient)
+
+    params = stub_problem.rbm
+    D, Q, H = params.weights.shape
+    gen = VariableGenerator()
+    v_var = gen.array("Binary", shape=(D, Q))
+    h_var = gen.array("Binary", shape=(H,))
+
+    def fake_builder(problem):
+        assert problem is stub_problem
+        return params, object(), v_var, h_var
+
+    monkeypatch.setattr(solvers, "_build_amplify_formulation", fake_builder)
+
+    configuration = {
+        str(v_var[0, 0].id): True,
+        str(v_var[1, 2].id): True,
+        str(h_var[0].id): True,
+    }
+
+    class FakeFujitsuSolution:
+        def __init__(self, config):
+            self.configuration = config
+            self.energy = 0.0
+            self.penalty_energy = 0.0
+            self.frequency = 1
+
+    class FakeResult:
+        def __init__(self, config):
+            self.solutions = []
+            self.filter_solution = True
+            self.num_solves = 1
+            self.client_result = types.SimpleNamespace(
+                qubo_solution=types.SimpleNamespace(
+                    solutions=[FakeFujitsuSolution(config)],
+                    result_status=True,
+                    progress=[],
+                    timing={},
+                ),
+                status="Success",
+                message="",
+            )
+
+    def fake_solve(objective, client, *, filter_solution, num_solves):
+        assert filter_solution is True
+        assert num_solves == 1
+        return FakeResult(configuration)
+
+    monkeypatch.setattr("amplify.solve", fake_solve)
+
+    cfg = SolverConfig(mode="fujitsu", token="TOKEN")
+    solver = solvers.get_solver("fujitsu", cfg)
+    results = solver.solve(
+        stub_problem,
+        top_k=5,
+        num_solves=1,
+        timeout_ms=2000,
+        token="TOKEN",
+        seed=123,
+        simulation_samples=0,
+    )
+
+    assert len(results) == 1
+    solution = results[0]
+    # Sequence length is 2 with alphabet order A,C,G,U; expect base indices 0 and 2 → "AG"
+    assert solution.sequence == "AG"
+    assert solution.h_bits.tolist() == [1]
 
 
 def test_simulated_solver_default_auto_uses_cpu_without_gpu(monkeypatch):

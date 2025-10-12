@@ -1,0 +1,38 @@
+data_dir = "."
+checkpoint_dir = "."
+epoch = 0
+beta_index = -1
+num_samples = 5000
+top_x = 200
+top_y = 10
+burn_in = 100
+csv_encoding = "utf-8-sig"
+sampler_mode = "gibbs"
+annealing_steps_per_temp = 10
+save_config_copy = false
+ignore_g = false
+
+[struct_features]
+enabled = ["sequence"]
+cache_root = "./artifacts/struct_cache/rapt3/sample_cache"
+strict_mode = false
+include_base_one_hot = true
+optional_metrics = []
+msa_confidence_threshold = 0.8
+
+[struct_features.sequence_context]
+prefix = "UAAUACGACUCACUAUAGGGAGAACUUCGACCAGAAG"
+suffix = "UAUGUGCGCAUACAUGGAUCCUC"
+
+[struct_features.parallel]
+backend = "thread"
+max_workers = 4
+
+[struct_features.msa_tools]
+manifest = "./artifacts/struct_cache/rapt3/mafft_full_manifest.json"
+threads = 4
+mlocarna = "/home/uno/bin/mlocarna"
+rnaalifold = "/home/uno/bin/RNAalifold"
+rnafold = "/home/uno/bin/RNAfold"
+perl5lib = "/home/uno/lib/perl"
+extra_env = { LOCARNA_BIN = "/home/uno/bin" }

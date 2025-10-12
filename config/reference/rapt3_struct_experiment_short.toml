@@ -1,0 +1,81 @@
+[runtime]
+seed = 20251005
+resume = false
+save_config_copy = true
+use_trainer_services = true
+device = "cuda:0"
+
+[runtime.struct_features]
+enabled = ["dot_bracket"]
+cache_root = "./artifacts/struct_cache/rapt3/experiments"
+strict_mode = false
+include_base_one_hot = true
+optional_metrics = []
+msa_confidence_threshold = 0.80
+
+[runtime.struct_features.sequence_context]
+prefix = "UAAUACGACUCACUAUAGGGAGAACUUCGACCAGAAG"
+suffix = "UAUGUGCGCAUACAUGGAUCCUC"
+
+[runtime.struct_features.parallel]
+backend = "thread"
+max_workers = 8
+
+[runtime.struct_features.dot_bracket]
+fasta = "./tmp/clustering_bench/aptamer_runner/predict/rapt3_full/rapt3_all.struct.fa"
+alphabet = [".", "(", ")"]
+source = "aptamer_runner"
+
+[runtime.struct_features.msa_tools]
+manifest = "./artifacts/struct_cache/rapt3/fixed_context_manifest.json"
+threads = 8
+mlocarna = "/home/uno/bin/mlocarna"
+rnaalifold = "/home/uno/bin/RNAalifold"
+rnafold = "/home/uno/bin/RNAfold"
+perl5lib = "/home/uno/lib/perl"
+extra_env = { LOCARNA_BIN = "/home/uno/bin" }
+
+[data]
+data_dir = "./data/RAPT3/processed/counts"
+split_file = "./data/RAPT3/metadata/split_info.json"
+test_fraction = 0.1
+split_seed = 4242
+
+[pretrain]
+enable_E = false
+enable_G = false
+epochs_E = 0
+epochs_G = 0
+
+[main]
+epochs = 120
+cd_steps = 2
+lr_main = 0.0005
+lr_beta = 0.0001
+batch_size = 16384
+visible_dropout = 0.0
+label_smoothing = 0.0
+regularization = 0.0005
+l1_strength = 0.0
+beta_regularization = 1e-6
+use_pcd = true
+
+[main.schedules.beta]
+initial = 4
+target = 4
+
+[main.checkpoint]
+interval = 25
+keep = 4
+
+[logging]
+log_interval = 200
+heavy_log_interval = 2000
+profile_interval = 2000
+
+[output]
+root = "./artifacts/struct_feature_experiments/rapt3_short/runs"
+retain = 3
+
+[analysis]
+enabled = false

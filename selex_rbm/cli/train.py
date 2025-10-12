@@ -6,7 +6,15 @@ import argparse
 import sys
 from typing import Any, Dict, Sequence
 
-from selex_rbm.training.config import apply_runtime_overrides, load_training_config
+from selex_rbm.cli._struct_feature_args import (
+    add_struct_feature_args,
+    struct_feature_overrides_from_args,
+)
+from selex_rbm.training.config import (
+    apply_runtime_overrides,
+    apply_struct_feature_overrides,
+    load_training_config,
+)
 
 
 def _parse_schedule(raw: str) -> Dict[str, Any]:
@@ -95,23 +103,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=str,
         help="Round identifier to enable the SingleBeta workflow pipeline.",
     )
-    parser.add_argument(
-        "--trainer-services",
-        dest="trainer_services",
-        action="store_true",
-        help=(
-            "Enable the modular trainer services path (alias for runtime.use_trainer_services = true)."
-        ),
-    )
-    parser.add_argument(
-        "--no-trainer-services",
-        dest="trainer_services",
-        action="store_false",
-        help=(
-            "Force the legacy trainer path even if the configuration enables services."
-        ),
-    )
-    parser.set_defaults(trainer_services=None)
+    add_struct_feature_args(parser)
     return parser
 
 
@@ -126,6 +118,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.annealing_schedule:
         annealing_schedule = _parse_schedule(args.annealing_schedule)
 
+    struct_overrides = struct_feature_overrides_from_args(args)
+    if struct_overrides:
+        apply_struct_feature_overrides(cfg, **struct_overrides)
+
     apply_runtime_overrides(
         cfg,
         resume=True if args.resume else None,
@@ -135,7 +131,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         vram_threshold_mib=args.vram_threshold,
         annealing_schedule=annealing_schedule,
         single_beta_round=args.single_beta,
-        use_trainer_services=args.trainer_services,
     )
 
     # Lazy import keeps startup fast if the CLI is not invoked directly.

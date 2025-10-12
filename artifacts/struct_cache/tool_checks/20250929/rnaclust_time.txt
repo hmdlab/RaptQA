@@ -1,0 +1,53 @@
+============================================================
+Local copies of binaries
+------------------------------------------------------------
+============================================================
+Compute the base pair probability matrices
+------------------------------------------------------------
+============================================================
+Compute the pairwise alignments
+------------------------------------------------------------
+  be patient, we compute 45 alignments ...
+============================================================
+Extract the score list /home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/struct_cache/tool_checks/20250929/rnaclust_probe
+------------------------------------------------------------
+bunzip2 ...
+generate score list ...
+45 scores have been extracted
+decode table ...
+scores2dist ...
+============================================================
+Generate the cluster-tree
+------------------------------------------------------------
+============================================================
+Compute all multiple alignments
+------------------------------------------------------------
+
+Can't locate MLocarna.pm in @INC (you may need to install the MLocarna module) (@INC entries checked: /home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/struct_cache/tool_checks/20250929/rnaclust_probe/bin/../lib/perl /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.38.2 /usr/local/share/perl/5.38.2 /usr/lib/x86_64-linux-gnu/perl5/5.38 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.38 /usr/share/perl/5.38 /usr/local/lib/site_perl) at artifacts/struct_cache/tool_checks/20250929/rnaclust_probe/bin//mlocarna line 992.
+BEGIN failed--compilation aborted at artifacts/struct_cache/tool_checks/20250929/rnaclust_probe/bin//mlocarna line 992.
+ERROR (/home/uno/local/rnaclust/bin/RNAclust): Could not call system command 'artifacts/struct_cache/tool_checks/20250929/rnaclust_probe/bin//mlocarna --treefile /home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/struct_cache/tool_checks/20250929/rnaclust_probe/tree --tgtdir /home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/struct_cache/tool_checks/20250929/rnaclust_probe/maligs.mloc --skip-pp  /home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/struct_cache/tool_checks/20250929/rnaclust_probe/seqs.fasta > /home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/struct_cache/tool_checks/20250929/rnaclust_probe/mlocarna.out'!
+
+Command exited with non-zero status 2
+	Command being timed: "RNAclust --fasta artifacts/struct_cache/tool_checks/20250929/probe_sequences.fa --dir artifacts/struct_cache/tool_checks/20250929/rnaclust_probe --cpu 1 --malig"
+	User time (seconds): 0.52
+	System time (seconds): 0.46
+	Percent of CPU this job got: 70%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:01.39
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 12912
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 11
+	Minor (reclaiming a frame) page faults: 46400
+	Voluntary context switches: 1271
+	Involuntary context switches: 21
+	Swaps: 0
+	File system inputs: 3096
+	File system outputs: 1400
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 2

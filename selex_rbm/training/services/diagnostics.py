@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
 
@@ -39,38 +38,17 @@ class DiagnosticsService:
         dataset_artifacts: DatasetArtifacts,
         sampler_artifacts: SamplerArtifacts,
     ) -> None:
-        sampler_meta = {
-            "use_gpu_sampling": bool(getattr(sampler_artifacts, "use_gpu_sampling", False)),
-            "subset_recycling": bool(getattr(sampler_artifacts, "subset_recycling", False)),
-            "fallback_reason": getattr(
-                getattr(sampler_artifacts, "sampling_resources", None),
-                "fallback_reason",
-                None,
-            ),
-        }
-
         self.run_metadata = {
             "context": run_context.snapshot(),
             "train_size": len(dataset_artifacts.train_indices),
             "test_size": len(dataset_artifacts.test_indices),
             "num_rounds": len(dataset_artifacts.round_list),
-            "sampler": sampler_meta,
+            "use_gpu_sampling": bool(getattr(sampler_artifacts, "use_gpu_sampling", False)),
         }
         self.epoch_history.clear()
         self.vram_history.clear()
         self.temperature_history.clear()
         self.last_summary = None
-
-        if self.output_dir:
-            telemetry_dir = self.output_dir / "telemetry"
-            telemetry_dir.mkdir(parents=True, exist_ok=True)
-            for filename in ("epoch_history.jsonl", "temperature_history.jsonl", "vram_decisions.jsonl"):
-                target = telemetry_dir / filename
-                if target.exists():
-                    target.unlink()
-            metadata_path = telemetry_dir / "run_metadata.json"
-            with metadata_path.open("w", encoding="utf-8") as fp:
-                json.dump(self.run_metadata, fp, ensure_ascii=False, indent=2)
 
     def record_vram_decision(
         self,
@@ -87,39 +65,15 @@ class DiagnosticsService:
     def log_epoch(self, epoch_index: int, metrics: Dict[str, Any]) -> None:
         payload = {"epoch": int(epoch_index), "metrics": dict(metrics)}
         self.epoch_history.append(payload)
-        if self.output_dir:
-            telemetry_dir = self.output_dir / "telemetry"
-            telemetry_dir.mkdir(parents=True, exist_ok=True)
-            path = telemetry_dir / "epoch_history.jsonl"
-            with path.open("a", encoding="utf-8") as fp:
-                json.dump(payload, fp, ensure_ascii=False)
-                fp.write("\n")
 
     def finish_run(self, summary: Dict[str, Any]) -> None:
-        summary_payload = dict(summary)
-        if self.vram_history:
-            status_counter = Counter(dec.status for dec in self.vram_history)
-            last_decision = self.vram_history[-1]
-            summary_payload.setdefault("vram", {})
-            summary_payload["vram"].update(
-                {
-                    "total": len(self.vram_history),
-                    "status_counts": dict(status_counter),
-                    "last": {
-                        "status": last_decision.status,
-                        "chunk_size": last_decision.chunk_size,
-                        "reason": last_decision.reason,
-                    },
-                }
-            )
-        summary_payload.setdefault("sampler", self.run_metadata.get("sampler"))
-        self.last_summary = summary_payload
+        self.last_summary = dict(summary)
         if self.output_dir:
-            telemetry_dir = self.output_dir / "telemetry"
-            telemetry_dir.mkdir(parents=True, exist_ok=True)
-            path = telemetry_dir / "summary.json"
-            with path.open("w", encoding="utf-8") as fp:
-                json.dump(self.last_summary, fp, ensure_ascii=False, indent=2)
+            reports_dir = self.output_dir
+            reports_dir.mkdir(parents=True, exist_ok=True)
+            summary_path = reports_dir / "summary.json"
+            with summary_path.open("w", encoding="utf-8") as fp:
+                json.dump(self.last_summary, fp, indent=2, ensure_ascii=False)
 
     def iter_epoch_metrics(self) -> Iterable[Dict[str, Any]]:
         return iter(self.epoch_history)

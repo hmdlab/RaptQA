@@ -1,0 +1,109 @@
+{
+  "generated_at": "2025-10-04T18:34:59.330437+00:00",
+  "struct_fasta": "tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/rapt3_subset_2000.fa.struct.fa",
+  "edge_types": [
+    "both"
+  ],
+  "edit_distances": [
+    4,
+    6,
+    8
+  ],
+  "tree_distances": [
+    15,
+    20,
+    25
+  ],
+  "results": [
+    {
+      "edge_type": "both",
+      "edit_distance": 4,
+      "tree_distance": 15,
+      "node_count": 2000,
+      "edge_count": 165689,
+      "runtime_seconds": 213.78299446002347,
+      "stdout_log": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15.xgmml.stdout.log",
+      "stderr_log": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d15.xgmml.stderr.log"
+    },
+    {
+      "edge_type": "both",
+      "edit_distance": 4,
+      "tree_distance": 20,
+      "node_count": 2000,
+      "edge_count": 576342,
+      "runtime_seconds": 224.7561786689912,
+      "stdout_log": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20.xgmml.stdout.log",
+      "stderr_log": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d20.xgmml.stderr.log"
+    },
+    {
+      "edge_type": "both",
+      "edit_distance": 4,
+      "tree_distance": 25,
+      "node_count": 2000,
+      "edge_count": 1028817,
+      "runtime_seconds": 231.7367603490129,
+      "stdout_log": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25.xgmml.stdout.log",
+      "stderr_log": "rapt3_subset_2000_fa_struct_fa_tboth_e4_d25.xgmml.stderr.log"
+    },
+    {
+      "edge_type": "both",
+      "edit_distance": 6,
+      "tree_distance": 15,
+      "node_count": 2000,
+      "edge_count": 165689,
+      "runtime_seconds": 213.9004047989729,
+      "stdout_log": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15.xgmml.stdout.log",
+      "stderr_log": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d15.xgmml.stderr.log"
+    },
+    {
+      "edge_type": "both",
+      "edit_distance": 6,
+      "tree_distance": 20,
+      "node_count": 2000,
+      "edge_count": 576342,
+      "runtime_seconds": 227.17283511103597,
+      "stdout_log": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20.xgmml.stdout.log",
+      "stderr_log": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d20.xgmml.stderr.log"
+    },
+    {
+      "edge_type": "both",
+      "edit_distance": 6,
+      "tree_distance": 25,
+      "node_count": 2000,
+      "edge_count": 1028817,
+      "runtime_seconds": 220.65641872398555,
+      "stdout_log": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25.xgmml.stdout.log",
+      "stderr_log": "rapt3_subset_2000_fa_struct_fa_tboth_e6_d25.xgmml.stderr.log"
+    },
+    {
+      "edge_type": "both",
+      "edit_distance": 8,
+      "tree_distance": 15,
+      "node_count": 2000,
+      "edge_count": 165689,
+      "runtime_seconds": 213.4385428170208,
+      "stdout_log": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15.xgmml.stdout.log",
+      "stderr_log": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d15.xgmml.stderr.log"
+    },
+    {
+      "edge_type": "both",
+      "edit_distance": 8,
+      "tree_distance": 20,
+      "node_count": 2000,
+      "edge_count": 576342,
+      "runtime_seconds": 216.52314623299753,
+      "stdout_log": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20.xgmml.stdout.log",
+      "stderr_log": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d20.xgmml.stderr.log"
+    },
+    {
+      "edge_type": "both",
+      "edit_distance": 8,
+      "tree_distance": 25,
+      "node_count": 2000,
+      "edge_count": 1028817,
+      "runtime_seconds": 225.67380027100444,
+      "stdout_log": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25.xgmml.stdout.log",
+      "stderr_log": "rapt3_subset_2000_fa_struct_fa_tboth_e8_d25.xgmml.stderr.log"
+    }
+  ]
+}

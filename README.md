@@ -53,6 +53,36 @@ python -m pip install --index-url https://download.pytorch.org/whl/cpu \
 
 詳細なオプションは `config/README.md` を参照してください。
 
+### 1.1 構造特徴向け外部ツール (任意)
+構造特徴拡張 (`structural-feature-expansion` スペック) では外部バイナリの導入が必須です。公式サイトからダウンロードし、ビルド済みバイナリまたはソースアーカイブを展開して PATH に追加してください。MSA トグルを有効化した状態で RNAalifold まで実行し、コンセンサス構造や ΔG・SCI を取得したい場合は CLI で `--struct-msa-consensus` を指定するか、TOML で `runtime.struct_features.enable_msa_consensus=true` を設定してください。実行結果は `Result_*/reports/summary.json` と `Result_*/struct_features/struct_features.json` に記録され、後続の分析で参照できます。なお、コマンドランナーにカスタム環境変数 (`StructFeatureCommandRunner.env`) を与えている場合でも、一時ワークディレクトリが自動で `PATH` の先頭に追加されるため、CapR のように作業ディレクトリ相対の依存ファイルを探すツールでもそのまま動作します。
+
+- LocARNA / ViennaRNA のバイナリをシステム PATH とは別ディレクトリに配置した場合は、TOML の `[runtime.struct_features.msa_tools]` セクションで `bin_dir`・`perl5lib`・`library_path` を指定することで CLI 実行時に自動で環境変数 (`PATH`, `PERL5LIB`, `LD_LIBRARY_PATH`, `LOCARNA_BIN`) が上書きされます。Perl モジュールが見つからず `mlocarna` がクラッシュするケースはこの設定で解消できます。
+- LocARNA / RNAclust でクラスタ別に生成した `result.aln`・`result.bmreliability` を再利用したい場合は、`scripts/preprocess/generate_msa_manifest.py <alignment_root> --output <manifest.json> [--sequence-length 40]` を実行し、出力されたマニフェストを `[runtime.struct_features.msa_tools].manifest` に指定してください。これにより `LocarnaMsaBuilder` は既存アラインメントをロードし、`mlocarna` の再実行をスキップします。
+- 構造 ON/OFF のベンチマーク採取は `scripts/performance/struct_feature_benchmark_report.py` を利用すると、`run_benchmark` の結果 JSON を `artifacts/struct_cache/benchmarks/` に保存しつつ `artifacts/struct_cache/benchmark.md` の記録を自動追記できます。
+
+| ツール | 主な用途 | 公式入手先と手順 (例) |
+| --- | --- | --- |
+| LocARNA / RNAclust | 多重アラインメント、クラスタリング (MSA トグル) | 1. [LocARNA 公式サイト](https://locarna.github.io/) から最新 tarball を取得し `./configure --prefix=$HOME/local/locarna && make && make install`<br>2. RNAclust 1.3 のソースを [`RNAclust-1.3.tar.gz`](https://www.bioinf.uni-leipzig.de/Software/locarna/download/RNAclust-1.3.tar.gz) から展開<br>3. `CFLAGS='-O2 -fcommon -fgnu89-inline' ./configure --prefix=$HOME/local/rnaclust && make && make install`<br>4. `ln -s $HOME/local/rnaclust/bin/RNAclust.pl $HOME/local/rnaclust/bin/RNAclust` を作成し PATH (`$HOME/bin` など) に追加 |
+| ViennaRNA Package | RNAfold / RNAalifold 等の熱力学計算 (配列・MSA トグル) | 1. [ViennaRNA 公式ダウンロード](https://www.tbi.univie.ac.at/RNA/) で Linux/macOS パッケージを取得<br>2. `tar xf ViennaRNA-VERSION.tar.gz && cd ViennaRNA-VERSION`<br>3. `./configure --prefix=$HOME/local/viennarna && make && make install`<br>4. `export PATH=$HOME/local/viennarna/bin:$PATH` に追加 |
+| CapR | 塩基ごとの二次構造状態推定 (塩基属性トグル) | 1. [satoken/capr GitHub リリース](https://github.com/satoken/capr) からソースを取得 (`git clone` または zip)<br>2. 依存する Boost / Eigen を用意し、`cmake -S . -B build && cmake --build build --target capr`<br>3. 生成された `capr` バイナリを `$HOME/local/capr/bin` に配置し PATH を通す |
+
+#### 動作確認の目安（2025-09-28 実施ログ）
+- `locarna --version` → `LocARNA 2.0.1`
+- `RNAfold --version` → `RNAfold 2.7.0`
+- CapR はソースからビルドし、`$HOME/local/capr/bin/capr` を PATH へ追加済み（ヘルプ出力を `tool_versions.txt` に記録）。
+- toy FASTA でのコマンド例と出力は `artifacts/struct_cache/tool_checks/20250928/` に保存済み（`seq1_rnafold.txt`, `locarna_alignment.stk`, `capr_test.txt`, `tool_versions.txt` など）。
+- RNAclust 1.3 は上記手順で `$HOME/local/rnaclust/bin` にインストール済み。ビルド時のログ（`rnaclust_configure.log`, `rnaclust_make.log`, `rnaclust_install.log`）を同ディレクトリに保存しているので環境差異の確認に利用してください。
+
+インストール完了後は `StructFeatureLogger` から参照できるよう、各ツールのバージョンコマンドを `artifacts/struct_cache/tool_checks/<date>/` に記録する運用を推奨します。
+
+#### 構造特徴トグルの試行方法（toy データ）
+- Sequence 属性のみ: `config/tests/toy_struct_sequence.toml`
+- Per-base（dot-bracket + CapR の 1 配列当たり 6 状態）: `config/tests/toy_struct_per_base.toml`
+- MSA + クラスタ ID のみ: `config/tests/toy_struct_msa.toml`
+- 全ブロック ON（Sequence + Per-base + MSA）: `config/tests/toy_struct_all.toml`
+
+いずれも `python -m selex_rbm.cli.train --config <TOML> --no-config-copy` で実行でき、`tests/config/test_struct_feature_*.py` でキャラクタライゼーションテストが整備されています。`tests/run_smoke_suite.py` は baseline と構造 ON の 2 パスを自動実行し、StructFeaturePipeline が生成したメタ情報を `Result_*/struct_features/` と `summary.json` に出力します。
+
 ## 2. 10 分で試す toy_data_10 ワークフロー
 1. **環境を有効化**: `source .venv/bin/activate`
 2. **学習 & 評価 & QUBO を包括的に実行**:

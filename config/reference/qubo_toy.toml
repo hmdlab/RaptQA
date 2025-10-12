@@ -1,7 +1,7 @@
 data_dir = "./data/toy_data_10/processed/counts"
-checkpoint_dir = "./data/toy_data_10/Result_lrMain0.001_lrBeta0.0001_reg0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE5_epG_5_cdPre1_epMain20_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
-epoch = 19                        # final checkpoint from toy smoke training
-token = "SQBM+2/n440KnB5e6DTx5L5kGBNxe7TXBAqrrRF"  # optional; required for SQBM/Fixstars
+checkpoint_dir = "./data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+epoch = 4                         # last checkpoint present in reference toy run
+# solver.token is resolved from environment variables (e.g. AMPLIFY_TOKEN_SQBM)
 
 weight_constraint = 0.5           # lower constraint matches toy legacy script
 top_k = 200

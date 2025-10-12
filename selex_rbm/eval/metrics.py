@@ -107,18 +107,21 @@ def compute_beta_metrics(
         .cpu()
         .numpy()
     )
-    pseudo = (
-        compute_pseudo_likelihood_incr(
-            model,
-            sequences,
-            beta_indices,
-            single_random_site=False,
-            reduction=reduction,
+    if getattr(model, "_has_base", True):
+        pseudo = (
+            compute_pseudo_likelihood_incr(
+                model,
+                sequences,
+                beta_indices,
+                single_random_site=False,
+                reduction=reduction,
+            )
+            .detach()
+            .cpu()
+            .numpy()
         )
-        .detach()
-        .cpu()
-        .numpy()
-    )
+    else:
+        pseudo = np.zeros_like(recon)
     return recon, pseudo
 
 

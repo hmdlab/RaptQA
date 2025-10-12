@@ -1,0 +1,23 @@
+{
+  "train_struct_on": {
+    "elapsed": "1:08.27",
+    "max_rss": "1801200",
+    "user": "69.51",
+    "system": "2.95",
+    "cpu": "106"
+  },
+  "train_struct_off": {
+    "elapsed": "1:00.50",
+    "max_rss": "1776096",
+    "user": "62.42",
+    "system": "2.71",
+    "cpu": "107"
+  },
+  "train_struct_on_services": {
+    "elapsed": "0:32.33",
+    "max_rss": "804096",
+    "user": "37.01",
+    "system": "0.95",
+    "cpu": "117"
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "started_at": "2025-10-03T09:53:47.344929Z",
+  "data_dir": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/data/RAPT3/processed/counts",
+  "output_root": "/home/uno/Work/AIST-RNA-annealer/RaptQA-dev/artifacts/raptr3/mafft_clusters",
+  "clusters_requested": 200,
+  "max_per_cluster": 200,
+  "max_clusters": 10,
+  "threads": 8,
+  "identity": false,
+  "use_mafft": true,
+  "use_mlocarna": false,
+  "resume": true,
+  "cluster_timeout_seconds": 600.0,
+  "entries": [
+    {
+      "cluster_index": 0,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0000/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    },
+    {
+      "cluster_index": 1,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0001/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    },
+    {
+      "cluster_index": 2,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0002/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    },
+    {
+      "cluster_index": 3,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0003/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    },
+    {
+      "cluster_index": 4,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0004/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    },
+    {
+      "cluster_index": 5,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0005/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    },
+    {
+      "cluster_index": 6,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0006/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    },
+    {
+      "cluster_index": 7,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0007/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    },
+    {
+      "cluster_index": 8,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0008/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    },
+    {
+      "cluster_index": 9,
+      "num_sequences": 200,
+      "alignment_path": "artifacts/raptr3/mafft_clusters/cluster_0009/results/result.aln",
+      "status": "skipped",
+      "runtime_seconds": 0.0,
+      "tool": "resume"
+    }
+  ],
+  "completed_at": "2025-10-03T09:53:47.345893Z"
+}

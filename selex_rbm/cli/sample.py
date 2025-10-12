@@ -7,6 +7,11 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from selex_rbm.cli._struct_feature_args import (
+    add_struct_feature_args,
+    apply_struct_overrides_to_config,
+    struct_feature_overrides_from_args,
+)
 from selex_rbm.sampling import SampleRunConfig, load_sample_config, run_from_config
 
 
@@ -72,6 +77,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Burn-in iterations before annealing (overrides --burn-in for annealing mode).",
     )
+    add_struct_feature_args(parser)
     return parser
 
 
@@ -121,6 +127,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     cfg = load_sample_config(args.config)
     cfg = _apply_overrides(cfg, args)
+
+    overrides = struct_feature_overrides_from_args(args)
+    if overrides:
+        apply_struct_overrides_to_config(cfg.struct_features, overrides)
 
     output_dir = run_from_config(cfg)
     print(output_dir)

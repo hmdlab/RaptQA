@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 
 from selex_rbm.config import write_toml_config
+from selex_rbm.data import RnaSeqBetaDataset
 
 from .builder import (
     build_qubo_problem,
@@ -22,6 +24,41 @@ from .postprocess import (
 )
 from .reporting import SummaryLogger, write_metadata
 from .solvers import QuboSolution, SimulatedSolver, get_solver
+from .struct_annotations import StructuralAnnotationProvider
+
+_CANONICAL_SOLVER_MODE = {
+    "sqbm": "sqbm",
+    "fixstars": "fixstars",
+    "fixstars-amplify": "fixstars",
+    "amplify": "fixstars",
+    "fujitsu": "fujitsu-da4",
+    "fujitsu-da": "fujitsu-da4",
+    "fujitsu-da4": "fujitsu-da4",
+    "digital-annealer": "fujitsu-da4",
+}
+
+_SOLVER_ENV_VARS = {
+    "sqbm": ("AMPLIFY_TOKEN_SQBM", "AMPLIFY_TOKEN_FIXSTARS", "AMPLIFY_TOKEN"),
+    "fixstars": ("AMPLIFY_TOKEN_FIXSTARS", "AMPLIFY_TOKEN_SQBM", "AMPLIFY_TOKEN"),
+    "fujitsu-da4": ("AMPLIFY_TOKEN_FUJITSU_DA", "AMPLIFY_TOKEN_DA", "AMPLIFY_TOKEN"),
+}
+
+
+def _resolve_solver_token(
+    mode: str,
+    explicit_token: Optional[str],
+    current_source: Optional[str],
+) -> Tuple[Optional[str], Optional[str]]:
+    canonical = _CANONICAL_SOLVER_MODE.get(mode.lower(), mode.lower())
+    if explicit_token:
+        return explicit_token, current_source or "config"
+
+    env_candidates = _SOLVER_ENV_VARS.get(canonical, ())
+    for env_var in env_candidates:
+        value = os.getenv(env_var)
+        if value:
+            return value.strip(), f"env:{env_var}"
+    return None, current_source
 
 
 @dataclass
@@ -57,20 +94,14 @@ class QuboEngine:
         cfg.output_dir = output_dir
 
         solver_mode = cfg.solver.mode.lower()
-        if (
-            solver_mode
-            in {
-                "sqbm",
-                "fixstars",
-                "fixstars-amplify",
-                "amplify",
-                "fujitsu",
-                "fujitsu-da",
-                "fujitsu-da4",
-                "digital-annealer",
-            }
-            and not cfg.solver.token
-        ):
+        resolved_token, token_source = _resolve_solver_token(
+            solver_mode, cfg.solver.token, cfg.solver.token_source
+        )
+        cfg.solver.token = resolved_token
+        cfg.solver.token_source = token_source
+
+        canonical_mode = _CANONICAL_SOLVER_MODE.get(solver_mode, solver_mode)
+        if canonical_mode in {"sqbm", "fixstars", "fujitsu-da4"} and not cfg.solver.token:
             raise ValueError("Solver token is required for remote solver modes.")
         self.config = cfg
         return cfg
@@ -82,6 +113,14 @@ class QuboEngine:
 
         summary_path = output_dir / "qubo_summary.txt"
         logger = SummaryLogger(summary_path)
+        if cfg.solver.token_source:
+            if cfg.solver.token_source.startswith("env:"):
+                env_var = cfg.solver.token_source.split(":", 1)[1]
+                logger.log(
+                    f"[INFO] Solver token resolved from environment variable {env_var}."
+                )
+            elif cfg.solver.token_source == "config":
+                logger.log("[INFO] Solver token supplied directly by configuration.")
 
         resolved_cfg_path = output_dir / "qubo_config_resolved.toml"
         write_toml_config(serialise_qubo_config(cfg), resolved_cfg_path)
@@ -113,29 +152,57 @@ class QuboEngine:
         )
         logger.log(f"[INFO] Obtained {len(solutions)} candidate solutions.")
 
+        dataset = RnaSeqBetaDataset(str(cfg.data_dir))
         reference: ReferenceSequences = load_reference_sequences(
-            cfg.data_dir,
+            dataset,
             target_length=params.sequence_length,
             beta_index=cfg.beta_index,
         )
         annotate_nearest_neighbours(solutions, reference, cfg.near_k)
         logger.log(f"[INFO] Annotated nearest neighbours using round index {cfg.beta_index}.")
 
+        struct_provider: Optional[StructuralAnnotationProvider] = None
+        if cfg.struct_features.enabled:
+            try:
+                struct_provider = StructuralAnnotationProvider(
+                    dataset=dataset,
+                    struct_cfg=cfg.struct_features,
+                    cache_root=Path(cfg.struct_features.cache_root).expanduser()
+                    if cfg.struct_features.cache_root
+                    else None,
+                )
+                summary = struct_provider.summary()
+                logger.log("[INFO] Structural annotations enabled for CSV output.")
+                logger.extend(
+                    [
+                        f"[INFO] struct_cache_root={summary.get('cache_root')}",
+                        f"[INFO] struct_manifest={summary.get('cluster_manifest')}",
+                    ]
+                )
+            except Exception as exc:  # pragma: no cover - defensive guard
+                logger.log(
+                    f"[WARN] Failed to initialise structural annotation provider: {exc}"
+                )
+                struct_provider = None
+
         csv_path = write_solutions_csv(
             output_dir,
             solutions,
             near_k=cfg.near_k,
             encoding=cfg.csv_encoding,
+            struct_provider=struct_provider,
         )
         logger.log(f"[INFO] Saved solutions CSV to {csv_path}")
 
         metadata_path = output_dir / "qubo_metadata.json"
         metadata_payload: Dict[str, object] = serialise_qubo_config(cfg)
+        struct_summary = struct_provider.summary() if struct_provider is not None else None
         write_metadata(
             metadata_path,
             checkpoint_path=checkpoint_path,
             config_dict=metadata_payload,
             solutions=solutions,
+            struct_summary=struct_summary,
         )
         logger.log(f"[INFO] Wrote metadata to {metadata_path}")
 

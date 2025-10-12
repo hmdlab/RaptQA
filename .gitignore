@@ -14,6 +14,7 @@ Result_*/
 !config/tests/fixtures/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain1000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/**
 # Local development environments
 .venv/
+.rna_seq_beta_cache_v*.pt
 
 # Editable install metadata
 selex_rbm.egg-info/
