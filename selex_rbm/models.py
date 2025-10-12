@@ -26,6 +26,7 @@ class AugmentedVisibleLayout:
     sequence_attr_numeric_dim: int = 0
     per_base_states: int = 0
     msa_tokens: int = 0
+    dot_tokens: int = 0
 
     @staticmethod
     def base_only(
@@ -64,7 +65,17 @@ class AugmentedVisibleLayout:
 
     @property
     def total_dim(self) -> int:
-        return self.base_dim + self.sequence_attr_dim + self.per_base_dim + self.msa_dim
+        return (
+            self.base_dim
+            + self.sequence_attr_dim
+            + self.per_base_dim
+            + self.msa_dim
+            + self.dot_dim
+        )
+
+    @property
+    def dot_dim(self) -> int:
+        return self.sequence_length * self.dot_tokens
 
     @property
     def base_slice(self) -> slice:
@@ -131,6 +142,14 @@ class AugmentedVisibleLayout:
             return None
         start = self.base_dim + self.sequence_attr_dim + self.per_base_dim
         end = start + self.msa_dim
+        return slice(start, end)
+
+    @property
+    def dot_slice(self) -> Optional[slice]:
+        if self.dot_tokens == 0:
+            return None
+        start = self.base_dim + self.sequence_attr_dim + self.per_base_dim + self.msa_dim
+        end = start + self.dot_dim
         return slice(start, end)
 
     def base_slice_for_position(self, position: int) -> slice:
@@ -367,13 +386,15 @@ class MultiTemperatureRBM(nn.Module):
         self.visible_dim = layout.total_dim
         self._base_slice = layout.base_slice
         self._msa_slice = layout.msa_slice
+        self._dot_slice = layout.dot_slice
         self._composition_slice = layout.sequence_composition_slice
         self._cluster_slice = layout.sequence_cluster_slice
         self._numeric_slice = layout.sequence_numeric_slice
         self._continuous_slices = layout.sequence_continuous_slices
         self._cont_dim = sum(sl.stop - sl.start for sl in self._continuous_slices)
-        self._has_msa = self._msa_slice is not None
+        self._has_msa = layout.msa_tokens > 0 and self._msa_slice is not None
         self._has_cluster = layout.sequence_attr_cluster_dim > 0 and self._cluster_slice is not None
+        self._has_dot = layout.dot_tokens > 0 and self._dot_slice is not None
 
         scale = 0.1
         if self.use_E:
@@ -410,6 +431,17 @@ class MultiTemperatureRBM(nn.Module):
         else:
             self.register_parameter("U_msa", None)
             self.register_parameter("c_msa", None)
+
+        if self._has_dot:
+            self.W_dot = nn.Parameter(torch.randn(D, layout.dot_tokens, hidden_units) * scale)
+            self.b_dot = nn.Parameter(torch.zeros(D, layout.dot_tokens))
+            self.U_dot = nn.Parameter(torch.randn(D, layout.dot_tokens, self.hidden_units_g) * scale)
+            self.c_dot = nn.Parameter(torch.zeros(D, layout.dot_tokens))
+        else:
+            self.register_parameter("W_dot", None)
+            self.register_parameter("b_dot", None)
+            self.register_parameter("U_dot", None)
+            self.register_parameter("c_dot", None)
 
         if self._has_cluster:
             cluster_dim = layout.sequence_attr_cluster_dim
@@ -483,6 +515,13 @@ class MultiTemperatureRBM(nn.Module):
         else:
             v_msa_flat = None
 
+        if self._has_dot and self.U_dot is not None and self._dot_slice is not None:
+            v_dot_flat = v[:, self._dot_slice]
+            U_dot = self.U_dot.view(self.D * self.visible_layout.dot_tokens, self.hidden_units_g)
+            lin_G = lin_G + v_dot_flat @ U_dot
+        else:
+            v_dot_flat = None
+
         if self._has_cluster and self.U_cluster is not None and self._cluster_slice is not None:
             v_cluster = v[:, self._cluster_slice]
             lin_G = lin_G + v_cluster @ self.U_cluster
@@ -506,6 +545,9 @@ class MultiTemperatureRBM(nn.Module):
             if self._has_msa and self.W_msa is not None and v_msa_flat is not None:
                 W_msa = self.W_msa.view(self.D * self.visible_layout.msa_tokens, self.hidden_units)
                 lin_beta = lin_beta + v_msa_flat @ W_msa
+            if self._has_dot and self.W_dot is not None and v_dot_flat is not None:
+                W_dot = self.W_dot.view(self.D * self.visible_layout.dot_tokens, self.hidden_units)
+                lin_beta = lin_beta + v_dot_flat @ W_dot
             if self._has_cluster and self.W_cluster is not None and v_cluster is not None:
                 lin_beta = lin_beta + v_cluster @ self.W_cluster
             lin_beta = lin_beta + self.b_h
@@ -588,6 +630,38 @@ class MultiTemperatureRBM(nn.Module):
             v_out[:, self._msa_slice] = msa_sample
             probs[:, self._msa_slice] = probs_msa.view(B, self.visible_layout.msa_dim)
 
+        if self._has_dot and self.W_dot is not None and self._dot_slice is not None:
+            if self.use_E and h_E is not None:
+                W_dot_T = self.W_dot.permute(2, 0, 1).reshape(
+                    self.hidden_units,
+                    self.visible_layout.dot_dim,
+                )
+                logits_dot = h_E @ W_dot_T
+                b_dot_flat = self.b_dot.view(-1).unsqueeze(0)
+                logits_dot = betas.unsqueeze(1) * (logits_dot + b_dot_flat)
+            else:
+                logits_dot = torch.zeros(B, self.visible_layout.dot_dim, device=device)
+                if self.b_dot is not None:
+                    logits_dot += self.b_dot.view(-1).unsqueeze(0)
+
+            if self.U_dot is not None:
+                U_dot_T = self.U_dot.permute(2, 0, 1).reshape(
+                    self.hidden_units_g,
+                    self.visible_layout.dot_dim,
+                )
+                logits_dot = logits_dot + h_G @ U_dot_T
+            if self.c_dot is not None:
+                logits_dot = logits_dot + self.c_dot.view(-1).unsqueeze(0)
+
+            tokens = self.visible_layout.dot_tokens
+            logits_dot_2d = logits_dot.view(B * self.D, tokens)
+            probs_dot = F.softmax(logits_dot_2d, dim=1)
+            cat_dot = torch.multinomial(probs_dot, 1)
+            dot_onehot = torch.zeros_like(probs_dot).scatter_(1, cat_dot, 1.0)
+            dot_sample = dot_onehot.view(B, self.visible_layout.dot_dim)
+            v_out[:, self._dot_slice] = dot_sample
+            probs[:, self._dot_slice] = probs_dot.view(B, self.visible_layout.dot_dim)
+
         # Cluster one-hot
         if self._has_cluster and self.b_cluster is not None and self._cluster_slice is not None:
             if self.use_E and h_E is not None and self.W_cluster is not None:
@@ -663,6 +737,19 @@ class MultiTemperatureRBM(nn.Module):
             v_msa = None
             v_msa_flat = None
 
+        if self._has_dot and self.U_dot is not None and self.c_dot is not None and self._dot_slice is not None:
+            v_dot = v[:, self._dot_slice].view(B, self.D, self.visible_layout.dot_tokens)
+            v_dot_flat = v[:, self._dot_slice]
+            vbias_G = vbias_G + (v_dot * self.c_dot.unsqueeze(0)).sum(dim=(1, 2))
+            U_dot = self.U_dot.view(
+                self.D * self.visible_layout.dot_tokens,
+                self.hidden_units_g,
+            )
+            lin_G = lin_G + v_dot_flat @ U_dot
+        else:
+            v_dot = None
+            v_dot_flat = None
+
         if self._has_cluster and self.U_cluster is not None and self.c_cluster is not None and self._cluster_slice is not None:
             v_cluster = v[:, self._cluster_slice]
             vbias_G = vbias_G + (v_cluster * self.c_cluster.unsqueeze(0)).sum(dim=1)
@@ -699,6 +786,16 @@ class MultiTemperatureRBM(nn.Module):
                 self.hidden_units,
             )
 
+        if self._has_dot and self.W_dot is not None:
+            if v_dot is None or v_dot_flat is None:
+                v_dot = v[:, self._dot_slice].view(B, self.D, self.visible_layout.dot_tokens)
+                v_dot_flat = v[:, self._dot_slice]
+            total_bias = total_bias + betas * (v_dot * self.b_dot.unsqueeze(0)).sum(dim=(1, 2))
+            lin_beta = lin_beta + v_dot_flat @ self.W_dot.view(
+                self.D * self.visible_layout.dot_tokens,
+                self.hidden_units,
+            )
+
         if self._has_cluster and self.W_cluster is not None:
             if v_cluster is None:
                 v_cluster = v[:, self._cluster_slice]
@@ -718,16 +815,36 @@ class MultiTemperatureRBM(nn.Module):
         return -(total_bias + hidden_beta + hidden_G)
 
     def l1_square_regularization(self) -> torch.Tensor:
-        if self.l1_square_lambda <= 0 or self.W is None:
+        if self.l1_square_lambda <= 0:
             return torch.tensor(0.0, device=self.b_h.device)
-        W_abs = self.W.abs()
-        reg = (W_abs.sum(dim=(0, 1)) ** 2).sum()
+
+        reg: Optional[torch.Tensor] = None
+        if self.W is not None:
+            W_abs = self.W.abs()
+            reg = (W_abs.sum(dim=(0, 1)) ** 2).sum()
+        if self.W_dot is not None:
+            W_dot_abs = self.W_dot.abs()
+            reg_dot = (W_dot_abs.sum(dim=(0, 1)) ** 2).sum()
+            reg = reg_dot if reg is None else reg + reg_dot
+
+        if reg is None:
+            return torch.tensor(0.0, device=self.b_h.device)
         return 0.5 * self.l1_square_lambda * reg
 
     def l1_regularization(self) -> torch.Tensor:
-        if self.l1_lambda <= 0 or self.W is None:
+        if self.l1_lambda <= 0:
             return torch.tensor(0.0, device=self.b_h.device)
-        return self.l1_lambda * self.W.abs().sum()
+
+        reg: Optional[torch.Tensor] = None
+        if self.W is not None:
+            reg = self.W.abs().sum()
+        if self.W_dot is not None:
+            reg_dot = self.W_dot.abs().sum()
+            reg = reg_dot if reg is None else reg + reg_dot
+
+        if reg is None:
+            return torch.tensor(0.0, device=self.b_h.device)
+        return self.l1_lambda * reg
 
     def diversity_loss(self) -> torch.Tensor:
         if self.diversity_lambda <= 0 or not self.use_E or self.W is None:

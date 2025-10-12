@@ -45,11 +45,10 @@ test_fraction = 0.1
 split_seed = 4242
 
 [pretrain]
-enable_E = true
+enable_E = false
 enable_G = false
 epochs_E = 0
 epochs_G = 0
-load_E_from = "./ckpt/rapt3_pretrainE_multi_temperature.pth"
 
 [main]
 epochs = 100000

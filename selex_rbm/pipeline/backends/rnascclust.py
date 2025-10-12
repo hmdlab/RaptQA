@@ -14,7 +14,13 @@ from .base import (
     StructureClusteringInput,
     StructureClusteringResult,
 )
-from .utils import build_env, resolve_sequences, write_cluster_manifest, write_fasta
+from .utils import (
+    build_env,
+    enforce_cluster_size_limit,
+    resolve_sequences,
+    write_cluster_manifest,
+    write_fasta,
+)
 
 
 @dataclass
@@ -32,6 +38,8 @@ class RNAscClustBackend(StructureClusteringBackend):
     clusters_filename: str = "clusters.tsv"
     extra_args_key: str = "rnascclust_args"
     command_override_key: str = "rnascclust_command"
+    max_cluster_size: int = 100
+    max_cluster_size_key: str = "max_cluster_size"
 
     def run(
         self,
@@ -62,12 +70,17 @@ class RNAscClustBackend(StructureClusteringBackend):
         subprocess.run(cmd, check=True, env=build_env(context))
 
         cluster_path = output_dir / self.clusters_filename
-        clusters = self._parse_result(cluster_path)
+        clusters_raw = self._parse_result(cluster_path)
+        limit = self._resolve_max_cluster_size(inputs, context)
+        clusters, split_clusters, max_original = enforce_cluster_size_limit(clusters_raw, limit)
         metrics = {
             "backend": self.descriptor.id,
             "clusters_path": str(cluster_path),
             "input_fasta": str(input_fasta),
             "sequence_count": len(sequences),
+            "max_cluster_size": limit,
+            "split_clusters": split_clusters,
+            "max_observed_cluster_size": max_original,
         }
         return StructureClusteringResult(clusters=clusters, metrics=metrics)
 
@@ -99,6 +112,23 @@ class RNAscClustBackend(StructureClusteringBackend):
             else:
                 args.append(str(extra))
         return args
+
+    def _resolve_max_cluster_size(
+        self, inputs: StructureClusteringInput, context: ExecutionContext
+    ) -> int:
+        for source in (inputs.extra_metadata, context.metadata):
+            if not source:
+                continue
+            value = source.get(self.max_cluster_size_key)
+            if value is None:
+                continue
+            try:
+                limit = int(value)
+            except (TypeError, ValueError):
+                continue
+            if limit > 0:
+                return limit
+        return self.max_cluster_size
 
     @staticmethod
     def _parse_result(path: Path) -> Mapping[str, Iterable[str]]:

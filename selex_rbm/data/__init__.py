@@ -11,13 +11,29 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 import pandas as pd
 import torch
 from torch.utils.data import Dataset, Subset
 
 from selex_rbm.data.augmented_dataset import FeatureAwareDataset
+
+
+_CACHE_VERSION = 1
+_CACHE_THRESHOLD = 1000
+
+
+def _cache_path(data_dir: str) -> Path:
+    return Path(data_dir) / f".rna_seq_beta_cache_v{_CACHE_VERSION}.pt"
+
+
+def _file_summary(paths: Sequence[str]) -> List[Tuple[str, int, int]]:
+    summary: List[Tuple[str, int, int]] = []
+    for path in sorted(paths):
+        stat = os.stat(path)
+        summary.append((os.path.basename(path), stat.st_size, int(stat.st_mtime)))
+    return summary
 
 
 class RnaSeqBetaDataset(Dataset):
@@ -31,6 +47,29 @@ class RnaSeqBetaDataset(Dataset):
         self.data_files = csv_files
         if not csv_files:
             raise FileNotFoundError(f"No CSV files in '{data_dir}'")
+
+        self._gpu_cache: Dict[str, Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = {}
+
+        cache_path = _cache_path(data_dir)
+        summary = _file_summary(csv_files)
+        if cache_path.exists():
+            try:
+                payload = torch.load(cache_path, map_location="cpu")
+                metadata = payload.get("metadata")
+                if (
+                    metadata
+                    and metadata.get("version") == _CACHE_VERSION
+                    and metadata.get("files") == summary
+                ):
+                    state = payload.get("state")
+                    if state:
+                        self._load_cached_state(state)
+                        self.cache_hit = True
+                        print(f"[INFO] RnaSeqBetaDataset cache hit -> {cache_path}")
+                        return
+            except Exception:
+                cache_path.unlink(missing_ok=True)
+        self.cache_hit = False
 
         round_data_map: Dict[int, List[Tuple[str, float]]] = defaultdict(list)
         length_counter: Counter = Counter()
@@ -102,7 +141,24 @@ class RnaSeqBetaDataset(Dataset):
         self.bidx_cpu = torch.tensor(bidx_list, dtype=torch.long)
         self.seq_id_cpu = torch.tensor(seq_id_list, dtype=torch.long)
         self.weights_cpu = torch.tensor(weights_list, dtype=torch.float32)
-        self._gpu_cache: Dict[str, Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = {}
+
+        if len(self.data_list) >= _CACHE_THRESHOLD:
+            try:
+                state = {
+                    "mode_length": self.mode_length,
+                    "rounds_sorted": self.rounds_sorted,
+                    "id_to_seq": self.id_to_seq,
+                    "data_list": self.data_list,
+                    "weights": self.weights_cpu,
+                    "onehot": self.onehot_cpu,
+                    "bidx": self.bidx_cpu,
+                    "seq_id": self.seq_id_cpu,
+                }
+                payload = {"metadata": {"version": _CACHE_VERSION, "files": summary}, "state": state}
+                torch.save(payload, cache_path)
+                print(f"[INFO] RnaSeqBetaDataset cache stored -> {cache_path}")
+            except Exception:
+                cache_path.unlink(missing_ok=True)
 
     def __len__(self) -> int:
         return self._length
@@ -169,6 +225,24 @@ class RnaSeqBetaDataset(Dataset):
 
     def get_source_files(self) -> List[str]:
         return list(self.data_files)
+
+    def _load_cached_state(self, state: Dict[str, object]) -> None:
+        self.mode_length = int(state["mode_length"])
+        self.rounds_sorted = list(state["rounds_sorted"])
+        self.round_to_idx = {r: i for i, r in enumerate(self.rounds_sorted)}
+        self.num_betas = len(self.rounds_sorted)
+        self.id_to_seq = list(state["id_to_seq"])
+        self.seq_to_id = {seq: idx for idx, seq in enumerate(self.id_to_seq)}
+        self.num_seqs = len(self.id_to_seq)
+        self.data_list = [tuple(item) for item in state["data_list"]]
+        self._length = len(self.data_list)
+        self.D = self.mode_length
+        self.Q = 4
+        self.onehot_cpu = state["onehot"].clone().contiguous()
+        self.bidx_cpu = state["bidx"].clone().contiguous()
+        self.seq_id_cpu = state["seq_id"].clone().contiguous()
+        self.weights_cpu = state["weights"].clone().contiguous()
+        self._gpu_cache = {}
 
 
 class SeqSubset(Subset):

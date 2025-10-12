@@ -270,6 +270,7 @@ class Trainer:
                 sequence_attr_cluster_dim=cluster_dim,
                 sequence_attr_numeric_dim=max(0, numeric_dim),
                 msa_tokens=feature_layout.msa_tokens,
+                dot_tokens=feature_layout.dot_bracket_tokens,
             )
             if struct_store is not None and feature_layout.total_dim != base_dim:
                 base_dataset = dataset._base if hasattr(dataset, "_base") else dataset
@@ -330,8 +331,16 @@ class Trainer:
             and visible_cpu_cache.numel() > 0
             and visible_cpu_cache.size(1) != base_dim
         ):
+            # Replace GPU sampling caches with the augmented visible matrix
+            # (base one-hot concatenated with structural features). This keeps
+            # all downstream evaluation paths (recon/PL, FE hist) consistent
+            # with the model's visible layout and prevents shape mismatches
+            # when dot-bracket/MSA blocks are enabled.
             aug_gpu = visible_cpu_cache.to(device, non_blocking=True)
             gpu_sampling.all_onehot = aug_gpu
+            # Drop subset caches so they are rematerialised from the augmented tensor
+            gpu_sampling.train_onehot = None
+            gpu_sampling.test_onehot = None
             all_onehot = aug_gpu
 
         def _extract_visible_and_beta(batch: Any) -> tuple[torch.Tensor, torch.Tensor]:
@@ -1280,10 +1289,16 @@ class Trainer:
         # Optimiser / scheduler mirror the legacy configuration: shared learning
         # rates for E/G parameters and optional beta schedule learning when the
         # schedule exposes diff parameters.
-        param_groups = [
-            {"params": [rbm.W, rbm.b_v, rbm.b_h], "lr": lr_main},
-            {"params": [rbm.U, rbm.c_v, rbm.b_ht], "lr": lr_main},
-        ]
+        def _filter_params(params: list[torch.nn.Parameter | None]) -> list[torch.nn.Parameter]:
+            return [p for p in params if p is not None]
+
+        param_groups = []
+        base_params = _filter_params([rbm.W, rbm.b_v, rbm.b_h])
+        if base_params:
+            param_groups.append({"params": base_params, "lr": lr_main})
+        g_params = _filter_params([rbm.U, rbm.c_v, rbm.b_ht])
+        if g_params:
+            param_groups.append({"params": g_params, "lr": lr_main})
         if rbm.beta_schedule.K > 2:
             param_groups.append({"params": rbm.beta_schedule.diff_params, "lr": lr_beta})
 
@@ -1498,6 +1513,10 @@ class Trainer:
                             with torch.no_grad():
                                 rbm.W.clamp_(min=0)
                                 rbm.U.clamp_(min=0)
+                                if rbm.W_dot is not None:
+                                    rbm.W_dot.clamp_(min=0)
+                                if rbm.U_dot is not None:
+                                    rbm.U_dot.clamp_(min=0)
 
                         sum_loss_ep += total_batch_loss.item() * B_
                     else:
@@ -1527,6 +1546,10 @@ class Trainer:
                             with torch.no_grad():
                                 rbm.W.clamp_(min=0)
                                 rbm.U.clamp_(min=0)
+                                if rbm.W_dot is not None:
+                                    rbm.W_dot.clamp_(min=0)
+                                if rbm.U_dot is not None:
+                                    rbm.U_dot.clamp_(min=0)
 
                         sum_loss_ep += loss_val.item() * B_
 
@@ -1687,6 +1710,10 @@ class Trainer:
                             with torch.no_grad():
                                 rbm.W.clamp_(min=0)
                                 rbm.U.clamp_(min=0)
+                                if rbm.W_dot is not None:
+                                    rbm.W_dot.clamp_(min=0)
+                                if rbm.U_dot is not None:
+                                    rbm.U_dot.clamp_(min=0)
                         # scheduler.step(metrics=total_batch_loss)
                         sum_loss_ep += total_batch_loss.item() * batch_size
                     else:
@@ -1713,6 +1740,10 @@ class Trainer:
                             with torch.no_grad():
                                 rbm.W.clamp_(min=0)
                                 rbm.U.clamp_(min=0)
+                                if rbm.W_dot is not None:
+                                    rbm.W_dot.clamp_(min=0)
+                                if rbm.U_dot is not None:
+                                    rbm.U_dot.clamp_(min=0)
                         scheduler.step()
                         sum_loss_ep += loss_val.item() * batch_size
 
@@ -1966,12 +1997,17 @@ class Trainer:
                 plot_beta_history(betas_history, str(output_dir), ep)
 
                 # 10) Parameter statistics plots.
-                cur_w_mean = rbm.W.data.abs().mean().item()
-                cur_bv_mean = rbm.b_v.data.abs().mean().item()
-                cur_bh_mean = rbm.b_h.data.abs().mean().item()
-                cur_u_mean = rbm.U.data.abs().mean().item()
-                cur_cv_mean = rbm.c_v.data.abs().mean().item()
-                cur_bht_mean = rbm.b_ht.data.abs().mean().item()
+                def _param_abs_mean(param: Optional[torch.nn.Parameter]) -> float:
+                    if param is None:
+                        return 0.0
+                    return param.data.abs().mean().item()
+
+                cur_w_mean = _param_abs_mean(rbm.W)
+                cur_bv_mean = _param_abs_mean(rbm.b_v)
+                cur_bh_mean = _param_abs_mean(rbm.b_h)
+                cur_u_mean = _param_abs_mean(rbm.U)
+                cur_cv_mean = _param_abs_mean(rbm.c_v)
+                cur_bht_mean = _param_abs_mean(rbm.b_ht)
                 params_history.append(
                     (
                         ep,

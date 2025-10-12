@@ -36,6 +36,8 @@ def test_graphclust_backend_runs_with_sequences(tmp_path: Path) -> None:
     run_mock.assert_called_once()
     assert result.clusters == {"cluster-1": ["SEQ1", "SEQ2"]}
     assert result.metrics and result.metrics["sequence_count"] == 2
+    assert result.metrics["max_cluster_size"] == backend.max_cluster_size
+    assert result.metrics["split_clusters"] == 0
 
     fasta_path = tmp_path / backend.descriptor.id / backend.input_filename
     manifest_path = tmp_path / backend.descriptor.id / backend.manifest_filename

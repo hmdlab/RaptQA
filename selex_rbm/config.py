@@ -427,6 +427,7 @@ class StructFeatureConfig:
     msa_confidence_threshold: float = 0.8
     strict_mode: bool = False
     enable_msa_consensus: bool = False
+    command_timeout_seconds: Optional[float] = None
     per_base_tools: StructPerBaseToolsConfig = field(default_factory=StructPerBaseToolsConfig)
     parallel: StructFeatureParallelConfig = field(default_factory=StructFeatureParallelConfig)
     msa_tools: StructMsaToolsConfig = field(default_factory=StructMsaToolsConfig)
@@ -459,6 +460,12 @@ class StructFeatureConfig:
         msa_tools = StructMsaToolsConfig.from_mapping(payload.get("msa_tools"))
         dot_bracket = StructDotBracketConfig.from_mapping(payload.get("dot_bracket"))
         seq_context = StructSequenceContextConfig.from_mapping(payload.get("sequence_context"))
+        timeout_raw = payload.get("command_timeout_seconds")
+        try:
+            timeout_val = float(timeout_raw) if timeout_raw is not None else None
+        except (TypeError, ValueError):
+            timeout_val = None
+
         return StructFeatureConfig(
             enabled=enabled,
             optional_metrics=optional_metrics,
@@ -467,6 +474,7 @@ class StructFeatureConfig:
             msa_confidence_threshold=threshold,
             strict_mode=strict_mode,
             enable_msa_consensus=enable_consensus,
+            command_timeout_seconds=timeout_val,
             per_base_tools=per_base_tools,
             parallel=parallel,
             msa_tools=msa_tools,
@@ -489,6 +497,7 @@ class StructFeatureConfig:
         msa_tools: Optional[Mapping[str, Any]] = None,
         dot_bracket: Optional[Mapping[str, Any]] = None,
         sequence_context: Optional[Mapping[str, Any]] = None,
+        command_timeout_seconds: Optional[float] = None,
     ) -> None:
         """Apply runtime overrides while preserving canonical formatting."""
 
@@ -509,6 +518,11 @@ class StructFeatureConfig:
                 pass
         if enable_msa_consensus is not None:
             self.enable_msa_consensus = bool(enable_msa_consensus)
+        if command_timeout_seconds is not None:
+            try:
+                self.command_timeout_seconds = float(command_timeout_seconds)
+            except (TypeError, ValueError):
+                pass
         if parallel_backend is not None or parallel_workers is not None:
             self.parallel.apply_overrides(backend=parallel_backend, max_workers=parallel_workers)
         if msa_tools is not None:
@@ -542,6 +556,10 @@ class StructFeatureConfig:
         }
         if self.cache_root is not None:
             payload["cache_root"] = self.cache_root
+        if not self.include_base_one_hot:
+            payload["include_base_one_hot"] = False
+        if self.command_timeout_seconds is not None:
+            payload["command_timeout_seconds"] = float(self.command_timeout_seconds)
         # Only emit sequence_context if set
         if self.sequence_context.prefix is not None or self.sequence_context.suffix is not None:
             payload["sequence_context"] = self.sequence_context.to_mapping()
@@ -610,7 +628,7 @@ class MainTrainingConfig:
     samples_for_distribution: int = 10000
     light_interval: int = 1000
     heavy_interval: int = 10000
-    enable_heavy_logging: bool = True
+    enable_heavy_logging: bool = False
     pct_start: float = 0.1
     div_factor: float = 10.0
     final_div_factor: float = 1.0e2

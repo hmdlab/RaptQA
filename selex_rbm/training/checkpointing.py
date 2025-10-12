@@ -63,4 +63,5 @@ class CheckpointManager:
             payload["scheduler_state_dict"] = scheduler_state
         path = self.checkpoint_path(epoch)
         torch.save(payload, str(path))
+        print(f"[INFO] Saved checkpoint to {path}")
         return path

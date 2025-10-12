@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Dict, Iterable, Mapping, Optional, Sequence
+from typing import Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
 from .base import ExecutionContext, StructureClusteringInput, SequenceClusteringResult
 
@@ -23,7 +23,7 @@ def resolve_sequences(inputs: StructureClusteringInput) -> Dict[str, str]:
     fasta_path = _resolve_fasta_path(inputs)
     if fasta_path is None:
         raise ValueError("StructureClusteringInput requires sequences or a FASTA path")
-    sequences = _read_fasta(fasta_path)
+    sequences = read_fasta_sequences(fasta_path)
     resolved = {seq_id: sequences[seq_id] for seq_id in required_ids if seq_id in sequences}
     _ensure_all_sequences_present(resolved, required_ids, source=fasta_path)
     return resolved
@@ -44,7 +44,7 @@ def _resolve_fasta_path(inputs: StructureClusteringInput) -> Optional[Path]:
     return None
 
 
-def _read_fasta(path: Path) -> Dict[str, str]:
+def read_fasta_sequences(path: Path) -> Dict[str, str]:
     sequences: Dict[str, str] = {}
     current_id: Optional[str] = None
     chunks: list[str] = []
@@ -73,6 +73,48 @@ def _ensure_all_sequences_present(resolved: Dict[str, str], required_ids: Iterab
         raise ValueError(f"Missing sequences{location}: {', '.join(missing)}")
 
 
+def enforce_cluster_size_limit(
+    clusters: Mapping[str, Iterable[str]],
+    limit: int,
+) -> Tuple[Dict[str, list[str]], int, int]:
+    """Split clusters so none exceed ``limit`` members.
+
+    Returns a tuple of (limited_clusters, split_cluster_count, max_original_size).
+    """
+
+    limited: Dict[str, list[str]] = {}
+    if limit is None or limit <= 0:
+        for cluster_id, members in clusters.items():
+            limited[cluster_id] = list(members)
+        max_size = max((len(m) for m in limited.values()), default=0)
+        return limited, 0, max_size
+
+    split_clusters = 0
+    max_size = 0
+    for cluster_id, members_iter in clusters.items():
+        members = list(members_iter)
+        size = len(members)
+        max_size = max(max_size, size)
+        if size <= limit:
+            limited[cluster_id] = members
+            continue
+
+        split_clusters += 1
+        for idx, start in enumerate(range(0, size, limit)):
+            chunk = members[start : start + limit]
+            if idx == 0:
+                new_id = cluster_id
+            else:
+                new_id = f"{cluster_id}__split{idx:02d}"
+                suffix = 1
+                while new_id in limited:
+                    new_id = f"{cluster_id}__split{idx:02d}_{suffix}"
+                    suffix += 1
+            limited[new_id] = chunk
+
+    return limited, split_clusters, max_size
+
+
 def write_fasta(path: Path, sequences: Mapping[str, str]) -> None:
     with path.open("w", encoding="utf-8") as handle:
         for seq_id, sequence in sequences.items():
@@ -91,4 +133,11 @@ def build_env(context: ExecutionContext) -> Mapping[str, str]:
     return env
 
 
-__all__ = ["resolve_sequences", "write_fasta", "write_cluster_manifest", "build_env"]
+__all__ = [
+    "resolve_sequences",
+    "write_fasta",
+    "write_cluster_manifest",
+    "build_env",
+    "read_fasta_sequences",
+    "enforce_cluster_size_limit",
+]

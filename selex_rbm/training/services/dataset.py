@@ -286,6 +286,23 @@ class DatasetService:
                 input_files = None
 
         canonical_features = {feature.replace("-", "_") for feature in struct_cfg.enabled}
+
+        # Guard: avoid duplicating base one-hot in visible units.
+        # If the global flag already includes base one-hot, and the dot-bracket
+        # block is configured to concatenate base one-hot inside its own tensor,
+        # the base signal would be injected twice. Treat this as a configuration
+        # error so callers can fix configs early.
+        if include_base and "dot_bracket" in canonical_features:
+            try:
+                concat_in_dot = bool(struct_cfg.dot_bracket.concat_base_one_hot)
+            except Exception:
+                concat_in_dot = False
+            if concat_in_dot:
+                raise ValueError(
+                    "Invalid struct feature configuration: include_base_one_hot=true and "
+                    "dot_bracket.concat_base_one_hot=true would duplicate base one-hot in the visible units. "
+                    "Set exactly one of them to true."
+                )
         dot_bracket_paths: List[str] = []
         dot_bracket_source = None
         if "dot_bracket" in canonical_features:

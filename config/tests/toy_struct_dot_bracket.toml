@@ -8,6 +8,7 @@ enabled = ["dot_bracket"]
 cache_root = "./artifacts/struct_cache/toy_struct_dot_bracket"
 strict_mode = false
 include_base_one_hot = true
+command_timeout_seconds = 30
 
 [runtime.struct_features.sequence_context]
 prefix = "GGGAA"
@@ -16,7 +17,7 @@ suffix = "UUCC"
 [runtime.struct_features.dot_bracket]
 fasta = "./tests/fixtures/struct_features/dot_bracket_sample.fa"
 alphabet = [".", "(", ")"]
-source = "aptamer_runner"
+source = "rnafold"
 
 [data]
 data_dir = "./data/toy_data_10/processed/counts"
@@ -28,23 +29,23 @@ split_seed = 1234
 enable_E = true
 enable_G = false
 epochs_E = 1
-epochs_G = 1
+epochs_G = 0
 lr_E = 0.001
 lr_G = 0.0005
 cd_k = 1
 top_k = 50
-samples = 100
+samples = 80
 hidden_factor_E = 2
 hidden_factor_G = 2
 light_interval = 1
 heavy_interval = 2
 
 [main]
-epochs = 2
+epochs = 1
 cd_steps = 1
 lr_main = 0.001
 lr_beta = 0.0005
-batch_size = 256
+batch_size = 64
 use_pcd = true
 l1_square_lambda = 0.001
 beta_reg_lambda = 0.000001

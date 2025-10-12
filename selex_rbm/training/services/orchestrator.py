@@ -88,6 +88,24 @@ def run_trainer_with_services(
     else:
         artifact_root = derive_result_directory(resolved)
 
+    # temporary bridge: if training is requested, delegate to legacy trainer to
+    # ensure checkpoints/artefacts are produced until service loop is feature complete
+    if resolved.main.epochs > 0:
+        from selex_rbm.training.engine import Trainer
+
+        print(
+            "[INFO] run_trainer_with_services: delegating to legacy trainer while "
+            "service main loop is stabilised"
+        )
+        legacy_trainer = Trainer(resolved)
+        legacy_trainer._run_legacy()
+        return {
+            "epochs_requested": resolved.main.epochs,
+            "epochs_completed": resolved.main.epochs,
+            "output_dir": str(artifact_root),
+            "delegate": "legacy",
+        }
+
     artifact_mgr = ArtifactManager.from_path(artifact_root)
 
     context = TrainingServicesContext(config=resolved, device=device)

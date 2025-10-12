@@ -14,6 +14,7 @@ from selex_rbm.pipeline.structure_pipeline import StructureClusteringPipeline
 from selex_rbm.pipeline.msa_pipeline import StructureMSAPipeline
 
 _COMBINATIONS = [
+    ("readcount_filter", "graphclust2", "locarna"),
     ("mmseqs", "graphclust2", "locarna"),
     ("complet_plus", "rnascclust", "mafft_xinsi"),
     ("mmseqs", "rnascclust", "linearturbo"),
@@ -98,12 +99,23 @@ def test_pipeline_combination_smoke(seq_backend: str, struct_backend: str, msa_b
             return
         raise RuntimeError(f"Unexpected command: {cmd}")
 
+    sequence_context_payload = None
+    if seq_backend == "readcount_filter":
+        sequence_context_payload = {
+            "read_counts": {sid: 100.0 for sid in sequences},
+            "target_unique_sequences": 10,
+        }
+
     with mock.patch("subprocess.run", side_effect=fake_run):
         seq_pipeline = SequenceClusteringPipeline(backend_id=seq_backend)
         struct_pipeline = StructureClusteringPipeline(backend_id=struct_backend)
         msa_pipeline = StructureMSAPipeline(backend_id=msa_backend)
 
-        manifest = seq_pipeline.run(fasta_path=fasta, context=seq_context)
+        manifest = seq_pipeline.run(
+            fasta_path=fasta,
+            context=seq_context,
+            sequence_context=sequence_context_payload,
+        )
         struct_result = struct_pipeline.run(
             sequence_manifest=manifest,
             context=struct_context,
@@ -129,4 +141,3 @@ def test_pipeline_combination_smoke(seq_backend: str, struct_backend: str, msa_b
         assert record.msa is not None
         assert record.msa.shape[0] == len(sequences[seq_id])
         assert record.msa_mask is not None
-

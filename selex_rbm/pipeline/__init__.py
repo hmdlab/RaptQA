@@ -17,6 +17,7 @@ from .backends.mmseqs import MMseqsEasyLinclustBackend
 from .backends.complet import CompletPlusBackend
 from .backends.fastaaptamer import FASTAptamerBackend
 from .backends.mafft_tree import MafftTreeBackend
+from .backends.readcount_filter import ReadCountFilterBackend
 from .backends.graphclust import GraphClust2Backend
 from .backends.rnascclust import RNAscClustBackend
 from .backends.locarna import LocarnaBackend
@@ -33,6 +34,7 @@ from .backends.registry import (
     get_msa_backend,
     list_msa_backends,
 )
+from .feature_records import MSAConversionError, structure_msa_to_feature_records
 
 __all__ = [
     "BackendDescriptor",
@@ -55,11 +57,14 @@ __all__ = [
     "register_msa_backend",
     "get_msa_backend",
     "list_msa_backends",
+    "structure_msa_to_feature_records",
+    "MSAConversionError",
 ]
 
 
 def _register_default_backends() -> None:
     sequence_backends = (
+        ReadCountFilterBackend(),
         MMseqsEasyLinclustBackend(),
         CompletPlusBackend(),
         FASTAptamerBackend(),

@@ -9,6 +9,7 @@ cache_root = "./artifacts/struct_cache/toy_struct_msa"
 strict_mode = false
 optional_metrics = []
 msa_confidence_threshold = 0.75
+command_timeout_seconds = 30
 
 [runtime.struct_features.sequence_context]
 prefix = "GGGAA"
@@ -30,12 +31,12 @@ split_seed = 4321
 [pretrain]
 enable_E = true
 enable_G = false
-epochs_E = 2
+epochs_E = 1
 lr_E = 0.001
 cd_k = 1
-samples = 200
+samples = 100
 
 [main]
-epochs = 2
-batch_size = 128
+epochs = 1
+batch_size = 64
 use_gpu_sampling = false

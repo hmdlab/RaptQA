@@ -33,6 +33,8 @@ def test_rnascclust_backend_runs_with_sequences(tmp_path: Path) -> None:
 
     assert result.clusters == {"cluster-1": ["SEQ1"], "cluster-2": ["SEQ2"]}
     assert result.metrics and result.metrics["sequence_count"] == 2
+    assert result.metrics["max_cluster_size"] == backend.max_cluster_size
+    assert result.metrics["split_clusters"] == 0
 
 
 def test_rnascclust_backend_missing_sequences(tmp_path: Path) -> None:

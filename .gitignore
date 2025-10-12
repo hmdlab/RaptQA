@@ -10,6 +10,7 @@ Result_*/
 */*/qubo_smoke/
 # Local development environments
 .venv/
+.rna_seq_beta_cache_v*.pt
 
 # Editable install metadata
 selex_rbm.egg-info/
