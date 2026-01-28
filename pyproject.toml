@@ -35,6 +35,7 @@ classifiers = [
 [project.optional-dependencies]
 ci = [
   "pytest>=8.3",
+  "python-louvain>=0.16",
 ]
 
 [project.scripts]
