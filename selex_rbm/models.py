@@ -342,6 +342,12 @@ class BetaSchedule(nn.Module):
         return betas
 
 
+class TemperatureSchedule(BetaSchedule):
+    """Legacy alias for BetaSchedule used in characterization tests."""
+
+    pass
+
+
 class MultiTemperatureRBM(nn.Module):
     def __init__(
         self,
@@ -1242,6 +1248,7 @@ single_beta_cd_loss = single_temperature_cd_loss
 __all__ = [
     "SingleTemperatureRBM",
     "BetaSchedule",
+    "TemperatureSchedule",
     "MultiTemperatureRBM",
     "SingleBetaRBM",
     "BetaPottsRBM",
