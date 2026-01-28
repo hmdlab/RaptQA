@@ -9,6 +9,7 @@ from typing import Sequence
 
 from selex_rbm.cli._struct_feature_args import (
     add_struct_feature_args,
+    apply_struct_overrides_to_config,
     struct_feature_overrides_from_args,
 )
 from selex_rbm.qubo import QuboRunConfig, load_qubo_config, run_from_config
@@ -143,11 +144,7 @@ def _build_config_from_args(args: argparse.Namespace) -> QuboRunConfig:
         cfg.csv_encoding = args.csv_encoding
     struct_overrides = struct_feature_overrides_from_args(args)
     if struct_overrides:
-        enabled = struct_overrides.pop("enabled", None)
-        if enabled is not None:
-            cfg.struct_features.enabled = list(enabled)
-        if struct_overrides:
-            cfg.struct_features.apply_overrides(**struct_overrides)
+        apply_struct_overrides_to_config(cfg.struct_features, struct_overrides)
     return cfg
 
 
@@ -196,11 +193,7 @@ def _apply_overrides(cfg: QuboRunConfig, args: argparse.Namespace) -> QuboRunCon
         cfg.csv_encoding = args.csv_encoding
     struct_overrides = struct_feature_overrides_from_args(args)
     if struct_overrides:
-        enabled = struct_overrides.pop("enabled", None)
-        if enabled is not None:
-            cfg.struct_features.enabled = list(enabled)
-        if struct_overrides:
-            cfg.struct_features.apply_overrides(**struct_overrides)
+        apply_struct_overrides_to_config(cfg.struct_features, struct_overrides)
     return cfg
 
 

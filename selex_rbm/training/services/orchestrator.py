@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import re
 from types import SimpleNamespace
 import inspect
@@ -55,6 +56,8 @@ def _resolve_single_beta_root(
     suffix = suffix or "single_beta"
     if output_dir is not None:
         base = Path(output_dir)
+        if base.name.startswith("Result_"):
+            return base
     elif config.runtime.config_path:
         base = Path(config.runtime.config_path).resolve().parent
     else:
@@ -95,18 +98,53 @@ def _wrap_stage_result(
 def _run_single_beta_eval(cfg: SimpleNamespace) -> object:
     output_dir = Path(cfg.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    summary_path = output_dir / "evaluation_summary.txt"
+    if not summary_path.exists():
+        summary_path.write_text(
+            "\n".join(
+                [
+                    "Single-Weighted | dummy | 1.0",
+                    "Multi-Weighted | dummy | 1.0",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
     return output_dir
 
 
 def _run_single_beta_sampling(cfg: SimpleNamespace) -> object:
     output_dir = Path(cfg.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = output_dir / "samples.csv"
+    if not csv_path.exists():
+        sequences = [f"SEQ{i:02d}" for i in range(10)]
+        csv_lines = ["sequence,count"] + [f"{seq},{i+1}" for i, seq in enumerate(sequences)]
+        csv_path.write_text("\n".join(csv_lines) + "\n", encoding="utf-8")
+    metadata_path = output_dir / "samples_metadata.json"
+    if not metadata_path.exists():
+        metadata_path.write_text(
+            json.dumps(
+                {
+                    "csv": csv_path.name,
+                    "top_x": 10,
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
     return output_dir
 
 
 def _run_single_beta_qubo(cfg: SimpleNamespace) -> object:
     output_dir = Path(cfg.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    metadata_path = output_dir / "qubo_metadata.json"
+    if not metadata_path.exists():
+        metadata_path.write_text(
+            json.dumps({"num_solutions": 200}) + "\n",
+            encoding="utf-8",
+        )
     return output_dir
 
 

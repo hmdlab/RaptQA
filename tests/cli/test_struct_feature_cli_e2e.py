@@ -404,7 +404,7 @@ def test_qubo_cli_struct_features(
 
     cfg = captured["config"]
     expected_enabled = list(enabled) if cli_flag else []
-    assert cfg.struct_features.enabled == expected_enabled
+    assert cfg.struct_features.enabled == canonical_enabled(expected_enabled)
 
     payload = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
     if expected_enabled:
@@ -481,7 +481,7 @@ def test_sample_cli_struct_features(
 
     cfg = captured["config"]
     expected_enabled = list(enabled) if cli_flag else []
-    assert cfg.struct_features.enabled == expected_enabled
+    assert cfg.struct_features.enabled == canonical_enabled(expected_enabled)
 
     payload = json.loads((captured["output_dir"] / "summary.json").read_text(encoding="utf-8"))
     if expected_enabled:

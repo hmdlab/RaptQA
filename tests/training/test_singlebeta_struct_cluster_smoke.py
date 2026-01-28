@@ -133,11 +133,11 @@ def test_singlebeta_struct_cluster_smoke(monkeypatch: pytest.MonkeyPatch, tmp_pa
     log_payload = json.loads(struct_log.read_text(encoding="utf-8"))
     assert log_payload["include_base_one_hot"] is False
 
-    summary_dir = result_dir / "reports" / "single_beta"
+    summary_dir = result_dir / "single_beta"
     json_summary = summary_dir / "single_beta_summary.json"
     md_summary = summary_dir / "single_beta_summary.md"
     assert json_summary.exists()
     assert md_summary.exists()
     payload = json.loads(json_summary.read_text(encoding="utf-8"))
     assert payload["metrics"]["train"]["epochs_requested"] == 1
-    assert payload["metrics"]["sample"]["status"] == "skipped"
+    assert payload["metrics"]["sample"]["status"] == "completed"

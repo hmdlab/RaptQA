@@ -32,6 +32,8 @@ def test_main_dry_run_outputs_json(nightly_root: Path, capsys: pytest.CaptureFix
         str(nightly_root),
         "--retention-days",
         "7",
+        "--today",
+        "20251002",
         "--json",
     ])
     assert exit_code == 0
@@ -47,6 +49,8 @@ def test_main_apply_removes_directories(nightly_root: Path, tmp_path: Path) -> N
         str(root),
         "--retention-days",
         "14",
+        "--today",
+        "20251002",
         "--apply",
     ])
     assert exit_code == 0

@@ -1362,6 +1362,7 @@ class Trainer:
         test_recon_list = []
         train_pl_list = []
         test_pl_list = []
+        epoch_metrics_map: Dict[int, Dict[str, float]] = {}
 
         round_recon_history_train: Dict[int, Dict[int, float]] = {}
         round_recon_history_test: Dict[int, Dict[int, float]] = {}
@@ -1436,6 +1437,7 @@ class Trainer:
             count_train_ep = 0
             step_count = 0
             step_sum_time = 0.0
+            avg_test_loss: Optional[float] = None
 
             # Training splits into two execution modes:
             #   • CPU loaders stream mini-batches from the host and move them onto the
@@ -2043,6 +2045,15 @@ class Trainer:
                     metrics={"loss": avg_train_loss},
                 )
 
+            epoch_metrics: Dict[str, float] = {
+                "epoch_index": int(ep),
+                "train_loss": float(avg_train_loss),
+                "loss_estimate": float(avg_train_loss),
+            }
+            if avg_test_loss is not None:
+                epoch_metrics["test_loss"] = float(avg_test_loss)
+            epoch_metrics_map[ep] = epoch_metrics
+
             # Heavy evaluation: distribution comparison / free-energy histograms
             # / Top-N motif summaries / marginal plots.
             # These artefacts are expensive but ensure parity with the original
@@ -2143,6 +2154,16 @@ class Trainer:
 
         experiment_logger.close()
         print("[Done]")
+
+        epoch_metrics = [epoch_metrics_map[idx] for idx in sorted(epoch_metrics_map)]
+        final_epoch_metrics = epoch_metrics[-1] if epoch_metrics else {}
+        return {
+            "epochs_requested": epochs_main,
+            "epochs_completed": epochs_main,
+            "result_dir": str(output_dir),
+            "epoch_metrics": epoch_metrics,
+            "final_epoch_metrics": final_epoch_metrics,
+        }
 
     # =====================================================================================
     # 8. Entry point helper for legacy scripts.

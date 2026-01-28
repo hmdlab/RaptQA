@@ -80,6 +80,11 @@ def main(argv: list[str] | None = None) -> int:
         default=14,
         help="Number of days to retain nightly directories (default: 14)",
     )
+    parser.add_argument(
+        "--today",
+        type=str,
+        help="Override today's date (YYYYMMDD) for deterministic audits.",
+    )
     parser.add_argument("--apply", action="store_true", help="Delete expired directories")
     parser.add_argument(
         "--json",
@@ -90,8 +95,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root = Path(args.root)
 
+    today_override = None
+    if args.today:
+        try:
+            today_override = datetime.strptime(args.today, DATE_FORMAT)
+        except ValueError as exc:
+            parser.error(f"Invalid --today value ({args.today}): {exc}")
     try:
-        expired = collect_expired(root, retention_days=args.retention_days)
+        expired = collect_expired(
+            root,
+            retention_days=args.retention_days,
+            today=today_override,
+        )
     except ValueError as exc:
         parser.error(str(exc))
 
