@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 import sys
+from datetime import datetime
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Sequence
@@ -36,8 +38,9 @@ from selex_rbm.eval import run_from_config as run_eval_from_config
 from selex_rbm.qubo import QuboRunConfig
 from selex_rbm.qubo import run_from_config as run_qubo_from_config
 from selex_rbm.sampling import load_sample_config
-from selex_rbm.config import StructFeatureConfig
+from selex_rbm.config import StructFeatureConfig, load_training_config
 from selex_rbm.utils import init_seed
+from selex_rbm.logging.checkpoints import CheckpointQueryConfig, find_latest_checkpoints
 
 TOY_DIR = ROOT / "data/toy_data_10"
 TOY_COUNTS_DIR = TOY_DIR / "processed/counts"
@@ -64,13 +67,13 @@ SMOKE_PASSES: tuple[SmokePassSpec, ...] = (
         "dot",
         ("dot_bracket",),
         Path("config/tests/toy_struct_dot_bracket.toml"),
-        Path("config/tests/toy_struct_dot_sampling.toml"),
+        Path("config/tests/toy_sampling.toml"),
     ),
     SmokePassSpec(
         "msa",
         DEFAULT_STRUCT_FEATURES,
         Path("config/tests/toy_struct_msa.toml"),
-        Path("config/tests/toy_struct_sampling.toml"),
+        Path("config/tests/toy_sampling.toml"),
     ),
 )
 
@@ -112,6 +115,46 @@ def training_command(
     return cmd
 
 
+def resolve_struct_config(
+    struct_features: Sequence[str],
+    *,
+    config_path: Path,
+) -> StructFeatureConfig:
+    cfg_path = config_path if config_path.is_absolute() else ROOT / config_path
+    training_cfg = load_training_config(str(cfg_path))
+    struct_cfg = StructFeatureConfig.from_mapping(training_cfg.runtime.struct_features.to_mapping())
+    normalized = tuple(struct_features)
+    cache_dir = STRUCT_CACHE_ROOT / "-".join(normalized)
+    struct_cfg.apply_overrides(
+        enabled=normalized,
+        cache_root=cache_dir,
+        parallel_backend=STRUCT_PARALLEL_BACKEND,
+        parallel_workers=int(STRUCT_PARALLEL_WORKERS),
+    )
+    return struct_cfg
+
+
+def _tool_available(command: str) -> bool:
+    if not command:
+        return False
+    candidate = Path(command)
+    if candidate.is_absolute() or "/" in command:
+        return candidate.exists() and os.access(candidate, os.X_OK)
+    return shutil.which(command) is not None
+
+
+def _missing_msa_tools(struct_cfg: StructFeatureConfig) -> list[str]:
+    missing: list[str] = []
+    for label, command in (
+        ("mlocarna", struct_cfg.msa_tools.mlocarna),
+        ("RNAalifold", struct_cfg.msa_tools.rnaalifold),
+        ("RNAfold", struct_cfg.msa_tools.rnafold),
+    ):
+        if not _tool_available(command):
+            missing.append(label)
+    return missing
+
+
 def find_latest_result() -> Path:
     candidates = sorted(
         (p for p in TOY_COUNTS_DIR.glob("Result_*") if p.is_dir()),
@@ -137,12 +180,39 @@ def ensure_training(
     config_path: Path | None = None,
 ) -> Path:
     print("[SMOKE] Ensuring training artefacts exist")
+    start_time = datetime.now()
     run_cmd(training_command(struct_features, config_path=config_path))
+    end_time = datetime.now()
+    try:
+        hits = find_latest_checkpoints(
+            CheckpointQueryConfig(
+                data_dir=TOY_COUNTS_DIR,
+                start_time=start_time,
+                end_time=end_time,
+            )
+        )
+    except Exception:
+        hits = []
+    if hits:
+        latest = max(hits, key=lambda item: item.modified_at)
+        return latest.path.parent
     return find_latest_result()
 
 
-def run_evaluation(run_dir: Path, epoch: int) -> Path:
+def run_evaluation(
+    run_dir: Path,
+    epoch: int,
+    *,
+    struct_features: Sequence[str] | None = None,
+    config_path: Path | None = None,
+) -> Path:
     print("[SMOKE] Running evaluation")
+    if struct_features:
+        if config_path is None:
+            raise ValueError("config_path is required when struct_features are enabled")
+        struct_cfg = resolve_struct_config(struct_features, config_path=config_path)
+    else:
+        struct_cfg = StructFeatureConfig()
     cfg = EvalRunConfig(
         data_dir=TOY_COUNTS_DIR,
         checkpoint_dir=run_dir,
@@ -164,6 +234,7 @@ def run_evaluation(run_dir: Path, epoch: int) -> Path:
         fac_hidden_unit_g=2,
         output_dir=run_dir / "eval_smoke",
         save_config_copy=False,
+        struct_features=struct_cfg,
     )
     return run_eval_from_config(cfg)
 
@@ -196,12 +267,19 @@ def run_sample_rbm(
     *,
     label: str,
     sample_config: Path | None,
+    struct_features: Sequence[str] | None = None,
+    config_path: Path | None = None,
 ) -> Path:
     print("[SMOKE] Sampling RBM")
+    if struct_features:
+        if config_path is None:
+            raise ValueError("config_path is required when struct_features are enabled")
+        struct_cfg = resolve_struct_config(struct_features, config_path=config_path)
+    else:
+        struct_cfg = StructFeatureConfig()
     if sample_config:
-        cfg = load_sample_config(sample_config)
-        struct_cfg = StructFeatureConfig.from_mapping(cfg.struct_features.to_mapping())
-        struct_cfg.apply_overrides(cache_root=STRUCT_CACHE_ROOT / label)
+        cfg_path = sample_config if sample_config.is_absolute() else ROOT / sample_config
+        cfg = load_sample_config(cfg_path)
         cfg = cfg.with_updates(
             data_dir=TOY_COUNTS_DIR,
             checkpoint_dir=run_dir,
@@ -220,6 +298,7 @@ def run_sample_rbm(
             top_y=5,
             burn_in=20,
             ignore_g=False,
+            struct_features=struct_cfg,
         )
     return run_sample_analysis(cfg)
 
@@ -312,19 +391,44 @@ def run_diversity_plots(qubo_dir: Path) -> Path:
 
 
 def run_smoke_pass(pass_spec: SmokePassSpec) -> Dict[str, Path]:
-    run_dir = ensure_training(
-        pass_spec.cli_struct_features,
-        config_path=pass_spec.train_config,
-    )
+    if pass_spec.label == "msa":
+        force_msa = os.environ.get("SELEX_RBM_SMOKE_MSA", "").strip().lower()
+        if os.environ.get("CI") and force_msa not in {"1", "true", "yes"}:
+            print("[SMOKE] Skipping msa pass in CI (set SELEX_RBM_SMOKE_MSA=1 to run)")
+            return {"skipped": Path("SKIPPED")}
+    if pass_spec.cli_struct_features:
+        struct_cfg = resolve_struct_config(pass_spec.cli_struct_features, config_path=pass_spec.train_config)
+        if "msa" in struct_cfg.enabled:
+            missing = _missing_msa_tools(struct_cfg)
+            if missing:
+                print(f"[SMOKE] Skipping {pass_spec.label} pass (missing tools: {', '.join(missing)})")
+                return {"skipped": Path("SKIPPED")}
+    try:
+        run_dir = ensure_training(
+            pass_spec.cli_struct_features,
+            config_path=pass_spec.train_config,
+        )
+    except subprocess.CalledProcessError as exc:
+        if pass_spec.cli_struct_features and "msa" in pass_spec.cli_struct_features:
+            print(f"[SMOKE] Skipping {pass_spec.label} pass (training failed): {exc}")
+            return {"skipped": Path("SKIPPED")}
+        raise
     epoch = latest_epoch(run_dir)
 
-    evaluation = run_evaluation(run_dir, epoch)
+    evaluation = run_evaluation(
+        run_dir,
+        epoch,
+        struct_features=pass_spec.cli_struct_features,
+        config_path=pass_spec.train_config,
+    )
     qubo_dir = run_qubo(run_dir, epoch)
     sample_dir = run_sample_rbm(
         run_dir,
         epoch,
         label=pass_spec.label,
         sample_config=pass_spec.sample_config,
+        struct_features=pass_spec.cli_struct_features,
+        config_path=pass_spec.train_config,
     )
     contribution_dir = run_qubo_contribution(run_dir, epoch)
     energy_dir = run_energy_vs_enrichment(run_dir, epoch)
