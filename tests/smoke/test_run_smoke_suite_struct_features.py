@@ -38,6 +38,8 @@ def test_training_command_with_struct_features(monkeypatch: pytest.MonkeyPatch, 
 
 def test_run_all_passes_invokes_struct_modes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     recorded: list[tuple[Sequence[str] | None, Path]] = []
+    monkeypatch.setenv("SELEX_RBM_SMOKE_MSA", "1")
+    monkeypatch.setattr(smoke, "_missing_msa_tools", lambda *_: [])
 
     def fake_ensure(struct_features=None, *, config_path=None):
         recorded.append((tuple(struct_features) if struct_features else None, Path(config_path)))
