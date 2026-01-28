@@ -560,15 +560,16 @@ def _is_cuda_oom(exc: RuntimeError) -> bool:
 
 def _is_cuda_unavailable(exc: RuntimeError) -> bool:
     msg = str(exc).lower()
-    if "cuda" not in msg:
-        return False
     indicators = [
+        "nvidia driver",
+        "found no nvidia driver",
         "driver",
         "not available",
         "no cuda",
         "not compiled",
         "initialization error",
         "unknown error",
+        "cudart",
     ]
     return any(token in msg for token in indicators)
 
