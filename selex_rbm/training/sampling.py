@@ -365,7 +365,10 @@ def _prepare_gpu_sampling_resources(
             fallback_reason = "CUDA OOM while transferring sampling weights; reverting to CPU loaders."
             return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
         if _is_cuda_unavailable(exc):
-            fallback_reason = "CUDA unavailable while transferring sampling weights; reverting to CPU loaders."
+            fallback_reason = (
+                "CUDA unavailable while transferring sampling weights; "
+                "reverting to CPU loaders (policy fallback)."
+            )
             return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
         raise
 
@@ -390,7 +393,10 @@ def _prepare_gpu_sampling_resources(
                 torch.cuda.empty_cache()
             return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
         if _is_cuda_unavailable(exc):
-            fallback_reason = "CUDA unavailable while caching dataset tensors; reverting to CPU sampling."
+            fallback_reason = (
+                "CUDA unavailable while caching dataset tensors; "
+                "reverting to CPU sampling (policy fallback)."
+            )
             dataset.clear_gpu_cache()
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
@@ -430,7 +436,10 @@ def _prepare_gpu_sampling_resources(
                 torch.cuda.empty_cache()
             return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
         if _is_cuda_unavailable(exc):
-            fallback_reason = "CUDA unavailable while materialising sampling indices; using CPU loaders."
+            fallback_reason = (
+                "CUDA unavailable while materialising sampling indices; "
+                "using CPU loaders (policy fallback)."
+            )
             dataset.clear_gpu_cache()
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
@@ -490,7 +499,8 @@ def _prepare_gpu_sampling_resources(
                 return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
             if _is_cuda_unavailable(exc):
                 fallback_reason = (
-                    "CUDA unavailable while allocating sampling subset tensors; switching to CPU loaders."
+                    "CUDA unavailable while allocating sampling subset tensors; "
+                    "switching to CPU loaders (policy fallback)."
                 )
                 dataset.clear_gpu_cache()
                 if torch.cuda.is_available():
