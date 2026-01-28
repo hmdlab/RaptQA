@@ -6,7 +6,6 @@ from argparse import ArgumentParser, Namespace
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from selex_rbm.config import StructFeatureConfig
 
 
 def add_struct_feature_args(parser: ArgumentParser) -> None:
@@ -75,9 +74,8 @@ def struct_feature_overrides_from_args(args: Namespace) -> Dict[str, Any]:
     overrides: Dict[str, Any] = {}
     raw_enabled = getattr(args, "struct_features", None)
     if raw_enabled is not None:
-        parser_cfg = StructFeatureConfig()
-        parser_cfg.apply_overrides(enabled=raw_enabled)
-        overrides["enabled"] = parser_cfg.enabled
+        enabled = [part.strip() for part in str(raw_enabled).split(",") if part.strip()]
+        overrides["enabled"] = enabled
     cache_root = getattr(args, "struct_cache_root", None)
     if cache_root is not None:
         overrides["cache_root"] = Path(cache_root)

@@ -143,7 +143,11 @@ def _build_config_from_args(args: argparse.Namespace) -> QuboRunConfig:
         cfg.csv_encoding = args.csv_encoding
     struct_overrides = struct_feature_overrides_from_args(args)
     if struct_overrides:
-        cfg.struct_features.apply_overrides(**struct_overrides)
+        enabled = struct_overrides.pop("enabled", None)
+        if enabled is not None:
+            cfg.struct_features.enabled = list(enabled)
+        if struct_overrides:
+            cfg.struct_features.apply_overrides(**struct_overrides)
     return cfg
 
 
@@ -192,7 +196,11 @@ def _apply_overrides(cfg: QuboRunConfig, args: argparse.Namespace) -> QuboRunCon
         cfg.csv_encoding = args.csv_encoding
     struct_overrides = struct_feature_overrides_from_args(args)
     if struct_overrides:
-        cfg.struct_features.apply_overrides(**struct_overrides)
+        enabled = struct_overrides.pop("enabled", None)
+        if enabled is not None:
+            cfg.struct_features.enabled = list(enabled)
+        if struct_overrides:
+            cfg.struct_features.apply_overrides(**struct_overrides)
     return cfg
 
 

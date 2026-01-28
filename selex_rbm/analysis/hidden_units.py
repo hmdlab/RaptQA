@@ -161,6 +161,9 @@ def _load_scaled_parameters(
 ]:
     payload = torch.load(ckpt_path, map_location="cpu")
     state = payload.get("model_state_dict", payload)
+    if isinstance(state, dict):
+        if any(str(key).startswith("rbm.") for key in state):
+            state = {str(key).replace("rbm.", "", 1): value for key, value in state.items()}
 
     weight_param = state.get("W")
     dot_param = state.get("W_dot")

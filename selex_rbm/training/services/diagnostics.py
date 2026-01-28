@@ -32,18 +32,34 @@ class DiagnosticsService:
         self.temperature_history: list[Dict[str, Any]] = []
         self.last_summary: Optional[Dict[str, Any]] = None
 
+    def _telemetry_dir(self) -> Optional[Path]:
+        if not self.output_dir:
+            return None
+        telemetry_dir = self.output_dir / "telemetry"
+        telemetry_dir.mkdir(parents=True, exist_ok=True)
+        return telemetry_dir
+
     def start_run(
         self,
         run_context: TrainingRunContext,
         dataset_artifacts: DatasetArtifacts,
         sampler_artifacts: SamplerArtifacts,
     ) -> None:
+        sampler_meta: Dict[str, Any] = {
+            "use_gpu_sampling": bool(getattr(sampler_artifacts, "use_gpu_sampling", False)),
+            "subset_recycling": bool(getattr(sampler_artifacts, "subset_recycling", False)),
+        }
+        sampling_resources = getattr(sampler_artifacts, "sampling_resources", None)
+        if sampling_resources is not None:
+            fallback_reason = getattr(sampling_resources, "fallback_reason", None)
+            if fallback_reason:
+                sampler_meta["fallback_reason"] = fallback_reason
         self.run_metadata = {
             "context": run_context.snapshot(),
             "train_size": len(dataset_artifacts.train_indices),
             "test_size": len(dataset_artifacts.test_indices),
             "num_rounds": len(dataset_artifacts.round_list),
-            "use_gpu_sampling": bool(getattr(sampler_artifacts, "use_gpu_sampling", False)),
+            "sampler": sampler_meta,
         }
         self.epoch_history.clear()
         self.vram_history.clear()
@@ -65,15 +81,46 @@ class DiagnosticsService:
     def log_epoch(self, epoch_index: int, metrics: Dict[str, Any]) -> None:
         payload = {"epoch": int(epoch_index), "metrics": dict(metrics)}
         self.epoch_history.append(payload)
+        telemetry_dir = self._telemetry_dir()
+        if telemetry_dir is None:
+            return
+        path = telemetry_dir / "epoch_history.jsonl"
+        with path.open("a", encoding="utf-8") as fp:
+            json.dump(payload, fp, ensure_ascii=False)
+            fp.write("\n")
 
     def finish_run(self, summary: Dict[str, Any]) -> None:
-        self.last_summary = dict(summary)
+        summary_payload = dict(summary)
+        sampler_meta = self.run_metadata.get("sampler", {})
+        summary_payload.setdefault("sampler", sampler_meta)
+
+        status_counts: Dict[str, int] = {}
+        for decision in self.vram_history:
+            status_counts[decision.status] = status_counts.get(decision.status, 0) + 1
+        vram_payload = {
+            "total": len(self.vram_history),
+            "status_counts": status_counts,
+            "last": self.vram_history[-1].to_dict() if self.vram_history else None,
+        }
+        summary_payload.setdefault("vram", vram_payload)
+
+        self.last_summary = summary_payload
         if self.output_dir:
             reports_dir = self.output_dir
             reports_dir.mkdir(parents=True, exist_ok=True)
             summary_path = reports_dir / "summary.json"
             with summary_path.open("w", encoding="utf-8") as fp:
                 json.dump(self.last_summary, fp, indent=2, ensure_ascii=False)
+
+            telemetry_dir = self._telemetry_dir()
+            if telemetry_dir is not None:
+                run_metadata_path = telemetry_dir / "run_metadata.json"
+                with run_metadata_path.open("w", encoding="utf-8") as fp:
+                    json.dump(self.run_metadata, fp, indent=2, ensure_ascii=False)
+
+                summary_out = telemetry_dir / "summary.json"
+                with summary_out.open("w", encoding="utf-8") as fp:
+                    json.dump(self.last_summary, fp, indent=2, ensure_ascii=False)
 
     def iter_epoch_metrics(self) -> Iterable[Dict[str, Any]]:
         return iter(self.epoch_history)

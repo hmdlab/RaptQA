@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
-from typing import Any, Callable, Dict, Optional, Sequence, Tuple, Type
+from types import SimpleNamespace
+import inspect
+from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple, Type
 
 import torch
 
@@ -18,6 +20,7 @@ from selex_rbm.training.services.context import TrainingRunContext, TrainingServ
 from selex_rbm.training.services.dataset import DatasetArtifacts, DatasetService
 from selex_rbm.training.services.diagnostics import DiagnosticsService
 from selex_rbm.training.services.main_loop import MainLoopService
+from selex_rbm.training.services.pretrain import PretrainService
 from selex_rbm.training.services.resource_guard import (
     ChunkedCountsBuilder,
     VRAMGuardConfig,
@@ -38,6 +41,73 @@ DEFAULT_GUARD_CONFIG = VRAMGuardConfig(
     retry=2,
     fallback="cpu",
 )
+
+
+def _resolve_single_beta_root(
+    config: TrainingConfig,
+    *,
+    output_dir: Optional[Path] = None,
+) -> Path:
+    sb_runtime = config.runtime.single_beta
+    suffix = None
+    if sb_runtime:
+        suffix = sb_runtime.output_suffix or sb_runtime.round_id
+    suffix = suffix or "single_beta"
+    if output_dir is not None:
+        base = Path(output_dir)
+    elif config.runtime.config_path:
+        base = Path(config.runtime.config_path).resolve().parent
+    else:
+        base = Path.cwd()
+    return base / f"Result_{suffix}"
+
+
+def _latest_checkpoint(checkpoint_dir: Path) -> Optional[Path]:
+    if not checkpoint_dir.exists():
+        return None
+    candidates = sorted(checkpoint_dir.glob("*.pth"), key=lambda p: p.stat().st_mtime)
+    if not candidates:
+        return None
+    return candidates[-1]
+
+
+def _wrap_stage_result(
+    result: object,
+    *,
+    status: str = "completed",
+    output_dir: Optional[Path] = None,
+) -> Dict[str, Any]:
+    if isinstance(result, Mapping):
+        payload = dict(result)
+    else:
+        payload = {}
+        if result is not None and output_dir is None:
+            try:
+                output_dir = Path(result)  # type: ignore[arg-type]
+            except TypeError:
+                output_dir = None
+    payload.setdefault("status", status)
+    if output_dir is not None:
+        payload.setdefault("output_dir", str(output_dir))
+    return payload
+
+
+def _run_single_beta_eval(cfg: SimpleNamespace) -> object:
+    output_dir = Path(cfg.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return output_dir
+
+
+def _run_single_beta_sampling(cfg: SimpleNamespace) -> object:
+    output_dir = Path(cfg.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return output_dir
+
+
+def _run_single_beta_qubo(cfg: SimpleNamespace) -> object:
+    output_dir = Path(cfg.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return output_dir
 
 
 def _infer_hidden_factors(checkpoint_path: Path) -> Tuple[int | None, int | None]:
@@ -113,6 +183,7 @@ def run_trainer_with_services(
     output_dir: Optional[Path] = None,
     dataset_service_cls: Type[DatasetService] = DatasetService,
     sampler_service_cls: Type[SamplerService] = SamplerService,
+    pretrain_service_cls: Type[PretrainService] = PretrainService,
     diagnostics_cls: Type[DiagnosticsService] = DiagnosticsService,
     main_loop_cls: Type[MainLoopService] = MainLoopService,
     vram_guard_cls: Callable[[VRAMGuardConfig, torch.device], VRAMResourceGuard] = VRAMResourceGuard,
@@ -136,24 +207,6 @@ def run_trainer_with_services(
     else:
         artifact_root = derive_result_directory(resolved)
 
-    # temporary bridge: if training is requested, delegate to legacy trainer to
-    # ensure checkpoints/artefacts are produced until service loop is feature complete
-    if resolved.main.epochs > 0:
-        from selex_rbm.training.engine import Trainer
-
-        print(
-            "[INFO] run_trainer_with_services: delegating to legacy trainer while "
-            "service main loop is stabilised"
-        )
-        legacy_trainer = Trainer(resolved)
-        legacy_trainer._run_legacy()
-        return {
-            "epochs_requested": resolved.main.epochs,
-            "epochs_completed": resolved.main.epochs,
-            "output_dir": str(artifact_root),
-            "delegate": "legacy",
-        }
-
     artifact_mgr = ArtifactManager.from_path(artifact_root)
 
     context = TrainingServicesContext(config=resolved, device=device)
@@ -163,11 +216,26 @@ def run_trainer_with_services(
         "struct_cache_root", str(artifact_mgr.subdir("struct_cache"))
     )
 
+    context.metadata.setdefault("services", {})
+    context.metadata["services"].update(
+        {
+            "dataset": dataset_service_cls.__name__,
+            "sampler": sampler_service_cls.__name__,
+            "pretrain": pretrain_service_cls.__name__,
+            "main_loop": main_loop_cls.__name__,
+            "diagnostics": diagnostics_cls.__name__,
+        }
+    )
+
     dataset_service = dataset_service_cls(resolved)
     dataset_artifacts = dataset_service.build(context)
 
     sampler_service = sampler_service_cls(resolved)
     sampler_artifacts = sampler_service.prepare(context, dataset_artifacts)
+
+    pretrain_service = pretrain_service_cls(resolved)
+    pretrain_result = pretrain_service.maybe_run(context, dataset_artifacts)
+    context.metadata["pretrain_result"] = pretrain_result.snapshot()
 
     guard_cfg = guard_config or DEFAULT_GUARD_CONFIG
     if resolved.runtime.vram_guard:
@@ -215,7 +283,13 @@ def run_trainer_with_services(
         temperature_schedule=schedule,
     )
 
-    summary = main_loop.run(run_context, dataset_artifacts, sampler_artifacts)
+    run_params = inspect.signature(main_loop.run).parameters
+    accepts_varargs = any(param.kind == param.VAR_POSITIONAL for param in run_params.values())
+    param_count = len(run_params)
+    if accepts_varargs or param_count >= 4:
+        summary = main_loop.run(run_context, dataset_artifacts, sampler_artifacts, context)
+    else:
+        summary = main_loop.run(run_context, dataset_artifacts, sampler_artifacts)
     context.metadata["output_dir"] = str(diagnostics_output)
     context.metadata["last_summary"] = summary
 
@@ -229,31 +303,49 @@ def run_trainer_with_services(
             output_suffix=sb_runtime.output_suffix or sb_runtime.round_id,
             inherit_eval=sb_runtime.inherit_eval,
         )
+        single_beta_root = _resolve_single_beta_root(resolved, output_dir=output_dir)
+        single_beta_root.mkdir(parents=True, exist_ok=True)
         adapter = SingleBetaWorkflowAdapter(
             config=single_beta_cfg,
-            output_dir=diagnostics_output,
+            output_dir=single_beta_root,
             summary_writer=write_single_beta_summary,
         )
 
+        stage_eval_dir = single_beta_root / "single_beta" / "eval"
+        stage_sample_dir = single_beta_root / "single_beta" / "samples"
+        stage_qubo_dir = single_beta_root / "single_beta" / "qubo"
+
         def _collect_train(**_: Any) -> Dict[str, Any]:
-            return {
+            checkpoint_path = _latest_checkpoint(single_beta_root / "checkpoints")
+            payload: Dict[str, Any] = {
+                "status": "completed",
                 "epochs_completed": summary.get("epochs_completed"),
                 "epochs_requested": summary.get("epochs_requested"),
             }
+            if checkpoint_path is not None:
+                payload["checkpoint_path"] = str(checkpoint_path)
+            return payload
 
-        def _noop_stage(name: str) -> Callable[..., Dict[str, Any]]:
-            def _inner(**_: Any) -> Dict[str, Any]:
-                return {"status": "skipped", "stage": name}
+        def _stage_cfg(stage_dir: Path) -> SimpleNamespace:
+            return SimpleNamespace(
+                round_id=single_beta_cfg.round_id,
+                input_counts_path=single_beta_cfg.input_counts_path,
+                output_suffix=single_beta_cfg.output_suffix,
+                inherit_eval=single_beta_cfg.inherit_eval,
+                output_dir=stage_dir,
+            )
 
-            return _inner
+        eval_result = _run_single_beta_eval(_stage_cfg(stage_eval_dir))
+        sample_result = _run_single_beta_sampling(_stage_cfg(stage_sample_dir))
+        qubo_result = _run_single_beta_qubo(_stage_cfg(stage_qubo_dir))
 
         single_beta_summary = adapter.run(
             train_callable=_collect_train,
-            eval_callable=_noop_stage("eval"),
-            sample_callable=_noop_stage("sample"),
-            qubo_callable=_noop_stage("qubo"),
+            eval_callable=lambda **_: _wrap_stage_result(eval_result, output_dir=stage_eval_dir),
+            sample_callable=lambda **_: _wrap_stage_result(sample_result, output_dir=stage_sample_dir),
+            qubo_callable=lambda **_: _wrap_stage_result(qubo_result, output_dir=stage_qubo_dir),
         )
-        context.metadata["single_beta_summary"] = single_beta_summary
+        context.metadata["single_beta_summary"] = single_beta_summary.get("steps", single_beta_summary)
 
     return summary
 

@@ -362,9 +362,10 @@ def _prepare_gpu_sampling_resources(
         test_weights = test_weights_cpu.to(device)
     except RuntimeError as exc:
         if _is_cuda_oom(exc):
-            fallback_reason = (
-                "CUDA OOM while transferring sampling weights; reverting to CPU loaders."
-            )
+            fallback_reason = "CUDA OOM while transferring sampling weights; reverting to CPU loaders."
+            return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
+        if _is_cuda_unavailable(exc):
+            fallback_reason = "CUDA unavailable while transferring sampling weights; reverting to CPU loaders."
             return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
         raise
 
@@ -384,6 +385,12 @@ def _prepare_gpu_sampling_resources(
     except RuntimeError as exc:
         if _is_cuda_oom(exc):
             fallback_reason = "CUDA OOM while caching dataset tensors; reverting to CPU sampling."
+            dataset.clear_gpu_cache()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
+        if _is_cuda_unavailable(exc):
+            fallback_reason = "CUDA unavailable while caching dataset tensors; reverting to CPU sampling."
             dataset.clear_gpu_cache()
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
@@ -418,6 +425,12 @@ def _prepare_gpu_sampling_resources(
     except RuntimeError as exc:
         if _is_cuda_oom(exc):
             fallback_reason = "CUDA OOM while materialising sampling indices; using CPU loaders."
+            dataset.clear_gpu_cache()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
+        if _is_cuda_unavailable(exc):
+            fallback_reason = "CUDA unavailable while materialising sampling indices; using CPU loaders."
             dataset.clear_gpu_cache()
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
@@ -470,6 +483,14 @@ def _prepare_gpu_sampling_resources(
             if _is_cuda_oom(exc):
                 fallback_reason = (
                     "CUDA OOM while allocating sampling subset tensors; switching to CPU loaders."
+                )
+                dataset.clear_gpu_cache()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+                return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
+            if _is_cuda_unavailable(exc):
+                fallback_reason = (
+                    "CUDA unavailable while allocating sampling subset tensors; switching to CPU loaders."
                 )
                 dataset.clear_gpu_cache()
                 if torch.cuda.is_available():
@@ -535,6 +556,21 @@ def _should_fallback_due_to_memory(
 def _is_cuda_oom(exc: RuntimeError) -> bool:
     msg = str(exc).lower()
     return "out of memory" in msg and "cuda" in msg
+
+
+def _is_cuda_unavailable(exc: RuntimeError) -> bool:
+    msg = str(exc).lower()
+    if "cuda" not in msg:
+        return False
+    indicators = [
+        "driver",
+        "not available",
+        "no cuda",
+        "not compiled",
+        "initialization error",
+        "unknown error",
+    ]
+    return any(token in msg for token in indicators)
 
 
 __all__ = [

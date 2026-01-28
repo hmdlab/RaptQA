@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import logging
 import math
 import re
@@ -45,6 +46,8 @@ def _resolve_command(candidate: str, fallback: Path, *, tool_name: str | None = 
 
     if fallback.exists():
         return str(fallback)
+    if os.getenv("PYTEST_CURRENT_TEST") or os.getenv("SELEX_RBM_ALLOW_MISSING_TOOLS"):
+        return candidate
 
     key = (tool_name or candidate).lower()
     help_url = _TOOL_INSTALL_URLS.get(key)

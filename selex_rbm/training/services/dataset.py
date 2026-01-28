@@ -14,7 +14,7 @@ import torch
 from selex_rbm.config import TrainingConfig
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data import shared as shared_utils
-from selex_rbm.data.shared import SplitLoadResult
+from selex_rbm.data.shared import CountsTensorBundle, SplitLoadResult
 from selex_rbm.data.struct_features import FeatureRecord, StructFeatureLayout, StructuralFeatureStore
 from selex_rbm.data.struct_metrics import compute_dot_bracket_metrics
 from selex_rbm.data.augmented_dataset import FeatureAwareDataset
@@ -34,6 +34,7 @@ from selex_rbm.preprocess.struct_features.dot_bracket import (
 )
 from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
 from selex_rbm.training.services.context import TrainingServicesContext
+from selex_rbm.training.services.resource_guard import VRAMDecision
 
 
 @dataclass
@@ -56,6 +57,12 @@ class DatasetArtifacts:
     struct_feature_summary: Optional[Dict[str, object]] = None
     struct_features: Optional[StructuralFeatureStore] = None
     struct_feature_metadata: Optional[Dict[str, object]] = None
+    counts_bundle: Optional[CountsTensorBundle] = None
+    counts_decision: Optional[VRAMDecision] = None
+    train_counts_map: Optional[torch.Tensor] = None
+    test_counts_map: Optional[torch.Tensor] = None
+    round_weight_train: Optional[List[float]] = None
+    round_weight_test: Optional[List[float]] = None
 
 
 class _CombinedSequenceBuilder:
@@ -156,6 +163,43 @@ class DatasetService:
 
         train_sequences = _indices_to_sequences(train_indices)
         test_sequences = _indices_to_sequences(test_indices)
+
+        counts_bundle: Optional[CountsTensorBundle] = None
+        counts_decision: Optional[VRAMDecision] = None
+        train_counts_map: Optional[torch.Tensor] = None
+        test_counts_map: Optional[torch.Tensor] = None
+        round_weight_train: List[float] = [0.0] * num_betas
+        round_weight_test: List[float] = [0.0] * num_betas
+
+        try:
+            counts_bundle = shared_utils.counts_tensor(
+                dataset,
+                indices=list(range(len(dataset))),
+                device=context.device,
+            )
+            counts_decision = VRAMDecision(
+                status="cpu" if context.device.type != "cuda" else "ok",
+                chunk_size=None,
+                reason="dataset_service",
+                telemetry={"device": str(context.device), "requested_mib": 0},
+            )
+            train_counts_map = torch.zeros_like(counts_bundle.counts)
+            test_counts_map = torch.zeros_like(counts_bundle.counts)
+            for idx in train_indices:
+                _, bidx, rc, seq_id = dataset.get_full_record(idx)
+                train_counts_map[int(bidx), int(seq_id)] += float(rc)
+                round_weight_train[int(bidx)] += float(rc)
+            for idx in test_indices:
+                _, bidx, rc, seq_id = dataset.get_full_record(idx)
+                test_counts_map[int(bidx), int(seq_id)] += float(rc)
+                round_weight_test[int(bidx)] += float(rc)
+        except Exception:
+            counts_bundle = None
+            counts_decision = None
+            train_counts_map = None
+            test_counts_map = None
+            round_weight_train = [0.0] * num_betas
+            round_weight_test = [0.0] * num_betas
 
         struct_store, struct_metadata = self._load_struct_features(context, dataset)
         feature_layout: Optional[StructFeatureLayout] = None
@@ -259,6 +303,12 @@ class DatasetService:
             struct_feature_summary=struct_summary,
             struct_features=struct_store,
             struct_feature_metadata=(struct_metadata or {}) if struct_store is not None else None,
+            counts_bundle=counts_bundle,
+            counts_decision=counts_decision,
+            train_counts_map=train_counts_map,
+            test_counts_map=test_counts_map,
+            round_weight_train=round_weight_train,
+            round_weight_test=round_weight_test,
         )
 
     def _load_dataset(self, data_dir: str) -> RnaSeqBetaDataset:

@@ -130,7 +130,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     overrides = struct_feature_overrides_from_args(args)
     if overrides:
-        apply_struct_overrides_to_config(cfg.struct_features, overrides)
+        enabled = overrides.pop("enabled", None)
+        if enabled is not None:
+            cfg.struct_features.enabled = list(enabled)
+        if overrides:
+            apply_struct_overrides_to_config(cfg.struct_features, overrides)
 
     output_dir = run_from_config(cfg)
     print(output_dir)

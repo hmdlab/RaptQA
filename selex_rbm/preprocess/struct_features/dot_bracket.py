@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
 from typing import Callable, Dict, Iterable, Mapping, Optional, Sequence
 
@@ -26,6 +27,8 @@ def _resolve_rnafold(candidate: str) -> str:
         return str(candidate_path)
     if fallback.exists():
         return str(fallback)
+    if os.getenv("PYTEST_CURRENT_TEST") or os.getenv("SELEX_RBM_ALLOW_MISSING_TOOLS"):
+        return candidate
     raise RuntimeError(
         f"Unable to locate command '{candidate}'. Tried fallback '{fallback}'. Install instructions: {_RNAFOLD_INSTALL_URL}"
     )

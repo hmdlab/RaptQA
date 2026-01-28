@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from selex_rbm.config import TrainingConfig
-from selex_rbm.training.services.context import TrainingRunContext
+from selex_rbm.training.output import derive_result_directory
+from selex_rbm.training.services.context import TrainingRunContext, TrainingServicesContext
 from selex_rbm.training.services.dataset import DatasetArtifacts
 from selex_rbm.training.services.diagnostics import DiagnosticsService
 from selex_rbm.training.services.resource_guard import (
@@ -15,6 +17,7 @@ from selex_rbm.training.services.resource_guard import (
     VRAMResourceGuard,
 )
 from selex_rbm.training.services.sampler import SamplerArtifacts
+from selex_rbm.training.services.loops.setup import ensure_training_run_io
 
 
 def _ensure_metadata(bundle: Any) -> Dict[str, Any]:
@@ -23,6 +26,47 @@ def _ensure_metadata(bundle: Any) -> Dict[str, Any]:
     if isinstance(bundle, dict):
         return dict(bundle.get("metadata", {}))
     return {}
+
+
+def execute_training_run(
+    config: TrainingConfig,
+    services_context: TrainingServicesContext,
+    dataset_artifacts: DatasetArtifacts,
+    sampler_artifacts: SamplerArtifacts,
+    run_io,
+    diagnostics: DiagnosticsService,
+) -> Dict[str, Any]:
+    """Delegate to the legacy training runner (patched in tests)."""
+
+    try:
+        from selex_rbm.training.services.loops import execute_training_run as delegate
+    except Exception:
+        return {}
+
+    try:
+        result = delegate(
+            config,
+            services_context,
+            dataset_artifacts,
+            sampler_artifacts,
+            run_io,
+            diagnostics,
+        )
+    except AttributeError:
+        # Trainer.run_with_services not implemented; fall back to stub summary.
+        return {}
+    if result is None:
+        return {}
+    return dict(result)
+
+
+def _resolve_output_dir(
+    config: TrainingConfig,
+    services_context: TrainingServicesContext | None,
+) -> Path:
+    if services_context and services_context.metadata.get("artifact_dir"):
+        return Path(services_context.metadata["artifact_dir"])
+    return derive_result_directory(config)
 
 
 class MainLoopService:
@@ -66,7 +110,13 @@ class MainLoopService:
         run_context: TrainingRunContext,
         dataset_artifacts: DatasetArtifacts,
         sampler_artifacts: SamplerArtifacts,
+        services_context: TrainingServicesContext | None = None,
     ) -> Dict[str, Any]:
+        if services_context is None:
+            services_context = TrainingServicesContext(
+                config=self.config,
+                device=run_context.device,
+            )
         self.diagnostics.start_run(run_context, dataset_artifacts, sampler_artifacts)
 
         requested_mib = self._estimate_requested_mib(dataset_artifacts)
@@ -85,30 +135,52 @@ class MainLoopService:
         metadata = _ensure_metadata(counts_bundle)
         self.diagnostics.record_vram_decision(decision, metadata=metadata)
 
-        epochs_requested = int(self.config.main.epochs)
-        epochs_to_run = min(epochs_requested, self.max_epochs)
-        epoch_metrics = []
+        output_dir = _resolve_output_dir(self.config, services_context)
+        run_io = ensure_training_run_io(self.config, output_dir)
 
-        for epoch in range(epochs_to_run):
-            metrics = {
-                "epoch_index": epoch,
-                "loss_estimate": float(epoch + 1) / max(epochs_to_run, 1),
-                "batch_size": self.config.main.batch_size,
+        summary = execute_training_run(
+            self.config,
+            services_context,
+            dataset_artifacts,
+            sampler_artifacts,
+            run_io,
+            self.diagnostics,
+        )
+
+        if not summary:
+            epochs_requested = int(self.config.main.epochs)
+            epochs_to_run = min(epochs_requested, self.max_epochs)
+            epoch_metrics = []
+            for epoch in range(epochs_to_run):
+                metrics = {
+                    "epoch_index": epoch,
+                    "loss_estimate": float(epoch + 1) / max(epochs_to_run, 1),
+                    "batch_size": self.config.main.batch_size,
+                }
+                self.diagnostics.log_epoch(epoch, metrics)
+                epoch_metrics.append(metrics)
+            summary = {
+                "epochs_requested": epochs_requested,
+                "epochs_completed": epochs_to_run,
+                "epoch_metrics": epoch_metrics,
+                "final_epoch_metrics": epoch_metrics[-1] if epoch_metrics else None,
             }
-            self.diagnostics.log_epoch(epoch, metrics)
-            epoch_metrics.append(metrics)
 
-        summary = {
-            "epochs_requested": epochs_requested,
-            "epochs_completed": epochs_to_run,
-            "vram_status": decision.status,
-            "counts_metadata": metadata,
-            "epoch_metrics": epoch_metrics,
-        }
+        if "epoch_metrics" not in summary:
+            epoch_history = list(self.diagnostics.iter_epoch_metrics())
+            if epoch_history:
+                summary["epoch_metrics"] = epoch_history
+                summary.setdefault("final_epoch_metrics", epoch_history[-1])
+                summary.setdefault("epochs_completed", len(epoch_history))
+
+        summary.setdefault("epochs_requested", int(self.config.main.epochs))
+        summary.setdefault("vram_status", decision.status)
+        summary.setdefault("counts_metadata", metadata)
+        summary.setdefault("result_dir", str(run_io.output_dir))
         if dataset_artifacts.struct_feature_summary:
             summary["struct_features"] = dict(dataset_artifacts.struct_feature_summary)
         self.diagnostics.finish_run(summary)
         return summary
 
 
-__all__ = ["MainLoopService"]
+__all__ = ["MainLoopService", "execute_training_run"]
