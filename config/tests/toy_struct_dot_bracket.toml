@@ -17,7 +17,7 @@ suffix = "UUCC"
 [runtime.struct_features.dot_bracket]
 fasta = "./tests/fixtures/struct_features/dot_bracket_sample.fa"
 alphabet = [".", "(", ")"]
-source = "rnafold"
+source = "aptamer_runner"
 
 [data]
 data_dir = "./data/toy_data_10/processed/counts"
