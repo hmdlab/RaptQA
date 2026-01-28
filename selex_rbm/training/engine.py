@@ -745,7 +745,17 @@ class Trainer:
         # ----- SingleBeta pretrain loop for the `G` component -----
         # Reuse a GPU cache of the full dataset so both pretrain and evaluation
         # avoid repeated transfers.
-        onehot_all, bidx_all, seqid_all = dataset.to_gpu_tensors(device)
+        if (
+            visible_cpu_cache is not None
+            and visible_cpu_cache.numel() > 0
+            and visible_cpu_cache.size(1) == visible_layout.total_dim
+        ):
+            base_dataset = dataset._base if hasattr(dataset, "_base") else dataset
+            onehot_all = visible_cpu_cache.to(device, non_blocking=True)
+            bidx_all = base_dataset.bidx_cpu.to(device, non_blocking=True)  # type: ignore[attr-defined]
+            seqid_all = base_dataset.seq_id_cpu.to(device, non_blocking=True)  # type: ignore[attr-defined]
+        else:
+            onehot_all, bidx_all, seqid_all = dataset.to_gpu_tensors(device)
 
         if pretrain_G:
             train_idx_tensor_G = torch.tensor(
