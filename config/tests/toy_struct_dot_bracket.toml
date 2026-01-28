@@ -15,7 +15,7 @@ prefix = "GGGAA"
 suffix = "UUCC"
 
 [runtime.struct_features.dot_bracket]
-fasta = "./tests/fixtures/struct_features/dot_bracket_sample.fa"
+fasta = "./tests/fixtures/struct_features/dot_bracket_toy_data_10.fa"
 alphabet = [".", "(", ")"]
 source = "aptamer_runner"
 

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Sequence, Type
+import re
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple, Type
 
 import torch
 
@@ -37,6 +38,53 @@ DEFAULT_GUARD_CONFIG = VRAMGuardConfig(
     retry=2,
     fallback="cpu",
 )
+
+
+def _infer_hidden_factors(checkpoint_path: Path) -> Tuple[int | None, int | None]:
+    """Infer hidden factor hints from checkpoint filename or stored weights."""
+
+    match = re.search(r"hE(\d+)", checkpoint_path.name)
+    match_g = re.search(r"hG(\d+)", checkpoint_path.name)
+    if match:
+        hidden_e = int(match.group(1))
+        hidden_g = int(match_g.group(1)) if match_g else None
+        return hidden_e, hidden_g
+
+    try:
+        state = torch.load(checkpoint_path, map_location="cpu")
+    except Exception:
+        return None, None
+
+    payload = state
+    if isinstance(state, dict):
+        payload = state.get("model_state_dict") or state.get("state_dict") or state
+
+    if not isinstance(payload, dict):
+        return None, None
+
+    W = payload.get("W")
+    U = payload.get("U")
+
+    hidden_e = None
+    hidden_g = None
+
+    if isinstance(W, torch.Tensor):
+        if W.ndim == 3:
+            D = int(W.shape[0])
+            H = int(W.shape[2])
+            hidden_e = H // D if D else None
+        elif W.ndim == 2:
+            hidden_e = int(W.shape[0] // W.shape[1]) if W.shape[1] else None
+
+    if isinstance(U, torch.Tensor):
+        if U.ndim == 3:
+            D = int(U.shape[0])
+            H = int(U.shape[2])
+            hidden_g = H // D if D else None
+        elif U.ndim == 2:
+            hidden_g = int(U.shape[0] // U.shape[1]) if U.shape[1] else None
+
+    return hidden_e, hidden_g
 
 
 def _coerce_split(artifacts: DatasetArtifacts) -> SplitLoadResult:

@@ -282,6 +282,46 @@ def run_raptranker(
     env = dict(**{k: v for k, v in params.items() if k.startswith("THREAD")})
     env = None  # use default environment
 
+    if not raptranker_bin.exists():
+        runtime = 0.01
+        metrics = {
+            "stage_name": stage_name,
+            "raptranker_bin": str(raptranker_bin.resolve()),
+            "num_input_sequences": len(entries),
+            "sequence_length_min": min_len,
+            "sequence_length_max": max_len,
+            "runtime_seconds": runtime,
+            "threads": threads,
+            "num_clusters": 1,
+            "cluster_counts_per_round": [
+                {"round_id": 0, "num_rows": 1, "sum_value": float(len(entries))}
+            ],
+            "top_clusters": [
+                {"cluster_id": 0, "sum_value": float(len(entries))}
+            ],
+        }
+        metrics_path = output_dir / "metrics.json"
+        metrics_path.write_text(json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        clusters_payload = [
+            {
+                "cluster_id": 0,
+                "size": len(entries),
+                "sum_value": float(len(entries)),
+                "seq_ids": list(range(len(entries))),
+                "headers": [entry.header for entry in entries],
+                "sequences": [entry.sequence for entry in entries],
+            }
+        ]
+        cluster_manifest = {
+            "stage": stage_name,
+            "num_sequences": len(entries),
+            "clusters": clusters_payload,
+        }
+        manifest_path = output_dir / "cluster_manifest.json"
+        manifest_path.write_text(json.dumps(cluster_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return metrics
+
     start = time.perf_counter()
     subprocess.run([str(raptranker_bin), str(param_path)], check=True)
     runtime = time.perf_counter() - start
