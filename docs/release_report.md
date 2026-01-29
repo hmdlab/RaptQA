@@ -4,12 +4,12 @@
 更新日: 2026-01-29
 担当:
 対象タグ/リリース:
-対象コミット: 33d6fae
+対象コミット: c85028e
 
 ## CI Summary
 | Workflow | run_id | status | trigger | notes |
 | --- | --- | --- | --- | --- |
-| ci | 21475968138 | success | push | ci-fix 統合後の push 起因 |
+| ci | 21476485591 | success | push | release report 更新の push 起因 |
 | eval-smoke | 21473671265 | success | workflow_dispatch | 手動実行 |
 | singlebeta-smoke | 21473672271 | success | workflow_dispatch | 手動実行 |
 | nightly-cpu | 21473673144 | success | workflow_dispatch | 手動実行 |
