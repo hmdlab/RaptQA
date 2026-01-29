@@ -59,3 +59,55 @@ Checklist:
 If any item is blocked:
 1. Record the blocker in `docs/development_plan.md` progress history.
 2. Identify the responsible owner (infra/admin) and expected resolution.
+
+## Appendix: Admin Request Template
+
+Use the following template when requesting admin or infra support.
+
+```
+Subject: CI admin help requested for GPU smoke + branch protection
+
+Repo: hmdlab/RaptQA
+Branch: main
+
+1) Self-hosted GPU runner registration
+   - Labels: self-hosted, gpu (optional: cuda)
+   - Verify: gh api /repos/hmdlab/RaptQA/actions/runners
+
+2) Branch protection / Required Checks
+   - Required checks: ci, eval-smoke, singlebeta-smoke, nightly-cpu
+   - Add gpu-smoke after GPU runner is active
+   - Verify: gh api /repos/hmdlab/RaptQA/branches/main/protection
+
+Notes:
+- Branch protection API currently returns 403 (plan/admin restriction).
+- GPU smoke is blocked because runner count is 0.
+
+Thank you.
+```
+
+## Appendix: Admin Request Template
+
+Use the following template when requesting admin or infra support.
+
+```
+Subject: CI admin help requested for GPU smoke + branch protection
+
+Repo: hmdlab/RaptQA
+Branch: main
+
+1) Self-hosted GPU runner registration
+   - Labels: self-hosted, gpu (optional: cuda)
+   - Verify: gh api /repos/hmdlab/RaptQA/actions/runners
+
+2) Branch protection / Required Checks
+   - Required checks: ci, eval-smoke, singlebeta-smoke, nightly-cpu
+   - Add gpu-smoke after GPU runner is active
+   - Verify: gh api /repos/hmdlab/RaptQA/branches/main/protection
+
+Notes:
+- Branch protection API currently returns 403 (plan/admin restriction).
+- GPU smoke is blocked because runner count is 0.
+
+Thank you.
+```

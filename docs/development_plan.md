@@ -67,6 +67,7 @@
 13) mlocarna 依存（MSA パス）を CI/開発環境で安定化するか、skip 条件を明文化して期待値を固定。
 14) mypy の型負債を段階的に解消し、`ignore_errors=true` を撤去する。
 15) [x] 管理者向けチェックリスト（`docs/ci_admin_checklist.md`）を整備。
+16) [x] 管理者依頼テンプレートをチェックリストに追加。
 
 ## 次に実施すべき作業（提案）
 1) **未 push の docs 更新を正規化して反映**: Conventional Commits の本文改行規則（72 文字）を満たすよう commit を整理し、`ci-fix`/`main` に push する。
@@ -167,6 +168,7 @@
 | 2026-01-29 | GPU smoke 復帰の前提を再確認し、ブロッカー継続を記録。 | self-hosted runner: total_count=0。branch protection API は 403（要 GitHub Pro もしくは public）。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | GPU smoke 復帰の前提を再確認し、ブロッカー継続を記録。 | self-hosted runner: total_count=0。branch protection API は 403（要 GitHub Pro もしくは public）。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | 管理者向けチェックリストを整備し、運用タスクの依頼手順を明文化。 | `docs/ci_admin_checklist.md` を追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | 管理者依頼テンプレートを整備し、依頼内容の標準化を完了。 | `docs/ci_admin_checklist.md` にテンプレートを追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
