@@ -115,3 +115,95 @@ def test_check_gpu_smoke_drift_rejects_missing_target(tmp_path: Path) -> None:
             ]
         )
     assert excinfo.value.code == 2
+
+
+def test_check_gpu_smoke_drift_allows_single_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "20250101T000000Z").mkdir()
+    summary_path = tmp_path / "20250101T000000Z" / "probe_summary.json"
+    summary_path.write_text(
+        json.dumps(
+            {
+                "timestamp": "20250101T000000Z",
+                "max_reserved_mib": 1800.0,
+                "max_allocated_mib": 900.0,
+                "wall_time_seconds": 200.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    exit_code = check_gpu_smoke_drift.main([
+        "--artifact-root",
+        str(tmp_path),
+        "--allow-single-run",
+    ])
+    assert exit_code == 0
+    out = capsys.readouterr().out
+    assert "Only one probe summary found" in out
+
+
+def test_check_gpu_smoke_drift_selects_matching_threshold_baseline(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def _write(timestamp: str, *, reserved: float, wall: float, threshold: float | None) -> None:
+        dir_path = tmp_path / timestamp
+        dir_path.mkdir()
+        summary = {
+            "timestamp": timestamp,
+            "max_reserved_mib": reserved,
+            "max_allocated_mib": reserved / 2,
+            "wall_time_seconds": wall,
+            "config_path": "config/tests/rapt3_gpu_ci.toml",
+        }
+        if threshold is not None:
+            summary["max_reserved_mib_threshold"] = threshold
+        (dir_path / "probe_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+
+    _write("20250101T000000Z", reserved=1800.0, wall=200.0, threshold=None)
+    _write("20250102T000000Z", reserved=2000.0, wall=190.0, threshold=2300.0)
+    _write("20250103T000000Z", reserved=2050.0, wall=195.0, threshold=2300.0)
+
+    exit_code = check_gpu_smoke_drift.main(
+        [
+            "--artifact-root",
+            str(tmp_path),
+            "--max-drift",
+            "50.0",
+        ]
+    )
+    assert exit_code == 0
+    out = capsys.readouterr().out
+    assert "Baseline: 20250102T000000Z" in out
+    assert "Target:   20250103T000000Z" in out
+
+
+def test_check_gpu_smoke_drift_skips_without_matching_threshold(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def _write(timestamp: str, *, reserved: float, wall: float, threshold: float | None) -> None:
+        dir_path = tmp_path / timestamp
+        dir_path.mkdir()
+        summary = {
+            "timestamp": timestamp,
+            "max_reserved_mib": reserved,
+            "max_allocated_mib": reserved / 2,
+            "wall_time_seconds": wall,
+            "config_path": "config/tests/rapt3_gpu_ci.toml",
+        }
+        if threshold is not None:
+            summary["max_reserved_mib_threshold"] = threshold
+        (dir_path / "probe_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+
+    _write("20250101T000000Z", reserved=1800.0, wall=200.0, threshold=None)
+    _write("20250102T000000Z", reserved=2050.0, wall=195.0, threshold=2300.0)
+
+    exit_code = check_gpu_smoke_drift.main(
+        [
+            "--artifact-root",
+            str(tmp_path),
+            "--allow-single-run",
+        ]
+    )
+    assert exit_code == 0
+    out = capsys.readouterr().out
+    assert "No baseline with matching threshold/config found" in out

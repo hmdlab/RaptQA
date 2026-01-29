@@ -25,7 +25,7 @@
 - target artifact timestamp: 20260129T111616Z / 20260129T112555Z
 - check command: scripts/performance/check_gpu_smoke_drift.py
 - result: OK（2 連続 green）
-- thresholds: reserved <= 2304 MiB (旧 2048 MiB), wall <= 300s
+- thresholds: reserved <= 2300 MiB, wall <= 300s
 
 ## Artifacts
 - artifacts/gpu_smoke/20260129T103855Z/ (baseline)
@@ -68,7 +68,7 @@
 - target artifact timestamp:
 - check command:
 - result: OK / DRIFT
-- thresholds: reserved <= 2304 MiB (旧 2048 MiB), wall <= 300s
+- thresholds: reserved <= 2300 MiB, wall <= 300s
 
 ### Artifacts
 - artifacts/gpu_smoke/<timestamp>/
