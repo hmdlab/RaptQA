@@ -91,7 +91,9 @@ def _select_baseline_for_target(
         if allow_single_run:
             print("Only one probe summary found; skipping drift check for this run.")
             return None
-        raise ValueError("Baseline and target summaries resolve to the same file; need distinct runs")
+        raise ValueError(
+            "Baseline and target summaries resolve to the same file; need distinct runs"
+        )
 
     target_threshold = _coerce_float(target_summary.get(THRESHOLD_FIELD))
     target_config = target_summary.get(CONFIG_FIELD)

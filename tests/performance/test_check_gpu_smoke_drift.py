@@ -117,7 +117,9 @@ def test_check_gpu_smoke_drift_rejects_missing_target(tmp_path: Path) -> None:
     assert excinfo.value.code == 2
 
 
-def test_check_gpu_smoke_drift_allows_single_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_check_gpu_smoke_drift_allows_single_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     (tmp_path / "20250101T000000Z").mkdir()
     summary_path = tmp_path / "20250101T000000Z" / "probe_summary.json"
     summary_path.write_text(
@@ -132,11 +134,13 @@ def test_check_gpu_smoke_drift_allows_single_run(tmp_path: Path, capsys: pytest.
         encoding="utf-8",
     )
 
-    exit_code = check_gpu_smoke_drift.main([
-        "--artifact-root",
-        str(tmp_path),
-        "--allow-single-run",
-    ])
+    exit_code = check_gpu_smoke_drift.main(
+        [
+            "--artifact-root",
+            str(tmp_path),
+            "--allow-single-run",
+        ]
+    )
     assert exit_code == 0
     out = capsys.readouterr().out
     assert "Only one probe summary found" in out
