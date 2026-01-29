@@ -4,12 +4,12 @@
 更新日: 2026-01-29
 担当:
 対象タグ/リリース:
-対象コミット: 1086cdf
+対象コミット: 34538c2
 
 ## CI Summary
 | Workflow | run_id | status | trigger | notes |
 | --- | --- | --- | --- | --- |
-| ci | 21467174717 | success | push | docs(report): update latest ci run record |
+| ci | 21467366039 | success | push | docs(report): refresh ci run tracking |
 | eval-smoke |  |  | workflow_dispatch | 未実行 |
 | singlebeta-smoke |  |  | workflow_dispatch | 未実行 |
 | nightly-cpu |  |  | schedule/workflow_dispatch | 未実行 |
