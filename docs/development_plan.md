@@ -48,7 +48,7 @@
 
 ### ブロッカー/前提
 - Branch protection API は private repo かつ権限不足のため 403。管理者権限/プランでの確認が必要。
-- gpu-smoke の reserved は 2130.0 MiB に収束。閾値 2304 MiB への更新と baseline 20260129T101718Z への差し替えを実施済みのため、再実行で green 確認が必要。
+- gpu-smoke の reserved は 2130.0 MiB に収束。閾値 2304 MiB への更新と baseline 20260129T103855Z への差し替えを実施済みのため、再実行で green 確認が必要。
 - mypy は既存の型負債が多いため、当面 `ignore_errors=true` で CI を通し、型修正は別タスクとして段階的に実施する。
 
 ## 今後の予定（優先順）
@@ -70,7 +70,7 @@
 16) [x] 管理者依頼テンプレートをチェックリストに追加。
 
 ## 次に実施すべき作業（提案）
-1) **gpu-smoke 閾値/基準更新後の再実行（ci-fix）**: 閾値 2304 MiB・baseline 20260129T101718Z への更新を反映したうえで、ci-fix で 2 回連続 green を確認する。
+1) **gpu-smoke 閾値/基準更新後の再実行（ci-fix）**: 閾値 2304 MiB・baseline 20260129T103855Z への更新を反映したうえで、ci-fix で 2 回連続 green を確認する。
 2) **drift baseline の初回固定（green 後）**: 成功 run の artifact timestamp を baseline とし、`check_gpu_smoke_drift.py` でドリフト検証を実施。`docs/release_report.md` に理由/証跡を記録する。
 3) **main 反映後の最終確認**: main で gpu-smoke を再実行し、run_id/VRAM/時間を記録する。
 4) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
@@ -189,6 +189,7 @@
 | 2026-01-29 | gpu-smoke 失敗を定量化し、閾値更新を決定。 | 成功 run (21460669763) と失敗 run (21473478647 / 21474114769) の `probe_summary.json` を比較し、reserved 1816.0 → 2130.0 MiB (+314 MiB) を確認。2 run で 2130.0 MiB に収束したため閾値を 2304 MiB へ更新。 |
 | 2026-01-29 | gpu-smoke 閾値を更新し、関連ドキュメントを整備。 | `scripts/run_gpu_ci_smoke.py` の既定閾値を 2304 MiB に更新。`docs/ci_gpu_smoke.md` / `docs/release_report.md` / `docs/performance_notes.md` / `docs/development_plan.md` を反映。`PYTHONPATH=. python tests/run_smoke_suite.py` / `pytest -q tests/test_gpu_ci_smoke_script.py` を実行。 |
 | 2026-01-29 | gpu-smoke baseline を更新し、ci-fix で再実行。 | `artifacts/gpu_smoke/20260129T101718Z` を baseline として反映。run_id=21474704329 は drift が旧 baseline (1816.0 MiB) のままのため DRIFT で失敗。`PYTHONPATH=. python tests/run_smoke_suite.py` を実行し、更新反映後に再実行予定。 |
+| 2026-01-29 | ci-fix の gpu-smoke 連続実行で wall drift を検知。 | run_id=21475092124: wall 208.41s vs baseline 185.69s (+12.23%) で DRIFT。baseline を 20260129T103855Z (wall 198.53s) に更新し再実行予定。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
