@@ -10,6 +10,11 @@
 - gpu-smoke が green（no-GPU 環境では SKIP 扱いで成功）。
 - GPU ランナーがある場合は実 GPU で smoke が実行され、drift チェックが機能する。
 
+## 運用ルール（GPU smoke / drift / release report）
+- **GPU smoke 判定**: GPU ランナー稼働時は `gpu-smoke` が実行され `scripts.ci.run_gpu_smoke` の閾値（reserved ≤ 2048 MiB / wall ≤ 300s）を満たすことが必須。GPU ランナー不在時は queue を「ブロッカー」として記録し、復旧後に再実行する。
+- **drift baseline 運用**: `artifacts/gpu_smoke/<timestamp>/probe_summary.json` を比較対象として `scripts/performance/check_gpu_smoke_drift.py` を使用。baseline 更新は「green の安定 run」後のみ実施し、更新理由と timestamp を `docs/release_report.md` に記録する。
+- **release report**: `docs/release_report.md` のテンプレに run_id / 結果 / 例外（例: mlocarna 未導入による MSA skip）を必ず記録する。
+
 ## CI改善計画 (2026-01-29)
 ### 目的
 - PR/push で必須チェックを自動実行し、main への品質ゲートを強化する。
@@ -49,10 +54,10 @@
 ## 今後の予定（優先順）
 1) [x] 最新の push 起因 `ci` の完了結果を確定し、run_id/結果を記録する。
 2) [x] gpu-smoke が queue で長時間停滞する場合の対処手順を README/運用メモに追記（2026-01-29）。
-3) GPU あり/なしの両方で成功する smoke-test の基準を明文化。
+3) [x] GPU あり/なしの両方で成功する smoke-test の基準を明文化（2026-01-29）。
 4) GPU ランナー復帰後は `GPU_SMOKE_ALLOW_NO_GPU=false` への段階的な戻しを検討。
-5) drift チェック用の baseline アーティファクトを固定化（必要なら初回だけ保存）。
-6) smoke-test 結果を `release_report.md` に記録。
+5) [x] drift チェック用の baseline アーティファクトを固定化（必要なら初回だけ保存）（2026-01-29）。
+6) [x] smoke-test 結果を `release_report.md` に記録するテンプレを用意（2026-01-29）。
 7) `ci.yml` を `workflow_dispatch` で実行し、run_id と結果を記録。
 8) `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` を手動実行し、run_id と結果を記録。
 9) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。
@@ -132,6 +137,9 @@
 | 2026-01-29 | push 起因 CI の完了を確認し、run_id と結果を記録。ローカル検証を再実行。 | run_id: ci=21466115731(success, push) / gpu-smoke=21465016277(queued) / `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | push 起因 CI の完了を確認し、run_id と結果を記録。ローカル検証を再実行。 | run_id: ci=21466240812(success, push) / gpu-smoke=21465016277(queued) / `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | push 起因 CI の完了を確認し、run_id と結果を記録。ローカル検証を再実行。 | run_id: ci=21466369107(success, push) / gpu-smoke=21465016277(queued) / `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | GPU smoke 判定基準・drift baseline 運用・release report テンプレを追加し、ローカル検証を再実行。 | `docs/release_report.md` を追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | GPU smoke 判定基準・drift baseline 運用・release report テンプレを整備。 | `docs/release_report.md` を追加し、運用ルールを本書に反映。 |
+| 2026-01-29 | release report テンプレと GPU smoke/drift 運用ルールを確定し、ローカル検証を再実行した上でコミット/ push を実施。 | `docs/release_report.md` 追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
