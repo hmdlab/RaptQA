@@ -193,6 +193,7 @@
 =======
 | 2026-01-29 | gpu-smoke しきい値を 2300 MiB に引き上げ、drift 比較は同一しきい値/同一 config の baseline を優先するよう更新。 | `PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py tests/test_gpu_ci_smoke_script.py tests/test_ci_gpu_smoke_runner.py -q` |
 | 2026-01-29 | main の gpu-smoke を2回実行し、baseline/target を更新（21476970781/21477115799）。 | `PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py tests/test_gpu_ci_smoke_script.py tests/test_ci_gpu_smoke_runner.py -q` |
+| 2026-01-29 | push 起因の ci を確認し、最新 run を成功として記録。 | run_id: ci=21477346879(success, push)。 |
 >>>>>>> 1117ccc (fix(ci): align gpu-smoke thresholds)
 
 ## 最終手順（main branch 反映）
