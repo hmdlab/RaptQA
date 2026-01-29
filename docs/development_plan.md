@@ -25,6 +25,9 @@
 6. `permissions` を最小化し、`actions/checkout` / `setup-python` / `upload-artifact` を SHA pinning。
 7. すべての `upload-artifact` に `retention-days: 14` を明示。
 8. リポジトリ設定で Required Checks / Actions allowlist / SHA pinning を確認（手動）。
+9. `ci.yml` の実行結果を確認し、Required Checks に `ci` を追加。
+10. self-hosted GPU runner のラベル（`self-hosted`, `gpu`）と稼働状態を検証。
+11. 変更後の各 workflow (`eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke`) を手動再実行して green を確認。
 
 ### 受け入れ基準
 - `ci.yml` が PR/push で起動し、`ruff` / `black` / `mypy` / `pytest` が完走。
@@ -35,6 +38,12 @@
 ### 検証
 - `gh workflow run ci --ref main` / `gh workflow run eval-smoke --ref main` などで手動実行。
 - `gh run view` で成功ステータスと artefact を確認。
+- Branch protection の Required Checks に `ci` / `nightly-cpu` / `eval-smoke` / `singlebeta-smoke` / `gpu-smoke` が含まれていることを確認。
+- smoke 実行後は `artifacts/struct_cache` が Git 管理対象であることに注意し、`git restore --source=HEAD -- artifacts/struct_cache` で作業ツリーを戻す。
+
+### ブロッカー/前提
+- Branch protection API は private repo かつ権限不足のため 403。管理者権限/プランでの確認が必要。
+- self-hosted runner が未登録 (total_count=0)。`gpu-smoke` は runner 登録まで queue になる。
 
 ## 今後の予定（優先順）
 1) [x] gpu-smoke が queue で長時間停滞する場合の対処手順を README/運用メモに追記（2026-01-29）。
@@ -42,6 +51,10 @@
 3) GPU ランナー復帰後は `GPU_SMOKE_ALLOW_NO_GPU=false` への段階的な戻しを検討。
 4) drift チェック用の baseline アーティファクトを固定化（必要なら初回だけ保存）。
 5) smoke-test 結果を `release_report.md` に記録。
+6) `ci.yml` を `workflow_dispatch` で実行し、run_id と結果を記録。
+7) `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` を手動実行し、run_id と結果を記録。
+8) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。
+9) self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認する。
 
 ## 検証
 - `gh run view` で nightly-cpu / gpu-smoke の結果を確認。
@@ -54,6 +67,7 @@
 | 2026-01-29 | 既存テスト環境で grad 無効化が残留しても学習が継続できるよう `Trainer._run_legacy` で `torch.set_grad_enabled(True)` を明示。 | `tests/test_training_gpu_shards.py` の GPU パスを含む回帰を再実行して green を確認。 |
 | 2026-01-29 | main の eval-smoke / singlebeta-smoke / nightly-cpu を再実行して green を確認。 | run_id: eval-smoke=21462637023 / singlebeta-smoke=21462639090 / nightly-cpu=21462723866 / gpu-smoke(確認)=21460669763 |
 | 2026-01-29 | CI 改善計画に基づき、PR/push CI 追加、workflow の依存統一・SHA pinning・concurrency・retention を適用。gpu-smoke は self-hosted GPU へ切替。 | `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (構造特徴 MSA パスは mlocarna 失敗により skip)。 |
+| 2026-01-29 | GitHub Actions 設定の監査と CI ガバナンスの前提整理（branch protection は 403 で確認不能、self-hosted runner 未登録）。 | `PYTHONPATH=. pytest -q` / `PYTHONPATH=. python tests/run_smoke_suite.py` を再実行し、MSA パスは mlocarna 失敗で skip。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。

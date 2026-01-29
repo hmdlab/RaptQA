@@ -18,6 +18,12 @@
 ## フェーズF: 進行中タスク
 - [ ] RAPT3 RBM の長期ラン（dot/MSA 両構成で本番エポック設定）を実行し、成果物・ログ・比較指標を `artifacts/` に集約する。
 - [ ] Fixstars Amplify SQBM+ / Fujitsu DA4 ハードウェアサンプリングを再実行し、`artifacts/struct_feature_experiments/rapt3_full/annealer_{mode}/` を更新する（現在は DNS 障害のため保留）。
+
+## 補助タスク: CI ガバナンス (2026-01-29 追加)
+- [ ] Branch protection の Required Checks を整備し、`ci` / `nightly-cpu` / `eval-smoke` / `singlebeta-smoke` / `gpu-smoke` を登録する。
+- [x] Actions allowlist / SHA pinning 強制のリポジトリ設定を確認・必要なら変更する。
+- [x] self-hosted GPU runner のラベル (`self-hosted`, `gpu`) と稼働状態を確認する。
+- [ ] 新規 `ci.yml` と更新済み workflow を手動実行し、green を確認して記録する。
 ## フェーズG: クラスタリング/構造 MSA ツール統合
 ### ステップ (1) 配列類似度ベース事前クラスタリング
 - [x] 共通インターフェースを設計し、CLI/設定からツール選択できるようにする。
@@ -161,3 +167,7 @@ AptamerRunner + Louvain によるクラスタリングを標準フローとし�
     • `tmp/struct_long/rapt3_struct_long_dot_gpu.toml` (baseline + GPU sampling) → `artifacts/.../runs_dot_gpu/`。  
     • `tmp/struct_long/rapt3_struct_long_msa_cpu.toml` (sequence+MSA, CPU sampling) → `artifacts/.../runs_msa_cpu/`。  
   GPU1 では既存の lr/batch/cd1 変種 3 本を継続稼働中。
+
+### 進捗ログ（CI ガバナンス）
+- 2026-01-29: PR/push CI の手動実行に備えて `ci.yml` へ `workflow_dispatch` を追加する作業を開始。手順: テスト再実行 → コミット → CI 再実行 → Required Checks 登録。GPU runner/branch protection は手動確認待ち。
+- 2026-01-29T03:20:04Z: GitHub Actions 設定を監査 (allowed_actions=all / sha_pinning_required=false / default_workflow_permissions=write)。self-hosted runner は未登録 (total_count=0)、branch protection API は 403 で確認不能。ローカル検証: `PYTHONPATH=. pytest -q` と `PYTHONPATH=. python tests/run_smoke_suite.py` を実施し、MSA パスは mlocarna 失敗で skip。`artifacts/struct_cache` は Git 管理対象のため smoke 後に復元済み。次は workflow 手動実行と run_id 記録。
