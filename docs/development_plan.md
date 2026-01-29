@@ -128,6 +128,7 @@
 | 2026-01-29 | ローカル検証を再実行し、MSA パスは mlocarna 失敗で skip になることを確認。 | `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | 直近 CI 追跡の計画項目を汎化し、run_id の頻繁な更新を避ける方針に変更。 | 次回 CI 完了時に run_id/結果を追記する。 |
 | 2026-01-29 | push 起因 CI の完了を確認し、run_id と結果を記録。ローカル検証を再実行。 | run_id: ci=21465840094(success, push) / gpu-smoke=21465016277(queued) / `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | push 起因 CI の完了を確認し、run_id と結果を記録。ローカル検証を再実行。 | run_id: ci=21465971709(success, push) / gpu-smoke=21465016277(queued) / `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
