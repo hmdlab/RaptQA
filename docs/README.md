@@ -93,6 +93,7 @@ python -m selex_rbm.cli.qubo --config config/reference/qubo_rapt3.toml
 ### 2.6 品質管理と GPU スモーク
 - 開発者向けチェックリスト: `ruff check .` → `python -m black --check --fast .` → `mypy` → `PYTHONPATH=. pytest -q` → `PYTHONPATH=. python tests/run_smoke_suite.py`。
 - GPU メモリ回帰チェック: `python -m scripts.ci.run_gpu_smoke` を実行するか、`.github/workflows/gpu-smoke.yml` の定期実行結果を確認します (閾値: reserved ≤2 GiB, wall ≤300 s)。
+- **gpu-smoke の queue 停滞時**: GitHub Actions で `gpu-smoke` が 60 分以上 `queued` のまま進まない場合、self-hosted GPU runner の稼働状態とラベルを確認し、必要なら再起動/ラベル修正を実施します。復旧に時間がかかる場合は `docs/developer_guide.md` §3.1 の手動 smoke 手順で代替検証し、状況と対応を `docs/development_plan.md` の Progress Log に記録してください。
 - パッケージング検証 (`docs/release_tagging.md`) ではクリーン仮想環境で wheel を再インストールし、同じテストスイートを走らせます。
 
 ## 3. データ / アーティファクト構造

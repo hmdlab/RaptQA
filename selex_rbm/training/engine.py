@@ -176,6 +176,8 @@ class Trainer:
         runtime_cfg.device = device_str
         device = torch.device(device_str)
         print(f"[INFO] device={device}")
+        # Ensure gradients are enabled even if a prior eval run disabled them.
+        torch.set_grad_enabled(True)
 
         epochs_pre_E = pre_cfg.epochs_E
         epochs_pre_G = pre_cfg.epochs_G

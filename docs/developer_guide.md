@@ -80,6 +80,11 @@ SingleBeta パイプラインは単一ラウンドの SELEX データを対象�
 
 > **CI helper** — ホスト型 GPU CI では `python -m scripts.ci.run_gpu_smoke` を呼び出すと、環境変数 (`GPU_SMOKE_ARTIFACT_ROOT`, `GPU_SMOKE_DEVICE`, `GPU_SMOKE_ALLOW_NO_GPU`, `GPU_SMOKE_EXTRA_ARGS`) から引数を組み立て、`selex-rbm-gpu-smoke` に委譲します。CI ランナーで artefact ルートを書き換える場合は `GPU_SMOKE_ARTIFACT_ROOT=$CI_ARTIFACT_DIR/gpu_smoke` と設定してください。
 
+**gpu-smoke queue 停滞時の対応 (運用メモ)**
+1. GitHub Actions の `gpu-smoke` が 60 分以上 `queued` のままなら、Runner 設定画面で self-hosted GPU ランナーのオンライン状態とラベル (例: `self-hosted`, `gpu`) を確認する。
+2. ランナーが offline / busy の場合は再起動または該当ラベルの付け直しを実施し、必要なら該当ジョブをキャンセルして `workflow_dispatch` で再実行する。
+3. 復旧に時間がかかる場合は、上記の手動 smoke コマンドで代替検証し、実行コマンド・artefact パス・対応内容を `docs/development_plan.md` の Progress Log に記録する。
+
 ### 3.2 Legacy → Modular 移行チェックリスト
 
 1. **設定ファイルを整理する** — legacy `config/*.toml` から移行する場合は `config/reference/` のテンプレートをコピーし、コメントに従って値を移植します。全パラメータのデフォルトは `config/templates/default_config.toml` で確認できます。テスト専用の最小構成は `config/tests/` に集約されているため、本番設定と混在しません。
