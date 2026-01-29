@@ -4,16 +4,16 @@
 更新日: 2026-01-29
 担当:
 対象タグ/リリース:
-対象コミット: ec8685b
+対象コミット: 33d6fae
 
 ## CI Summary
 | Workflow | run_id | status | trigger | notes |
 | --- | --- | --- | --- | --- |
-| ci | 21473670358 | success | workflow_dispatch | 手動実行（runner 登録後の健全性確認） |
+| ci | 21475968138 | success | push | ci-fix 統合後の push 起因 |
 | eval-smoke | 21473671265 | success | workflow_dispatch | 手動実行 |
 | singlebeta-smoke | 21473672271 | success | workflow_dispatch | 手動実行 |
 | nightly-cpu | 21473673144 | success | workflow_dispatch | 手動実行 |
-| gpu-smoke | 21474114769 | failure | workflow_dispatch | reserved=2130.0 MiB が旧閾値 2048 MiB を超過 |
+| gpu-smoke | 21476158077 | success | workflow_dispatch | 2 連続 green（21475975749/21476158077） |
 
 ## Smoke Suite Summary
 - baseline: success
@@ -21,23 +21,19 @@
 - msa: skip (mlocarna failed)
 
 ## GPU Smoke Drift Check
-- baseline artifact timestamp: 20260129T103855Z (更新予定/ci-fix)
-- target artifact timestamp: N/A (baseline 更新後の再実行待ち)
+- baseline artifact timestamp: 20260129T103855Z
+- target artifact timestamp: 20260129T111616Z / 20260129T112555Z
 - check command: scripts/performance/check_gpu_smoke_drift.py
-- result: N/A (baseline 更新後に再評価)
+- result: OK（2 連続 green）
 - thresholds: reserved <= 2304 MiB (旧 2048 MiB), wall <= 300s
 
 ## Artifacts
-- artifacts/gpu_smoke/20260129T103855Z/ (baseline 候補)
+- artifacts/gpu_smoke/20260129T103855Z/ (baseline)
 - artifacts/struct_cache/ (作業後は clean 済み)
 
 ## Exceptions / Notes
-- gpu-smoke が fail（reserved=2130.0 MiB が旧閾値 2048 MiB を超過）
-- reserved は 20260129T095203Z / 20260129T101718Z / 20260129T103855Z の 3 run で 2130.0 MiB に収束
-- wall は 185.69s〜208.41s で変動するため、baseline を 20260129T103855Z (198.53s) に更新
-- ci-fix では run_id=21474933186 / 21475281697 の 2 連続 green を確認（main 反映後に再実行予定）
-- 閾値は 2304 MiB に更新（ci-fix で再実行予定）
-- drift baseline を 20260129T101718Z に更新し、ci-fix で再実行予定
+- gpu-smoke は main で 2 連続 green（run_id=21475975749: reserved=2130.0 MiB / wall=193.39s、run_id=21476158077: reserved=2130.0 MiB / wall=198.68s）
+- baseline は 20260129T103855Z に固定済み
 - mlocarna 不在により MSA パスが skip
 
 ## Approvals
