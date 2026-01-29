@@ -9,7 +9,7 @@
 ## CI Summary
 | Workflow | run_id | status | trigger | notes |
 | --- | --- | --- | --- | --- |
-| ci | 21477346879 | success | push | gpu-smoke baseline 記録の push 起因 |
+| ci | 21477521715 | success | push | CI Summary 更新の push 起因 |
 | eval-smoke | 21473671265 | success | workflow_dispatch | 手動実行 |
 | singlebeta-smoke | 21473672271 | success | workflow_dispatch | 手動実行 |
 | nightly-cpu | 21473673144 | success | workflow_dispatch | 手動実行 |
