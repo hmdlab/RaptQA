@@ -34,8 +34,11 @@ classifiers = [
 
 [project.optional-dependencies]
 ci = [
+  "black>=24.0",
+  "mypy>=1.10",
   "pytest>=8.3",
   "python-louvain>=0.16",
+  "ruff>=0.6",
 ]
 
 [project.scripts]
