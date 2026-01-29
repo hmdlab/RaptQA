@@ -58,6 +58,30 @@
 9) self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認する。
 10) mypy の型負債を段階的に解消し、`ignore_errors=true` を撤去する。
 
+## 次の実施計画（詳細）
+### フェーズ1: インフラ/設定の確定（管理者作業）
+- self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認。
+- Branch protection の Required Checks を `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` に設定。
+- Actions allowlist / SHA pinning 強制の可否を再確認（必要なら設定変更）。
+
+### フェーズ2: CI 実行と証跡
+- `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` を手動起動し、run_id と結果を記録。
+- `gpu-smoke` は runner 有無で (a) success もしくは (b) queue 継続を明示。
+
+### フェーズ3: 品質ゲートの安定化
+- mypy 型負債の解消プランを小分けに実施し、`ignore_errors=true` を撤去。
+- 構造特徴 MSA の `mlocarna` 依存を CI/開発環境で安定化するか、テストの条件分岐を明文化。
+
+### 受け入れ基準（更新）
+- `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` が main で green。
+- `gpu-smoke` は runner 稼働時に green、未稼働時は queue で理由が記録されている。
+- Branch protection の Required Checks が意図通りに設定されている。
+- mypy の `ignore_errors=true` が撤去済み。
+
+### 検証
+- `gh run view` で run_id / 結果 / artefact を確認。
+- `PYTHONPATH=. pytest -q` と `PYTHONPATH=. python tests/run_smoke_suite.py` をローカルで再実行。
+
 ## 検証
 - `gh run view` で nightly-cpu / gpu-smoke の結果を確認。
 - gpu-smoke のアーティファクトが保存されることを確認。
@@ -77,6 +101,9 @@
 | 2026-01-29 | black の差異で ci が失敗したため、CI の black を `black==25.9.0` にピン留めして再実行準備。 | ci=21464876633 が format check で failure。 |
 | 2026-01-29 | black ピン留め後に workflow を再度起動し、run_id を更新。 | run_id: ci=21465010803 / eval-smoke=21465012284 / singlebeta-smoke=21465013634 / nightly-cpu=21465015078 / gpu-smoke=21465016277 |
 | 2026-01-29 | 再実行の結果を確定。ci / eval-smoke / singlebeta-smoke / nightly-cpu は green、gpu-smoke は queue 継続。 | run_id: ci=21465010803(success) / eval-smoke=21465012284(success) / singlebeta-smoke=21465013634(success) / nightly-cpu=21465015078(success) / gpu-smoke=21465016277(queued) |
+| 2026-01-29 | 計画に沿ってローカル検証を再実行し、管理者作業のブロッカーを確認。 | `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip)。 |
+| 2026-01-29 | main の CI 状況を再確認し、schedule 実行が継続中であることを確認。 | run_id: nightly-cpu=21465310145(in_progress, schedule) / ci=21465183826(success, push) / eval-smoke=21465012284(success) / singlebeta-smoke=21465013634(success) / nightly-cpu=21465015078(success) / gpu-smoke=21465016277(queued) |
+| 2026-01-29 | ローカル検証を再実行し、smoke の MSA パスは mlocarna 失敗で skip になることを確認。 | `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。

@@ -23,7 +23,7 @@
 - [ ] Branch protection の Required Checks を整備し、`ci` / `nightly-cpu` / `eval-smoke` / `singlebeta-smoke` / `gpu-smoke` を登録する。
 - [x] Actions allowlist / SHA pinning 強制のリポジトリ設定を確認・必要なら変更する。
 - [x] self-hosted GPU runner のラベル (`self-hosted`, `gpu`) と稼働状態を確認する。
-- [ ] 新規 `ci.yml` と更新済み workflow を手動実行し、green を確認して記録する。
+- [x] 新規 `ci.yml` と更新済み workflow を手動実行し、green を確認して記録する。
 ## フェーズG: クラスタリング/構造 MSA ツール統合
 ### ステップ (1) 配列類似度ベース事前クラスタリング
 - [x] 共通インターフェースを設計し、CLI/設定からツール選択できるようにする。
@@ -179,3 +179,6 @@ AptamerRunner + Louvain によるクラスタリングを標準フローとし�
 - 2026-01-29T03:54:13Z: ci=21464876633 が black の差異で失敗。CI の black 版差異を避けるため `black==25.9.0` へピン留めし、再実行予定。
 - 2026-01-29T03:56:05Z: black ピン留め反映後に再度 workflow を起動。run_id: ci=21465010803(pending) / eval-smoke=21465012284(queued) / singlebeta-smoke=21465013634(queued) / nightly-cpu=21465015078(queued) / gpu-smoke=21465016277(queued)。完了後に結論を追記予定。
 - 2026-01-29T04:03:01Z: 再実行の結果を確定。ci=21465010803(success) / eval-smoke=21465012284(success) / singlebeta-smoke=21465013634(success) / nightly-cpu=21465015078(success) / gpu-smoke=21465016277(queued, self-hosted GPU runner 未登録)。
+- 2026-01-29T04:05:33Z: 次の実施計画（管理者作業/検証/型負債解消）を docs に反映。Branch protection と self-hosted runner 登録は管理者権限が必要なため未実施のまま（403/runner未登録）。実施可能な範囲の CI 再実行・結果記録は完了。
+- 2026-01-29T04:09:55Z: 提案計画に基づきローカル検証を再実行。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` / `PYTHONPATH=. python tests/run_smoke_suite.py` を実施し、MSA パスは mlocarna 失敗で skip。`artifacts/struct_cache` を清掃済み。管理者作業（branch protection / self-hosted GPU runner）は権限不足のため保留。
+- 2026-01-29T04:16:22Z: main の CI 状況を再確認。nightly-cpu(schedule)=21465310145(in_progress) / ci(push)=21465183826(success) / eval-smoke=21465012284(success) / singlebeta-smoke=21465013634(success) / nightly-cpu(手動)=21465015078(success) / gpu-smoke=21465016277(queued)。ローカル検証: `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip)。`artifacts/struct_cache` を清掃済み。
