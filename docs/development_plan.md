@@ -157,6 +157,7 @@
 | 2026-01-29 | main の push 起因 `ci` を確定し、`docs/release_report.md` の CI Summary を更新。 | run_id: ci=21467174717(success, push)。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | main の push 起因 `ci` を確定し、`docs/release_report.md` の CI Summary を更新。 | run_id: ci=21467366039(success, push)。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | main の push 起因 `ci` を確定し、`docs/release_report.md` の CI Summary を更新。 | run_id: ci=21467564651(success, push)。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | main の push 起因 `ci` を確定し、`docs/release_report.md` の CI Summary を更新。 | run_id: ci=21467776416(success, push)。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
