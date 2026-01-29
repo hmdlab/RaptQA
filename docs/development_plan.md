@@ -74,7 +74,7 @@
 1) **CI ガバナンスの確定（管理者作業）**:
    - Branch protection で Required Checks（`ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke`）を必須化。
    - Actions allowlist を **GitHub Actions のみに制限**（現行 workflow は SHA pin 済みのため影響なし）。
-   - 設定内容・実施日を `docs/ci_admin_checklist.md` に記録。
+   - 設定内容・実施日を `docs/ci_admin_checklist.md` に記録（完了後に追記）。
 2) **MSA（mlocarna）方針の確定**:
    - A: CI に mlocarna を導入 → 依存導入手順と再現テストを整備。
    - B: skip を正式仕様化 → skip 条件と期待値をドキュメントに明記。
@@ -204,6 +204,7 @@
 | 2026-01-29 | push 起因の ci を確認し、最新 run を成功として記録。 | run_id: ci=21477346879(success, push)。 |
 | 2026-01-29 | push 起因の ci を更新し、最新 run を成功として記録。 | run_id: ci=21477521715(success, push)。 |
 | 2026-01-29 | 次の実施計画を再推敲し、ガバナンス/allowlist/MLocarna 方針を明確化。 | 計画の優先順位と受け入れ基準を更新（ドキュメント変更のみのためテストは未実施）。 |
+| 2026-01-29 | 管理者向けチェックリストを最新化（allowlist 手順/runner 状態の反映）。 | `docs/ci_admin_checklist.md` を更新（ドキュメント変更のみのためテストは未実施）。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
