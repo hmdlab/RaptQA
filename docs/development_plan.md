@@ -47,18 +47,24 @@
 - mypy は既存の型負債が多いため、当面 `ignore_errors=true` で CI を通し、型修正は別タスクとして段階的に実施する。
 
 ## 今後の予定（優先順）
-1) [x] gpu-smoke が queue で長時間停滞する場合の対処手順を README/運用メモに追記（2026-01-29）。
-2) GPU あり/なしの両方で成功する smoke-test の基準を明文化。
-3) GPU ランナー復帰後は `GPU_SMOKE_ALLOW_NO_GPU=false` への段階的な戻しを検討。
-4) drift チェック用の baseline アーティファクトを固定化（必要なら初回だけ保存）。
-5) smoke-test 結果を `release_report.md` に記録。
-6) `ci.yml` を `workflow_dispatch` で実行し、run_id と結果を記録。
-7) `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` を手動実行し、run_id と結果を記録。
-8) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。
-9) self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認する。
-10) mypy の型負債を段階的に解消し、`ignore_errors=true` を撤去する。
+1) [x] 最新の push 起因 `ci` の完了結果を確定し、run_id/結果を記録する。
+2) [x] gpu-smoke が queue で長時間停滞する場合の対処手順を README/運用メモに追記（2026-01-29）。
+3) GPU あり/なしの両方で成功する smoke-test の基準を明文化。
+4) GPU ランナー復帰後は `GPU_SMOKE_ALLOW_NO_GPU=false` への段階的な戻しを検討。
+5) drift チェック用の baseline アーティファクトを固定化（必要なら初回だけ保存）。
+6) smoke-test 結果を `release_report.md` に記録。
+7) `ci.yml` を `workflow_dispatch` で実行し、run_id と結果を記録。
+8) `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` を手動実行し、run_id と結果を記録。
+9) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。
+10) self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認する。
+11) mypy の型負債を段階的に解消し、`ignore_errors=true` を撤去する。
 
 ## 次の実施計画（詳細）
+### フェーズ0: 直近CIの確定（即時）
+- push 起因の最新 `ci` を完了まで追跡し、run_id/結果を進捗履歴へ記録。
+- `gpu-smoke` の queued 事実を再確認し、自己ホスト GPU 登録がブロッカーであることを明記。
+- `release_report.md` への記録対象（ci/smoke/nightly）のテンプレ項目を整理。
+
 ### フェーズ1: インフラ/設定の確定（管理者作業）
 - self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認。
 - Branch protection の Required Checks を `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` に設定。
@@ -71,12 +77,23 @@
 ### フェーズ3: 品質ゲートの安定化
 - mypy 型負債の解消プランを小分けに実施し、`ignore_errors=true` を撤去。
 - 構造特徴 MSA の `mlocarna` 依存を CI/開発環境で安定化するか、テストの条件分岐を明文化。
+- `mlocarna` を使うテストは (a) 依存導入を標準化するか、(b) skip 条件と理由を明文化して CI での期待値を固定する。
+
+### フェーズ4: 運用/ドキュメントの固定
+- smoke-test の「GPU あり/なし両対応」基準を明文化し、`release_report.md` へ定型記録を追加。
+- drift チェックの baseline アーティファクトを固定化し、更新手順（初回のみ保存・再生成条件）を明確化。
 
 ### 受け入れ基準（更新）
 - `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` が main で green。
+- 最新 push 起因 `ci` の run_id と結果が記録されている。
 - `gpu-smoke` は runner 稼働時に green、未稼働時は queue で理由が記録されている。
 - Branch protection の Required Checks が意図通りに設定されている。
 - mypy の `ignore_errors=true` が撤去済み。
+
+### 品質/性能ガードレール
+- 変更は必ずテストで挙動を固定し、CI とローカル smoke の両方で回帰を検知する。
+- perf 影響のある変更は `pytest -q` と smoke の実行時間差を記録し、悪化時は原因を切り分ける。
+- インフラ/CI の変更は run_id と実行ログを記録し、再現性を担保する。
 
 ### 検証
 - `gh run view` で run_id / 結果 / artefact を確認。
@@ -105,6 +122,7 @@
 | 2026-01-29 | main の CI 状況を再確認し、schedule 実行が継続中であることを確認。 | run_id: nightly-cpu=21465310145(in_progress, schedule) / ci=21465183826(success, push) / eval-smoke=21465012284(success) / singlebeta-smoke=21465013634(success) / nightly-cpu=21465015078(success) / gpu-smoke=21465016277(queued) |
 | 2026-01-29 | ローカル検証を再実行し、smoke の MSA パスは mlocarna 失敗で skip になることを確認。 | `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip)。 |
 | 2026-01-29 | docs 更新を main へ反映し、push 起因の CI が起動したことを確認。nightly-cpu schedule は success に到達。 | run_id: ci=21465462091(in_progress, push) / nightly-cpu=21465310145(success, schedule) / gpu-smoke=21465016277(queued) |
+| 2026-01-29 | push 起因の CI を再確認し、最新 run が success で完了したことを記録。gpu-smoke は queue 継続。 | run_id: ci=21465488628(success, push) / ci=21465462091(cancelled) / nightly-cpu=21465310145(success, schedule) / gpu-smoke=21465016277(queued) / `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
