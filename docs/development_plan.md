@@ -48,7 +48,8 @@
 
 ### ブロッカー/前提
 - Branch protection API は private repo かつ権限不足のため 403。管理者権限/プランでの確認が必要。
-- gpu-smoke の reserved は 2130.0 MiB に収束。閾値 2304 MiB・baseline 20260129T103855Z で ci-fix の 2 連続 green を確認済みのため、main 反映後の再実行で最終確認が必要。
+- gpu-smoke の reserved は 2130.0 MiB に収束。閾値 2300 MiB・baseline 20260129T114920Z で **main 2 連続 green を確認済み**（run_id=21476970781/21477115799）。
+- Actions は `actions/checkout` / `setup-python` / `upload-artifact` の **SHA pinning 済み**。allowlist は GitHub Actions のみに制限すれば現行 workflow はそのまま通る。
 - mypy は既存の型負債が多いため、当面 `ignore_errors=true` で CI を通し、型修正は別タスクとして段階的に実施する。
 
 ## 今後の予定（優先順）
@@ -60,8 +61,8 @@
 6) [x] smoke-test 結果を `release_report.md` に記録するテンプレを用意（2026-01-29）。
 7) [x] main の最新 push 起因 `ci` を確定し、`docs/release_report.md` の CI Summary に run_id/結果を記録（2026-01-29）。
 8) [x] self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認する。
-9) `gpu-smoke` を main で手動実行し、run_id / 実行時間 / VRAM を記録する（2026-01-29 実行: run_id=21473478647, failure: reserved 2130.0 MiB > 旧閾値 2048 MiB）。
-10) drift baseline を初回固定し、`docs/release_report.md` に理由と timestamp を記録する（gpu-smoke green 後に実施）。
+9) [x] `gpu-smoke` を main で手動実行し、run_id / 実行時間 / VRAM を記録する（21476970781/21477115799）。
+10) [x] drift baseline を初回固定し、`docs/release_report.md` に理由と timestamp を記録する（baseline=20260129T114920Z）。
 11) [x] `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` を手動実行し、run_id と結果を 1 回だけ記録する（ci=21473670358 / eval=21473671265 / singlebeta=21473672271 / nightly=21473673144）。
 12) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。
 13) mlocarna 依存（MSA パス）を CI/開発環境で安定化するか、skip 条件を明文化して期待値を固定。
@@ -70,23 +71,30 @@
 16) [x] 管理者依頼テンプレートをチェックリストに追加。
 
 ## 次に実施すべき作業（提案）
-1) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
-2) **MSA（mlocarna）方針の確定**: CI へ導入するか、skip を正式仕様として明文化するかを決め、テストの期待値と運用ドキュメントを一致させる。
-3) **性能・安定性の監視継続**: smoke の wall time / VRAM の推移を release report に集約し、悪化時は原因を切り分ける。
+1) **CI ガバナンスの確定（管理者作業）**:
+   - Branch protection で Required Checks（`ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke`）を必須化。
+   - Actions allowlist を **GitHub Actions のみに制限**（現行 workflow は SHA pin 済みのため影響なし）。
+   - 設定内容・実施日を `docs/ci_admin_checklist.md` に記録。
+2) **MSA（mlocarna）方針の確定**:
+   - A: CI に mlocarna を導入 → 依存導入手順と再現テストを整備。
+   - B: skip を正式仕様化 → skip 条件と期待値をドキュメントに明記。
+3) **性能・安定性の監視継続**:
+   - GPU smoke の wall / reserved を `docs/release_report.md` に定期記録。
+   - drift 逸脱時は原因切り分け（入力/依存/ドライバ/負荷）。
 
 ## 次の実施計画（詳細）
-### フェーズ0: main 反映（ローカル完了・push待ち）
+### フェーズ0: main 反映（完了）
 - ci-fix を main に fast-forward で統合済み。ベースライン artifact と閾値更新が含まれていることを確認。
-- push 後に main 起因 CI が起動することを確認する。
+- main 起因 CI が green であることを確認済み。
 
 ### フェーズ1: main gpu-smoke 2 連続実行（完了）
-- run_id=21475975749（reserved=2130.0 MiB / wall=193.39s / timestamp=20260129T111616Z）
-- run_id=21476158077（reserved=2130.0 MiB / wall=198.68s / timestamp=20260129T112555Z）
-- drift 判定は OK（baseline=20260129T103855Z を維持）。
+- run_id=21476970781（reserved=2130.0 MiB / wall=219.81s / timestamp=20260129T114920Z）
+- run_id=21477115799（reserved=2130.0 MiB / wall=188.74s / timestamp=20260129T115414Z）
+- drift 判定は OK（baseline=20260129T114920Z を維持）。
 
 ### フェーズ2: release report 更新（完了）
 - main の 2 連続 green の run_id と metrics を `docs/release_report.md` に反映済み。
-- push 起因 CI（run_id=21476485591）が success を確認。
+- push 起因 CI が success を確認（`docs/release_report.md` に記録済み）。
 
 ### フェーズ3: ガバナンス確認（管理者作業）
 - Branch protection の Required Checks を `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` に設定。
@@ -102,14 +110,16 @@
 ### 受け入れ基準（更新）
 - `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` が main で green。
 - `gpu-smoke` は self-hosted GPU で **連続 2 回** green（run_id/VRAM/時間が記録されている）。
-- 最新 push 起因 `ci` の run_id と結果が **1 回だけ** 記録されている（変更がない限り更新しない）。
 - Branch protection の Required Checks が意図通りに設定されている。
+- Actions allowlist が GitHub Actions に制限され、SHA pinning された workflow のみ実行される。
+- 最新 push 起因 `ci` の run_id と結果が **実質的な変更時のみ** 記録されている（ドキュメント更新のみでは更新しない）。
 - mypy の `ignore_errors=true` が撤去済み。
 
 ### 品質/性能ガードレール
 - 変更は必ずテストで挙動を固定し、CI とローカル smoke の両方で回帰を検知する。
 - perf 影響のある変更は `pytest -q` と smoke の実行時間差を記録し、悪化時は原因を切り分ける。
 - インフラ/CI の変更は run_id と実行ログを記録し、再現性を担保する。
+- **ドキュメントのみの変更では run_id 更新を行わない**（履歴のノイズを抑制し、実質的な変更の証跡に集中する）。
 
 ### 検証
 - `gh api /repos/hmdlab/RaptQA/actions/runners` で runner の online/labels を確認。
@@ -171,7 +181,6 @@
 | 2026-01-29 | GPU smoke 復帰の前提を再確認し、ブロッカー継続を記録。 | self-hosted runner: total_count=0。branch protection API は 403（要 GitHub Pro もしくは public）。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | 管理者向けチェックリストを整備し、運用タスクの依頼手順を明文化。 | `docs/ci_admin_checklist.md` を追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | 管理者依頼テンプレートを整備し、依頼内容の標準化を完了。 | `docs/ci_admin_checklist.md` にテンプレートを追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
-<<<<<<< HEAD
 | 2026-01-29 | self-hosted GPU runner を登録し、`gpu-smoke` 実行の前提を整備。 | runner 名: `raptqa-gpu-gpu03`。`self-hosted,gpu` ラベルで登録し、`tmux` セッション `gh-runner` で `run.sh` を常駐起動。 |
 | 2026-01-29 | 次に実施すべき作業の提案を更新し、GPU runner 稼働後の優先順位を再定義。 | gpu-smoke の実行・baseline 固定・他 workflow の健全性確認を最優先に設定。`PYTHONPATH=. python tests/run_smoke_suite.py` を実行し、`artifacts/struct_cache/toy_smoke` を清掃。 |
 | 2026-01-29 | gpu-smoke を main で手動実行し、失敗要因を記録。 | run_id=21473478647。reserved=2130.0 MiB が旧閾値 2048 MiB を超過して failure。artifact timestamp=20260129T095203Z。baseline 固定は未実施。 |
@@ -190,12 +199,11 @@
 | 2026-01-29 | main の gpu-smoke を 2 連続で green 確認。 | run_id=21475975749（reserved=2130.0 MiB / wall=193.39s / timestamp=20260129T111616Z）、run_id=21476158077（reserved=2130.0 MiB / wall=198.68s / timestamp=20260129T112555Z）。 |
 | 2026-01-29 | release report に main の gpu-smoke 実行結果を反映。 | `docs/release_report.md` を更新（2 連続 green・baseline=20260129T103855Z）。 |
 | 2026-01-29 | doc 更新を push し、push 起因 CI を確認。 | run_id=21476485591（ci success, push）。 |
-=======
 | 2026-01-29 | gpu-smoke しきい値を 2300 MiB に引き上げ、drift 比較は同一しきい値/同一 config の baseline を優先するよう更新。 | `PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py tests/test_gpu_ci_smoke_script.py tests/test_ci_gpu_smoke_runner.py -q` |
 | 2026-01-29 | main の gpu-smoke を2回実行し、baseline/target を更新（21476970781/21477115799）。 | `PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py tests/test_gpu_ci_smoke_script.py tests/test_ci_gpu_smoke_runner.py -q` |
 | 2026-01-29 | push 起因の ci を確認し、最新 run を成功として記録。 | run_id: ci=21477346879(success, push)。 |
 | 2026-01-29 | push 起因の ci を更新し、最新 run を成功として記録。 | run_id: ci=21477521715(success, push)。 |
->>>>>>> 1117ccc (fix(ci): align gpu-smoke thresholds)
+| 2026-01-29 | 次の実施計画を再推敲し、ガバナンス/allowlist/MLocarna 方針を明確化。 | 計画の優先順位と受け入れ基準を更新（ドキュメント変更のみのためテストは未実施）。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
