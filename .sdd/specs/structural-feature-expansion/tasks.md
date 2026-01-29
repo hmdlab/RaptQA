@@ -175,3 +175,5 @@ AptamerRunner + Louvain によるクラスタリングを標準フローとし�
 - 2026-01-29T03:25:03Z: 上記 run を再確認。ci/eval-smoke/singlebeta-smoke/nightly-cpu は in_progress のまま、gpu-smoke は queued のまま。完了後に結論を更新する。
 - 2026-01-29T03:45:42Z: ci workflow が ruff 失敗で red (run_id=21464362180) のため、lint/format を整備。ruff の未使用 import 等を修正し、black を全体適用してフォーマットを整合。mypy は既存の型エラーが大量にあるため当面 `ignore_errors=true` で CI を通す方針に変更（型負債解消は別タスク化）。検証: `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` / `PYTHONPATH=. python tests/run_smoke_suite.py`（MSA は mlocarna 失敗で skip）。次は再度 workflow 実行と結果記録。
 - 2026-01-29T03:46:40Z: 先行 run の結果を確定。eval-smoke=21464363682(success) / singlebeta-smoke=21464365448(success) / nightly-cpu=21464367049(success) / gpu-smoke=21464368663(queued)。ci=21464362180 は ruff 失敗で failure、修正済みのため再実行予定。
+- 2026-01-29T03:49:11Z: 修正反映後に workflow を再起動。run_id: ci=21464876633(queued) / eval-smoke=21464877928(queued) / singlebeta-smoke=21464879979(queued) / nightly-cpu=21464881449(queued) / gpu-smoke=21464883086(queued)。完了後に結論を追記予定。
+- 2026-01-29T03:54:13Z: ci=21464876633 が black の差異で失敗。CI の black 版差異を避けるため `black==25.9.0` へピン留めし、再実行予定。

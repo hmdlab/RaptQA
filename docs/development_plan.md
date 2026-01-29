@@ -73,6 +73,8 @@
 | 2026-01-29 | main 向け workflow (`ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke`) を手動起動。 | run_id: ci=21464362180 / eval-smoke=21464363682 / singlebeta-smoke=21464365448 / nightly-cpu=21464367049 / gpu-smoke=21464368663 (queued) |
 | 2026-01-29 | ci の ruff 失敗を受けて lint/format を調整し、black を全体適用。mypy は legacy 型負債のため `ignore_errors=true` で暫定通過。 | `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip)。 |
 | 2026-01-29 | 手動実行の結果を確定。eval-smoke / singlebeta-smoke / nightly-cpu は green、gpu-smoke は queue 継続、ci は ruff 失敗で red。 | run_id: eval-smoke=21464363682(success) / singlebeta-smoke=21464365448(success) / nightly-cpu=21464367049(success) / gpu-smoke=21464368663(queued) / ci=21464362180(failure) |
+| 2026-01-29 | 修正反映後に workflow を再起動し、再度 run_id を記録。 | run_id: ci=21464876633 / eval-smoke=21464877928 / singlebeta-smoke=21464879979 / nightly-cpu=21464881449 / gpu-smoke=21464883086 (queued) |
+| 2026-01-29 | black の差異で ci が失敗したため、CI の black を `black==25.9.0` にピン留めして再実行準備。 | ci=21464876633 が format check で failure。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
