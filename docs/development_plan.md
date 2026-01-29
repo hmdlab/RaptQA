@@ -47,7 +47,7 @@
 - mypy は既存の型負債が多いため、当面 `ignore_errors=true` で CI を通し、型修正は別タスクとして段階的に実施する。
 
 ## 今後の予定（優先順）
-1) [ ] 最新の push 起因 `ci` (run_id: 21465671621) の完了結果を確定し、run_id/結果を記録する。
+1) [ ] 最新の push 起因 `ci` の完了結果を確定し、run_id/結果を記録する。
 2) [x] gpu-smoke が queue で長時間停滞する場合の対処手順を README/運用メモに追記（2026-01-29）。
 3) GPU あり/なしの両方で成功する smoke-test の基準を明文化。
 4) GPU ランナー復帰後は `GPU_SMOKE_ALLOW_NO_GPU=false` への段階的な戻しを検討。
@@ -61,7 +61,7 @@
 
 ## 次の実施計画（詳細）
 ### フェーズ0: 直近CIの確定（即時）
-- push 起因の最新 `ci` (run_id: 21465671621) を完了まで追跡し、run_id/結果を進捗履歴へ記録。
+- push 起因の最新 `ci` を完了まで追跡し、run_id/結果を進捗履歴へ記録。
 - `gpu-smoke` の queued 事実を再確認し、自己ホスト GPU 登録がブロッカーであることを明記。
 - `release_report.md` への記録対象（ci/smoke/nightly）のテンプレ項目を整理。
 
@@ -126,6 +126,7 @@
 | 2026-01-29 | 計画更新と検証ログ追記をコミットし main へ push。新たな push 起因の CI が起動するため、次回 run_id を記録する。 | 変更: `docs/development_plan.md` 更新のみ。 |
 | 2026-01-29 | 計画を更新し、最新の push 起因 CI が in_progress であることを確認。 | run_id: ci=21465671621(in_progress, push) / gpu-smoke=21465016277(queued)。 |
 | 2026-01-29 | ローカル検証を再実行し、MSA パスは mlocarna 失敗で skip になることを確認。 | `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | 直近 CI 追跡の計画項目を汎化し、run_id の頻繁な更新を避ける方針に変更。 | 次回 CI 完了時に run_id/結果を追記する。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
