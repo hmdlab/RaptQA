@@ -4,12 +4,12 @@
 更新日: 2026-01-29
 担当:
 対象タグ/リリース:
-対象コミット: 77b4103
+対象コミット: c8575f8
 
 ## CI Summary
 | Workflow | run_id | status | trigger | notes |
 | --- | --- | --- | --- | --- |
-| ci | 21466773835 | success | push | docs(plan): add release report template |
+| ci | 21466972201 | success | push | docs(report): log latest main ci run |
 | eval-smoke |  |  | workflow_dispatch | 未実行 |
 | singlebeta-smoke |  |  | workflow_dispatch | 未実行 |
 | nightly-cpu |  |  | schedule/workflow_dispatch | 未実行 |

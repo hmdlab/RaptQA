@@ -153,6 +153,7 @@
 | 2026-01-29 | release report テンプレと GPU smoke/drift 運用ルールを確定し、ローカル検証を再実行した上でコミット/ push を実施。 | `docs/release_report.md` 追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | 次に実施すべき作業の提案を更新し、release report の実運用と main CI 記録を優先タスクとして明文化。 | 計画の優先順位と受け入れ基準を整理。 |
 | 2026-01-29 | main の push 起因 `ci` を確定し、`docs/release_report.md` に CI Summary と smoke 結果を記録。 | run_id: ci=21466773835(success, push)。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | main の push 起因 `ci` を確定し、`docs/release_report.md` の CI Summary を更新。 | run_id: ci=21466972201(success, push)。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
