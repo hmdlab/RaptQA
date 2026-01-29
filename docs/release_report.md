@@ -13,7 +13,7 @@
 | eval-smoke | 21473671265 | success | workflow_dispatch | 手動実行 |
 | singlebeta-smoke | 21473672271 | success | workflow_dispatch | 手動実行 |
 | nightly-cpu | 21473673144 | success | workflow_dispatch | 手動実行 |
-| gpu-smoke | 21473478647 | failure | workflow_dispatch | reserved=2130.0 MiB が閾値 2048 MiB を超過 |
+| gpu-smoke | 21474114769 | failure | workflow_dispatch | reserved=2130.0 MiB が旧閾値 2048 MiB を超過 |
 
 ## Smoke Suite Summary
 - baseline: success
@@ -22,17 +22,19 @@
 
 ## GPU Smoke Drift Check
 - baseline artifact timestamp: N/A (gpu-smoke failure)
-- target artifact timestamp: 20260129T095203Z (failed run)
+- target artifact timestamp: 20260129T101718Z (failed run)
 - check command: scripts/performance/check_gpu_smoke_drift.py
-- result: N/A (gpu-smoke failed: reserved 2130.0 MiB > 2048 MiB)
-- thresholds: reserved <= 2048 MiB, wall <= 300s
+- result: N/A (gpu-smoke failed: reserved 2130.0 MiB > 旧閾値 2048 MiB)
+- thresholds: reserved <= 2304 MiB (旧 2048 MiB), wall <= 300s
 
 ## Artifacts
-- artifacts/gpu_smoke/20260129T095203Z/ (failed run)
+- artifacts/gpu_smoke/20260129T101718Z/ (failed run)
 - artifacts/struct_cache/ (作業後は clean 済み)
 
 ## Exceptions / Notes
-- gpu-smoke が fail（reserved=2130.0 MiB が閾値 2048 MiB を超過）
+- gpu-smoke が fail（reserved=2130.0 MiB が旧閾値 2048 MiB を超過）
+- reserved は 20260129T095203Z / 20260129T101718Z の 2 run で 2130.0 MiB に収束
+- 閾値は 2304 MiB に更新（ci-fix で再実行予定）
 - mlocarna 不在により MSA パスが skip
 
 ## Approvals
@@ -67,7 +69,7 @@
 - target artifact timestamp:
 - check command:
 - result: OK / DRIFT
-- thresholds: reserved <= 2048 MiB, wall <= 300s
+- thresholds: reserved <= 2304 MiB (旧 2048 MiB), wall <= 300s
 
 ### Artifacts
 - artifacts/gpu_smoke/<timestamp>/

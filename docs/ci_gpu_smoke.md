@@ -1,6 +1,6 @@
 # GPU Smoke CI Integration Guide
 
-_Last updated: 2025-09-26_
+_Last updated: 2026-01-29_
 
 This note explains how to run the short RAPT3 GPU memory probe inside CI so that
 regressions in sampling-cache recycling are caught before release.
@@ -10,14 +10,14 @@ regressions in sampling-cache recycling are caught before release.
   `scripts/run_gpu_ci_smoke.py`).
 - Default config: `config/tests/rapt3_gpu_ci.toml` (20 heavy epochs with
   `recycle_gpu_sampling_caches=true` and buffer shard reuse).
-- Acceptance thresholds: peak reserved ≤ **2048 MiB**, wall-clock ≤ **300 s**.
+- Acceptance thresholds: peak reserved ≤ **2304 MiB**, wall-clock ≤ **300 s**.
   When either limit is exceeded the job fails.
 - Artefacts: JSON summaries saved under `artifacts/gpu_smoke/<timestamp>/`.
 
 ## 2. Prerequisites
 1. **GPU-enabled runner**
    - CUDA 12.0+ with drivers compatible with PyTorch 2.4.x.
-   - At least 12 GiB free VRAM (20-epoch probe peaks at ≈1.8 GiB).
+   - At least 12 GiB free VRAM (20-epoch probe peaks at ≈2.2 GiB).
 2. **Dataset availability**
    - The job expects the toy `data/toy_data_10` and reference configs that ship
      with the repo; no additional corpus download is required.

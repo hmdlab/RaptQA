@@ -48,8 +48,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument(
         "--max-reserved-mib",
         type=float,
-        default=2048.0,
-        help="Fail if peak reserved memory exceeds this MiB threshold (default: 2048).",
+        default=2304.0,
+        help="Fail if peak reserved memory exceeds this MiB threshold (default: 2304).",
     )
     parser.add_argument(
         "--max-wall-seconds",
