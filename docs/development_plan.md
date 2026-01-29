@@ -70,17 +70,16 @@
 16) [x] 管理者依頼テンプレートをチェックリストに追加。
 
 ## 次に実施すべき作業（提案）
-1) **ci-fix を main に統合**: 閾値 2304 MiB と baseline 20260129T103855Z を含む変更を main に反映し、main 起因 CI が起動することを確認する。
-2) **main で gpu-smoke を 2 回連続実行**: run_id/VRAM/時間を取得し、連続 green を確認する。
-3) **release report 更新**: main の gpu-smoke 成功 run と baseline/閾値更新の証跡を `docs/release_report.md` に確定する。
-4) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
-5) **MSA（mlocarna）方針の確定**: CI へ導入するか、skip を正式仕様として明文化するかを決め、テストの期待値と運用ドキュメントを一致させる。
-6) **性能・安定性の監視継続**: smoke の wall time / VRAM の推移を release report に集約し、悪化時は原因を切り分ける。
+1) **main で gpu-smoke を 2 回連続実行**: run_id/VRAM/時間を取得し、連続 green を確認する。
+2) **release report 更新**: main の gpu-smoke 成功 run と baseline/閾値更新の証跡を `docs/release_report.md` に確定する。
+3) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
+4) **MSA（mlocarna）方針の確定**: CI へ導入するか、skip を正式仕様として明文化するかを決め、テストの期待値と運用ドキュメントを一致させる。
+5) **性能・安定性の監視継続**: smoke の wall time / VRAM の推移を release report に集約し、悪化時は原因を切り分ける。
 
 ## 次の実施計画（詳細）
-### フェーズ0: main 反映
-- ci-fix を main に統合（fast-forward もしくは PR）。ベースライン artifact と閾値更新が含まれていることを確認。
-- main 起因 CI が起動することを確認。
+### フェーズ0: main 反映（ローカル完了・push待ち）
+- ci-fix を main に fast-forward で統合済み。ベースライン artifact と閾値更新が含まれていることを確認。
+- push 後に main 起因 CI が起動することを確認する。
 
 ### フェーズ1: main gpu-smoke 2 連続実行
 - `gh workflow run gpu-smoke --ref main` を 2 回実行。
@@ -187,6 +186,8 @@
 | 2026-01-29 | ci-fix の gpu-smoke を 2 連続で green 確認。 | run_id=21474933186 (reserved 2130.0 MiB, wall 198.53s) / run_id=21475281697 (reserved 2130.0 MiB, wall 187.06s)。baseline 20260129T103855Z を維持。 |
 | 2026-01-29 | 次の作業計画を main 反映と main 2 連続 gpu-smoke に再構成。 | main 反映 → main 2 連続実行 → release report 確定の順に整理。 |
 | 2026-01-29 | 次に実施すべき作業の提案を更新し、ローカル smoke を再実行。 | `PYTHONPATH=. python tests/run_smoke_suite.py` を実行（警告のみ）。 |
+| 2026-01-29 | クリーンな main クローンを作成し、ci-fix を fast-forward で main に統合。 | `/home/uno/Work/AIST-RNA-annealer/RaptQA-main-clean` を新設し、main 反映を完了。 |
+| 2026-01-29 | main 反映後のローカル検証を実行。 | `PYTHONPATH=. python tests/run_smoke_suite.py`（MSA は mlocarna 不在で skip）/ `pytest -q tests/test_gpu_ci_smoke_script.py` を実行し、`artifacts/struct_cache/toy_smoke` を清掃。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
