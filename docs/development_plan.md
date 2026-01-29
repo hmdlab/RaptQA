@@ -123,6 +123,7 @@
 | 2026-01-29 | ローカル検証を再実行し、smoke の MSA パスは mlocarna 失敗で skip になることを確認。 | `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip)。 |
 | 2026-01-29 | docs 更新を main へ反映し、push 起因の CI が起動したことを確認。nightly-cpu schedule は success に到達。 | run_id: ci=21465462091(in_progress, push) / nightly-cpu=21465310145(success, schedule) / gpu-smoke=21465016277(queued) |
 | 2026-01-29 | push 起因の CI を再確認し、最新 run が success で完了したことを記録。gpu-smoke は queue 継続。 | run_id: ci=21465488628(success, push) / ci=21465462091(cancelled) / nightly-cpu=21465310145(success, schedule) / gpu-smoke=21465016277(queued) / `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | 計画更新と検証ログ追記をコミットし main へ push。新たな push 起因の CI が起動するため、次回 run_id を記録する。 | 変更: `docs/development_plan.md` 更新のみ。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
