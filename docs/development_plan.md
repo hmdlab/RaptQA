@@ -26,6 +26,7 @@
 | --- | --- | --- |
 | 2026-01-29 | gpu-smoke queue 停滞時の対処手順を `docs/README.md` と `docs/developer_guide.md` に追記。 | `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (構造特徴 MSA パスは mlocarna 不在のため skip)。 |
 | 2026-01-29 | 既存テスト環境で grad 無効化が残留しても学習が継続できるよう `Trainer._run_legacy` で `torch.set_grad_enabled(True)` を明示。 | `tests/test_training_gpu_shards.py` の GPU パスを含む回帰を再実行して green を確認。 |
+| 2026-01-29 | main の eval-smoke / singlebeta-smoke / nightly-cpu を再実行して green を確認。 | run_id: eval-smoke=21462637023 / singlebeta-smoke=21462639090 / nightly-cpu=21462723866 / gpu-smoke(確認)=21460669763 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
