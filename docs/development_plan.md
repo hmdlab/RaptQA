@@ -48,7 +48,6 @@
 
 ### ブロッカー/前提
 - Branch protection API は private repo かつ権限不足のため 403。管理者権限/プランでの確認が必要。
-- self-hosted runner が未登録 (total_count=0)。`gpu-smoke` は runner 登録まで queue になる。
 - mypy は既存の型負債が多いため、当面 `ignore_errors=true` で CI を通し、型修正は別タスクとして段階的に実施する。
 
 ## 今後の予定（優先順）
@@ -62,7 +61,7 @@
 8) `ci.yml` を `workflow_dispatch` で実行し、run_id と結果を記録。
 9) `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` を手動実行し、run_id と結果を記録。
 10) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。
-11) self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認する。
+11) [x] self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認する。
 12) GPU ランナー復帰後に `gpu-smoke` を再実行し、drift baseline の初回固定とチェックを実施。
 13) mlocarna 依存（MSA パス）を CI/開発環境で安定化するか、skip 条件を明文化して期待値を固定。
 14) mypy の型負債を段階的に解消し、`ignore_errors=true` を撤去する。
@@ -169,6 +168,7 @@
 | 2026-01-29 | GPU smoke 復帰の前提を再確認し、ブロッカー継続を記録。 | self-hosted runner: total_count=0。branch protection API は 403（要 GitHub Pro もしくは public）。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | 管理者向けチェックリストを整備し、運用タスクの依頼手順を明文化。 | `docs/ci_admin_checklist.md` を追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | 管理者依頼テンプレートを整備し、依頼内容の標準化を完了。 | `docs/ci_admin_checklist.md` にテンプレートを追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | self-hosted GPU runner を登録し、`gpu-smoke` 実行の前提を整備。 | runner 名: `raptqa-gpu-gpu03`。`self-hosted,gpu` ラベルで登録し、`tmux` セッション `gh-runner` で `run.sh` を常駐起動。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
