@@ -75,6 +75,8 @@
 | 2026-01-29 | 手動実行の結果を確定。eval-smoke / singlebeta-smoke / nightly-cpu は green、gpu-smoke は queue 継続、ci は ruff 失敗で red。 | run_id: eval-smoke=21464363682(success) / singlebeta-smoke=21464365448(success) / nightly-cpu=21464367049(success) / gpu-smoke=21464368663(queued) / ci=21464362180(failure) |
 | 2026-01-29 | 修正反映後に workflow を再起動し、再度 run_id を記録。 | run_id: ci=21464876633 / eval-smoke=21464877928 / singlebeta-smoke=21464879979 / nightly-cpu=21464881449 / gpu-smoke=21464883086 (queued) |
 | 2026-01-29 | black の差異で ci が失敗したため、CI の black を `black==25.9.0` にピン留めして再実行準備。 | ci=21464876633 が format check で failure。 |
+| 2026-01-29 | black ピン留め後に workflow を再度起動し、run_id を更新。 | run_id: ci=21465010803 / eval-smoke=21465012284 / singlebeta-smoke=21465013634 / nightly-cpu=21465015078 / gpu-smoke=21465016277 |
+| 2026-01-29 | 再実行の結果を確定。ci / eval-smoke / singlebeta-smoke / nightly-cpu は green、gpu-smoke は queue 継続。 | run_id: ci=21465010803(success) / eval-smoke=21465012284(success) / singlebeta-smoke=21465013634(success) / nightly-cpu=21465015078(success) / gpu-smoke=21465016277(queued) |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。

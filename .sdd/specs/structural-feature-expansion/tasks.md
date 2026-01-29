@@ -177,3 +177,5 @@ AptamerRunner + Louvain によるクラスタリングを標準フローとし�
 - 2026-01-29T03:46:40Z: 先行 run の結果を確定。eval-smoke=21464363682(success) / singlebeta-smoke=21464365448(success) / nightly-cpu=21464367049(success) / gpu-smoke=21464368663(queued)。ci=21464362180 は ruff 失敗で failure、修正済みのため再実行予定。
 - 2026-01-29T03:49:11Z: 修正反映後に workflow を再起動。run_id: ci=21464876633(queued) / eval-smoke=21464877928(queued) / singlebeta-smoke=21464879979(queued) / nightly-cpu=21464881449(queued) / gpu-smoke=21464883086(queued)。完了後に結論を追記予定。
 - 2026-01-29T03:54:13Z: ci=21464876633 が black の差異で失敗。CI の black 版差異を避けるため `black==25.9.0` へピン留めし、再実行予定。
+- 2026-01-29T03:56:05Z: black ピン留め反映後に再度 workflow を起動。run_id: ci=21465010803(pending) / eval-smoke=21465012284(queued) / singlebeta-smoke=21465013634(queued) / nightly-cpu=21465015078(queued) / gpu-smoke=21465016277(queued)。完了後に結論を追記予定。
+- 2026-01-29T04:03:01Z: 再実行の結果を確定。ci=21465010803(success) / eval-smoke=21465012284(success) / singlebeta-smoke=21465013634(success) / nightly-cpu=21465015078(success) / gpu-smoke=21465016277(queued, self-hosted GPU runner 未登録)。
