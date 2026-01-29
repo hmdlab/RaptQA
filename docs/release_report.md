@@ -4,7 +4,7 @@
 更新日: 2026-01-29
 担当:
 対象タグ/リリース:
-対象コミット: c85028e
+対象コミット: c391e47
 
 ## CI Summary
 | Workflow | run_id | status | trigger | notes |
@@ -13,7 +13,7 @@
 | eval-smoke | 21473671265 | success | workflow_dispatch | 手動実行 |
 | singlebeta-smoke | 21473672271 | success | workflow_dispatch | 手動実行 |
 | nightly-cpu | 21473673144 | success | workflow_dispatch | 手動実行 |
-| gpu-smoke | 21476158077 | success | workflow_dispatch | 2 連続 green（21475975749/21476158077） |
+| gpu-smoke | 21477115799 | success | workflow_dispatch | 2 連続 green（21476970781/21477115799） |
 
 ## Smoke Suite Summary
 - baseline: success
@@ -21,19 +21,19 @@
 - msa: skip (mlocarna failed)
 
 ## GPU Smoke Drift Check
-- baseline artifact timestamp: 20260129T103855Z
-- target artifact timestamp: 20260129T111616Z / 20260129T112555Z
+- baseline artifact timestamp: 20260129T114920Z
+- target artifact timestamp: 20260129T115414Z
 - check command: scripts/performance/check_gpu_smoke_drift.py
 - result: OK（2 連続 green）
 - thresholds: reserved <= 2300 MiB, wall <= 300s
 
 ## Artifacts
-- artifacts/gpu_smoke/20260129T103855Z/ (baseline)
+- artifacts/gpu_smoke/20260129T114920Z/ (baseline)
 - artifacts/struct_cache/ (作業後は clean 済み)
 
 ## Exceptions / Notes
-- gpu-smoke は main で 2 連続 green（run_id=21475975749: reserved=2130.0 MiB / wall=193.39s、run_id=21476158077: reserved=2130.0 MiB / wall=198.68s）
-- baseline は 20260129T103855Z に固定済み
+- gpu-smoke は main で 2 連続 green（run_id=21476970781: reserved=2130.0 MiB / wall=219.81s、run_id=21477115799: reserved=2130.0 MiB / wall=188.74s）
+- baseline は 20260129T114920Z に更新済み
 - mlocarna 不在により MSA パスが skip
 
 ## Approvals
