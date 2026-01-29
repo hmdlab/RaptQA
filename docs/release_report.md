@@ -4,16 +4,16 @@
 更新日: 2026-01-29
 担当:
 対象タグ/リリース:
-対象コミット: 2562e29
+対象コミット: ec8685b
 
 ## CI Summary
 | Workflow | run_id | status | trigger | notes |
 | --- | --- | --- | --- | --- |
-| ci | 21468253527 | success | push | docs(plan): log reword prep |
-| eval-smoke |  |  | workflow_dispatch | 未実行 |
-| singlebeta-smoke |  |  | workflow_dispatch | 未実行 |
-| nightly-cpu |  |  | schedule/workflow_dispatch | 未実行 |
-| gpu-smoke |  |  | schedule/workflow_dispatch | runner 未登録のため queue 継続 |
+| ci | 21473670358 | success | workflow_dispatch | 手動実行（runner 登録後の健全性確認） |
+| eval-smoke | 21473671265 | success | workflow_dispatch | 手動実行 |
+| singlebeta-smoke | 21473672271 | success | workflow_dispatch | 手動実行 |
+| nightly-cpu | 21473673144 | success | workflow_dispatch | 手動実行 |
+| gpu-smoke | 21473478647 | failure | workflow_dispatch | reserved=2130.0 MiB が閾値 2048 MiB を超過 |
 
 ## Smoke Suite Summary
 - baseline: success
@@ -21,18 +21,18 @@
 - msa: skip (mlocarna failed)
 
 ## GPU Smoke Drift Check
-- baseline artifact timestamp: N/A (runner unavailable)
-- target artifact timestamp: N/A
+- baseline artifact timestamp: N/A (gpu-smoke failure)
+- target artifact timestamp: 20260129T095203Z (failed run)
 - check command: scripts/performance/check_gpu_smoke_drift.py
-- result: N/A
+- result: N/A (gpu-smoke failed: reserved 2130.0 MiB > 2048 MiB)
 - thresholds: reserved <= 2048 MiB, wall <= 300s
 
 ## Artifacts
-- artifacts/gpu_smoke/<timestamp>/ (runner unavailable)
+- artifacts/gpu_smoke/20260129T095203Z/ (failed run)
 - artifacts/struct_cache/ (作業後は clean 済み)
 
 ## Exceptions / Notes
-- gpu-smoke が queue（self-hosted GPU runner 未登録）
+- gpu-smoke が fail（reserved=2130.0 MiB が閾値 2048 MiB を超過）
 - mlocarna 不在により MSA パスが skip
 
 ## Approvals
