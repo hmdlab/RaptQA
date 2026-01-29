@@ -160,6 +160,7 @@
 | 2026-01-29 | 計画に基づきローカル検証を再実行し、進捗を更新。 | `ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | commit メッセージ規約に合わせて履歴を整理し、push 準備を完了。 | `ef85026` を reword。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | push 起因 `ci` の完了を確認し、release report を更新。 | run_id: ci=21468253527(success, push)。`docs/release_report.md` を更新。 |
+| 2026-01-29 | self-hosted runner と branch protection の現状を確認し、ブロッカーを記録。 | self-hosted runner: total_count=0。branch protection API は 403（要 GitHub Pro もしくは public）。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
