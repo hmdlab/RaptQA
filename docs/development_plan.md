@@ -70,41 +70,36 @@
 16) [x] 管理者依頼テンプレートをチェックリストに追加。
 
 ## 次に実施すべき作業（提案）
-1) **main 反映後の最終確認**: main で gpu-smoke を 2 回連続実行し、run_id/VRAM/時間を記録する。
-2) **release report 更新**: main の gpu-smoke 成功 run を `docs/release_report.md` に反映し、baseline/閾値更新の証跡を確定する。
-3) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
-4) **MSA（mlocarna）方針の確定**: CI へ導入するか、skip を正式仕様として明文化するかを決め、テストの期待値と運用ドキュメントを一致させる。
-5) **性能・安定性の監視継続**: smoke の wall time / VRAM の推移を release report に集約し、悪化時は原因を切り分ける。
+1) **ci-fix を main に統合**: 閾値 2304 MiB と baseline 20260129T103855Z を含む変更を main に反映し、main 起因 CI が起動することを確認する。
+2) **main で gpu-smoke を 2 回連続実行**: run_id/VRAM/時間を取得し、連続 green を確認する。
+3) **release report 更新**: main の gpu-smoke 成功 run と baseline/閾値更新の証跡を `docs/release_report.md` に確定する。
+4) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
+5) **MSA（mlocarna）方針の確定**: CI へ導入するか、skip を正式仕様として明文化するかを決め、テストの期待値と運用ドキュメントを一致させる。
+6) **性能・安定性の監視継続**: smoke の wall time / VRAM の推移を release report に集約し、悪化時は原因を切り分ける。
 
 ## 次の実施計画（詳細）
-### フェーズ0: 失敗 run の定量化
-- `gh run download <run_id> -n gpu-smoke-<run_id>` で artifact を取得し、`probe_summary.json` を抽出。
-- 過去の成功 run（artifact あり）との比較表を作成し、reserved/wall の差分と分散を算出。
-- 必要なら同一条件で 2〜3 回再実行し、揺らぎの範囲を把握。
+### フェーズ0: main 反映
+- ci-fix を main に統合（fast-forward もしくは PR）。ベースライン artifact と閾値更新が含まれていることを確認。
+- main 起因 CI が起動することを確認。
 
-### フェーズ1: 対策の実施と再実行
-- **優先A: 設定軽量化**（config のパラメータ調整）を試み、挙動差異と wall への影響を評価。
-- **優先B: 閾値更新**（恒常的な増加が確認できる場合）を採用し、根拠と許容幅を明文化。
-- 閾値更新後に gpu-smoke を再実行し、reserved/wall が閾値以内であることを確認。
+### フェーズ1: main gpu-smoke 2 連続実行
+- `gh workflow run gpu-smoke --ref main` を 2 回実行。
+- `gh run download <run_id> -n gpu-smoke-<run_id>` で `probe_summary.json` を抽出し、reserved/wall を記録。
+- drift 判定が ±10% を超える場合は baseline 更新を再検討する。
 
-### フェーズ2: drift baseline 固定（green 後）
-- 成功 run の timestamp を baseline として固定。
-- `scripts/performance/check_gpu_smoke_drift.py` を用いて drift を確認。
-- `docs/release_report.md` に理由・timestamp・run_id を記録。
+### フェーズ2: release report 更新
+- main の 2 連続 green の run_id と metrics を `docs/release_report.md` に反映。
+- baseline/閾値更新の証跡を確定する。
 
-### フェーズ3: 他 workflow の健全性確認
-- `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` を手動実行。
-- それぞれ run_id と結果を 1 回だけ記録（実質的な変更がない限り更新しない）。
-
-### フェーズ4: ガバナンス確認（管理者作業）
+### フェーズ3: ガバナンス確認（管理者作業）
 - Branch protection の Required Checks を `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` に設定。
 - Actions allowlist / SHA pinning 強制の可否を再確認（必要なら設定変更）。
 
-### フェーズ5: MSA 方針の確定
+### フェーズ4: MSA 方針の確定
 - `mlocarna` を CI に導入するか、skip を正式仕様として明文化するかを決定。
 - テストの期待値と運用ドキュメントを一致させ、skip 条件を明記。
 
-### フェーズ6: 型負債の解消計画
+### フェーズ5: 型負債の解消計画
 - mypy 型負債の解消プランを小分けに作成し、`ignore_errors=true` の撤去計画を別タスクで運用。
 
 ### 受け入れ基準（更新）
@@ -121,7 +116,7 @@
 
 ### 検証
 - `gh api /repos/hmdlab/RaptQA/actions/runners` で runner の online/labels を確認。
-- `gh run list --branch main --workflow gpu-smoke --limit 1` で最新 run_id を確認。
+- `gh run list --branch main --workflow gpu-smoke --limit 2` で最新 run_id を確認。
 - `gh run view` で run_id / 結果 / artefact を確認。
 - `gh run download <run_id> -n gpu-smoke-<run_id>` で `probe_summary.json` を抽出し、reserved/wall を記録。
 - `PYTHONPATH=. pytest -q` と `PYTHONPATH=. python tests/run_smoke_suite.py` をローカルで再実行。
@@ -190,6 +185,8 @@
 | 2026-01-29 | gpu-smoke baseline を更新し、ci-fix で再実行。 | `artifacts/gpu_smoke/20260129T101718Z` を baseline として反映。run_id=21474704329 は drift が旧 baseline (1816.0 MiB) のままのため DRIFT で失敗。`PYTHONPATH=. python tests/run_smoke_suite.py` を実行し、更新反映後に再実行予定。 |
 | 2026-01-29 | ci-fix の gpu-smoke 連続実行で wall drift を検知。 | run_id=21475092124: wall 208.41s vs baseline 185.69s (+12.23%) で DRIFT。baseline を 20260129T103855Z (wall 198.53s) に更新し再実行予定。 |
 | 2026-01-29 | ci-fix の gpu-smoke を 2 連続で green 確認。 | run_id=21474933186 (reserved 2130.0 MiB, wall 198.53s) / run_id=21475281697 (reserved 2130.0 MiB, wall 187.06s)。baseline 20260129T103855Z を維持。 |
+| 2026-01-29 | 次の作業計画を main 反映と main 2 連続 gpu-smoke に再構成。 | main 反映 → main 2 連続実行 → release report 確定の順に整理。 |
+| 2026-01-29 | 次に実施すべき作業の提案を更新し、ローカル smoke を再実行。 | `PYTHONPATH=. python tests/run_smoke_suite.py` を実行（警告のみ）。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
