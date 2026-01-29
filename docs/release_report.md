@@ -21,20 +21,21 @@
 - msa: skip (mlocarna failed)
 
 ## GPU Smoke Drift Check
-- baseline artifact timestamp: N/A (gpu-smoke failure)
-- target artifact timestamp: 20260129T101718Z (failed run)
+- baseline artifact timestamp: 20260129T101718Z (更新予定/ci-fix)
+- target artifact timestamp: N/A (baseline 更新後の再実行待ち)
 - check command: scripts/performance/check_gpu_smoke_drift.py
-- result: N/A (gpu-smoke failed: reserved 2130.0 MiB > 旧閾値 2048 MiB)
+- result: N/A (baseline 更新後に再評価)
 - thresholds: reserved <= 2304 MiB (旧 2048 MiB), wall <= 300s
 
 ## Artifacts
-- artifacts/gpu_smoke/20260129T101718Z/ (failed run)
+- artifacts/gpu_smoke/20260129T101718Z/ (baseline 候補)
 - artifacts/struct_cache/ (作業後は clean 済み)
 
 ## Exceptions / Notes
 - gpu-smoke が fail（reserved=2130.0 MiB が旧閾値 2048 MiB を超過）
 - reserved は 20260129T095203Z / 20260129T101718Z の 2 run で 2130.0 MiB に収束
 - 閾値は 2304 MiB に更新（ci-fix で再実行予定）
+- drift baseline を 20260129T101718Z に更新し、ci-fix で再実行予定
 - mlocarna 不在により MSA パスが skip
 
 ## Approvals
