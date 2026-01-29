@@ -66,6 +66,7 @@
 12) GPU ランナー復帰後に `gpu-smoke` を再実行し、drift baseline の初回固定とチェックを実施。
 13) mlocarna 依存（MSA パス）を CI/開発環境で安定化するか、skip 条件を明文化して期待値を固定。
 14) mypy の型負債を段階的に解消し、`ignore_errors=true` を撤去する。
+15) [x] 管理者向けチェックリスト（`docs/ci_admin_checklist.md`）を整備。
 
 ## 次に実施すべき作業（提案）
 1) **未 push の docs 更新を正規化して反映**: Conventional Commits の本文改行規則（72 文字）を満たすよう commit を整理し、`ci-fix`/`main` に push する。
@@ -74,6 +75,7 @@
 4) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
 5) **MSA（mlocarna）方針の確定**: CI へ導入するか、skip を正式仕様として明文化するかを決め、テストの期待値と運用ドキュメントを一致させる。
 6) **性能・安定性の監視継続**: smoke の wall time / VRAM の推移を release report に集約し、悪化時は原因を切り分ける。
+7) **管理者向けチェックリスト整備**: GPU runner / branch protection / MSA 方針の実行手順を `docs/ci_admin_checklist.md` に整備し、依頼時の手戻りを減らす。
 
 ## 次の実施計画（詳細）
 ### フェーズ0: docs 更新の正規化と push（即時）
@@ -164,6 +166,7 @@
 | 2026-01-29 | GPU smoke 復帰の前提を再確認し、ブロッカー継続を記録。 | self-hosted runner: total_count=0。branch protection API は 403（要 GitHub Pro もしくは public）。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | GPU smoke 復帰の前提を再確認し、ブロッカー継続を記録。 | self-hosted runner: total_count=0。branch protection API は 403（要 GitHub Pro もしくは public）。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | GPU smoke 復帰の前提を再確認し、ブロッカー継続を記録。 | self-hosted runner: total_count=0。branch protection API は 403（要 GitHub Pro もしくは public）。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
+| 2026-01-29 | 管理者向けチェックリストを整備し、運用タスクの依頼手順を明文化。 | `docs/ci_admin_checklist.md` を追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
