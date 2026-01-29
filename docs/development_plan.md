@@ -58,50 +58,53 @@
 5) [x] drift チェック用の baseline アーティファクトを固定化（必要なら初回だけ保存）（2026-01-29）。
 6) [x] smoke-test 結果を `release_report.md` に記録するテンプレを用意（2026-01-29）。
 7) [x] main の最新 push 起因 `ci` を確定し、`docs/release_report.md` の CI Summary に run_id/結果を記録（2026-01-29）。
-8) `ci.yml` を `workflow_dispatch` で実行し、run_id と結果を記録。
-9) `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` を手動実行し、run_id と結果を記録。
-10) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。
-11) [x] self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認する。
-12) GPU ランナー復帰後に `gpu-smoke` を再実行し、drift baseline の初回固定とチェックを実施。
+8) [x] self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認する。
+9) `gpu-smoke` を main で手動実行し、run_id / 実行時間 / VRAM を記録する。
+10) drift baseline を初回固定し、`docs/release_report.md` に理由と timestamp を記録する。
+11) `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` を手動実行し、run_id と結果を 1 回だけ記録する。
+12) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。
 13) mlocarna 依存（MSA パス）を CI/開発環境で安定化するか、skip 条件を明文化して期待値を固定。
 14) mypy の型負債を段階的に解消し、`ignore_errors=true` を撤去する。
 15) [x] 管理者向けチェックリスト（`docs/ci_admin_checklist.md`）を整備。
 16) [x] 管理者依頼テンプレートをチェックリストに追加。
 
 ## 次に実施すべき作業（提案）
-1) **未 push の docs 更新を正規化して反映**: Conventional Commits の本文改行規則（72 文字）を満たすよう commit を整理し、`ci-fix`/`main` に push する。
-2) **push 後の最新 `ci` を 1 件だけ確定・記録**: 最新 push 起因 `ci` の run_id/結果を確認し、`docs/release_report.md` と進捗履歴に 1 回だけ記録する（以後は実質的な変更がない限り更新しない）。
-3) **GPU smoke 復帰の前提作業**: self-hosted GPU runner の登録・ラベル確認を行い、`gpu-smoke` の queue を解消する。復帰後は drift baseline を初回固定し、記録する。
+1) **gpu-smoke を main で手動実行し実 GPU での green を確認**: run_id / 実行時間 / VRAM を取得し、queue 解消と実機実行を証明する。
+2) **drift baseline の初回固定（必要時）**: gpu-smoke の結果が green の場合に `probe_summary.json` を基準として固定し、`docs/release_report.md` に理由と timestamp を記録する。
+3) **他 workflow の健全性確認**: `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` を手動実行し、run_id と結果を 1 回だけ記録する（以後は実質的な変更がない限り更新しない）。
 4) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
 5) **MSA（mlocarna）方針の確定**: CI へ導入するか、skip を正式仕様として明文化するかを決め、テストの期待値と運用ドキュメントを一致させる。
 6) **性能・安定性の監視継続**: smoke の wall time / VRAM の推移を release report に集約し、悪化時は原因を切り分ける。
-7) **管理者向けチェックリスト整備**: GPU runner / branch protection / MSA 方針の実行手順を `docs/ci_admin_checklist.md` に整備し、依頼時の手戻りを減らす。
 
 ## 次の実施計画（詳細）
-### フェーズ0: docs 更新の正規化と push（即時）
-- 未 push の docs 更新を Conventional Commits の本文改行規則に合わせて整理し、`ci-fix`/`main` へ push。
-- push 起因 `ci` の最新 run_id/結果を 1 回だけ確定し、`docs/release_report.md` と進捗履歴へ記録（以後は実質的な変更がない限り更新しない）。
-- smoke 実行後の `artifacts/struct_cache` を clean して作業ツリーを安定化。
+### フェーズ0: GPU runner 稼働確認と gpu-smoke 実行（即時）
+- `gh api /repos/hmdlab/RaptQA/actions/runners` で runner の online/labels を確認。
+- `gh workflow run gpu-smoke --ref main` を実行し、self-hosted GPU でジョブが起動することを確認。
+- `gh run view` で run_id / 実行時間 / VRAM を採取して記録。
 
-### フェーズ1: ガバナンス確認（管理者作業）
+### フェーズ1: drift baseline の初回固定と記録
+- gpu-smoke が green の場合、`probe_summary.json` を基準として drift baseline を固定。
+- `docs/release_report.md` に理由・timestamp・run_id を記録。
+
+### フェーズ2: 他 workflow の健全性確認
+- `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` を手動実行。
+- それぞれ run_id と結果を 1 回だけ記録（実質的な変更がない限り更新しない）。
+
+### フェーズ3: ガバナンス確認（管理者作業）
 - Branch protection の Required Checks を `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` に設定。
 - Actions allowlist / SHA pinning 強制の可否を再確認（必要なら設定変更）。
 
-### フェーズ2: GPU smoke 復帰
-- self-hosted GPU runner を登録し、`self-hosted` / `gpu` ラベルで稼働確認。
-- `gpu-smoke` を再実行し、drift baseline を初回固定して `release_report.md` に記録。
-
-### フェーズ3: MSA 方針の確定
+### フェーズ4: MSA 方針の確定
 - `mlocarna` を CI に導入するか、skip を正式仕様として明文化するかを決定。
 - テストの期待値と運用ドキュメントを一致させ、skip 条件を明記。
 
-### フェーズ4: 型負債の解消計画
+### フェーズ5: 型負債の解消計画
 - mypy 型負債の解消プランを小分けに作成し、`ignore_errors=true` の撤去計画を別タスクで運用。
 
 ### 受け入れ基準（更新）
 - `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` が main で green。
+- `gpu-smoke` は self-hosted GPU で実行されて green（run_id/VRAM/時間が記録されている）。
 - 最新 push 起因 `ci` の run_id と結果が **1 回だけ** 記録されている（変更がない限り更新しない）。
-- `gpu-smoke` は runner 稼働時に green、未稼働時は queue で理由が記録されている。
 - Branch protection の Required Checks が意図通りに設定されている。
 - mypy の `ignore_errors=true` が撤去済み。
 
@@ -111,7 +114,8 @@
 - インフラ/CI の変更は run_id と実行ログを記録し、再現性を担保する。
 
 ### 検証
-- `gh run list --branch main --workflow ci --limit 1` で最新 run_id を確認。
+- `gh api /repos/hmdlab/RaptQA/actions/runners` で runner の online/labels を確認。
+- `gh run list --branch main --workflow gpu-smoke --limit 1` で最新 run_id を確認。
 - `gh run view` で run_id / 結果 / artefact を確認。
 - `PYTHONPATH=. pytest -q` と `PYTHONPATH=. python tests/run_smoke_suite.py` をローカルで再実行。
 
@@ -169,6 +173,7 @@
 | 2026-01-29 | 管理者向けチェックリストを整備し、運用タスクの依頼手順を明文化。 | `docs/ci_admin_checklist.md` を追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | 管理者依頼テンプレートを整備し、依頼内容の標準化を完了。 | `docs/ci_admin_checklist.md` にテンプレートを追加。`ruff check .` / `python -m black --check --fast .` / `mypy` / `PYTHONPATH=. pytest -q` (378 passed, 3 skipped) / `PYTHONPATH=. python tests/run_smoke_suite.py` (MSA は mlocarna 失敗で skip、`artifacts/struct_cache` 清掃済み)。 |
 | 2026-01-29 | self-hosted GPU runner を登録し、`gpu-smoke` 実行の前提を整備。 | runner 名: `raptqa-gpu-gpu03`。`self-hosted,gpu` ラベルで登録し、`tmux` セッション `gh-runner` で `run.sh` を常駐起動。 |
+| 2026-01-29 | 次に実施すべき作業の提案を更新し、GPU runner 稼働後の優先順位を再定義。 | gpu-smoke の実行・baseline 固定・他 workflow の健全性確認を最優先に設定。`PYTHONPATH=. python tests/run_smoke_suite.py` を実行し、`artifacts/struct_cache/toy_smoke` を清掃。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
