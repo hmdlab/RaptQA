@@ -11,7 +11,9 @@ from selex_rbm.training.experiments import (
 )
 
 
-def test_run_struct_feature_experiment_writes_summaries(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_run_struct_feature_experiment_writes_summaries(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     calls = {}
 
     def _fake_run(cfg, output_dir):
@@ -40,7 +42,9 @@ def test_run_struct_feature_experiment_writes_summaries(monkeypatch: pytest.Monk
     )
     monkeypatch.setattr(
         "selex_rbm.training.experiments.load_training_config",
-        lambda path: pytest.importorskip("selex_rbm.training.config").load_training_config(str(path)),
+        lambda path: pytest.importorskip("selex_rbm.training.config").load_training_config(
+            str(path)
+        ),
     )
 
     config_path = "config/tests/toy_struct_dot_bracket.toml"

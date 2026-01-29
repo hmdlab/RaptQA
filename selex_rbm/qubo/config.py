@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional, cast
 
 from selex_rbm.config import StructFeatureConfig
 
+
 @dataclass
 class SolverConfig:
     mode: str = "sqbm"
@@ -131,6 +132,7 @@ def serialise_qubo_config(cfg: QuboRunConfig) -> Dict[str, Any]:
     def _compact(mapping: Dict[str, Any]) -> Dict[str, Any]:
         return {key: value for key, value in mapping.items() if value is not None}
 
+    token_repr: str | None
     if cfg.solver.token_source and cfg.solver.token_source != "config":
         token_repr = f"<{cfg.solver.token_source}>"
     else:

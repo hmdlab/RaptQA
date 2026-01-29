@@ -216,7 +216,11 @@ def compute_free_energy_for_random_data_by_beta(
         if rbm.visible_layout.msa_tokens > 0 and rbm._msa_slice is not None:
             tokens = rbm.visible_layout.msa_tokens
             idx = torch.randint(tokens, (num_samples, D), device=device)
-            msa = F.one_hot(idx, num_classes=tokens).to(base.dtype).view(num_samples, rbm.visible_layout.msa_dim)
+            msa = (
+                F.one_hot(idx, num_classes=tokens)
+                .to(base.dtype)
+                .view(num_samples, rbm.visible_layout.msa_dim)
+            )
             visible[:, rbm._msa_slice] = msa
 
         if rbm.visible_layout.sequence_attr_cluster_dim > 0 and rbm._cluster_slice is not None:

@@ -19,7 +19,9 @@ CLUSTER_SCRIPT = REPO_ROOT / "scripts" / "cluster" / "mafft_tree_cluster.py"
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-fasta", type=Path, required=True, help="FASTA file to process")
-    parser.add_argument("--output-root", type=Path, required=True, help="Directory to write artefacts")
+    parser.add_argument(
+        "--output-root", type=Path, required=True, help="Directory to write artefacts"
+    )
     parser.add_argument("--mafft-bin", type=str, default="mafft", help="Path to MAFFT binary")
     parser.add_argument(
         "--mafft-args",
@@ -37,7 +39,9 @@ def build_parser() -> argparse.ArgumentParser:
     cluster.add_argument("--cluster-k", type=int)
     cluster.add_argument("--cluster-max-size", type=int)
     cluster.add_argument("--cluster-height", type=float)
-    cluster.add_argument("--cluster-out", type=Path, help="Override output dir for clustering results")
+    cluster.add_argument(
+        "--cluster-out", type=Path, help="Override output dir for clustering results"
+    )
 
     return parser
 
@@ -74,9 +78,10 @@ def run_mafft(
     ]
 
     start = time.perf_counter()
-    with alignment_path.open("w", encoding="utf-8") as align_handle, log_path.open(
-        "w", encoding="utf-8"
-    ) as log_handle:
+    with (
+        alignment_path.open("w", encoding="utf-8") as align_handle,
+        log_path.open("w", encoding="utf-8") as log_handle,
+    ):
         completed = subprocess.run(
             cmd,
             cwd=output_root,
@@ -202,7 +207,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     }
     summary_path = args.summary or (args.output_root / "workflow_summary.json")
     summary_path.parent.mkdir(parents=True, exist_ok=True)
-    summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    summary_path.write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
     return 0 if cluster_info["exit_code"] == 0 else cluster_info["exit_code"]
 

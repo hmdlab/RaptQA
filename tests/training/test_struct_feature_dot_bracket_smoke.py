@@ -72,6 +72,7 @@ def test_struct_feature_dot_bracket_smoke(monkeypatch: pytest.MonkeyPatch, tmp_p
         "selex_rbm.training.services.sampler.SamplerService.prepare",
         lambda self, context, artifacts: None,
     )
+
     def _run_main_loop(self, run_context, dataset_artifacts, sampler_artifacts):
         summary = {
             "epochs_completed": 0,

@@ -106,7 +106,9 @@ TOOLCHAINS: Dict[str, ToolchainDefinition] = {
                 notes="MAFFT must be >=7.526 with --xinsi enabled",
             ),
             ToolDefinition("LinearSankoff", ("linearSankoff", "LinearSankoff"), optional=True),
-            ToolDefinition("LinearTurboFold", ("linearturbofold", "LinearTurboFold"), optional=True),
+            ToolDefinition(
+                "LinearTurboFold", ("linearturbofold", "LinearTurboFold"), optional=True
+            ),
         ),
     ),
     "struct_feature_generation": ToolchainDefinition(
@@ -191,9 +193,7 @@ def format_report(results: Mapping[str, Sequence[ToolStatus]]) -> str:
             version = f" [{status.version}]" if status.version else ""
             path = status.path or "(not found)"
             note = f" -- {status.notes}" if status.notes and not status.present else ""
-            lines.append(
-                f"  {symbol} {status.definition.name}{cmd}{version}: {path}{note}"
-            )
+            lines.append(f"  {symbol} {status.definition.name}{cmd}{version}: {path}{note}")
     return "\n".join(lines)
 
 

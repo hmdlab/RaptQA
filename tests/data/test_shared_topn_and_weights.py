@@ -38,7 +38,9 @@ def test_top_n_sequences_rejects_unknown_strategy():
     from selex_rbm.data import shared as shared_utils
 
     with pytest.raises(ValueError):
-        shared_utils.top_n_sequences(dataset, [0, 1, 2], n_top=1, source="data", tie_break="invalid")
+        shared_utils.top_n_sequences(
+            dataset, [0, 1, 2], n_top=1, source="data", tie_break="invalid"
+        )
 
     with pytest.raises(ValueError):
         shared_utils.top_n_sequences(dataset, [0], n_top=1, source="data", weights="unknown")

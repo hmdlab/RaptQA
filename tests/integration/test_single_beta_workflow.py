@@ -9,7 +9,9 @@ from selex_rbm.config import load_training_config
 from selex_rbm.training.services import run_trainer_with_services
 
 
-def test_single_beta_workflow_runs_with_services(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_single_beta_workflow_runs_with_services(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     cfg = load_training_config("config/tests/toy_single_beta.toml")
     cfg.runtime.device = "cpu"
     cfg.runtime.use_trainer_services = True

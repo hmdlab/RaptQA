@@ -10,12 +10,15 @@ import re
 import shutil
 import uuid
 from pathlib import Path
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 import torch
 
 from selex_rbm.data.struct_features import FeatureRecord
-from selex_rbm.preprocess.struct_features.command_runner import CommandResult, StructFeatureCommandError
+from selex_rbm.preprocess.struct_features.command_runner import (
+    CommandResult,
+    StructFeatureCommandError,
+)
 from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
 from selex_rbm.preprocess.struct_features.per_base import PerBaseFeatureBuilder
 
@@ -106,7 +109,9 @@ class ExternalPerBaseBuilder:
     ) -> None:
         self._dataset = dataset
         self._cache_root = cache_root
-        self._capr_exec = _resolve_command(capr_cmd, Path.home() / "local/capr/bin/capr", tool_name="capr")
+        self._capr_exec = _resolve_command(
+            capr_cmd, Path.home() / "local/capr/bin/capr", tool_name="capr"
+        )
         self._rnafold_exec = _resolve_command(
             rnafold_cmd, Path.home() / "local/viennarna/bin/RNAfold", tool_name="rnafold"
         )
@@ -134,7 +139,13 @@ class ExternalPerBaseBuilder:
         max_span: int,
     ) -> Dict[int, torch.Tensor]:
         output_path = work_dir / "capr_output.txt"
-        command = [self._capr_exec, fasta_path.name, output_path.name, str(max_span), *self._capr_args]
+        command = [
+            self._capr_exec,
+            fasta_path.name,
+            output_path.name,
+            str(max_span),
+            *self._capr_args,
+        ]
         context.command_runner.run(
             label="capr",
             command=command,
@@ -217,7 +228,10 @@ class ExternalPerBaseBuilder:
         *,
         context: StructFeatureBuildContext,
     ) -> Dict[int, FeatureRecord]:
-        seq_map = {int(seq_id): self._normalise_sequence(self._dataset.id_to_sequence(seq_id)) for seq_id in seq_ids}
+        seq_map = {
+            int(seq_id): self._normalise_sequence(self._dataset.id_to_sequence(seq_id))
+            for seq_id in seq_ids
+        }
         if not seq_map:
             return {}
         work_dir = self._work_dir()
@@ -317,7 +331,9 @@ class ExternalPerBaseBuilder:
             cluster = seq_to_cluster.get(int(seq_id))
             if cluster is None:
                 if context.config.strict_mode:
-                    raise KeyError(f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}")
+                    raise KeyError(
+                        f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}"
+                    )
                 logger.warning("Sequence %s missing from MSA manifest; skipping", seq_id)
                 continue
             key = cluster["cluster_id"]
@@ -326,9 +342,7 @@ class ExternalPerBaseBuilder:
 
         manifest_seq_len = manifest.get("sequence_length")
         if manifest_seq_len and manifest_seq_len != context.sequence_length:
-            message = (
-                f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
-            )
+            message = f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
             if context.config.strict_mode:
                 raise ValueError(message)
             logger.warning(message)
@@ -464,7 +478,9 @@ class ExternalPerBaseBuilder:
             cluster = seq_to_cluster.get(int(seq_id))
             if cluster is None:
                 if context.config.strict_mode:
-                    raise KeyError(f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}")
+                    raise KeyError(
+                        f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}"
+                    )
                 logger.warning("Sequence %s missing from MSA manifest; skipping", seq_id)
                 continue
             key = cluster["cluster_id"]
@@ -473,9 +489,7 @@ class ExternalPerBaseBuilder:
 
         manifest_seq_len = manifest.get("sequence_length")
         if manifest_seq_len and manifest_seq_len != context.sequence_length:
-            message = (
-                f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
-            )
+            message = f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
             if context.config.strict_mode:
                 raise ValueError(message)
             logger.warning(message)
@@ -535,7 +549,9 @@ class ExternalPerBaseBuilder:
             cluster = seq_to_cluster.get(int(seq_id))
             if cluster is None:
                 if context.config.strict_mode:
-                    raise KeyError(f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}")
+                    raise KeyError(
+                        f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}"
+                    )
                 logger.warning("Sequence %s missing from MSA manifest; skipping", seq_id)
                 continue
             key = cluster["cluster_id"]
@@ -544,9 +560,7 @@ class ExternalPerBaseBuilder:
 
         manifest_seq_len = manifest.get("sequence_length")
         if manifest_seq_len and manifest_seq_len != context.sequence_length:
-            message = (
-                f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
-            )
+            message = f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
             if context.config.strict_mode:
                 raise ValueError(message)
             logger.warning(message)
@@ -668,7 +682,9 @@ class ExternalPerBaseBuilder:
             cluster = seq_to_cluster.get(int(seq_id))
             if cluster is None:
                 if context.config.strict_mode:
-                    raise KeyError(f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}")
+                    raise KeyError(
+                        f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}"
+                    )
                 logger.warning("Sequence %s missing from MSA manifest; skipping", seq_id)
                 continue
             key = cluster["cluster_id"]
@@ -677,9 +693,7 @@ class ExternalPerBaseBuilder:
 
         manifest_seq_len = manifest.get("sequence_length")
         if manifest_seq_len and manifest_seq_len != context.sequence_length:
-            message = (
-                f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
-            )
+            message = f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
             if context.config.strict_mode:
                 raise ValueError(message)
             logger.warning(message)
@@ -762,7 +776,9 @@ class LocarnaMsaBuilder:
             self._rnaalifold_exec = str(rnaalifold_cmd)
             self._rnafold_exec = str(rnafold_cmd)
         else:
-            self._mlocarna_exec = _resolve_command(mlocarna_cmd, Path.home() / "bin/mlocarna", tool_name="mlocarna")
+            self._mlocarna_exec = _resolve_command(
+                mlocarna_cmd, Path.home() / "bin/mlocarna", tool_name="mlocarna"
+            )
             self._rnaalifold_exec = _resolve_command(
                 rnaalifold_cmd, Path.home() / "bin/RNAalifold", tool_name="rnaalifold"
             )
@@ -803,7 +819,9 @@ class LocarnaMsaBuilder:
             for seq_id in seq_list
         }
         # Expand with fixed regions for structure analysis
-        sequences_full = {sid: f"{self._prefix}{seq}{self._suffix}" for sid, seq in sequences.items()}
+        sequences_full = {
+            sid: f"{self._prefix}{seq}{self._suffix}" for sid, seq in sequences.items()
+        }
         work_dir = self._work_dir()
         try:
             fasta_path = self._write_fasta(sequences_full, work_dir)
@@ -875,8 +893,7 @@ class LocarnaMsaBuilder:
         dataset_lookup = getattr(self._dataset, "seq_to_id", None)
         if dataset_lookup:
             dataset_lookup = {
-                self._normalise_sequence(key): int(value)
-                for key, value in dataset_lookup.items()
+                self._normalise_sequence(key): int(value) for key, value in dataset_lookup.items()
             }
         num_seqs = getattr(self._dataset, "num_seqs", None)
         for entry in payload.get("clusters", []):
@@ -985,7 +1002,9 @@ class LocarnaMsaBuilder:
                 continue
 
             seq_ids = [sid for sid, _ in resolved_pairs]
-            resolved_labels = [label if label is not None else f"seq_{sid}" for sid, label in resolved_pairs]
+            resolved_labels = [
+                label if label is not None else f"seq_{sid}" for sid, label in resolved_pairs
+            ]
 
             cluster_info = {
                 "cluster_id": cluster_id,
@@ -1022,7 +1041,9 @@ class LocarnaMsaBuilder:
             cluster = seq_to_cluster.get(int(seq_id))
             if cluster is None:
                 if context.config.strict_mode:
-                    raise KeyError(f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}")
+                    raise KeyError(
+                        f"Sequence {seq_id} missing from MSA manifest {manifest.get('path')}"
+                    )
                 logger.warning("Sequence %s missing from MSA manifest; skipping", seq_id)
                 continue
             key = cluster["cluster_id"]
@@ -1031,9 +1052,7 @@ class LocarnaMsaBuilder:
 
         manifest_seq_len = manifest.get("sequence_length")
         if manifest_seq_len and manifest_seq_len != context.sequence_length:
-            message = (
-                f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
-            )
+            message = f"Manifest sequence length {manifest_seq_len} does not match dataset length {context.sequence_length}"
             if context.config.strict_mode:
                 raise ValueError(message)
             logger.warning(message)
@@ -1151,7 +1170,11 @@ class LocarnaMsaBuilder:
         with alignment_path.open("r", encoding="utf-8") as handle:
             for line in handle:
                 stripped = line.strip()
-                if not stripped or stripped.upper().startswith("CLUSTAL") or stripped.startswith("*"):
+                if (
+                    not stripped
+                    or stripped.upper().startswith("CLUSTAL")
+                    or stripped.startswith("*")
+                ):
                     continue
                 parts = stripped.split()
                 if len(parts) < 2:
@@ -1176,7 +1199,9 @@ class LocarnaMsaBuilder:
             alignment_map[seq_id] = "".join(raw[found])
         return alignment_map
 
-    def _parse_reliability(self, reliability_path: Optional[Path], alignment_length: int) -> List[float]:
+    def _parse_reliability(
+        self, reliability_path: Optional[Path], alignment_length: int
+    ) -> List[float]:
         confidences = [1.0] * alignment_length
         if reliability_path is None or not reliability_path.exists():
             return confidences

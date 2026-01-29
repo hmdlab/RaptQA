@@ -116,9 +116,7 @@ class QuboEngine:
         if cfg.solver.token_source:
             if cfg.solver.token_source.startswith("env:"):
                 env_var = cfg.solver.token_source.split(":", 1)[1]
-                logger.log(
-                    f"[INFO] Solver token resolved from environment variable {env_var}."
-                )
+                logger.log(f"[INFO] Solver token resolved from environment variable {env_var}.")
             elif cfg.solver.token_source == "config":
                 logger.log("[INFO] Solver token supplied directly by configuration.")
 
@@ -167,9 +165,11 @@ class QuboEngine:
                 struct_provider = StructuralAnnotationProvider(
                     dataset=dataset,
                     struct_cfg=cfg.struct_features,
-                    cache_root=Path(cfg.struct_features.cache_root).expanduser()
-                    if cfg.struct_features.cache_root
-                    else None,
+                    cache_root=(
+                        Path(cfg.struct_features.cache_root).expanduser()
+                        if cfg.struct_features.cache_root
+                        else None
+                    ),
                 )
                 summary = struct_provider.summary()
                 logger.log("[INFO] Structural annotations enabled for CSV output.")
@@ -180,9 +180,7 @@ class QuboEngine:
                     ]
                 )
             except Exception as exc:  # pragma: no cover - defensive guard
-                logger.log(
-                    f"[WARN] Failed to initialise structural annotation provider: {exc}"
-                )
+                logger.log(f"[WARN] Failed to initialise structural annotation provider: {exc}")
                 struct_provider = None
 
         csv_path = write_solutions_csv(

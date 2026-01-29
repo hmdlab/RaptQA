@@ -66,11 +66,7 @@ class AugmentedVisibleLayout:
     @property
     def total_dim(self) -> int:
         return (
-            self.base_dim
-            + self.sequence_attr_dim
-            + self.per_base_dim
-            + self.msa_dim
-            + self.dot_dim
+            self.base_dim + self.sequence_attr_dim + self.per_base_dim + self.msa_dim + self.dot_dim
         )
 
     @property
@@ -109,11 +105,7 @@ class AugmentedVisibleLayout:
     def sequence_numeric_slice(self) -> Optional[slice]:
         if self.sequence_attr_numeric_dim == 0:
             return None
-        start = (
-            self.base_dim
-            + self.sequence_attr_composition_dim
-            + self.sequence_attr_cluster_dim
-        )
+        start = self.base_dim + self.sequence_attr_composition_dim + self.sequence_attr_cluster_dim
         end = start + self.sequence_attr_numeric_dim
         return slice(start, end)
 
@@ -289,7 +281,10 @@ def collapse_beta_potts_to_single(
     downstream utilities can reuse single-model tooling such as AIS and sampling.
     """
 
-    if getattr(potts, "visible_layout", None) and potts.visible_layout.total_dim != potts.D * potts.Q:
+    if (
+        getattr(potts, "visible_layout", None)
+        and potts.visible_layout.total_dim != potts.D * potts.Q
+    ):
         raise NotImplementedError(
             "collapse_beta_potts_to_single does not yet support augmented visible layouts"
         )
@@ -421,9 +416,7 @@ class MultiTemperatureRBM(nn.Module):
             self.b_h = nn.Parameter(torch.zeros(hidden_units), requires_grad=False)
 
         if self._has_msa:
-            self.W_msa = nn.Parameter(
-                torch.randn(D, layout.msa_tokens, hidden_units) * scale
-            )
+            self.W_msa = nn.Parameter(torch.randn(D, layout.msa_tokens, hidden_units) * scale)
             self.b_msa = nn.Parameter(torch.zeros(D, layout.msa_tokens))
         else:
             self.register_parameter("W_msa", None)
@@ -441,7 +434,9 @@ class MultiTemperatureRBM(nn.Module):
         if self._has_dot:
             self.W_dot = nn.Parameter(torch.randn(D, layout.dot_tokens, hidden_units) * scale)
             self.b_dot = nn.Parameter(torch.zeros(D, layout.dot_tokens))
-            self.U_dot = nn.Parameter(torch.randn(D, layout.dot_tokens, self.hidden_units_g) * scale)
+            self.U_dot = nn.Parameter(
+                torch.randn(D, layout.dot_tokens, self.hidden_units_g) * scale
+            )
             self.c_dot = nn.Parameter(torch.zeros(D, layout.dot_tokens))
         else:
             self.register_parameter("W_dot", None)
@@ -730,7 +725,12 @@ class MultiTemperatureRBM(nn.Module):
             v_base = None
             v_base_flat = None
             lin_G = self.b_ht.unsqueeze(0).expand(B, -1)
-        if self._has_msa and self.U_msa is not None and self.c_msa is not None and self._msa_slice is not None:
+        if (
+            self._has_msa
+            and self.U_msa is not None
+            and self.c_msa is not None
+            and self._msa_slice is not None
+        ):
             v_msa = v[:, self._msa_slice].view(B, self.D, self.visible_layout.msa_tokens)
             v_msa_flat = v[:, self._msa_slice]
             vbias_G = vbias_G + (v_msa * self.c_msa.unsqueeze(0)).sum(dim=(1, 2))
@@ -743,7 +743,12 @@ class MultiTemperatureRBM(nn.Module):
             v_msa = None
             v_msa_flat = None
 
-        if self._has_dot and self.U_dot is not None and self.c_dot is not None and self._dot_slice is not None:
+        if (
+            self._has_dot
+            and self.U_dot is not None
+            and self.c_dot is not None
+            and self._dot_slice is not None
+        ):
             v_dot = v[:, self._dot_slice].view(B, self.D, self.visible_layout.dot_tokens)
             v_dot_flat = v[:, self._dot_slice]
             vbias_G = vbias_G + (v_dot * self.c_dot.unsqueeze(0)).sum(dim=(1, 2))
@@ -756,7 +761,12 @@ class MultiTemperatureRBM(nn.Module):
             v_dot = None
             v_dot_flat = None
 
-        if self._has_cluster and self.U_cluster is not None and self.c_cluster is not None and self._cluster_slice is not None:
+        if (
+            self._has_cluster
+            and self.U_cluster is not None
+            and self.c_cluster is not None
+            and self._cluster_slice is not None
+        ):
             v_cluster = v[:, self._cluster_slice]
             vbias_G = vbias_G + (v_cluster * self.c_cluster.unsqueeze(0)).sum(dim=1)
             lin_G = lin_G + v_cluster @ self.U_cluster
@@ -764,7 +774,12 @@ class MultiTemperatureRBM(nn.Module):
             v_cluster = None
 
         v_cont = self._continuous_visible(v) if self._cont_dim else None
-        if self._cont_dim and self.U_cont is not None and self.c_cont is not None and v_cont is not None:
+        if (
+            self._cont_dim
+            and self.U_cont is not None
+            and self.c_cont is not None
+            and v_cont is not None
+        ):
             vbias_G = vbias_G + (v_cont * self.c_cont.unsqueeze(0)).sum(dim=1)
             lin_G = lin_G + v_cont @ self.U_cont
 
@@ -776,7 +791,13 @@ class MultiTemperatureRBM(nn.Module):
         betas = self.beta_schedule().to(device)[beta_idx]
         total_bias = vbias_G
 
-        if self._has_base and self.W is not None and self.b_v is not None and v_base is not None and v_base_flat is not None:
+        if (
+            self._has_base
+            and self.W is not None
+            and self.b_v is not None
+            and v_base is not None
+            and v_base_flat is not None
+        ):
             total_bias = total_bias + betas * (v_base * self.b_v.unsqueeze(0)).sum(dim=(1, 2))
             lin_beta = v_base_flat @ self.W.view(self.D * self.Q, self.hidden_units)
         else:
@@ -872,7 +893,9 @@ def sample_from_rbm(
     device: torch.device = torch.device("cpu"),
 ) -> torch.Tensor:
     if not getattr(rbm, "_has_base", True):
-        raise RuntimeError("Base block disabled; sample_from_rbm only supports models with base Potts units.")
+        raise RuntimeError(
+            "Base block disabled; sample_from_rbm only supports models with base Potts units."
+        )
     rbm.eval()
     D = rbm.D
     Q = rbm.Q

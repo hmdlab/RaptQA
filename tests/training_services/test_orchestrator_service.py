@@ -26,7 +26,9 @@ class _StubDataset:
         self.num_seqs = num_seqs
         self.identifier = "stub-dataset"
 
-    def get_full_record(self, index: int) -> tuple[int, int, float, int]:  # pragma: no cover - not used directly
+    def get_full_record(
+        self, index: int
+    ) -> tuple[int, int, float, int]:  # pragma: no cover - not used directly
         return 0, 0, 0.0, index
 
     def id_to_sequence(self, seq_id: int) -> str:  # pragma: no cover
@@ -79,7 +81,9 @@ def _make_sampler_artifacts() -> SamplerArtifacts:
     )
 
 
-def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_trainer_with_services_invokes_main_loop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import selex_rbm.training.services.orchestrator as orchestrator
 
     result_root = tmp_path / "Result_round1"
@@ -156,7 +160,9 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
             self.config = config
             self.calls: List[Any] = []
 
-        def prepare(self, context: TrainingServicesContext, artifacts: DatasetArtifacts) -> SamplerArtifacts:
+        def prepare(
+            self, context: TrainingServicesContext, artifacts: DatasetArtifacts
+        ) -> SamplerArtifacts:
             self.calls.append((context, artifacts))
             return sampler_artifacts
 
@@ -178,10 +184,17 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             self.events: List[str] = []
 
-        def start_run(self, run_context: TrainingRunContext, dataset_artifacts: DatasetArtifacts, sampler_artifacts: SamplerArtifacts) -> None:
+        def start_run(
+            self,
+            run_context: TrainingRunContext,
+            dataset_artifacts: DatasetArtifacts,
+            sampler_artifacts: SamplerArtifacts,
+        ) -> None:
             self.events.append("start")
 
-        def record_vram_decision(self, decision: VRAMDecision, *, metadata: Optional[Dict[str, Any]] = None) -> None:
+        def record_vram_decision(
+            self, decision: VRAMDecision, *, metadata: Optional[Dict[str, Any]] = None
+        ) -> None:
             self.events.append("vram")
 
         def finish_run(self, summary: Dict[str, Any]) -> None:
@@ -193,7 +206,13 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
             self.device = device
             self.calls: List[int] = []
 
-        def evaluate(self, *, requested_mib: int, chunk_candidates: Optional[List[int]] = None, metadata: Optional[Dict[str, Any]] = None) -> VRAMDecision:
+        def evaluate(
+            self,
+            *,
+            requested_mib: int,
+            chunk_candidates: Optional[List[int]] = None,
+            metadata: Optional[Dict[str, Any]] = None,
+        ) -> VRAMDecision:
             self.calls.append(requested_mib)
             return VRAMDecision(
                 status="ok",
@@ -203,7 +222,9 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
             )
 
     class FakeChunkBuilder:
-        def __init__(self, dataset_obj: _StubDataset, round_list: List[int], device: torch.device) -> None:
+        def __init__(
+            self, dataset_obj: _StubDataset, round_list: List[int], device: torch.device
+        ) -> None:
             self.dataset = dataset_obj
             self.rounds = round_list
             self.device = device
@@ -254,7 +275,9 @@ def test_run_trainer_with_services_invokes_main_loop(tmp_path: Path, monkeypatch
         diagnostics_cls=FakeDiagnosticsService,
         main_loop_cls=FakeMainLoopService,
         vram_guard_cls=lambda config, device: FakeGuard(config, device),
-        chunk_builder_factory=lambda dataset_obj, round_list, device: FakeChunkBuilder(dataset_obj, round_list, device),
+        chunk_builder_factory=lambda dataset_obj, round_list, device: FakeChunkBuilder(
+            dataset_obj, round_list, device
+        ),
     )
 
     assert isinstance(main_loop_calls.get("context"), TrainingRunContext)

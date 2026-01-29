@@ -6,7 +6,11 @@ from typing import Any, Dict, List, Optional
 import torch
 
 from selex_rbm.training.services.annealing import AnnealingSampler, TemperatureScheduleSpec
-from selex_rbm.training.services.resource_guard import VRAMDecision, VRAMGuardConfig, VRAMResourceGuard
+from selex_rbm.training.services.resource_guard import (
+    VRAMDecision,
+    VRAMGuardConfig,
+    VRAMResourceGuard,
+)
 
 
 class _StubGuard(VRAMResourceGuard):
@@ -39,7 +43,9 @@ class _StubDiagnostics:
         self.decisions: List[VRAMDecision] = []
         self.temperatures: List[Dict[str, Any]] = []
 
-    def record_vram_decision(self, decision: VRAMDecision, *, metadata: Optional[Dict[str, Any]] = None) -> None:
+    def record_vram_decision(
+        self, decision: VRAMDecision, *, metadata: Optional[Dict[str, Any]] = None
+    ) -> None:
         self.decisions.append(decision)
 
     def log_temperature(self, *, step: int, temperature: float) -> None:
@@ -47,7 +53,9 @@ class _StubDiagnostics:
 
 
 def test_annealing_sampler_applies_schedule(tmp_path: Path) -> None:
-    schedule = TemperatureScheduleSpec(mode="list", start=None, end=None, steps=3, values=(1.0, 0.5, 0.25), clamp=False)
+    schedule = TemperatureScheduleSpec(
+        mode="list", start=None, end=None, steps=3, values=(1.0, 0.5, 0.25), clamp=False
+    )
     guard = _StubGuard()
     diagnostics = _StubDiagnostics()
     sampler = AnnealingSampler(schedule=schedule, vram_guard=guard, diagnostics=diagnostics)

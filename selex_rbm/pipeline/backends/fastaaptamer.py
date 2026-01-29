@@ -84,4 +84,3 @@ class FASTAptamerBackend(SequenceClusteringBackend):
 
 
 __all__ = ["FASTAptamerBackend"]
-

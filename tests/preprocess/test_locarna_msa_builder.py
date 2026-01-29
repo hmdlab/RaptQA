@@ -96,9 +96,7 @@ def fixture_command_runner(tmp_path: Path) -> _CommandRunnerStub:
         results_dir = target / "results"
         results_dir.mkdir(parents=True, exist_ok=True)
         alignment = (
-            "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-            "seq_0    ACGU\n"
-            "seq_1    ACGU\n\n"
+            "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_0    ACGU\n" "seq_1    ACGU\n\n"
         )
         (results_dir / "result.aln").write_text(alignment, encoding="utf-8")
         reliability_lines = [
@@ -136,8 +134,12 @@ def fixture_command_runner(tmp_path: Path) -> _CommandRunnerStub:
 
 
 @pytest.fixture(name="build_context")
-def fixture_build_context(command_runner: _CommandRunnerStub, tmp_path: Path) -> StructFeatureBuildContext:
-    config = StructFeatureConfig(enabled=["msa"], msa_confidence_threshold=0.8, enable_msa_consensus=True)
+def fixture_build_context(
+    command_runner: _CommandRunnerStub, tmp_path: Path
+) -> StructFeatureBuildContext:
+    config = StructFeatureConfig(
+        enabled=["msa"], msa_confidence_threshold=0.8, enable_msa_consensus=True
+    )
     return StructFeatureBuildContext(
         config=config,
         command_runner=command_runner,
@@ -191,12 +193,12 @@ def test_locarna_msa_builder_handles_nonzero_exit_when_alignment_exists(
         results_dir = target / "results"
         results_dir.mkdir(parents=True, exist_ok=True)
         alignment = (
-            "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-            "seq_0    ACGU\n"
-            "seq_1    ACGU\n\n"
+            "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_0    ACGU\n" "seq_1    ACGU\n\n"
         )
         (results_dir / "result.aln").write_text(alignment, encoding="utf-8")
-        return CommandResult(stdout="segfault", stderr="Segmentation fault", returncode=139, duration=0.2)
+        return CommandResult(
+            stdout="segfault", stderr="Segmentation fault", returncode=139, duration=0.2
+        )
 
     command_runner.add_handler("mlocarna", _handle_mlocarna_seg_fault)
     command_runner.add_handler(
@@ -249,7 +251,9 @@ def test_locarna_msa_builder_gap_columns_are_skipped(
             "4 0.75\n",
             "5 0.88\n",
         ]
-        (results_dir / "result.bmreliability").write_text("".join(reliability_lines), encoding="utf-8")
+        (results_dir / "result.bmreliability").write_text(
+            "".join(reliability_lines), encoding="utf-8"
+        )
         return CommandResult(stdout="mlocarna ok", stderr="", returncode=0, duration=0.1)
 
     command_runner.add_handler("mlocarna", _handle_mlocarna_with_gaps)
@@ -280,9 +284,7 @@ def test_locarna_msa_builder_uses_manifest_without_invoking_tools(
     dataset = _DatasetStub({0: "ACGU", 1: "ACGU"})
     alignment_path = tmp_path / "cluster1.aln"
     alignment_path.write_text(
-        "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-        "seq_0    ACGU\n"
-        "seq_1    ACGU\n\n",
+        "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_0    ACGU\n" "seq_1    ACGU\n\n",
         encoding="utf-8",
     )
     reliability_path = tmp_path / "cluster1.bmreliability"
@@ -333,9 +335,7 @@ def test_locarna_msa_builder_manifest_maps_seq_sequences(tmp_path: Path) -> None
     dataset = _DatasetStub({0: "ACGU", 1: "UAGC"})
     alignment_path = tmp_path / "cluster2.aln"
     alignment_path.write_text(
-        "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-        "seq_0    ACGU\n"
-        "seq_1    UAGC\n\n",
+        "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_0    ACGU\n" "seq_1    UAGC\n\n",
         encoding="utf-8",
     )
     reliability_path = tmp_path / "cluster2.bmreliability"
@@ -423,9 +423,7 @@ def test_locarna_msa_builder_defaults_mask_when_reliability_missing(
         results_dir = target / "results"
         results_dir.mkdir(parents=True, exist_ok=True)
         alignment = (
-            "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-            "seq_0    ACGU\n"
-            "seq_1    ACGU\n\n"
+            "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_0    ACGU\n" "seq_1    ACGU\n\n"
         )
         (results_dir / "result.aln").write_text(alignment, encoding="utf-8")
         return CommandResult(stdout="mlocarna ok", stderr="", returncode=0, duration=0.1)
@@ -465,12 +463,12 @@ def test_locarna_msa_builder_raises_on_length_mismatch(
         results_dir = target / "results"
         results_dir.mkdir(parents=True, exist_ok=True)
         alignment = (
-            "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-            "seq_0    ACG-\n"
-            "seq_1    AC-G\n\n"
+            "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_0    ACG-\n" "seq_1    AC-G\n\n"
         )
         (results_dir / "result.aln").write_text(alignment, encoding="utf-8")
-        (results_dir / "result.bmreliability").write_text("1 0.9 0.8\n2 0.9 0.8\n3 0.9 0.8\n", encoding="utf-8")
+        (results_dir / "result.bmreliability").write_text(
+            "1 0.9 0.8\n2 0.9 0.8\n3 0.9 0.8\n", encoding="utf-8"
+        )
         return CommandResult(stdout="mlocarna ok", stderr="", returncode=0, duration=0.1)
 
     command_runner.add_handler("mlocarna", _handle_bad_alignment)

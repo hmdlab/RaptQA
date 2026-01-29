@@ -95,7 +95,9 @@ def main(argv: List[str] | None = None) -> int:
         "assignments": {
             name: {
                 "num_clusters": len(set(mapping.values())),
-                "cluster_counts": {str(cid): count for cid, count in sorted(Counter(mapping.values()).items())},
+                "cluster_counts": {
+                    str(cid): count for cid, count in sorted(Counter(mapping.values()).items())
+                },
                 "modularity": modularity.get(name),
                 "source": str(assignments_paths[name]),
             }
@@ -105,7 +107,9 @@ def main(argv: List[str] | None = None) -> int:
     }
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    args.output.write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     return 0
 
 

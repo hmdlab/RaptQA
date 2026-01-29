@@ -63,9 +63,7 @@ def test_struct_annotation_provider_decodes_structural_metadata(tmp_path, monkey
     manifest_path = tmp_path / "struct_manifest.json"
     alignment_path = tmp_path / "cluster.aln"
     alignment_path.write_text(
-        "CLUSTAL W\n\n"
-        f"seq_{seq_id_aa}      AA\n"
-        f"seq_{seq_id_ac}      A-\n",
+        "CLUSTAL W\n\n" f"seq_{seq_id_aa}      AA\n" f"seq_{seq_id_ac}      A-\n",
         encoding="utf-8",
     )
     manifest_payload = {

@@ -43,7 +43,9 @@ def _stub_split() -> SplitLoadResult:
     )
 
 
-def test_temperature_struct_cluster_pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, _stub_split: SplitLoadResult) -> None:
+def test_temperature_struct_cluster_pipeline(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, _stub_split: SplitLoadResult
+) -> None:
     cfg = load_training_config("config/reference/rapt3_struct_clusters.toml")
 
     cfg.runtime.use_trainer_services = True
@@ -60,9 +62,7 @@ def test_temperature_struct_cluster_pipeline(monkeypatch: pytest.MonkeyPatch, tm
     manifest_payload = {
         "sequence_length": 2,
         "include_base_one_hot": False,
-        "clusters": [
-            {"cluster_id": "0001", "seq_ids": [0, 1], "alignment_path": "alignment.aln"}
-        ],
+        "clusters": [{"cluster_id": "0001", "seq_ids": [0, 1], "alignment_path": "alignment.aln"}],
     }
     manifest_path.write_text(json.dumps(manifest_payload), encoding="utf-8")
 
@@ -249,7 +249,9 @@ def test_temperature_struct_cluster_pipeline(monkeypatch: pytest.MonkeyPatch, tm
         ("fujitsu-da4", "AMPLIFY_TOKEN_FUJITSU_DA"),
     ],
 )
-def test_qubo_solver_modes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: str, env_var: str) -> None:
+def test_qubo_solver_modes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: str, env_var: str
+) -> None:
     for var in (
         "AMPLIFY_TOKEN",
         "AMPLIFY_TOKEN_SQBM",

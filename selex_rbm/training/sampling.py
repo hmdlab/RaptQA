@@ -11,6 +11,7 @@ from torch.utils.data import DataLoader, Dataset, Subset, WeightedRandomSampler
 from selex_rbm.data import RnaSeqBetaDataset, SeqSubset
 from selex_rbm.training.heuristics import (
     MemoryDecision,
+    SamplerMemoryPolicy,
     estimate_sampling_bytes,
     should_fallback_to_cpu,
 )
@@ -362,7 +363,9 @@ def _prepare_gpu_sampling_resources(
         test_weights = test_weights_cpu.to(device)
     except RuntimeError as exc:
         if _is_cuda_oom(exc):
-            fallback_reason = "CUDA OOM while transferring sampling weights; reverting to CPU loaders."
+            fallback_reason = (
+                "CUDA OOM while transferring sampling weights; reverting to CPU loaders."
+            )
             return None, train_weights_cpu, test_weights_cpu, None, None, fallback_reason
         if _is_cuda_unavailable(exc):
             fallback_reason = (

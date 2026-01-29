@@ -15,7 +15,9 @@ def _write_cluster_tsv(path: Path, mapping: dict[str, str]) -> None:
             handle.write(f"{query}\t{target}\n")
 
 
-def _fake_run_factory(toy_clusters: dict[str, str], graph_clusters: dict[str, str], rnasc_clusters: dict[str, str]):
+def _fake_run_factory(
+    toy_clusters: dict[str, str], graph_clusters: dict[str, str], rnasc_clusters: dict[str, str]
+):
     def _fake_run(cmd, check, stdout=None, env=None):  # type: ignore[no-untyped-def]
         exe = Path(cmd[0]).name
         if exe == "mmseqs":

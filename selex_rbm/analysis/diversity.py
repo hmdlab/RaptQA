@@ -115,10 +115,12 @@ def _read_sequences(cfg: SequenceDiversityConfig) -> pd.DataFrame:
     else:
         energies = pd.Series(math.nan, index=seq_series.index)
 
-    return pd.DataFrame({
-        "sequence": seq_series.to_numpy(),
-        "energy": energies.to_numpy(),
-    })
+    return pd.DataFrame(
+        {
+            "sequence": seq_series.to_numpy(),
+            "energy": energies.to_numpy(),
+        }
+    )
 
 
 def _sample_sequences(df: pd.DataFrame, cfg: SequenceDiversityConfig) -> pd.DataFrame:

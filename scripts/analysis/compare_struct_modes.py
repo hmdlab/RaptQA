@@ -36,7 +36,11 @@ def _fallback_count(summary: Dict[str, Any]) -> int:
 def load_sample_counts(path: Path) -> Dict[str, int]:
     with path.open("r", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
-        if not reader.fieldnames or "sequence" not in reader.fieldnames or "count" not in reader.fieldnames:
+        if (
+            not reader.fieldnames
+            or "sequence" not in reader.fieldnames
+            or "count" not in reader.fieldnames
+        ):
             raise ValueError("sample CSV must include 'sequence' and 'count' columns")
         counts: Dict[str, int] = {}
         for row in reader:
@@ -63,10 +67,7 @@ def _normalise_counts(
     total = sum(counts.get(key, 0.0) for key in support) + smoothing * len(support)
     if total <= 0:
         raise ValueError("counts must sum to a positive value")
-    return {
-        key: (counts.get(key, 0.0) + smoothing) / total
-        for key in support
-    }
+    return {key: (counts.get(key, 0.0) + smoothing) / total for key in support}
 
 
 def _kl_divergence(p: Mapping[str, float], q: Mapping[str, float]) -> float:
@@ -238,7 +239,9 @@ def _main(argv: Iterable[str] | None = None) -> int:
         sample_smoothing=args.sample_smoothing,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    args.output.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     return 0
 
 

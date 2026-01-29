@@ -51,7 +51,9 @@ def _parse_schedule(raw: str) -> Dict[str, Any]:
     if "values" in result and "steps" not in result:
         result["steps"] = len(result["values"])
     if "steps" not in result:
-        raise argparse.ArgumentTypeError("Annealing schedule requires a 'steps' entry or values list")
+        raise argparse.ArgumentTypeError(
+            "Annealing schedule requires a 'steps' entry or values list"
+        )
     return result
 
 

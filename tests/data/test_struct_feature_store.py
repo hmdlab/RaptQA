@@ -82,7 +82,9 @@ def test_concat_with_multiple_feature_blocks(base_tensor: torch.Tensor) -> None:
     assert torch.allclose(masks["msa"], record.msa_mask)
 
     # Sequence with missing optional features should yield zero padding
-    store.register_record(1, FeatureRecord(sequence_attrs=torch.tensor([0.3, 0.4], dtype=torch.float32)))
+    store.register_record(
+        1, FeatureRecord(sequence_attrs=torch.tensor([0.3, 0.4], dtype=torch.float32))
+    )
     concatenated_missing = store.concat_visible(1, base_tensor)
     per_base_zeros = torch.zeros(3 * layout.per_base_states, dtype=torch.float32)
     msa_zeros = torch.zeros(3 * layout.msa_tokens, dtype=torch.float32)

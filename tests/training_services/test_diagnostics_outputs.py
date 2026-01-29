@@ -59,11 +59,17 @@ def test_diagnostics_persists_run_metadata_epoch_summary(tmp_path: Path) -> None
 
     epoch_history_path = telemetry_dir / "epoch_history.jsonl"
     assert epoch_history_path.exists()
-    epoch_lines = [json.loads(line) for line in epoch_history_path.read_text(encoding="utf-8").splitlines() if line]
+    epoch_lines = [
+        json.loads(line)
+        for line in epoch_history_path.read_text(encoding="utf-8").splitlines()
+        if line
+    ]
     assert epoch_lines[0]["metrics"]["loss_estimate"] == 0.1
 
     vram_path = telemetry_dir / "vram_decisions.jsonl"
-    vram_records = [json.loads(line) for line in vram_path.read_text(encoding="utf-8").splitlines() if line]
+    vram_records = [
+        json.loads(line) for line in vram_path.read_text(encoding="utf-8").splitlines() if line
+    ]
     assert len(vram_records) == 1
     assert vram_records[0]["telemetry"]["requested_mib"] == 128
 

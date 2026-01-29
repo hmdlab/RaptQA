@@ -31,7 +31,9 @@ class TrainingRunContext:
     def snapshot(self) -> Dict[str, Any]:
         """Return a lightweight serialisable snapshot for telemetry hooks."""
 
-        dataset_name = getattr(self.dataset_ref, "identifier", None) or self.dataset_ref.__class__.__name__
+        dataset_name = (
+            getattr(self.dataset_ref, "identifier", None) or self.dataset_ref.__class__.__name__
+        )
         return {
             "device": str(self.device),
             "dataset": dataset_name,

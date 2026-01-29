@@ -42,8 +42,13 @@ def _write_cluster_fastas(
         fasta_path = assignment_dir / f"cluster_{cluster_id}.fasta"
         with fasta_path.open("w", encoding="utf-8") as handle:
             for member in members_list:
-                header = member.get("header") or member.get("leaf_name") or member.get("representative") or "seq"
-                seq = ''.join(member.get("sequence", "").split())
+                header = (
+                    member.get("header")
+                    or member.get("leaf_name")
+                    or member.get("representative")
+                    or "seq"
+                )
+                seq = "".join(member.get("sequence", "").split())
                 if not seq:
                     continue
                 handle.write(f">{header}\n")
@@ -65,7 +70,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--metadata-root", type=Path)
     parser.add_argument("--skip-existing", action="store_true")
     parser.add_argument("--assignment-name", default="relation")
-    parser.add_argument("--dataset-dir", type=Path, help="Optional dataset directory for manifest generation")
+    parser.add_argument(
+        "--dataset-dir", type=Path, help="Optional dataset directory for manifest generation"
+    )
     parser.add_argument(
         "--manifest-output",
         type=Path,
@@ -78,7 +85,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--manifest-include-base-one-hot",
-        action=argparse.BooleanOptionalAction if hasattr(argparse, "BooleanOptionalAction") else generate_cluster_manifest._boolean_optional_action(),
+        action=(
+            argparse.BooleanOptionalAction
+            if hasattr(argparse, "BooleanOptionalAction")
+            else generate_cluster_manifest._boolean_optional_action()
+        ),
         default=True,
         help="Flag recorded in manifest to indicate base one-hot availability",
     )
@@ -135,7 +146,11 @@ def main(argv: List[str] | None = None) -> int:
             output_path=manifest_output,
             sequence_length=args.manifest_sequence_length,
             dataset_dir=args.dataset_dir.expanduser().resolve() if args.dataset_dir else None,
-            raptranker_manifest=args.raptranker_manifest.expanduser().resolve() if args.raptranker_manifest else None,
+            raptranker_manifest=(
+                args.raptranker_manifest.expanduser().resolve()
+                if args.raptranker_manifest
+                else None
+            ),
             include_base_one_hot=bool(args.manifest_include_base_one_hot),
             cluster_fasta_dir=None,
             metadata_csv=None,

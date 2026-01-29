@@ -130,7 +130,9 @@ def _normalise(counts: Mapping[str, float], support: Iterable[str]) -> Dict[str,
 
 
 def _top_sequences(counts: Mapping[str, float], top_n: int) -> list[str]:
-    entries = sorted(((seq, val) for seq, val in counts.items()), key=lambda item: (-item[1], item[0]))
+    entries = sorted(
+        ((seq, val) for seq, val in counts.items()), key=lambda item: (-item[1], item[0])
+    )
     return [seq for seq, _ in entries[:top_n]]
 
 
@@ -176,7 +178,9 @@ def compute_distribution_metrics(
     return metrics
 
 
-def _clone_struct_config(cfg: StructFeatureConfig, cache_root: Optional[Path]) -> StructFeatureConfig:
+def _clone_struct_config(
+    cfg: StructFeatureConfig, cache_root: Optional[Path]
+) -> StructFeatureConfig:
     cloned = StructFeatureConfig.from_mapping(cfg.to_mapping())
     if cache_root is not None:
         cloned.apply_overrides(cache_root=str(cache_root))
@@ -297,7 +301,9 @@ def run_mode(
         "annealer_solver_modes": list(annealer_solver_modes),
         "dry_run": dry_run,
     }
-    metrics_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    metrics_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
     return ModeOutcome(
         name=spec.name,
@@ -312,7 +318,9 @@ def run_mode(
 def _parse_modes(raw_modes: Sequence[str]) -> list[ModeSpec]:
     if not raw_modes:
         return [
-            ModeSpec(name="dot_bracket", config_path=Path("config/tests/toy_struct_dot_bracket.toml")),
+            ModeSpec(
+                name="dot_bracket", config_path=Path("config/tests/toy_struct_dot_bracket.toml")
+            ),
             ModeSpec(name="msa", config_path=Path("config/tests/toy_struct_msa.toml")),
         ]
     specs: list[ModeSpec] = []
@@ -393,7 +401,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     output_root.mkdir(parents=True, exist_ok=True)
     truth_counts = _load_truth_counts(args.truth_round)
 
-    solver_modes = tuple(mode.strip() for mode in args.annealer_solver_modes.split(",") if mode.strip())
+    solver_modes = tuple(
+        mode.strip() for mode in args.annealer_solver_modes.split(",") if mode.strip()
+    )
 
     outcomes: list[ModeOutcome] = []
     for spec in modes:

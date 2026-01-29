@@ -34,4 +34,3 @@ def test_print_top_n_patterns_by_model_returns_entries(tmp_path):
     content = out_file.read_text()
     assert "SEQ2" in content and "SEQ1" in content
     assert "Top 2 by Model" in content
-

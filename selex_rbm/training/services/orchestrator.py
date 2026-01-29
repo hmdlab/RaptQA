@@ -224,8 +224,12 @@ def run_trainer_with_services(
     pretrain_service_cls: Type[PretrainService] = PretrainService,
     diagnostics_cls: Type[DiagnosticsService] = DiagnosticsService,
     main_loop_cls: Type[MainLoopService] = MainLoopService,
-    vram_guard_cls: Callable[[VRAMGuardConfig, torch.device], VRAMResourceGuard] = VRAMResourceGuard,
-    chunk_builder_factory: Callable[[Any, Sequence[int], torch.device], ChunkedCountsBuilder] | None = None,
+    vram_guard_cls: Callable[
+        [VRAMGuardConfig, torch.device], VRAMResourceGuard
+    ] = VRAMResourceGuard,
+    chunk_builder_factory: (
+        Callable[[Any, Sequence[int], torch.device], ChunkedCountsBuilder] | None
+    ) = None,
     guard_config: Optional[VRAMGuardConfig] = None,
 ) -> Dict[str, Any]:
     """Execute the modular trainer pipeline using service components."""
@@ -234,9 +238,7 @@ def run_trainer_with_services(
     device_str = resolved.runtime.device or "cpu"
     device_str, remapped_from = normalise_device(device_str)
     if remapped_from is not None:
-        print(
-            f"[WARN] Requested device '{remapped_from}' not visible; remapped to '{device_str}'."
-        )
+        print(f"[WARN] Requested device '{remapped_from}' not visible; remapped to '{device_str}'.")
     resolved.runtime.device = device_str
     device = torch.device(device_str)
 
@@ -250,9 +252,7 @@ def run_trainer_with_services(
     context = TrainingServicesContext(config=resolved, device=device)
     context.metadata["service_mode"] = True
     context.metadata["artifact_dir"] = str(artifact_mgr.base_dir)
-    context.metadata.setdefault(
-        "struct_cache_root", str(artifact_mgr.subdir("struct_cache"))
-    )
+    context.metadata.setdefault("struct_cache_root", str(artifact_mgr.subdir("struct_cache")))
 
     context.metadata.setdefault("services", {})
     context.metadata["services"].update(
@@ -283,12 +283,16 @@ def run_trainer_with_services(
             soft_margin_mib=int(guard_data.soft_margin_mib),
             retry=int(guard_data.retry),
             fallback=str(guard_data.fallback),
-            chunk_candidates=tuple(guard_data.chunk_candidates) if guard_data.chunk_candidates else None,
+            chunk_candidates=(
+                tuple(guard_data.chunk_candidates) if guard_data.chunk_candidates else None
+            ),
         )
     vram_guard = vram_guard_cls(guard_cfg, device)
 
     builder_factory = chunk_builder_factory or (
-        lambda dataset_obj, round_list, device_obj: ChunkedCountsBuilder(dataset_obj, round_list, device_obj)
+        lambda dataset_obj, round_list, device_obj: ChunkedCountsBuilder(
+            dataset_obj, round_list, device_obj
+        )
     )
     chunk_builder = builder_factory(
         dataset_artifacts.dataset,
@@ -380,10 +384,14 @@ def run_trainer_with_services(
         single_beta_summary = adapter.run(
             train_callable=_collect_train,
             eval_callable=lambda **_: _wrap_stage_result(eval_result, output_dir=stage_eval_dir),
-            sample_callable=lambda **_: _wrap_stage_result(sample_result, output_dir=stage_sample_dir),
+            sample_callable=lambda **_: _wrap_stage_result(
+                sample_result, output_dir=stage_sample_dir
+            ),
             qubo_callable=lambda **_: _wrap_stage_result(qubo_result, output_dir=stage_qubo_dir),
         )
-        context.metadata["single_beta_summary"] = single_beta_summary.get("steps", single_beta_summary)
+        context.metadata["single_beta_summary"] = single_beta_summary.get(
+            "steps", single_beta_summary
+        )
 
     return summary
 

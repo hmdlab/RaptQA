@@ -23,7 +23,9 @@ class _StubDataset:
         self.identifier = "stub"
         self.num_seqs = 4
 
-    def get_full_record(self, index: int) -> tuple[int, int, float, int]:  # pragma: no cover - helper for builder
+    def get_full_record(
+        self, index: int
+    ) -> tuple[int, int, float, int]:  # pragma: no cover - helper for builder
         return 0, index % 2, float(index + 1), index
 
     def id_to_sequence(self, seq_id: int) -> str:

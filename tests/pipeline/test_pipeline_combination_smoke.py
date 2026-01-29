@@ -22,7 +22,9 @@ _COMBINATIONS = [
 
 
 @pytest.mark.parametrize("seq_backend, struct_backend, msa_backend", _COMBINATIONS)
-def test_pipeline_combination_smoke(seq_backend: str, struct_backend: str, msa_backend: str, tmp_path: Path) -> None:
+def test_pipeline_combination_smoke(
+    seq_backend: str, struct_backend: str, msa_backend: str, tmp_path: Path
+) -> None:
     sequences = {
         "SEQ1": "AAAA",
         "SEQ2": "CCCC",
@@ -73,7 +75,9 @@ def test_pipeline_combination_smoke(seq_backend: str, struct_backend: str, msa_b
             alignment_path = msa_context.work_dir / "locarna" / "alignment.sto"
             alignment_path.parent.mkdir(parents=True, exist_ok=True)
             alignment_path.write_text(
-                "# STOCKHOLM 1.0\n" + "\n".join(f"{sid} {sequences[sid]}" for sid in sequences) + "\n//\n",
+                "# STOCKHOLM 1.0\n"
+                + "\n".join(f"{sid} {sequences[sid]}" for sid in sequences)
+                + "\n//\n",
                 encoding="utf-8",
             )
             return

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import hashlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
@@ -140,7 +140,7 @@ class StructuralFeatureStore:
                 msa_tokens=0,
                 dot_bracket_tokens=0,
                 mask_channels=0,
-        )
+            )
         return self._layout
 
     @property
@@ -165,7 +165,9 @@ class StructuralFeatureStore:
         """Concatenate base one-hot vector with registered structural features."""
 
         if self.base_dim > 0 and base_one_hot.numel() != self.base_dim:
-            raise ValueError(f"base tensor expected dim {self.base_dim}, got {base_one_hot.numel()}")
+            raise ValueError(
+                f"base tensor expected dim {self.base_dim}, got {base_one_hot.numel()}"
+            )
         layout = self.get_layout()
         record = self._records.get(seq_id)
 
@@ -274,7 +276,9 @@ class StructuralFeatureStore:
         )
 
     def _layout_from_record(self, record: FeatureRecord) -> StructFeatureLayout:
-        sequence_attr_dim = int(record.sequence_attrs.numel()) if record.sequence_attrs is not None else 0
+        sequence_attr_dim = (
+            int(record.sequence_attrs.numel()) if record.sequence_attrs is not None else 0
+        )
         per_base_states = self._infer_states(record.per_base)
         msa_tokens = self._infer_states(record.msa)
         dot_bracket_tokens = self._infer_states(record.dot_bracket)
@@ -325,9 +329,9 @@ class StructuralFeatureStore:
         mask_channels = int(per_base_states > 0) + int(msa_tokens > 0) + int(dot_bracket_tokens > 0)
 
         if (
-            per_base_states == 0 and record.per_base_mask is not None
-        ) or (msa_tokens == 0 and record.msa_mask is not None) or (
-            dot_bracket_tokens == 0 and record.dot_bracket_mask is not None
+            (per_base_states == 0 and record.per_base_mask is not None)
+            or (msa_tokens == 0 and record.msa_mask is not None)
+            or (dot_bracket_tokens == 0 and record.dot_bracket_mask is not None)
         ):
             raise ValueError("mask provided for disabled feature block")
 
@@ -358,11 +362,17 @@ class StructuralFeatureStore:
             raise ValueError("msa mask provided but msa_tokens == 0")
         if layout.dot_bracket_tokens == 0 and record.dot_bracket_mask is not None:
             raise ValueError("dot_bracket mask provided but dot_bracket_tokens == 0")
-        if record.per_base_mask is not None and record.per_base_mask.numel() != self.sequence_length:
+        if (
+            record.per_base_mask is not None
+            and record.per_base_mask.numel() != self.sequence_length
+        ):
             raise ValueError("per_base_mask length mismatch")
         if record.msa_mask is not None and record.msa_mask.numel() != self.sequence_length:
             raise ValueError("msa_mask length mismatch")
-        if record.dot_bracket_mask is not None and record.dot_bracket_mask.numel() != self.sequence_length:
+        if (
+            record.dot_bracket_mask is not None
+            and record.dot_bracket_mask.numel() != self.sequence_length
+        ):
             raise ValueError("dot_bracket_mask length mismatch")
 
     def _ensure_vector(self, tensor: Optional[torch.Tensor], name: str) -> Optional[torch.Tensor]:
@@ -378,7 +388,9 @@ class StructuralFeatureStore:
         if tensor.dim() != 2:
             raise ValueError(f"{name} must be a 2-D tensor")
         if tensor.shape[0] != self.sequence_length:
-            raise ValueError(f"{name} expected sequence length {self.sequence_length}, got {tensor.shape[0]}")
+            raise ValueError(
+                f"{name} expected sequence length {self.sequence_length}, got {tensor.shape[0]}"
+            )
         return tensor.clone().detach()
 
     def _ensure_mask(self, tensor: Optional[torch.Tensor], name: str) -> Optional[torch.Tensor]:
@@ -387,10 +399,14 @@ class StructuralFeatureStore:
         if tensor.dim() != 1:
             raise ValueError(f"{name} must be 1-D tensor")
         if tensor.numel() != self.sequence_length:
-            raise ValueError(f"{name} length mismatch: expected {self.sequence_length}, got {tensor.numel()}")
+            raise ValueError(
+                f"{name} length mismatch: expected {self.sequence_length}, got {tensor.numel()}"
+            )
         return tensor.clone().detach()
 
-    def _validate_matrix(self, tensor: Optional[torch.Tensor], expected_states: int, name: str) -> None:
+    def _validate_matrix(
+        self, tensor: Optional[torch.Tensor], expected_states: int, name: str
+    ) -> None:
         if expected_states == 0:
             if tensor is not None:
                 raise ValueError(f"{name} provided but layout expects none")
@@ -399,7 +415,9 @@ class StructuralFeatureStore:
             return
         states = tensor.shape[1]
         if states != expected_states:
-            raise ValueError(f"{name} state count mismatch: expected {expected_states}, got {states}")
+            raise ValueError(
+                f"{name} state count mismatch: expected {expected_states}, got {states}"
+            )
 
     def _infer_states(self, tensor: Optional[torch.Tensor]) -> int:
         if tensor is None:
@@ -483,7 +501,13 @@ class CacheManifest:
             return None
         if not isinstance(payload, dict):
             return None
-        required_keys = {"cache_key", "toggles", "tool_versions", "input_files", "include_base_one_hot"}
+        required_keys = {
+            "cache_key",
+            "toggles",
+            "tool_versions",
+            "input_files",
+            "include_base_one_hot",
+        }
         if not required_keys.issubset(payload):
             return None
         try:

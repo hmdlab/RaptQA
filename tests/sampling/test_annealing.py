@@ -16,9 +16,7 @@ def test_simulated_annealing_calls_schedule_multi(monkeypatch):
         calls.append(float(temperature))
         return v_flat
 
-    monkeypatch.setattr(
-        "selex_rbm.sampling.annealing._gibbs_step_multi", fake_step_multi
-    )
+    monkeypatch.setattr("selex_rbm.sampling.annealing._gibbs_step_multi", fake_step_multi)
 
     schedule = AnnealingSchedule(temperatures=[2.0, 1.0], steps_per_temp=2, burn_in=1)
     simulated_annealing_samples(

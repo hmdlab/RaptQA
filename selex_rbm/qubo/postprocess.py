@@ -41,7 +41,7 @@ def load_reference_sequences(
         dataset = RnaSeqBetaDataset(str(data_source))
     round_files = dataset.get_rounds_sorted()
     if not round_files:
-        raise RuntimeError(f"No rounds discovered under {data_dir}")
+        raise RuntimeError(f"No rounds discovered under {dataset.data_dir}")
     idx = beta_index % len(round_files)
     target_round = round_files[idx]
 

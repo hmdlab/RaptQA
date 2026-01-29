@@ -10,7 +10,9 @@ import torch
 from .struct_features import StructuralFeatureStore
 
 
-def _normalise_ids(store: StructuralFeatureStore, sequence_ids: Optional[Iterable[int]]) -> Iterable[int]:
+def _normalise_ids(
+    store: StructuralFeatureStore, sequence_ids: Optional[Iterable[int]]
+) -> Iterable[int]:
     if sequence_ids is None:
         return store.record_ids()
     return list(sequence_ids)

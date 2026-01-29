@@ -15,9 +15,7 @@ def tiny_dataset(tmp_path: Path) -> Path:
     data_dir.mkdir(parents=True, exist_ok=True)
     csv_path = data_dir / "1R.csv"
     csv_path.write_text(
-        "Aptamer_sequence,read_counts\n"
-        "ACGU,10\n"
-        "AUGU,8\n",
+        "Aptamer_sequence,read_counts\n" "ACGU,10\n" "AUGU,8\n",
         encoding="utf-8",
     )
     return data_dir

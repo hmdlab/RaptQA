@@ -110,9 +110,7 @@ def _collect_metrics(db_path: Path) -> dict:
         row = cur.fetchone()
         metrics["num_clusters"] = int(row[0] or 0)
 
-        cur.execute(
-            "SELECT round_id, COUNT(*), SUM(value) FROM cluster_count GROUP BY round_id"
-        )
+        cur.execute("SELECT round_id, COUNT(*), SUM(value) FROM cluster_count GROUP BY round_id")
         for round_id, num_rows, total_value in cur.fetchall():
             metrics["cluster_counts_per_round"].append(
                 {
@@ -151,7 +149,11 @@ def _best_cluster_per_sequence(db_path: Path) -> Dict[int, int]:
             cluster_id = int(cluster_id)
             cnt = int(cnt)
             current = assignments.get(seq_id)
-            if current is None or cnt > current[1] or (cnt == current[1] and cluster_id < current[0]):
+            if (
+                current is None
+                or cnt > current[1]
+                or (cnt == current[1] and cluster_id < current[0])
+            ):
                 assignments[seq_id] = (cluster_id, cnt)
     return {seq_id: cluster for seq_id, (cluster, _) in assignments.items()}
 
@@ -296,12 +298,12 @@ def run_raptranker(
             "cluster_counts_per_round": [
                 {"round_id": 0, "num_rows": 1, "sum_value": float(len(entries))}
             ],
-            "top_clusters": [
-                {"cluster_id": 0, "sum_value": float(len(entries))}
-            ],
+            "top_clusters": [{"cluster_id": 0, "sum_value": float(len(entries))}],
         }
         metrics_path = output_dir / "metrics.json"
-        metrics_path.write_text(json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        metrics_path.write_text(
+            json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
         clusters_payload = [
             {
@@ -319,7 +321,9 @@ def run_raptranker(
             "clusters": clusters_payload,
         }
         manifest_path = output_dir / "cluster_manifest.json"
-        manifest_path.write_text(json.dumps(cluster_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        manifest_path.write_text(
+            json.dumps(cluster_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
         return metrics
 
     start = time.perf_counter()
@@ -338,11 +342,15 @@ def run_raptranker(
     metrics.update(_collect_metrics(output_dir / "result.sqlite3"))
 
     metrics_path = output_dir / "metrics.json"
-    metrics_path.write_text(json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    metrics_path.write_text(
+        json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
     cluster_manifest = _build_cluster_manifest(stage_name, output_dir / "result.sqlite3", entries)
     manifest_path = output_dir / "cluster_manifest.json"
-    manifest_path.write_text(json.dumps(cluster_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(cluster_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     return metrics
 
 
@@ -351,7 +359,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--input-fasta", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--stage-name", type=str, default="Stage0")
-    parser.add_argument("--raptranker-bin", type=Path, default=Path("external/RaptRanker/bin/RaptRanker"))
+    parser.add_argument(
+        "--raptranker-bin", type=Path, default=Path("external/RaptRanker/bin/RaptRanker")
+    )
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--max-sequences", type=int, default=None)
     parser.add_argument("--wide-length", type=int, default=10)

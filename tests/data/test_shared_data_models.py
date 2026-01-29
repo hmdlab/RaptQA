@@ -89,4 +89,3 @@ def test_topnentry_is_hashable(shared_module):
     entry = shared_module.TopNEntry("AUGC", 1.0, "data", 0, {"round": 3})
     entries: List[shared_module.TopNEntry] = [entry]
     assert entries[0].sequence == "AUGC"
-

@@ -25,7 +25,7 @@ __all__ = ["ClusterManifest", "to_manifest"]
 
 @dataclass
 class StructureClusterManifest:
-    clusters: Dict[str, Iterable[str]]
+    clusters: Mapping[str, Iterable[str]]
     backend: str
 
 

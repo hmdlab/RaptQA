@@ -79,9 +79,7 @@ def _parse_schedule_spec(raw: str) -> ScheduleSpec:
     label, payload = raw.split("=", 1)
     parts = payload.split("@")
     if len(parts) != 3:
-        raise ValueError(
-            "Schedule spec must follow label=temps@steps@burn (see --help)."
-        )
+        raise ValueError("Schedule spec must follow label=temps@steps@burn (see --help).")
     temps_str, steps_str, burn_str = parts
     temps = [float(part) for part in temps_str.split(",") if part.strip()]
     if not temps:
@@ -90,7 +88,9 @@ def _parse_schedule_spec(raw: str) -> ScheduleSpec:
     burn_in = int(burn_str)
     if steps_per_temp <= 0 or burn_in < 0:
         raise ValueError(f"Schedule {label} has non-positive steps or negative burn-in")
-    return ScheduleSpec(label=label.strip(), temperatures=temps, steps_per_temp=steps_per_temp, burn_in=burn_in)
+    return ScheduleSpec(
+        label=label.strip(), temperatures=temps, steps_per_temp=steps_per_temp, burn_in=burn_in
+    )
 
 
 def _build_output_root(base: SampleRunConfig, override: Optional[Path]) -> Path:
@@ -140,7 +140,7 @@ def _load_reference(cfg: SampleRunConfig, metadata_path: Path) -> Optional[Dict[
 
 def _run_engine(cfg: SampleRunConfig, *, reuse: bool) -> SamplingEngine:
     engine = SamplingEngine(cfg)
-    if reuse and cfg.output_dir and (Path(cfg.output_dir) / "rbm_samples_" ).exists():
+    if reuse and cfg.output_dir and (Path(cfg.output_dir) / "rbm_samples_").exists():
         # Naive check; always rerun to ensure fresh metrics.
         pass
     return engine
@@ -257,7 +257,13 @@ def main() -> int:
         gibbs_dir = output_root / f"{schedule_label}_gibbs"
         if spec.label == "baseline":
             gibbs_cfg = _apply_config_updates(base_cfg, sampler_mode="gibbs", output_dir=gibbs_dir)
-            for result in _compare_single(gibbs_cfg, None, top_values=top_values, reuse_gibbs=False, schedule_label=schedule_label):
+            for result in _compare_single(
+                gibbs_cfg,
+                None,
+                top_values=top_values,
+                reuse_gibbs=False,
+                schedule_label=schedule_label,
+            ):
                 results.append(result)
             continue
 

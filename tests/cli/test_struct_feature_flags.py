@@ -74,7 +74,9 @@ def test_train_cli_applies_struct_feature_flags(
     assert cfg.dot_bracket.source == "rnafold"
 
 
-def test_eval_cli_applies_struct_feature_flags(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_eval_cli_applies_struct_feature_flags(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     data_dir = tmp_path / "data"
     ckpt_dir = tmp_path / "ckpt"
     data_dir.mkdir()
@@ -117,7 +119,9 @@ def test_eval_cli_applies_struct_feature_flags(monkeypatch: pytest.MonkeyPatch, 
     assert struct_cfg.parallel.max_workers == 3
 
 
-def test_sample_cli_applies_struct_feature_flags(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_sample_cli_applies_struct_feature_flags(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     data_dir = tmp_path / "data"
     ckpt_dir = tmp_path / "ckpt"
     data_dir.mkdir()

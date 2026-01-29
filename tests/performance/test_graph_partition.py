@@ -39,20 +39,24 @@ def toy_xgmml(tmp_path: Path) -> Path:
 
     xgmml = tmp_path / "toy.xgmml"
     with xgmml.open("w", encoding="utf-8") as handle:
-        handle.write("<?xml version=\"1.0\"?>\n")
+        handle.write('<?xml version="1.0"?>\n')
         handle.write('<graph xmlns="http://www.cs.rpi.edu/XGMML">\n')
         for node, data in graph.nodes(data=True):
             handle.write(f'  <node id="{node}" label="{data.get("label", node)}">\n')
             handle.write('    <att type="integer" name="size" value="1"/>\n')
             handle.write('    <att type="string" name="sequence" value="ACGU"/>\n')
             handle.write('    <att type="string" name="structure" value="(((."/>\n')
-            handle.write('  </node>\n')
+            handle.write("  </node>\n")
         for u, v, attrs in graph.edges(data=True):
             handle.write(f'  <edge source="{u}" target="{v}" label="{u} to {v}">\n')
-            handle.write(f'    <att type="integer" name="editDistance" value="{attrs["editDistance"]}"/>\n')
-            handle.write(f'    <att type="integer" name="treeDistance" value="{attrs["treeDistance"]}"/>\n')
-            handle.write('  </edge>\n')
-        handle.write('</graph>\n')
+            handle.write(
+                f'    <att type="integer" name="editDistance" value="{attrs["editDistance"]}"/>\n'
+            )
+            handle.write(
+                f'    <att type="integer" name="treeDistance" value="{attrs["treeDistance"]}"/>\n'
+            )
+            handle.write("  </edge>\n")
+        handle.write("</graph>\n")
     return xgmml
 
 
@@ -74,7 +78,9 @@ def test_min_cluster_size_relabels_small_clusters() -> None:
     "algorithm",
     [
         "louvain",
-        pytest.param("leiden", marks=pytest.mark.skipif(not HAS_LEIDEN, reason="leidenalg unavailable")),
+        pytest.param(
+            "leiden", marks=pytest.mark.skipif(not HAS_LEIDEN, reason="leidenalg unavailable")
+        ),
     ],
 )
 def test_cli_roundtrip(tmp_path: Path, repo_root: Path, toy_xgmml: Path, algorithm: str) -> None:

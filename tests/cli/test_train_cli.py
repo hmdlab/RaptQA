@@ -42,7 +42,9 @@ class _DummyTrainer:
         )
     ],
 )
-def test_train_cli_overrides(monkeypatch: pytest.MonkeyPatch, args: list[str], expected: Dict[str, Any]) -> None:
+def test_train_cli_overrides(
+    monkeypatch: pytest.MonkeyPatch, args: list[str], expected: Dict[str, Any]
+) -> None:
     captured: Dict[str, Any] = {}
 
     def _fake_trainer(cfg):

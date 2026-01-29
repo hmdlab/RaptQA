@@ -149,9 +149,7 @@ def _extract_id_value_maps(result: Any) -> List[Dict[int, float]]:
     qubo_solution = (
         getattr(client_result, "qubo_solution", None) if client_result is not None else None
     )
-    raw_solutions = (
-        getattr(qubo_solution, "solutions", None) if qubo_solution is not None else None
-    )
+    raw_solutions = getattr(qubo_solution, "solutions", None) if qubo_solution is not None else None
     if raw_solutions:
         for raw in raw_solutions:
             config = getattr(raw, "configuration", None)

@@ -31,7 +31,9 @@ def _train(label: str, config: Path, *, dry_run: bool, extra_args: Sequence[str]
     _run_cmd(f"[train:{label}]", cmd, dry_run=dry_run)
 
 
-def _sample(label: str, config: Path, output_dir: Path, *, dry_run: bool, extra_args: Sequence[str]) -> None:
+def _sample(
+    label: str, config: Path, output_dir: Path, *, dry_run: bool, extra_args: Sequence[str]
+) -> None:
     cmd = [
         sys.executable,
         "-m",
@@ -46,7 +48,9 @@ def _sample(label: str, config: Path, output_dir: Path, *, dry_run: bool, extra_
     _run_cmd(f"[sample:{label}]", cmd, dry_run=dry_run)
 
 
-def _generate_manifest(alignment_root: Path, output_path: Path, *, dry_run: bool, sequence_length: int | None) -> None:
+def _generate_manifest(
+    alignment_root: Path, output_path: Path, *, dry_run: bool, sequence_length: int | None
+) -> None:
     cmd = [
         sys.executable,
         "scripts/preprocess/generate_msa_manifest.py",
@@ -77,18 +81,62 @@ def _compare(auto_dot_root: Path, auto_msa_root: Path, auto_output: Path, *, dry
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dot-train-config", type=Path, default=Path("config/reference/rapt3_struct_experiment_short_sample.toml"))
-    parser.add_argument("--msa-train-config", type=Path, default=Path("config/reference/rapt3_struct_experiment_short_msa_sample.toml"))
-    parser.add_argument("--dot-sample-config", type=Path, default=Path("config/reference/rapt3_struct_sampling_base.toml"))
-    parser.add_argument("--msa-sample-config", type=Path, default=Path("config/reference/rapt3_struct_sampling_base.toml"))
-    parser.add_argument("--dot-sample-output", type=Path, default=Path("artifacts/struct_feature_experiments/rapt3_short/dot/samples"))
-    parser.add_argument("--msa-sample-output", type=Path, default=Path("artifacts/struct_feature_experiments/rapt3_short/msa/samples"))
-    parser.add_argument("--alignment-root", type=Path, default=Path("artifacts/struct_cache/rapt3/mafft_ginsi_full"))
-    parser.add_argument("--manifest-output", type=Path, default=Path("artifacts/struct_cache/rapt3/fixed_context_manifest.json"))
+    parser.add_argument(
+        "--dot-train-config",
+        type=Path,
+        default=Path("config/reference/rapt3_struct_experiment_short_sample.toml"),
+    )
+    parser.add_argument(
+        "--msa-train-config",
+        type=Path,
+        default=Path("config/reference/rapt3_struct_experiment_short_msa_sample.toml"),
+    )
+    parser.add_argument(
+        "--dot-sample-config",
+        type=Path,
+        default=Path("config/reference/rapt3_struct_sampling_base.toml"),
+    )
+    parser.add_argument(
+        "--msa-sample-config",
+        type=Path,
+        default=Path("config/reference/rapt3_struct_sampling_base.toml"),
+    )
+    parser.add_argument(
+        "--dot-sample-output",
+        type=Path,
+        default=Path("artifacts/struct_feature_experiments/rapt3_short/dot/samples"),
+    )
+    parser.add_argument(
+        "--msa-sample-output",
+        type=Path,
+        default=Path("artifacts/struct_feature_experiments/rapt3_short/msa/samples"),
+    )
+    parser.add_argument(
+        "--alignment-root", type=Path, default=Path("artifacts/struct_cache/rapt3/mafft_ginsi_full")
+    )
+    parser.add_argument(
+        "--manifest-output",
+        type=Path,
+        default=Path("artifacts/struct_cache/rapt3/fixed_context_manifest.json"),
+    )
     parser.add_argument("--manifest-sequence-length", type=int, default=40)
-    parser.add_argument("--auto-dot-root", type=Path, default=Path("artifacts/struct_feature_experiments/rapt3_short/dot"))
-    parser.add_argument("--auto-msa-root", type=Path, default=Path("artifacts/struct_feature_experiments/rapt3_short/msa"))
-    parser.add_argument("--auto-output", type=Path, default=Path("artifacts/struct_feature_experiments/rapt3_short/dot_vs_msa_summary_latest.json"))
+    parser.add_argument(
+        "--auto-dot-root",
+        type=Path,
+        default=Path("artifacts/struct_feature_experiments/rapt3_short/dot"),
+    )
+    parser.add_argument(
+        "--auto-msa-root",
+        type=Path,
+        default=Path("artifacts/struct_feature_experiments/rapt3_short/msa"),
+    )
+    parser.add_argument(
+        "--auto-output",
+        type=Path,
+        default=Path(
+            "artifacts/struct_feature_experiments/rapt3_short/dot_vs_msa_summary_latest.json"
+        ),
+    )
     parser.add_argument("--train-extra-arg", action="append", default=[])
     parser.add_argument("--sample-extra-arg", action="append", default=[])
     parser.add_argument("--skip-train", action="store_true")
@@ -111,8 +159,20 @@ def main(argv: Iterable[str] | None = None) -> int:
         _train("msa", args.msa_train_config, dry_run=args.dry_run, extra_args=train_extra)
 
     if not args.skip_sample:
-        _sample("dot", args.dot_sample_config, args.dot_sample_output, dry_run=args.dry_run, extra_args=sample_extra)
-        _sample("msa", args.msa_sample_config, args.msa_sample_output, dry_run=args.dry_run, extra_args=sample_extra)
+        _sample(
+            "dot",
+            args.dot_sample_config,
+            args.dot_sample_output,
+            dry_run=args.dry_run,
+            extra_args=sample_extra,
+        )
+        _sample(
+            "msa",
+            args.msa_sample_config,
+            args.msa_sample_output,
+            dry_run=args.dry_run,
+            extra_args=sample_extra,
+        )
 
     if not args.skip_manifest:
         _generate_manifest(
@@ -135,4 +195,3 @@ def main(argv: Iterable[str] | None = None) -> int:
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
-

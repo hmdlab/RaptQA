@@ -58,7 +58,9 @@ def _parse_ints(values: Iterable[str], flag: str) -> List[int]:
         try:
             ints.append(int(value, 10))
         except ValueError as exc:  # pragma: no cover - guarded by argparse
-            raise argparse.ArgumentTypeError(f"{flag} expects integer values, got '{value}'") from exc
+            raise argparse.ArgumentTypeError(
+                f"{flag} expects integer values, got '{value}'"
+            ) from exc
     if not ints:
         raise argparse.ArgumentTypeError(f"{flag} requires at least one value")
     return ints
@@ -195,14 +197,18 @@ def run_sweep(args: argparse.Namespace) -> dict:
         "results": [asdict(result) for result in results],
     }
 
-    metrics_output.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    metrics_output.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     return payload
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--struct-fasta", type=Path, required=True, help="Path to *.struct.fa file")
-    parser.add_argument("--output-dir", type=Path, required=True, help="Directory to write XGMML outputs")
+    parser.add_argument(
+        "--output-dir", type=Path, required=True, help="Directory to write XGMML outputs"
+    )
     parser.add_argument(
         "--runner",
         nargs="+",
@@ -249,7 +255,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="Working directory for runner (default: directory containing struct-fasta)",
     )
     parser.add_argument("--timeout", type=float, help="Optional timeout per run (seconds)")
-    parser.add_argument("--skip-existing", action="store_true", help="Reuse existing XGMML without re-running")
+    parser.add_argument(
+        "--skip-existing", action="store_true", help="Reuse existing XGMML without re-running"
+    )
 
     parsed = parser.parse_args(argv)
     run_sweep(parsed)

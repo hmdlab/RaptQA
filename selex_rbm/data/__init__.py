@@ -154,7 +154,10 @@ class RnaSeqBetaDataset(Dataset):
                     "bidx": self.bidx_cpu,
                     "seq_id": self.seq_id_cpu,
                 }
-                payload = {"metadata": {"version": _CACHE_VERSION, "files": summary}, "state": state}
+                payload = {
+                    "metadata": {"version": _CACHE_VERSION, "files": summary},
+                    "state": state,
+                }
                 torch.save(payload, cache_path)
                 print(f"[INFO] RnaSeqBetaDataset cache stored -> {cache_path}")
             except Exception:

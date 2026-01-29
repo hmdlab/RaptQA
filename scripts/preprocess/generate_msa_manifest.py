@@ -79,7 +79,9 @@ def _normalize_cluster_id(value: object) -> str:
     return text
 
 
-def _load_raptranker_metadata(manifest_path: Path) -> tuple[Dict[str, Dict[str, object]], Optional[str]]:
+def _load_raptranker_metadata(
+    manifest_path: Path,
+) -> tuple[Dict[str, Dict[str, object]], Optional[str]]:
     payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     stage = payload.get("stage")
     clusters_meta: Dict[str, Dict[str, object]] = {}
@@ -173,54 +175,53 @@ def build_manifest(
     for entry in entries:
         seq_id_set: set[int] = set()
         for seq in entry.sequences:
-            sequence_norm = seq.sequence.upper().replace('T', 'U')
+            sequence_norm = seq.sequence.upper().replace("T", "U")
             if dataset_lookup and sequence_norm in dataset_lookup:
                 seq_id_set.add(int(dataset_lookup[sequence_norm]))
             elif seq.seq_id is not None:
                 seq_id_set.add(int(seq.seq_id))
         cluster_payload: Dict[str, object] = {
-            'cluster_id': entry.cluster_id,
-            'alignment_path': str(entry.alignment_path),
-            'seq_labels': [seq.label for seq in entry.sequences],
-            'seq_sequences': [seq.sequence for seq in entry.sequences],
+            "cluster_id": entry.cluster_id,
+            "alignment_path": str(entry.alignment_path),
+            "seq_labels": [seq.label for seq in entry.sequences],
+            "seq_sequences": [seq.sequence for seq in entry.sequences],
         }
         raptranker_payload: Dict[str, object] = {}
         if raptranker_meta:
             meta = raptranker_meta.get(entry.cluster_id)
             if meta:
-                meta_seq_ids = meta.get('seq_ids')
+                meta_seq_ids = meta.get("seq_ids")
                 if isinstance(meta_seq_ids, list):
                     for item in meta_seq_ids:
                         try:
                             seq_id_set.add(int(item))
                         except (TypeError, ValueError):
                             continue
-                for key in ('cluster_id', 'size', 'sum_value', 'stage'):
+                for key in ("cluster_id", "size", "sum_value", "stage"):
                     if key in meta and meta[key] is not None:
                         raptranker_payload[key] = meta[key]
-                headers = meta.get('headers')
+                headers = meta.get("headers")
                 if isinstance(headers, list) and headers:
-                    raptranker_payload['headers'] = headers
-                sequences_meta = meta.get('sequences')
+                    raptranker_payload["headers"] = headers
+                sequences_meta = meta.get("sequences")
                 if isinstance(sequences_meta, list) and sequences_meta:
-                    raptranker_payload['sequences'] = sequences_meta
-        cluster_payload['seq_ids'] = sorted(seq_id_set)
+                    raptranker_payload["sequences"] = sequences_meta
+        cluster_payload["seq_ids"] = sorted(seq_id_set)
         if entry.reliability_path is not None:
-            cluster_payload['reliability_path'] = str(entry.reliability_path)
+            cluster_payload["reliability_path"] = str(entry.reliability_path)
         if entry.consensus_path is not None:
-            cluster_payload['consensus_path'] = str(entry.consensus_path)
+            cluster_payload["consensus_path"] = str(entry.consensus_path)
         if raptranker_payload:
-            cluster_payload['raptranker'] = raptranker_payload
+            cluster_payload["raptranker"] = raptranker_payload
         clusters.append(cluster_payload)
-    manifest: Dict[str, object] = {'clusters': clusters}
+    manifest: Dict[str, object] = {"clusters": clusters}
     if sequence_length is not None:
-        manifest['sequence_length'] = int(sequence_length)
+        manifest["sequence_length"] = int(sequence_length)
     if raptranker_stage is not None:
-        manifest['raptranker_stage'] = raptranker_stage
+        manifest["raptranker_stage"] = raptranker_stage
     if raptranker_manifest_path is not None:
-        manifest['raptranker_manifest'] = str(raptranker_manifest_path)
+        manifest["raptranker_manifest"] = str(raptranker_manifest_path)
     return manifest
-
 
 
 def write_cluster_fastas(entries: Sequence[ClusterEntry], output_dir: Path) -> None:
@@ -249,7 +250,9 @@ def write_cluster_metadata(entries: Sequence[ClusterEntry], csv_path: Path) -> N
                 {
                     "cluster_id": entry.cluster_id,
                     "alignment_path": str(entry.alignment_path),
-                    "reliability_path": str(entry.reliability_path) if entry.reliability_path else "",
+                    "reliability_path": (
+                        str(entry.reliability_path) if entry.reliability_path else ""
+                    ),
                     "consensus_path": str(entry.consensus_path) if entry.consensus_path else "",
                     "num_sequences": len(entry.sequences),
                 }
@@ -258,7 +261,9 @@ def write_cluster_metadata(entries: Sequence[ClusterEntry], csv_path: Path) -> N
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate manifest for LocARNA-based MSA caches")
-    parser.add_argument("alignment_root", type=Path, help="Directory containing cluster alignment outputs")
+    parser.add_argument(
+        "alignment_root", type=Path, help="Directory containing cluster alignment outputs"
+    )
     parser.add_argument("--output", type=Path, required=True, help="Path to output manifest JSON")
     parser.add_argument(
         "--sequence-length",
@@ -293,6 +298,7 @@ def main() -> None:
     if hasattr(argparse, "BooleanOptionalAction"):
         bool_action = argparse.BooleanOptionalAction  # type: ignore[attr-defined]
     else:  # pragma: no cover - compatibility guard
+
         class bool_action(argparse.Action):  # type: ignore[misc]
             def __init__(self, option_strings, dest, default=None, **kwargs):
                 opts = []

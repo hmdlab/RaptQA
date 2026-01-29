@@ -35,7 +35,9 @@ class SampleRunConfig:
         payload = {f.name: getattr(self, f.name) for f in fields(self)}
         if "struct_features" in overrides:
             overrides = dict(overrides)
-            overrides["struct_features"] = StructFeatureConfig.from_mapping(overrides["struct_features"])
+            overrides["struct_features"] = StructFeatureConfig.from_mapping(
+                overrides["struct_features"]
+            )
         payload.update(overrides)
         return SampleRunConfig(**payload)
 
@@ -110,7 +112,11 @@ def serialise_sample_config(cfg: SampleRunConfig) -> Dict[str, Dict[str, object]
         "runtime": {
             "config_path": _maybe_str(resolved.get("config_path")),
             "save_config_copy": resolved.get("save_config_copy"),
-            "struct_features": resolved.get("struct_features").to_mapping(),
+            "struct_features": (
+                resolved["struct_features"].to_mapping()
+                if resolved.get("struct_features") is not None
+                else None
+            ),
         },
     }
 

@@ -50,7 +50,9 @@ class TemperatureScheduleSpec:
             object.__setattr__(self, "values", tuple(float(v) for v in self.values))
 
     @classmethod
-    def from_config(cls, config: Mapping[str, Any] | Sequence[Tuple[str, Any]] | "TemperatureScheduleSpec") -> "TemperatureScheduleSpec":
+    def from_config(
+        cls, config: Mapping[str, Any] | Sequence[Tuple[str, Any]] | "TemperatureScheduleSpec"
+    ) -> "TemperatureScheduleSpec":
         """Create a schedule specification from mapping-like configuration data."""
 
         if isinstance(config, TemperatureScheduleSpec):

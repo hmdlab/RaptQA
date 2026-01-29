@@ -64,13 +64,15 @@ def _write_fasta(output_path: Path, entries: Iterable[Tuple[str, List[str]]]) ->
                 handle.write(f"{line}\n")
 
 
-def extract(assignments: Dict[str, List[str]],
-            fasta_records: Dict[str, List[str]],
-            output_root: Path,
-            *,
-            assignment_name: str,
-            min_size: int,
-            metadata_path: Path | None) -> None:
+def extract(
+    assignments: Dict[str, List[str]],
+    fasta_records: Dict[str, List[str]],
+    output_root: Path,
+    *,
+    assignment_name: str,
+    min_size: int,
+    metadata_path: Path | None,
+) -> None:
     assignment_dir = output_root / assignment_name
     assignment_dir.mkdir(parents=True, exist_ok=True)
     summary: Dict[str, object] = {"assignment": assignment_name, "clusters": []}
@@ -107,16 +109,28 @@ def extract(assignments: Dict[str, List[str]],
     summary["missing_sequences"] = missing_global
     if metadata_path is not None:
         metadata_path.parent.mkdir(parents=True, exist_ok=True)
-        metadata_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        metadata_path.write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
 
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--assignment", action="append", default=[], help="Assignment TSV in the form NAME=path.tsv")
-    parser.add_argument("--fasta", type=Path, required=True, help="Source FASTA containing seq_x headers")
-    parser.add_argument("--output-dir", type=Path, required=True, help="Directory to store cluster FASTA files")
-    parser.add_argument("--metadata-dir", type=Path, help="Optional directory for JSON metadata per assignment")
-    parser.add_argument("--min-size", type=int, default=1, help="Minimum cluster size to emit (default: 1)")
+    parser.add_argument(
+        "--assignment", action="append", default=[], help="Assignment TSV in the form NAME=path.tsv"
+    )
+    parser.add_argument(
+        "--fasta", type=Path, required=True, help="Source FASTA containing seq_x headers"
+    )
+    parser.add_argument(
+        "--output-dir", type=Path, required=True, help="Directory to store cluster FASTA files"
+    )
+    parser.add_argument(
+        "--metadata-dir", type=Path, help="Optional directory for JSON metadata per assignment"
+    )
+    parser.add_argument(
+        "--min-size", type=int, default=1, help="Minimum cluster size to emit (default: 1)"
+    )
 
     args = parser.parse_args(argv)
     if not args.assignment:
@@ -136,7 +150,14 @@ def main(argv: List[str] | None = None) -> int:
         metadata_path = None
         if args.metadata_dir is not None:
             metadata_path = args.metadata_dir / f"{name}_metadata.json"
-        extract(clusters, fasta_records, args.output_dir, assignment_name=name, min_size=args.min_size, metadata_path=metadata_path)
+        extract(
+            clusters,
+            fasta_records,
+            args.output_dir,
+            assignment_name=name,
+            min_size=args.min_size,
+            metadata_path=metadata_path,
+        )
 
     return 0
 

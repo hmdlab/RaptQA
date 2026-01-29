@@ -36,7 +36,9 @@ def _write_sample_csv(tmp_path: Path, *, rows):
 
 
 def test_compare_struct_modes_without_samples(tmp_path):
-    dot_path = _write_summary(tmp_path / "dot", losses=[0.2, 0.4, 0.6], visible_dim=280, fallback=186)
+    dot_path = _write_summary(
+        tmp_path / "dot", losses=[0.2, 0.4, 0.6], visible_dim=280, fallback=186
+    )
     msa_path = _write_summary(tmp_path / "msa", losses=[0.1, 0.3, 0.5], visible_dim=360)
 
     dot_data = load_summary(dot_path)
@@ -48,8 +50,11 @@ def test_compare_struct_modes_without_samples(tmp_path):
     assert report["final_loss_delta"] == pytest.approx(0.6 - 0.5)
     assert report["visible_dim_delta"] == -80
 
+
 def test_compare_struct_modes_with_samples(tmp_path):
-    dot_path = _write_summary(tmp_path / "dot", losses=[0.2, 0.4, 0.6], visible_dim=280, fallback=186)
+    dot_path = _write_summary(
+        tmp_path / "dot", losses=[0.2, 0.4, 0.6], visible_dim=280, fallback=186
+    )
     msa_path = _write_summary(tmp_path / "msa", losses=[0.1, 0.3, 0.5], visible_dim=360)
 
     dot_samples_path = _write_sample_csv(

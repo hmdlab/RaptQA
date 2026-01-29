@@ -104,7 +104,9 @@ class EvaluationEngine:
 
     def _prepare_struct_features(
         self, dataset: RnaSeqBetaDataset
-    ) -> Tuple[Optional[StructuralFeatureStore], Optional[AugmentedVisibleLayout], Dict[str, object]]:
+    ) -> Tuple[
+        Optional[StructuralFeatureStore], Optional[AugmentedVisibleLayout], Dict[str, object]
+    ]:
         struct_cfg = self.config.struct_features
         if not struct_cfg.enabled:
             return None, None, {}
@@ -135,7 +137,10 @@ class EvaluationEngine:
         comp_dim = int(seq_meta.get("composition_dim", 0))
         cluster_dim = int(seq_meta.get("cluster_dim", 0))
         numeric_dim = int(seq_meta.get("numeric_dim", 0))
-        if layout.sequence_attr_dim and comp_dim + cluster_dim + numeric_dim < layout.sequence_attr_dim:
+        if (
+            layout.sequence_attr_dim
+            and comp_dim + cluster_dim + numeric_dim < layout.sequence_attr_dim
+        ):
             numeric_dim = layout.sequence_attr_dim - comp_dim - cluster_dim
 
         visible_layout = AugmentedVisibleLayout(
@@ -316,7 +321,6 @@ class EvaluationEngine:
         train_indices = split_artifacts.train_indices
         test_indices = split_artifacts.test_indices
         train_seq_set = split_artifacts.train_sequences
-        test_seq_set = split_artifacts.test_sequences
         reporter.log(
             f"[INFO] Loaded split indices: train={len(train_indices)}, test={len(test_indices)}"
         )
@@ -332,9 +336,7 @@ class EvaluationEngine:
             raise RuntimeError(f"No Top-{cfg.top_n} sequences available.")
 
         top_indices = [t[0] for t in top_n_tuples]
-        top_seq_ids = [
-            int(dataset.get_full_record(idx)[3]) for idx in top_indices
-        ]
+        top_seq_ids = [int(dataset.get_full_record(idx)[3]) for idx in top_indices]
         dot_metrics_top = None
         if struct_store is not None:
             dot_metrics_top = compute_dot_bracket_metrics(
@@ -416,16 +418,18 @@ class EvaluationEngine:
         agg_single = aggregate_metric_samples(
             metric_samples_single,
             rc_weights,
-            ais_weighted_value=ais_neg_single_weighted
-            if metric_samples_single.ais_neg_loglik is not None
-            else None,
+            ais_weighted_value=(
+                ais_neg_single_weighted
+                if metric_samples_single.ais_neg_loglik is not None
+                else None
+            ),
         ).metrics
         agg_potts = aggregate_metric_samples(
             metric_samples_potts,
             rc_weights,
-            ais_weighted_value=ais_neg_potts_weighted
-            if metric_samples_potts.ais_neg_loglik is not None
-            else None,
+            ais_weighted_value=(
+                ais_neg_potts_weighted if metric_samples_potts.ais_neg_loglik is not None else None
+            ),
         ).metrics
 
         metric_table = build_metric_table(
@@ -521,7 +525,9 @@ class EvaluationEngine:
         for line in stats_summary.recommendations:
             reporter.log(line)
 
-        def _log_table(title: str, headers: Sequence[str], rows: Sequence[Sequence[object]]) -> None:
+        def _log_table(
+            title: str, headers: Sequence[str], rows: Sequence[Sequence[object]]
+        ) -> None:
             if isinstance(rows, Sequence) and rows:
                 reporter.log_table(title, headers, rows)
 

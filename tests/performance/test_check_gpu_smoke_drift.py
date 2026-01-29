@@ -26,7 +26,9 @@ def probe_root(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_check_gpu_smoke_drift_within_threshold(probe_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_check_gpu_smoke_drift_within_threshold(
+    probe_root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     exit_code = check_gpu_smoke_drift.main(
         [
             "--artifact-root",
@@ -45,7 +47,9 @@ def test_check_gpu_smoke_drift_within_threshold(probe_root: Path, capsys: pytest
     assert "All fields within ±5.0%" in out
 
 
-def test_check_gpu_smoke_drift_exceeds_threshold(probe_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_check_gpu_smoke_drift_exceeds_threshold(
+    probe_root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     exit_code = check_gpu_smoke_drift.main(
         [
             "--artifact-root",
@@ -64,7 +68,9 @@ def test_check_gpu_smoke_drift_exceeds_threshold(probe_root: Path, capsys: pytes
     assert "Exceeded drift threshold" in out
 
 
-def test_check_gpu_smoke_drift_allows_improvement(probe_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_check_gpu_smoke_drift_allows_improvement(
+    probe_root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     exit_code = check_gpu_smoke_drift.main(
         [
             "--artifact-root",
@@ -100,10 +106,12 @@ def test_check_gpu_smoke_drift_rejects_missing_target(tmp_path: Path) -> None:
     )
 
     with pytest.raises(SystemExit) as excinfo:
-        check_gpu_smoke_drift.main([
-            "--artifact-root",
-            str(tmp_path),
-            "--target",
-            "20250102T000000Z",
-        ])
+        check_gpu_smoke_drift.main(
+            [
+                "--artifact-root",
+                str(tmp_path),
+                "--target",
+                "20250102T000000Z",
+            ]
+        )
     assert excinfo.value.code == 2

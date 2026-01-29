@@ -26,18 +26,13 @@ class _DatasetStub:
 def _write_alignment(tmp_path: Path) -> tuple[Path, Path]:
     alignment_path = tmp_path / "cluster.aln"
     alignment_path.write_text(
-        "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-        "seq_0    ACGU\n"
-        "seq_1    A-GU\n\n",
+        "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_0    ACGU\n" "seq_1    A-GU\n\n",
         encoding="utf-8",
     )
 
     reliability_path = tmp_path / "cluster.bmreliability"
     reliability_path.write_text(
-        "1 0.95\n"
-        "2 0.40\n"
-        "3 0.92\n"
-        "4 0.88\n",
+        "1 0.95\n" "2 0.40\n" "3 0.92\n" "4 0.88\n",
         encoding="utf-8",
     )
     return alignment_path, reliability_path

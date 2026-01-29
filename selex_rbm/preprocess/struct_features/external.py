@@ -99,7 +99,9 @@ class ExternalPerBaseBuilder:
         work_root: Path | None = None,
     ) -> None:
         self._dataset = dataset
-        self._capr_cmd = _resolve_command(capr_cmd, Path.home() / "local/capr/bin/capr", tool_name="capr")
+        self._capr_cmd = _resolve_command(
+            capr_cmd, Path.home() / "local/capr/bin/capr", tool_name="capr"
+        )
         self._rnafold_cmd = _resolve_command(
             rnafold_cmd, Path.home() / "local/viennarna/bin/RNAfold", tool_name="rnafold"
         )
@@ -216,7 +218,10 @@ class ExternalPerBaseBuilder:
         *,
         context: StructFeatureBuildContext,
     ) -> Dict[int, FeatureRecord]:
-        seq_map = {int(seq_id): self._dataset.id_to_sequence(seq_id).upper().replace("T", "U") for seq_id in seq_ids}
+        seq_map = {
+            int(seq_id): self._dataset.id_to_sequence(seq_id).upper().replace("T", "U")
+            for seq_id in seq_ids
+        }
         if not seq_map:
             return {}
         work_dir = self._work_root / f"per_base_{uuid.uuid4().hex}"

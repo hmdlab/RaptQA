@@ -97,7 +97,9 @@ class _PipelineStub:
         }
         torch.save(payload, artifact_path)
         manifest.write(manifest_path)
-        return StructPipelineResult(manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=False)
+        return StructPipelineResult(
+            manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=False
+        )
 
 
 def test_sequence_only_struct_features(monkeypatch, tmp_path: Path) -> None:

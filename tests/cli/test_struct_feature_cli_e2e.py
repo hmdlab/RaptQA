@@ -47,7 +47,11 @@ def _clear_stub_pipeline_instances():
     [
         ([], None, expected_visible_dim([])),
         (["sequence"], "sequence", expected_visible_dim(["sequence"])),
-        (["sequence", "per-base", "msa"], "sequence,per-base,msa", expected_visible_dim(["sequence", "per-base", "msa"])),
+        (
+            ["sequence", "per-base", "msa"],
+            "sequence,per-base,msa",
+            expected_visible_dim(["sequence", "per-base", "msa"]),
+        ),
     ],
     ids=["off", "sequence", "all"],
 )
@@ -144,19 +148,27 @@ def test_train_cli_struct_features(
         assert struct_summary is not None
         assert struct_summary["visible_dim"] == expected_visible_dim
         expected_blocks = [
-            block for block in ["sequence", "per_base", "msa"] if block in canonical_enabled(expected_enabled)
+            block
+            for block in ["sequence", "per_base", "msa"]
+            if block in canonical_enabled(expected_enabled)
         ]
         assert struct_summary["enabled_blocks"] == expected_blocks
         assert struct_summary["include_base_one_hot"] is True
-        summary_payload = json.loads((result_dir / "reports" / "summary.json").read_text(encoding="utf-8"))
+        summary_payload = json.loads(
+            (result_dir / "reports" / "summary.json").read_text(encoding="utf-8")
+        )
         assert summary_payload["struct_features"]["visible_dim"] == expected_visible_dim
-        logger_payload = json.loads((result_dir / "struct_features" / "struct_features.json").read_text(encoding="utf-8"))
+        logger_payload = json.loads(
+            (result_dir / "struct_features" / "struct_features.json").read_text(encoding="utf-8")
+        )
         assert logger_payload["enabled_blocks"] == expected_blocks
         assert logger_payload["include_base_one_hot"] is True
     else:
         assert not StubPipeline.instances
         assert struct_summary is None
-        summary_payload = json.loads((result_dir / "reports" / "summary.json").read_text(encoding="utf-8"))
+        summary_payload = json.loads(
+            (result_dir / "reports" / "summary.json").read_text(encoding="utf-8")
+        )
         assert "struct_features" not in summary_payload
 
 
@@ -253,7 +265,11 @@ def test_train_cli_struct_features_drop_base(
     [
         ([], None, expected_visible_dim([])),
         (["sequence"], "sequence", expected_visible_dim(["sequence"])),
-        (["sequence", "per-base", "msa"], "sequence,per-base,msa", expected_visible_dim(["sequence", "per-base", "msa"])),
+        (
+            ["sequence", "per-base", "msa"],
+            "sequence,per-base,msa",
+            expected_visible_dim(["sequence", "per-base", "msa"]),
+        ),
     ],
     ids=["off", "sequence", "all"],
 )
@@ -283,7 +299,9 @@ def test_eval_cli_struct_features(
         out_dir.mkdir(parents=True, exist_ok=True)
         if cfg.struct_features.enabled:
             canonical = [
-                block for block in ["sequence", "per_base", "msa"] if block in canonical_enabled(cfg.struct_features.enabled)
+                block
+                for block in ["sequence", "per_base", "msa"]
+                if block in canonical_enabled(cfg.struct_features.enabled)
             ]
             payload = {
                 "struct_features": {
@@ -317,7 +335,9 @@ def test_eval_cli_struct_features(
     payload = json.loads((captured["output_dir"] / "summary.json").read_text(encoding="utf-8"))
     if expected_enabled:
         canonical = [
-            block for block in ["sequence", "per_base", "msa"] if block in canonical_enabled(expected_enabled)
+            block
+            for block in ["sequence", "per_base", "msa"]
+            if block in canonical_enabled(expected_enabled)
         ]
         assert payload["struct_features"]["visible_dim"] == expected_visible_dim
         assert payload["struct_features"]["enabled_blocks"] == canonical
@@ -330,7 +350,11 @@ def test_eval_cli_struct_features(
     [
         ([], None, expected_visible_dim([])),
         (["sequence"], "sequence", expected_visible_dim(["sequence"])),
-        (["sequence", "per-base", "msa"], "sequence,per-base,msa", expected_visible_dim(["sequence", "per-base", "msa"])),
+        (
+            ["sequence", "per-base", "msa"],
+            "sequence,per-base,msa",
+            expected_visible_dim(["sequence", "per-base", "msa"]),
+        ),
     ],
     ids=["off", "sequence", "all"],
 )
@@ -364,7 +388,9 @@ def test_qubo_cli_struct_features(
         out_dir.mkdir(parents=True, exist_ok=True)
         if cfg.struct_features.enabled:
             canonical = [
-                block for block in ["sequence", "per_base", "msa"] if block in canonical_enabled(cfg.struct_features.enabled)
+                block
+                for block in ["sequence", "per_base", "msa"]
+                if block in canonical_enabled(cfg.struct_features.enabled)
             ]
             payload = {
                 "struct_features": {
@@ -409,7 +435,9 @@ def test_qubo_cli_struct_features(
     payload = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
     if expected_enabled:
         canonical = [
-            block for block in ["sequence", "per_base", "msa"] if block in canonical_enabled(expected_enabled)
+            block
+            for block in ["sequence", "per_base", "msa"]
+            if block in canonical_enabled(expected_enabled)
         ]
         assert payload["struct_features"]["visible_dim"] == expected_visible_dim
         assert payload["struct_features"]["enabled_blocks"] == canonical
@@ -422,7 +450,11 @@ def test_qubo_cli_struct_features(
     [
         ([], None, expected_visible_dim([])),
         (["sequence"], "sequence", expected_visible_dim(["sequence"])),
-        (["sequence", "per-base", "msa"], "sequence,per-base,msa", expected_visible_dim(["sequence", "per-base", "msa"])),
+        (
+            ["sequence", "per-base", "msa"],
+            "sequence,per-base,msa",
+            expected_visible_dim(["sequence", "per-base", "msa"]),
+        ),
     ],
     ids=["off", "sequence", "all"],
 )
@@ -452,7 +484,9 @@ def test_sample_cli_struct_features(
         out_dir.mkdir(parents=True, exist_ok=True)
         if cfg.struct_features.enabled:
             canonical = [
-                block for block in ["sequence", "per_base", "msa"] if block in canonical_enabled(cfg.struct_features.enabled)
+                block
+                for block in ["sequence", "per_base", "msa"]
+                if block in canonical_enabled(cfg.struct_features.enabled)
             ]
             payload = {
                 "struct_features": {
@@ -486,7 +520,9 @@ def test_sample_cli_struct_features(
     payload = json.loads((captured["output_dir"] / "summary.json").read_text(encoding="utf-8"))
     if expected_enabled:
         canonical = [
-            block for block in ["sequence", "per_base", "msa"] if block in canonical_enabled(expected_enabled)
+            block
+            for block in ["sequence", "per_base", "msa"]
+            if block in canonical_enabled(expected_enabled)
         ]
         assert payload["struct_features"]["visible_dim"] == expected_visible_dim
         assert payload["struct_features"]["enabled_blocks"] == canonical

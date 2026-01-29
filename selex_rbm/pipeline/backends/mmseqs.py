@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import json
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Mapping, Optional
+from typing import Dict, Mapping
 
 from .base import (
     BackendDescriptor,
@@ -100,4 +99,3 @@ class MMseqsEasyLinclustBackend(SequenceClusteringBackend):
 
 
 __all__ = ["MMseqsEasyLinclustBackend"]
-

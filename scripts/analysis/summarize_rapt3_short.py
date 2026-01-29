@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -54,7 +55,9 @@ def build_summary(dot_summary: Path, msa_summary: Path, compare_json: Path) -> D
         "visible_dim": _visible_dim(dot_payload),
         "fallback_sequences": _fallback_sequences(dot_payload),
         "final_loss": _final_loss(dot_payload),
-        "dot_bracket_consistency": dot_payload.get("struct_features", {}).get("dot_bracket_consistency"),
+        "dot_bracket_consistency": dot_payload.get("struct_features", {}).get(
+            "dot_bracket_consistency"
+        ),
         "logo_summary": _load_logo_summary(dot_summary),
     }
     msa_section = {
@@ -63,7 +66,9 @@ def build_summary(dot_summary: Path, msa_summary: Path, compare_json: Path) -> D
         "visible_dim": _visible_dim(msa_payload),
         "fallback_sequences": _fallback_sequences(msa_payload),
         "final_loss": _final_loss(msa_payload),
-        "dot_bracket_consistency": msa_payload.get("struct_features", {}).get("dot_bracket_consistency"),
+        "dot_bracket_consistency": msa_payload.get("struct_features", {}).get(
+            "dot_bracket_consistency"
+        ),
         "logo_summary": _load_logo_summary(msa_summary),
     }
 

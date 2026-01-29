@@ -28,14 +28,16 @@ def test_collect_expired_uses_retention_window(nightly_root: Path) -> None:
 
 
 def test_main_dry_run_outputs_json(nightly_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    exit_code = main([
-        str(nightly_root),
-        "--retention-days",
-        "7",
-        "--today",
-        "20251002",
-        "--json",
-    ])
+    exit_code = main(
+        [
+            str(nightly_root),
+            "--retention-days",
+            "7",
+            "--today",
+            "20251002",
+            "--json",
+        ]
+    )
     assert exit_code == 0
     captured = capsys.readouterr().out.strip()
     payload = json.loads(captured)
@@ -45,14 +47,16 @@ def test_main_dry_run_outputs_json(nightly_root: Path, capsys: pytest.CaptureFix
 
 def test_main_apply_removes_directories(nightly_root: Path, tmp_path: Path) -> None:
     root = nightly_root
-    exit_code = main([
-        str(root),
-        "--retention-days",
-        "14",
-        "--today",
-        "20251002",
-        "--apply",
-    ])
+    exit_code = main(
+        [
+            str(root),
+            "--retention-days",
+            "14",
+            "--today",
+            "20251002",
+            "--apply",
+        ]
+    )
     assert exit_code == 0
     remaining = {path.name for path in root.iterdir() if path.is_dir()}
     assert remaining == {"20250925_extra", "20251001", "notadate"}

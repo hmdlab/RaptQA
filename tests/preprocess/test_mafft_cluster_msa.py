@@ -10,7 +10,11 @@ import torch
 
 from selex_rbm.config import StructFeatureConfig
 from selex_rbm.data import RnaSeqBetaDataset
-from selex_rbm.preprocess.struct_features import FeatureCache, LocarnaMsaBuilder, StructFeaturePipeline
+from selex_rbm.preprocess.struct_features import (
+    FeatureCache,
+    LocarnaMsaBuilder,
+    StructFeaturePipeline,
+)
 
 from scripts.preprocess import build_msa_from_dataset as build_module
 from scripts.preprocess.generate_msa_manifest import main as generate_manifest_main
@@ -21,9 +25,7 @@ def small_dataset(tmp_path: Path) -> RnaSeqBetaDataset:
     data_dir = tmp_path / "counts"
     data_dir.mkdir(parents=True, exist_ok=True)
     (data_dir / "1R.csv").write_text(
-        "Aptamer_sequence,read_counts\n"
-        "ACGU,10\n"
-        "AGCU,8\n",
+        "Aptamer_sequence,read_counts\n" "ACGU,10\n" "AGCU,8\n",
         encoding="utf-8",
     )
     return RnaSeqBetaDataset(str(data_dir))
@@ -39,7 +41,9 @@ def _run_manifest(argv: list[str]) -> None:
         generate_manifest_main()
 
 
-def test_mafft_cluster_pipeline_roundtrip(small_dataset: RnaSeqBetaDataset, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_mafft_cluster_pipeline_roundtrip(
+    small_dataset: RnaSeqBetaDataset, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     output_root = tmp_path / "clusters"
     log_root = tmp_path / "logs"
 

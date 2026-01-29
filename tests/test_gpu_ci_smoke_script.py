@@ -12,7 +12,9 @@ def test_allow_no_gpu_exits_clean(monkeypatch):
     monkeypatch.setattr(gpu_smoke.torch.cuda, "is_available", lambda: False)
 
     # Ensure run_probe is never called when skipping for missing GPU.
-    monkeypatch.setattr(gpu_smoke, "run_probe", lambda **_: pytest.fail("run_probe should not execute"))
+    monkeypatch.setattr(
+        gpu_smoke, "run_probe", lambda **_: pytest.fail("run_probe should not execute")
+    )
 
     exit_code = gpu_smoke.main(["--allow-no-gpu"])
     assert exit_code == 0

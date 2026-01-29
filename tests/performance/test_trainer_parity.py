@@ -32,7 +32,12 @@ def test_build_summary_computes_differences(tmp_path: Path) -> None:
             {"phase": "main", "epoch": 0, "split": "test", "metrics": {"loss": -0.1}},
             {"phase": "main", "epoch": 1, "split": "train", "metrics": {"loss": -0.4}},
             {"phase": "main", "epoch": 1, "split": "test", "metrics": {"loss": -0.3}},
-            {"phase": "main", "epoch": 2, "split": "train", "metrics": {"loss": -0.5, "recon": 1.0}},
+            {
+                "phase": "main",
+                "epoch": 2,
+                "split": "train",
+                "metrics": {"loss": -0.5, "recon": 1.0},
+            },
         ],
     )
     (legacy_dir / "run_metadata.json").write_text(json.dumps({"device": "cpu"}), encoding="utf-8")
@@ -62,7 +67,13 @@ def test_build_summary_computes_differences(tmp_path: Path) -> None:
     )
     _write_jsonl(
         telemetry_dir / "vram_decisions.jsonl",
-        [{"status": "ok", "chunk_size": None, "telemetry": {"requested_mib": 128, "free_mib": 2048}}],
+        [
+            {
+                "status": "ok",
+                "chunk_size": None,
+                "telemetry": {"requested_mib": 128, "free_mib": 2048},
+            }
+        ],
     )
 
     summary = build_summary(legacy_dir, service_dir)

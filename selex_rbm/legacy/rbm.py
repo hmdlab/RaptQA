@@ -424,9 +424,9 @@ def main():
     # (B) 学習モデル
     # --------------------------
     hidden_units_learn = 80
-    rbm = MultiTemperatureRBM(D, Q, hidden_units_learn, num_betas=len(betas_list), reg_lambda=1e-2).to(
-        device
-    )
+    rbm = MultiTemperatureRBM(
+        D, Q, hidden_units_learn, num_betas=len(betas_list), reg_lambda=1e-2
+    ).to(device)
 
     # --------------------------
     # (C) DataLoader作成 (Train / Val)

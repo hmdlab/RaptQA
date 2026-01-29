@@ -7,7 +7,10 @@ import torch
 
 from selex_rbm.preprocess.struct_features.dot_bracket import RNAfoldDotBracketBuilder
 from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
-from selex_rbm.preprocess.struct_features.command_runner import CommandResult, StructFeatureCommandRunner
+from selex_rbm.preprocess.struct_features.command_runner import (
+    CommandResult,
+    StructFeatureCommandRunner,
+)
 from selex_rbm.config import StructFeatureConfig
 
 
@@ -66,4 +69,3 @@ def test_rnafolddot_with_prefix_suffix_slices_to_random_region(tmp_path: Path) -
     assert tuple(rec.dot_bracket.shape) == (2, rec.dot_bracket.shape[1])
     # one-hot rows
     assert torch.all((rec.dot_bracket.sum(dim=1) <= 1.0 + 1e-5))
-

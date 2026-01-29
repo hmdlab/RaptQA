@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, Iterable, Optional, Sequence
+from typing import Any, Dict, Optional, Sequence
 
 from selex_rbm.data.struct_features import StructFeatureLayout
 
@@ -53,7 +53,9 @@ class StructFeatureLogger:
 
         self.output_dir.mkdir(parents=True, exist_ok=True)
         target = self.output_dir / "struct_features.json"
-        target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        target.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
         return payload
 
 

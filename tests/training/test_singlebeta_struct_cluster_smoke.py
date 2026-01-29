@@ -37,7 +37,9 @@ def _stub_split() -> SplitLoadResult:
     )
 
 
-def test_singlebeta_struct_cluster_smoke(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, _stub_split: SplitLoadResult) -> None:
+def test_singlebeta_struct_cluster_smoke(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, _stub_split: SplitLoadResult
+) -> None:
     cfg = load_training_config("config/reference/rapt3_struct_clusters.toml")
 
     cfg.runtime.use_trainer_services = True
@@ -54,9 +56,7 @@ def test_singlebeta_struct_cluster_smoke(monkeypatch: pytest.MonkeyPatch, tmp_pa
     manifest_payload = {
         "sequence_length": 2,
         "include_base_one_hot": False,
-        "clusters": [
-            {"cluster_id": "0001", "seq_ids": [0, 1], "alignment_path": "alignment.aln"}
-        ],
+        "clusters": [{"cluster_id": "0001", "seq_ids": [0, 1], "alignment_path": "alignment.aln"}],
     }
     manifest_path.write_text(json.dumps(manifest_payload), encoding="utf-8")
 

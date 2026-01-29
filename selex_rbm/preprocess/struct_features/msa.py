@@ -44,7 +44,9 @@ class MsaFeatureBuilder:
                 if self._strict:
                     raise KeyError(f"alignment missing for sequence {seq_id}")
                 continue
-            tensor = torch.zeros((self.sequence_length, len(self._TOKEN_ORDER)), dtype=torch.float32)
+            tensor = torch.zeros(
+                (self.sequence_length, len(self._TOKEN_ORDER)), dtype=torch.float32
+            )
             mask = torch.zeros(self.sequence_length, dtype=torch.float32)
             pos = 0
             for col, char in enumerate(alignment.strip().upper()):

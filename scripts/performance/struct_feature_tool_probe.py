@@ -46,7 +46,14 @@ def write_fasta(sequences: Iterable[str], path: Path) -> None:
             handle.write(f">seq{idx}\n{seq}\n")
 
 
-def run_time_command(name: str, cmd: List[str], *, cwd: Path, stdin_data: str | None = None, env: Dict[str, str] | None = None) -> Dict[str, object]:
+def run_time_command(
+    name: str,
+    cmd: List[str],
+    *,
+    cwd: Path,
+    stdin_data: str | None = None,
+    env: Dict[str, str] | None = None,
+) -> Dict[str, object]:
     log_path = cwd / f"{name}_time.txt"
     combined_env = os.environ.copy()
     if env:
@@ -76,12 +83,39 @@ def run_time_command(name: str, cmd: List[str], *, cwd: Path, stdin_data: str | 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--counts", type=Path, default=COUNTS_DEFAULT, help="Counts CSV containing Aptamer_sequence column (default: RAPT3 3R)")
-    parser.add_argument("--num-seqs", type=int, default=10, help="Number of sequences to sample for the probe")
-    parser.add_argument("--outdir", type=Path, default=None, help="Output directory (default: artifacts/struct_cache/tool_checks/YYYYMMDD)")
-    parser.add_argument("--tag", type=str, default=None, help="Custom tag for the output directory (default: YYYYMMDD)")
-    parser.add_argument("--locarna-bin", type=Path, default=Path.home() / "local/locarna/bin", help="Path containing locarna executables")
-    parser.add_argument("--rnaclust-bin", type=Path, default=Path.home() / "local/rnaclust/bin", help="Path containing RNAclust executables")
+    parser.add_argument(
+        "--counts",
+        type=Path,
+        default=COUNTS_DEFAULT,
+        help="Counts CSV containing Aptamer_sequence column (default: RAPT3 3R)",
+    )
+    parser.add_argument(
+        "--num-seqs", type=int, default=10, help="Number of sequences to sample for the probe"
+    )
+    parser.add_argument(
+        "--outdir",
+        type=Path,
+        default=None,
+        help="Output directory (default: artifacts/struct_cache/tool_checks/YYYYMMDD)",
+    )
+    parser.add_argument(
+        "--tag",
+        type=str,
+        default=None,
+        help="Custom tag for the output directory (default: YYYYMMDD)",
+    )
+    parser.add_argument(
+        "--locarna-bin",
+        type=Path,
+        default=Path.home() / "local/locarna/bin",
+        help="Path containing locarna executables",
+    )
+    parser.add_argument(
+        "--rnaclust-bin",
+        type=Path,
+        default=Path.home() / "local/rnaclust/bin",
+        help="Path containing RNAclust executables",
+    )
     args = parser.parse_args()
 
     sequences = read_sequences(args.counts, args.num_seqs)
@@ -100,12 +134,14 @@ def main() -> int:
     metrics: Dict[str, object] = {
         "counts": str(args.counts),
         "num_sequences": len(sequences),
-        "outputs": {}
+        "outputs": {},
     }
 
     home = os.path.expanduser("~")
     default_perl = os.environ.get("PERL5LIB", "")
-    probe_perl = os.pathsep.join(filter(None, [default_perl, f"{home}/local/rnaclust/lib/perl", f"{home}/lib_old/perl"]))
+    probe_perl = os.pathsep.join(
+        filter(None, [default_perl, f"{home}/local/rnaclust/lib/perl", f"{home}/lib_old/perl"])
+    )
     path_env = {
         "PATH": f"{home}/local/capr/bin:{args.rnaclust_bin}:{args.locarna_bin}:{os.environ.get('PATH', '')}",
         "PERL5LIB": probe_perl,

@@ -29,7 +29,9 @@ def fake_runner(monkeypatch):
         }
 
     monkeypatch.setattr(nightly, "_run_command", _fake_run)
-    monkeypatch.setattr(nightly, "_git_metadata", lambda root: {"commit": "abc123", "git_status": "clean"})
+    monkeypatch.setattr(
+        nightly, "_git_metadata", lambda root: {"commit": "abc123", "git_status": "clean"}
+    )
     return records
 
 
@@ -43,20 +45,20 @@ def _is_run_dir(name: str) -> bool:
 
 
 def _list_run_dirs(root: Path) -> list[Path]:
-    return sorted(
-        p for p in root.iterdir() if p.is_dir() and _is_run_dir(p.name)
-    )
+    return sorted(p for p in root.iterdir() if p.is_dir() and _is_run_dir(p.name))
 
 
 def test_creates_expected_structure(tmp_path, fake_runner):
-    exit_code = nightly.main([
-        "--artifact-root",
-        str(tmp_path),
-        "--date",
-        "20251231",
-        "--python",
-        sys.executable,
-    ])
+    exit_code = nightly.main(
+        [
+            "--artifact-root",
+            str(tmp_path),
+            "--date",
+            "20251231",
+            "--python",
+            sys.executable,
+        ]
+    )
     assert exit_code == 0
 
     day_dir = tmp_path / "20251231"
@@ -87,22 +89,26 @@ def test_run_directory_collision_generates_suffix(tmp_path, fake_runner, monkeyp
 
     monkeypatch.setattr(nightly, "datetime", FrozenDatetime)
 
-    exit_code_first = nightly.main([
-        "--artifact-root",
-        str(tmp_path),
-        "--date",
-        "20250930",
-        "--python",
-        sys.executable,
-    ])
-    exit_code_second = nightly.main([
-        "--artifact-root",
-        str(tmp_path),
-        "--date",
-        "20250930",
-        "--python",
-        sys.executable,
-    ])
+    exit_code_first = nightly.main(
+        [
+            "--artifact-root",
+            str(tmp_path),
+            "--date",
+            "20250930",
+            "--python",
+            sys.executable,
+        ]
+    )
+    exit_code_second = nightly.main(
+        [
+            "--artifact-root",
+            str(tmp_path),
+            "--date",
+            "20250930",
+            "--python",
+            sys.executable,
+        ]
+    )
 
     assert exit_code_first == 0
     assert exit_code_second == 0
@@ -134,10 +140,12 @@ def test_returns_non_zero_on_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(nightly, "_run_command", _failing)
     monkeypatch.setattr(nightly, "_git_metadata", lambda root: {})
 
-    exit_code = nightly.main([
-        "--artifact-root",
-        str(tmp_path),
-        "--date",
-        "20251231",
-    ])
+    exit_code = nightly.main(
+        [
+            "--artifact-root",
+            str(tmp_path),
+            "--date",
+            "20251231",
+        ]
+    )
     assert exit_code == 1

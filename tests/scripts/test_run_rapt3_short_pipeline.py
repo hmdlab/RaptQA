@@ -98,8 +98,12 @@ def test_pipeline_auto_paths(tmp_path: Path) -> None:
                 "input_files": [str(tmp_path / "data" / "counts.csv")],
             }
         }
-        (root / "reports" / "summary.json").write_text(json.dumps(summary_payload), encoding="utf-8")
-        (root / "samples" / "20251006" / "sample.csv").write_text("sequence,count\nAAAAA,1\n", encoding="utf-8")
+        (root / "reports" / "summary.json").write_text(
+            json.dumps(summary_payload), encoding="utf-8"
+        )
+        (root / "samples" / "20251006" / "sample.csv").write_text(
+            "sequence,count\nAAAAA,1\n", encoding="utf-8"
+        )
 
     args = [
         "--auto-dot-root",

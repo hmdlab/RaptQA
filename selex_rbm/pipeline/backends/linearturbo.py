@@ -66,7 +66,9 @@ class LinearTurboFoldBackend(StructureMSABackend):
             fasta_path = cluster_dir / f"{cluster_id}.fa"
             alignment_path = cluster_dir / f"{cluster_id}_aln.fasta"
 
-            write_fasta(fasta_path, {member: seq for member, seq in zip(cluster_members, member_sequences)})
+            write_fasta(
+                fasta_path, {member: seq for member, seq in zip(cluster_members, member_sequences)}
+            )
             command = self._build_command(inputs, context, fasta_path)
             with alignment_path.open("w", encoding="utf-8") as handle:
                 subprocess.run(command, check=True, stdout=handle, env=build_env(context))
@@ -160,4 +162,3 @@ def _ensure_sequences_present(
         raise ValueError(
             f"LinearTurboFold backend missing sequences for cluster '{cluster_id}': {', '.join(missing)}"
         )
-

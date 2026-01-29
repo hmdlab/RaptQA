@@ -65,7 +65,9 @@ def test_compare_single_generates_metrics(tmp_path: Path, monkeypatch: pytest.Mo
     results = list(
         batch._compare_single(
             batch._apply_config_updates(cfg, sampler_mode="gibbs", output_dir=gibbs_dir),
-            batch._apply_config_updates(cfg, sampler_mode="annealing", output_dir=anneal_dir, schedule=schedule),
+            batch._apply_config_updates(
+                cfg, sampler_mode="annealing", output_dir=anneal_dir, schedule=schedule
+            ),
             top_values=[2],
             reuse_gibbs=False,
             schedule_label="test",

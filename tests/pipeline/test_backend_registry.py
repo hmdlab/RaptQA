@@ -48,7 +48,9 @@ class DummySequenceBackend:
 
 @dataclass
 class DummyStructureBackend:
-    descriptor: BackendDescriptor = BackendDescriptor(id="dummy-struct", display_name="Dummy Structure")
+    descriptor: BackendDescriptor = BackendDescriptor(
+        id="dummy-struct", display_name="Dummy Structure"
+    )
 
     def run(
         self,
@@ -78,7 +80,9 @@ def test_sequence_backend_registry(tmp_path: Path) -> None:
     assert backend.descriptor in listed
 
     retrieved = get_sequence_backend("dummy-seq")
-    result = retrieved.run(SequenceClusteringInput(fasta_path=tmp_path / "seqs.fa"), _make_context(tmp_path))
+    result = retrieved.run(
+        SequenceClusteringInput(fasta_path=tmp_path / "seqs.fa"), _make_context(tmp_path)
+    )
     assert result.clusters == {"SEQ1": "cluster-0"}
 
     with pytest.raises(ValueError):
@@ -97,7 +101,9 @@ def test_structure_backend_registry(tmp_path: Path) -> None:
 
     retrieved = get_structure_backend("dummy-struct")
     result = retrieved.run(
-        StructureClusteringInput(sequence_clusters=SequenceClusteringResult(clusters={"SEQ1": "cluster-0"})),
+        StructureClusteringInput(
+            sequence_clusters=SequenceClusteringResult(clusters={"SEQ1": "cluster-0"})
+        ),
         _make_context(tmp_path),
     )
     assert result.clusters == {"cluster-0": ["SEQ1"]}

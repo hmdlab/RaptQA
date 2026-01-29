@@ -47,7 +47,9 @@ def render_summary(csv_path: Path) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Render sampling comparison CSV to Markdown table.")
+    parser = argparse.ArgumentParser(
+        description="Render sampling comparison CSV to Markdown table."
+    )
     parser.add_argument("summary_csv", type=Path)
     parser.add_argument("--output", type=Path, help="Optional path to write Markdown output")
     args = parser.parse_args()
@@ -62,4 +64,3 @@ def main() -> int:
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
-

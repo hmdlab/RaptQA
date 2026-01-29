@@ -36,7 +36,9 @@ class StructFeatureCommandError(RuntimeError):
 class StructFeatureCommandRunner:
     """Invoke external tools with consistent output capture."""
 
-    def __init__(self, *, env: Optional[Mapping[str, str]] = None, default_timeout: Optional[float] = None) -> None:
+    def __init__(
+        self, *, env: Optional[Mapping[str, str]] = None, default_timeout: Optional[float] = None
+    ) -> None:
         self.env = dict(env) if env else {}
         self.default_timeout = default_timeout
 
@@ -61,6 +63,14 @@ class StructFeatureCommandRunner:
 
         effective_timeout = timeout if timeout is not None else self.default_timeout
         start = time.monotonic()
+
+        def _coerce_text(value: str | bytes | None) -> str:
+            if value is None:
+                return ""
+            if isinstance(value, bytes):
+                return value.decode("utf-8", errors="replace")
+            return value
+
         try:
             proc = subprocess.run(
                 cmd_list,
@@ -73,16 +83,16 @@ class StructFeatureCommandRunner:
             )
             duration = time.monotonic() - start
             result = CommandResult(
-                stdout=proc.stdout,
-                stderr=proc.stderr,
+                stdout=_coerce_text(proc.stdout),
+                stderr=_coerce_text(proc.stderr),
                 returncode=proc.returncode,
                 duration=duration,
             )
         except subprocess.TimeoutExpired as exc:
             duration = time.monotonic() - start
             result = CommandResult(
-                stdout=(exc.stdout or ""),
-                stderr=(exc.stderr or ""),
+                stdout=_coerce_text(exc.stdout),
+                stderr=_coerce_text(exc.stderr),
                 returncode=-1,
                 duration=duration,
             )

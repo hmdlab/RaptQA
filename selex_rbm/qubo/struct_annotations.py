@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, Iterable, Iterator, Mapping, MutableMapping, Optional
+from typing import Callable, Dict, Iterator, Mapping, Optional
 
 import torch
 
@@ -96,7 +96,7 @@ class StructuralAnnotationProvider:
         self._cache_root = Path(cache_root) if cache_root else self._resolve_cache_root(struct_cfg)
         self._cluster_manifest_path = self._resolve_manifest_path(struct_cfg)
 
-        self._seq_to_id = { _normalise_sequence(seq): idx for seq, idx in dataset.seq_to_id.items() }
+        self._seq_to_id = {_normalise_sequence(seq): idx for seq, idx in dataset.seq_to_id.items()}
         self._clusters = self._load_cluster_annotations()
 
         self._msa_bundle = self._discover_bundle(required_block="msa")
@@ -106,7 +106,9 @@ class StructuralAnnotationProvider:
         self._summary_cache: Dict[str, object] = {}
         self._fallback_cache: Dict[str, str] = {}
         self._rnafold_runner = rnafold_runner or self._rnafold_structure
-        self._rnafold_available = self._detect_rnafold_available() if rnafold_runner is None else True
+        self._rnafold_available = (
+            self._detect_rnafold_available() if rnafold_runner is None else True
+        )
 
     @staticmethod
     def _resolve_cache_root(struct_cfg: StructFeatureConfig) -> Path:
@@ -234,8 +236,14 @@ class StructuralAnnotationProvider:
         if record is None or record.dot_bracket is None:
             return None
         tensor = record.dot_bracket
-        alphabet_meta = self._dot_bundle.metadata.get("dot_bracket", {}) if isinstance(self._dot_bundle.metadata, Mapping) else {}
-        alphabet = list(alphabet_meta.get("alphabet", [])) if isinstance(alphabet_meta, Mapping) else []
+        alphabet_meta = (
+            self._dot_bundle.metadata.get("dot_bracket", {})
+            if isinstance(self._dot_bundle.metadata, Mapping)
+            else {}
+        )
+        alphabet = (
+            list(alphabet_meta.get("alphabet", [])) if isinstance(alphabet_meta, Mapping) else []
+        )
         if not alphabet:
             alphabet = [".", "(", ")", "?"]
         chars = []
@@ -290,7 +298,11 @@ class StructuralAnnotationProvider:
                 delta_g = None
             try:
                 sci_value = consensus_payload.get("sci")
-                sci = float(sci_value) if sci_value is not None and not math.isnan(float(sci_value)) else None
+                sci = (
+                    float(sci_value)
+                    if sci_value is not None and not math.isnan(float(sci_value))
+                    else None
+                )
             except (TypeError, ValueError):
                 sci = None
 
@@ -313,7 +325,11 @@ class StructuralAnnotationProvider:
             "cluster_alignment_path": str(cluster.alignment_path) if cluster else None,
             "cluster_alignment_label": cluster.label if cluster else None,
             "msa_alignment": alignment_str,
-            "msa_recovered_sequence": recovered_seq if recovered_seq is not None else (normalized if fallback_dot else None),
+            "msa_recovered_sequence": (
+                recovered_seq
+                if recovered_seq is not None
+                else (normalized if fallback_dot else None)
+            ),
             "msa_low_conf_mask": mask,
             "dot_bracket": dot_bracket,
             "consensus_structure": structure,
@@ -328,7 +344,9 @@ class StructuralAnnotationProvider:
         annotated = len(self._clusters) if self._clusters else 0
         summary: Dict[str, object] = {
             "cache_root": str(self._cache_root),
-            "cluster_manifest": str(self._cluster_manifest_path) if self._cluster_manifest_path else None,
+            "cluster_manifest": (
+                str(self._cluster_manifest_path) if self._cluster_manifest_path else None
+            ),
             "annotated_sequences": annotated,
         }
         if self._msa_bundle:

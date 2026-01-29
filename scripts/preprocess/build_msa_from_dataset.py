@@ -83,10 +83,7 @@ def _clusters_from_manifest(
 ) -> Tuple[List[Tuple[str, List[Tuple[int, str]], Dict[str, object]]], Dict[str, object]]:
     payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     clusters_data: Sequence[Dict[str, object]] = payload.get("clusters", [])  # type: ignore[assignment]
-    reverse_lookup = {
-        _normalise_sequence(seq): sid
-        for sid, seq in sequences.items()
-    }
+    reverse_lookup = {_normalise_sequence(seq): sid for sid, seq in sequences.items()}
 
     cluster_specs: List[Tuple[str, List[Tuple[int, str]], Dict[str, object]]] = []
     for idx, cluster in enumerate(clusters_data):
@@ -148,7 +145,9 @@ def _clusters_from_manifest(
     return cluster_specs, extras
 
 
-def _run_mlocarna(fasta: Path, results_dir: Path, *, threads: int, mlocarna: str | None = None) -> None:
+def _run_mlocarna(
+    fasta: Path, results_dir: Path, *, threads: int, mlocarna: str | None = None
+) -> None:
     results_dir.mkdir(parents=True, exist_ok=True)
     # Prefer an explicit target directory to simplify discovery.
     exe = mlocarna or "mlocarna"
@@ -200,7 +199,9 @@ def main() -> None:
     )
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--mlocarna", type=str, help="Explicit path to mlocarna executable")
-    ap.add_argument("--mafft", type=str, help="Explicit path to MAFFT executable (structure-aware mode)")
+    ap.add_argument(
+        "--mafft", type=str, help="Explicit path to MAFFT executable (structure-aware mode)"
+    )
     ap.add_argument(
         "--mafft-mode",
         type=str,
@@ -243,7 +244,9 @@ def main() -> None:
             max_per_cluster=args.max_per_cluster,
         )
     else:
-        buckets = _partition(sequences, clusters=args.clusters, max_per_cluster=args.max_per_cluster)
+        buckets = _partition(
+            sequences, clusters=args.clusters, max_per_cluster=args.max_per_cluster
+        )
         cluster_specs = [
             (f"{cid:04d}", items, {"source": "hash", "cluster_index": cid})
             for cid, items in sorted(buckets.items())
@@ -263,7 +266,9 @@ def main() -> None:
         "started_at": dt.datetime.utcnow().isoformat() + "Z",
         "data_dir": str(args.data_dir.resolve()),
         "output_root": str(output_root.resolve()),
-        "clusters_requested": len(cluster_specs) if args.raptranker_manifest is not None else args.clusters,
+        "clusters_requested": (
+            len(cluster_specs) if args.raptranker_manifest is not None else args.clusters
+        ),
         "max_per_cluster": args.max_per_cluster,
         "max_clusters": args.max_clusters,
         "threads": args.threads,
@@ -276,7 +281,9 @@ def main() -> None:
     }
     if args.raptranker_manifest is not None:
         run_summary["raptranker_manifest"] = str(args.raptranker_manifest.resolve())
-        run_summary.update({key: value for key, value in raptranker_info.items() if value is not None})
+        run_summary.update(
+            {key: value for key, value in raptranker_info.items() if value is not None}
+        )
 
     aborted = False
 
@@ -371,7 +378,9 @@ def main() -> None:
         run_summary["aborted"] = True
 
     metrics_path = log_dir / "metrics.json"
-    metrics_path.write_text(json.dumps(run_summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    metrics_path.write_text(
+        json.dumps(run_summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
     print(str(output_root))
 

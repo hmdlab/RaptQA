@@ -81,9 +81,7 @@ class DotBracketFeatureBuilder:
         self._concat_base_one_hot = bool(concat_base_one_hot)
         if self._concat_base_one_hot:
             if sequence_fetcher is None:
-                raise ValueError(
-                    "sequence_fetcher is required when concat_base_one_hot is enabled"
-                )
+                raise ValueError("sequence_fetcher is required when concat_base_one_hot is enabled")
             self._sequence_fetcher: Callable[[int], str] = sequence_fetcher
         else:
             self._sequence_fetcher = None
@@ -240,7 +238,10 @@ class RNAfoldDotBracketBuilder:
             rand_seq = self._normalise_sequence(raw_seq)
             full_seq = f"{self._prefix}{rand_seq}{self._suffix}"
             structure_full = self._run_rnafold(
-                seq_id=int(seq_id), sequence=full_seq, context=context, expected_length=len(full_seq)
+                seq_id=int(seq_id),
+                sequence=full_seq,
+                context=context,
+                expected_length=len(full_seq),
             )
             # Slice back to random-region window
             start = len(self._prefix)
@@ -253,7 +254,11 @@ class RNAfoldDotBracketBuilder:
         alphabet = DotBracketAlphabet(tokens=sorted(tokens or ["."]))
         sequence_fetcher: Optional[Callable[[int], str]]
         if self._concat_base_one_hot:
-            sequence_fetcher = lambda idx: sequences[int(idx)]
+
+            def _fetch_sequence(idx: int) -> str:
+                return sequences[int(idx)]
+
+            sequence_fetcher = _fetch_sequence
         else:
             sequence_fetcher = None
         builder = DotBracketFeatureBuilder(

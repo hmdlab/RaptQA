@@ -70,9 +70,7 @@ def _load_cluster_metadata(path: Path) -> Dict[str, float]:
         ]
         count_field = next((field for field in candidates if field in reader.fieldnames), None)
         if count_field is None:
-            raise ValueError(
-                "cluster metadata CSV must include one of: " + ", ".join(candidates)
-            )
+            raise ValueError("cluster metadata CSV must include one of: " + ", ".join(candidates))
         cluster_field = "cluster_id" if "cluster_id" in reader.fieldnames else reader.fieldnames[0]
         counts: Dict[str, float] = {}
         for row in reader:
@@ -92,8 +90,14 @@ def _load_cluster_metadata(path: Path) -> Dict[str, float]:
 def _load_sequence_cluster_map(path: Path) -> Dict[str, str]:
     with path.open("r", encoding="utf-8-sig") as fp:
         reader = csv.DictReader(fp)
-        if not reader.fieldnames or "sequence" not in reader.fieldnames or "cluster_id" not in reader.fieldnames:
-            raise ValueError("sequence-cluster map must include 'sequence' and 'cluster_id' columns")
+        if (
+            not reader.fieldnames
+            or "sequence" not in reader.fieldnames
+            or "cluster_id" not in reader.fieldnames
+        ):
+            raise ValueError(
+                "sequence-cluster map must include 'sequence' and 'cluster_id' columns"
+            )
         mapping: Dict[str, str] = {}
         for row in reader:
             seq = str(row["sequence"]).upper().replace("T", "U").strip()
@@ -108,7 +112,11 @@ def _load_sequence_cluster_map(path: Path) -> Dict[str, str]:
 def _load_sample_counts(path: Path) -> Dict[str, int]:
     with path.open("r", encoding="utf-8-sig") as fp:
         reader = csv.DictReader(fp)
-        if not reader.fieldnames or "sequence" not in reader.fieldnames or "count" not in reader.fieldnames:
+        if (
+            not reader.fieldnames
+            or "sequence" not in reader.fieldnames
+            or "count" not in reader.fieldnames
+        ):
             raise ValueError("sample CSV must include 'sequence' and 'count' columns")
         counts: Dict[str, int] = {}
         for row in reader:
@@ -134,7 +142,9 @@ def _top_keys(mapping: Mapping[str, float], n: int, *, exclude: Sequence[str] = 
     return [key for key, _ in items[:n]]
 
 
-def _normalise(counts: Mapping[str, float], *, smoothing: float, support: Iterable[str]) -> Dict[str, float]:
+def _normalise(
+    counts: Mapping[str, float], *, smoothing: float, support: Iterable[str]
+) -> Dict[str, float]:
     support_list = list(support)
     total = sum(counts.get(key, 0.0) for key in support_list) + smoothing * len(support_list)
     return {
@@ -179,7 +189,9 @@ def compute_metrics(
     l1_distance = float(sum(abs(ref_probs[key] - sample_probs[key]) for key in union_keys))
 
     matched_clusters = sum(1 for cluster in reference_counts if sample_counts.get(cluster, 0) > 0)
-    sample_clusters = sum(1 for cluster, count in sample_counts.items() if cluster != UNMAPPED_KEY and count > 0)
+    sample_clusters = sum(
+        1 for cluster, count in sample_counts.items() if cluster != UNMAPPED_KEY and count > 0
+    )
     coverage_ratio = matched_clusters / max(1, len(reference_counts))
 
     top_reference = _top_keys(reference_counts, top_n, exclude=(UNMAPPED_KEY,))
@@ -188,7 +200,9 @@ def compute_metrics(
     top_overlap_ratio = overlap / max(1, top_n)
 
     novel_clusters = sorted(
-        cluster for cluster in sample_counts if cluster not in reference_counts and cluster != UNMAPPED_KEY
+        cluster
+        for cluster in sample_counts
+        if cluster not in reference_counts and cluster != UNMAPPED_KEY
     )
 
     return ClusterSamplingMetrics(
@@ -247,7 +261,9 @@ def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         prog="compare_cluster_sampling",
         description="Compare sampled sequences against structural cluster distributions.",
     )
-    parser.add_argument("--sample-csv", type=Path, required=True, help="Sampling output CSV (sequence,count).")
+    parser.add_argument(
+        "--sample-csv", type=Path, required=True, help="Sampling output CSV (sequence,count)."
+    )
     parser.add_argument(
         "--cluster-metadata",
         type=Path,
@@ -260,9 +276,13 @@ def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         required=True,
         help="CSV mapping sequences to cluster IDs (columns: sequence, cluster_id).",
     )
-    parser.add_argument("--top-n", type=int, default=10, help="Top-N clusters to evaluate for overlap metrics.")
+    parser.add_argument(
+        "--top-n", type=int, default=10, help="Top-N clusters to evaluate for overlap metrics."
+    )
     parser.add_argument("--output-json", type=Path, help="Optional path to write metrics JSON.")
-    parser.add_argument("--output-markdown", type=Path, help="Optional path to write a markdown summary.")
+    parser.add_argument(
+        "--output-markdown", type=Path, help="Optional path to write a markdown summary."
+    )
     return parser.parse_args(argv)
 
 

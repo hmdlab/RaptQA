@@ -106,13 +106,14 @@ class StructPerBaseToolsConfig:
         if isinstance(payload, StructPerBaseToolsConfig):
             return payload
         args_raw = payload.get("capr_args")
+        args_list: list[str] | None
         if args_raw is not None and not isinstance(args_raw, list):
             if isinstance(args_raw, str):
                 args_list = [part for part in args_raw.split(" ") if part]
             else:
-                args_list = list(args_raw)
+                args_list = [str(part) for part in args_raw]
         else:
-            args_list = args_raw
+            args_list = [str(part) for part in args_raw] if args_raw is not None else None
         return StructPerBaseToolsConfig(
             rnafold=str(payload.get("rnafold", "RNAfold")),
             capr=str(payload.get("capr", "capr")),
@@ -152,7 +153,9 @@ class StructFeatureParallelConfig:
             workers = None
         return StructFeatureParallelConfig(backend=backend, max_workers=workers)
 
-    def apply_overrides(self, *, backend: Optional[str] = None, max_workers: Optional[int] = None) -> None:
+    def apply_overrides(
+        self, *, backend: Optional[str] = None, max_workers: Optional[int] = None
+    ) -> None:
         if backend is not None:
             normalized = backend.lower()
             if normalized in {"none", "thread", "process"}:
@@ -265,10 +268,14 @@ class StructMsaToolsConfig:
             env["LOCARNA_BIN"] = str(self.bin_dir)
         if self.perl5lib:
             current_perl = env.get("PERL5LIB", "")
-            env["PERL5LIB"] = self._prepend_path(str(self.perl5lib), current_perl, separator=path_sep)
+            env["PERL5LIB"] = self._prepend_path(
+                str(self.perl5lib), current_perl, separator=path_sep
+            )
         if self.library_path:
             current_lib = env.get("LD_LIBRARY_PATH", "")
-            env["LD_LIBRARY_PATH"] = self._prepend_path(str(self.library_path), current_lib, separator=path_sep)
+            env["LD_LIBRARY_PATH"] = self._prepend_path(
+                str(self.library_path), current_lib, separator=path_sep
+            )
         for key, value in self.extra_env.items():
             env[str(key)] = str(value)
         return env
@@ -333,11 +340,13 @@ class StructSequenceContextConfig:
             return StructSequenceContextConfig()
         if isinstance(payload, StructSequenceContextConfig):
             return payload
+
         def _norm(value: Any) -> Optional[str]:
             if value is None:
                 return None
             text = str(value).strip().upper().replace("T", "U")
             return text or None
+
         return StructSequenceContextConfig(
             prefix=_norm(payload.get("prefix")),
             suffix=_norm(payload.get("suffix")),
@@ -432,7 +441,9 @@ class StructFeatureConfig:
     parallel: StructFeatureParallelConfig = field(default_factory=StructFeatureParallelConfig)
     msa_tools: StructMsaToolsConfig = field(default_factory=StructMsaToolsConfig)
     dot_bracket: StructDotBracketConfig = field(default_factory=StructDotBracketConfig)
-    sequence_context: StructSequenceContextConfig = field(default_factory=StructSequenceContextConfig)
+    sequence_context: StructSequenceContextConfig = field(
+        default_factory=StructSequenceContextConfig
+    )
 
     @staticmethod
     def from_mapping(payload: Optional[Dict[str, Any]]) -> "StructFeatureConfig":
@@ -440,7 +451,9 @@ class StructFeatureConfig:
             return StructFeatureConfig()
         if isinstance(payload, StructFeatureConfig):
             return payload
-        enabled = [item.replace("-", "_") for item in _normalise_string_list(payload.get("enabled"))]
+        enabled = [
+            item.replace("-", "_") for item in _normalise_string_list(payload.get("enabled"))
+        ]
         optional_metrics = _normalise_string_list(payload.get("optional_metrics"))
         cache_root = payload.get("cache_root")
         threshold_raw = payload.get("msa_confidence_threshold", 0.8)
@@ -536,10 +549,12 @@ class StructFeatureConfig:
             )
         if sequence_context is not None:
             # Accept partial overrides; normalise via from_mapping
-            merged = StructSequenceContextConfig.from_mapping({
-                **self.sequence_context.to_mapping(),
-                **{k: v for k, v in dict(sequence_context).items() if v is not None},
-            })
+            merged = StructSequenceContextConfig.from_mapping(
+                {
+                    **self.sequence_context.to_mapping(),
+                    **{k: v for k, v in dict(sequence_context).items() if v is not None},
+                }
+            )
             self.sequence_context = merged
 
     def to_mapping(self) -> Dict[str, Any]:
@@ -665,7 +680,11 @@ class TrainingConfig:
 
         sampler_mem_source = runtime_section_raw.get("sampler_memory")
         if sampler_mem_source is not None:
-            sampler_mapping = sampler_mem_source if isinstance(sampler_mem_source, dict) else asdict(sampler_mem_source)
+            sampler_mapping = (
+                sampler_mem_source
+                if isinstance(sampler_mem_source, dict)
+                else asdict(sampler_mem_source)
+            )
             mem_payload = _filter_field_payload(SamplerMemoryPolicyConfig, sampler_mapping or {})
             runtime_section["sampler_memory"] = SamplerMemoryPolicyConfig(**mem_payload)
         if "annealing_schedule" in runtime_section_raw:
@@ -684,11 +703,15 @@ class TrainingConfig:
                     filtered_schedule["values"] = [float(v) for v in values]
                 runtime_section["annealing_schedule"] = AnnealingScheduleConfig(**filtered_schedule)
         if "single_beta" in runtime_section_raw:
-            sb_payload = _filter_field_payload(SingleBetaRuntimeConfig, runtime_section_raw["single_beta"] or {})
+            sb_payload = _filter_field_payload(
+                SingleBetaRuntimeConfig, runtime_section_raw["single_beta"] or {}
+            )
             runtime_section["single_beta"] = SingleBetaRuntimeConfig(**sb_payload)
         struct_features_source = runtime_section_raw.get("struct_features")
         if struct_features_source is not None:
-            runtime_section["struct_features"] = StructFeatureConfig.from_mapping(struct_features_source)
+            runtime_section["struct_features"] = StructFeatureConfig.from_mapping(
+                struct_features_source
+            )
         elif "struct_features" not in runtime_section:
             runtime_section["struct_features"] = StructFeatureConfig()
 
@@ -775,22 +798,3 @@ def write_toml_config(data: Dict[str, Any], path: Path) -> None:
             if idx > 0 or scalars:
                 fp.write("\n")
             _write_toml_section(fp, value, key)
-def _normalise_string_list(values: Optional[Any]) -> list[str]:
-    items: list[str] = []
-    if values is None:
-        return items
-    if isinstance(values, str):
-        candidates = values.split(",")
-    else:
-        candidates = list(values)
-    seen = set()
-    for raw in candidates:
-        text = str(raw).strip()
-        if not text:
-            continue
-        lowered = text.lower()
-        if lowered in seen:
-            continue
-        seen.add(lowered)
-        items.append(lowered)
-    return items

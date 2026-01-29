@@ -107,7 +107,9 @@ def extract_htselex_dataset(config: HtSelexExtractorConfig) -> List[Path]:
                 ) from exc
 
     after_snapshot = _collect_tree_snapshot(data_dir)
-    changed_paths = [path for path in _diff_snapshots(before_snapshot, after_snapshot) if path.is_file()]
+    changed_paths = [
+        path for path in _diff_snapshots(before_snapshot, after_snapshot) if path.is_file()
+    ]
     if not changed_paths:
         changed_paths = [path for path in data_dir.iterdir() if path.is_file()]
     return sorted(changed_paths)

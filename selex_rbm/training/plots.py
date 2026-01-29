@@ -12,7 +12,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from selex_rbm.models import MultiTemperatureRBM, SingleTemperatureRBM, sample_from_rbm, sample_from_single_rbm
+from selex_rbm.models import (
+    MultiTemperatureRBM,
+    SingleTemperatureRBM,
+    sample_from_rbm,
+    sample_from_single_rbm,
+)
 from selex_rbm.training.metrics import compute_nucleotide_marginal_weighted
 
 

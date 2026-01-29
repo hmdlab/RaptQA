@@ -212,14 +212,10 @@ def _load_scaled_parameters(
         idx = beta_index % len(betas) if len(betas) else 0
         beta = float(betas[idx])
         weight = (
-            (potts_model.W.detach().cpu().numpy()) * beta
-            if potts_model.W is not None
-            else None
+            (potts_model.W.detach().cpu().numpy()) * beta if potts_model.W is not None else None
         )
         bias = (
-            (potts_model.b_h.detach().cpu().numpy()) * beta
-            if potts_model.b_h is not None
-            else None
+            (potts_model.b_h.detach().cpu().numpy()) * beta if potts_model.b_h is not None else None
         )
         dot_weight = (
             (potts_model.W_dot.detach().cpu().numpy()) * beta
@@ -346,11 +342,7 @@ def _infer_dot_alphabet(checkpoint_dir: Path, expected: int) -> List[str]:
             payload = tomllib.load(config_path.open("rb"))
         except (OSError, tomllib.TOMLDecodeError):
             return default
-        dot_cfg = (
-            payload.get("runtime", {})
-            .get("struct_features", {})
-            .get("dot_bracket", {})
-        )
+        dot_cfg = payload.get("runtime", {}).get("struct_features", {}).get("dot_bracket", {})
         if isinstance(dot_cfg, dict):
             alphabet = dot_cfg.get("alphabet")
             if isinstance(alphabet, list) and len(alphabet) == expected:
@@ -451,10 +443,7 @@ def run_from_config(cfg: HiddenUnitPlotConfig) -> HiddenUnitDiagnostics:
         if cfg.emit_dot_logo and dot_weight is not None and dot_tokens > 0:
             w_unit_dot = dot_weight[:, :, unit_idx]
             dot_title = f"Unit {unit_idx} dot-weights | β idx {beta_idx}"
-            dot_path = (
-                output_dir
-                / f"rbm_hidden_unit{unit_idx:03d}_beta{beta_idx}_dot.png"
-            )
+            dot_path = output_dir / f"rbm_hidden_unit{unit_idx:03d}_beta{beta_idx}_dot.png"
             _draw_dot_logo(w_unit_dot, cfg, dot_title, dot_path, dot_alphabet)
             figure_paths.append(dot_path)
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Dict, Iterable, Mapping, MutableMapping, Optional, Sequence
+from typing import Dict, Mapping, MutableMapping, Optional, Sequence
 
 import torch
 
@@ -92,7 +92,9 @@ def structure_msa_to_feature_records(
             )
 
             consensus_payload = _resolve_consensus(cluster_id, member, consensus_map)
-            feature_record = FeatureRecord(msa=token_tensor, msa_mask=mask_tensor, consensus=consensus_payload)
+            feature_record = FeatureRecord(
+                msa=token_tensor, msa_mask=mask_tensor, consensus=consensus_payload
+            )
 
             key: int | str
             if id_mapping and member in id_mapping:
@@ -254,7 +256,9 @@ def _load_confidence_maps(msa_result: StructureMSAResult) -> Dict[str, Sequence[
                     try:
                         path = Path(payload)
                         if path.exists():
-                            values = [float(val.strip()) for val in path.read_text().split()]  # simple parser
+                            values = [
+                                float(val.strip()) for val in path.read_text().split()
+                            ]  # simple parser
                             mapping[str(path)] = values
                     except (TypeError, ValueError):
                         continue

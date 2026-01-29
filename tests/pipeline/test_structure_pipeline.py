@@ -22,7 +22,9 @@ from selex_rbm.pipeline.backends.base import (
 
 @dataclass
 class DummyStructureBackend(StructureClusteringBackend):
-    descriptor: BackendDescriptor = BackendDescriptor(id="dummy-structure", display_name="Dummy Structure")
+    descriptor: BackendDescriptor = BackendDescriptor(
+        id="dummy-structure", display_name="Dummy Structure"
+    )
 
     def run(self, inputs: StructureClusteringInput, context: ExecutionContext) -> StructureClusteringResult:  # type: ignore[override]
         clusters = {"cluster-0": list(inputs.sequence_clusters.clusters.keys())}

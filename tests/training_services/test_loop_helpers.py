@@ -306,7 +306,9 @@ class _MinimalDataset:
         one_hot = torch.zeros(8)  # minimal placeholder
         return one_hot, beta_idx, rc, seq_id
 
-    def to_gpu_tensors(self, device: torch.device) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def to_gpu_tensors(
+        self, device: torch.device
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         onehot = torch.zeros(len(self._records), 8, device=device)
         bidx = torch.tensor([rec[1] for rec in self._records], device=device, dtype=torch.long)
         seq_id = torch.tensor([rec[0] for rec in self._records], device=device, dtype=torch.long)

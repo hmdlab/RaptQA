@@ -83,7 +83,9 @@ def check_drift(
     baseline_summary = baseline_dir / "probe_summary.json"
     target_summary = target_dir / "probe_summary.json"
     if baseline_summary == target_summary:
-        raise ValueError("Baseline and target summaries resolve to the same file; need distinct runs")
+        raise ValueError(
+            "Baseline and target summaries resolve to the same file; need distinct runs"
+        )
 
     baseline = ProbeSnapshot.from_summary(baseline_summary, fields)
     target = ProbeSnapshot.from_summary(target_summary, fields)
@@ -112,9 +114,7 @@ def check_drift(
         return 1
 
     if allow_improvement:
-        print(
-            f"All fields within +{max_drift}% drift threshold (improvements allowed)"
-        )
+        print(f"All fields within +{max_drift}% drift threshold (improvements allowed)")
     else:
         print(f"All fields within ±{max_drift}% drift threshold")
     return 0

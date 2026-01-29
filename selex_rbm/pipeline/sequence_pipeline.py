@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Mapping, Optional
 
 from .backends.adapters import ClusterManifest, to_manifest
-from .backends.base import ExecutionContext, SequenceClusteringBackend, SequenceClusteringInput, SequenceClusteringResult
+from .backends.base import ExecutionContext, SequenceClusteringInput
 from .backends.registry import get_sequence_backend
 
 

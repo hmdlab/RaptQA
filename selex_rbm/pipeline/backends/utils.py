@@ -16,7 +16,11 @@ def resolve_sequences(inputs: StructureClusteringInput) -> Dict[str, str]:
         return {}
 
     if inputs.sequences:
-        resolved = {seq_id: inputs.sequences[seq_id] for seq_id in required_ids if seq_id in inputs.sequences}
+        resolved = {
+            seq_id: inputs.sequences[seq_id]
+            for seq_id in required_ids
+            if seq_id in inputs.sequences
+        }
         _ensure_all_sequences_present(resolved, required_ids)
         return resolved
 
@@ -32,7 +36,10 @@ def resolve_sequences(inputs: StructureClusteringInput) -> Dict[str, str]:
 def _resolve_fasta_path(inputs: StructureClusteringInput) -> Optional[Path]:
     candidates: Sequence[Optional[str | Path]] = (
         inputs.fasta_path,
-        *(inputs.extra_metadata.get(key) if inputs.extra_metadata else None for key in ("fasta_path", "sequence_fasta")),
+        *(
+            inputs.extra_metadata.get(key) if inputs.extra_metadata else None
+            for key in ("fasta_path", "sequence_fasta")
+        ),
     )
     for candidate in candidates:
         if not candidate:
@@ -65,7 +72,9 @@ def read_fasta_sequences(path: Path) -> Dict[str, str]:
     return sequences
 
 
-def _ensure_all_sequences_present(resolved: Dict[str, str], required_ids: Iterable[str], *, source: Optional[Path] = None) -> None:
+def _ensure_all_sequences_present(
+    resolved: Dict[str, str], required_ids: Iterable[str], *, source: Optional[Path] = None
+) -> None:
     required_set = set(required_ids)
     missing = sorted(required_set - set(resolved))
     if missing:

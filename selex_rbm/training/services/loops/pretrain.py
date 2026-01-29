@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import torch
-import torch.nn.functional as F
 import torch.optim as optim
 from torch.utils.data import DataLoader
 
@@ -168,7 +167,9 @@ def run_pretrain_phases(
     num_betas: int,
     batch_size: int,
     enable_heavy_logging: bool,
-) -> Tuple[Optional[SingleTemperatureRBM], Optional[Path], Optional[MultiTemperatureRBM], Optional[Path]]:
+) -> Tuple[
+    Optional[SingleTemperatureRBM], Optional[Path], Optional[MultiTemperatureRBM], Optional[Path]
+]:
     """Run legacy G/E pretrain phases and return artefacts for the main loop."""
 
     single_rbm_G: Optional[SingleTemperatureRBM] = None
@@ -251,9 +252,7 @@ def run_pretrain_phases(
                 single_rbm_G.train()
                 sum_loss = 0.0
                 for _ in range(steps_per_ep):
-                    idx_in_subset = torch.multinomial(
-                        sample_probs_G, batch_size, replacement=True
-                    )
+                    idx_in_subset = torch.multinomial(sample_probs_G, batch_size, replacement=True)
                     batch_idx = train_idx_tensor_G[idx_in_subset]
                     v_batch = onehot_all[batch_idx]
                     optimizer_pre_G.zero_grad()
@@ -263,9 +262,7 @@ def run_pretrain_phases(
                     sum_loss += loss_.item() * v_batch.size(0)
 
                 avg_loss_train = sum_loss / max(N_train_G, 1)
-                print(
-                    f"[Pretrain-G Ep={ep}/{epochs_pre_G}] lossTrain={avg_loss_train:.4f}"
-                )
+                print(f"[Pretrain-G Ep={ep}/{epochs_pre_G}] lossTrain={avg_loss_train:.4f}")
                 experiment_logger.log(
                     phase="pretrain_g",
                     epoch=ep,
@@ -274,8 +271,10 @@ def run_pretrain_phases(
                 )
 
                 if (
-                    (ep % light_interval_preG == 0) or (ep == epochs_pre_G - 1)
-                ) and loader_first_top_train_G is not None and loader_first_top_test_G is not None:
+                    ((ep % light_interval_preG == 0) or (ep == epochs_pre_G - 1))
+                    and loader_first_top_train_G is not None
+                    and loader_first_top_test_G is not None
+                ):
                     tr_loss, tr_recon, tr_pl = compute_single_rbm_metrics(
                         single_rbm_G, loader_first_top_train_G, cd_k_pre
                     )
@@ -317,17 +316,26 @@ def run_pretrain_phases(
                         test_recon_list=te_recon_list_preG,
                         train_pl_list=tr_pl_list_preG,
                         test_pl_list=te_pl_list_preG,
-                        out_path=str(artifact_mgr.path("pretrainG", f"pretrainG_history_epoch_{ep}.png")),
+                        out_path=str(
+                            artifact_mgr.path("pretrainG", f"pretrainG_history_epoch_{ep}.png")
+                        ),
                     )
 
-                if enable_heavy_logging and ds_train is not None and ds_test is not None and (
-                    (ep % heavy_interval_preG == 0) or (ep == epochs_pre_G - 1)
+                if (
+                    enable_heavy_logging
+                    and ds_train is not None
+                    and ds_test is not None
+                    and ((ep % heavy_interval_preG == 0) or (ep == epochs_pre_G - 1))
                 ):
                     metrics_G = _pretrain_evaluation_single_rbm(
                         rbm=single_rbm_G,
                         epoch=ep,
-                        train_loader=DataLoader(ds_train, batch_size=batch_size, shuffle=False, drop_last=False),
-                        test_loader=DataLoader(ds_test, batch_size=batch_size, shuffle=False, drop_last=False),
+                        train_loader=DataLoader(
+                            ds_train, batch_size=batch_size, shuffle=False, drop_last=False
+                        ),
+                        test_loader=DataLoader(
+                            ds_test, batch_size=batch_size, shuffle=False, drop_last=False
+                        ),
                         train_data_counts_map=train_data_counts_map,
                         test_data_counts_map=test_data_counts_map,
                         round_list=round_list,
@@ -347,9 +355,7 @@ def run_pretrain_phases(
                         distribution_metrics_history=dist_metrics_history_G,
                         round_list=[r_first],
                         out_path=str(
-                            artifact_mgr.path(
-                                "pretrainG", f"dist_metrics_history_G_epoch_{ep}.png"
-                            )
+                            artifact_mgr.path("pretrainG", f"dist_metrics_history_G_epoch_{ep}.png")
                         ),
                     )
                     for metric_entry in metrics_G or []:
@@ -380,16 +386,18 @@ def run_pretrain_phases(
 
     if pretrain_E:
         pretrainE_dir = artifact_mgr.subdir("pretrainE")
-        train_indices_E = [
-            i for i in train_indices if dataset.get_full_record(i)[1] == idx_final
-        ]
+        train_indices_E = [i for i in train_indices if dataset.get_full_record(i)[1] == idx_final]
         train_idx_tensor_E = torch.tensor(train_indices_E, dtype=torch.long, device=device)
         train_weights_E = torch.tensor(
             [dataset.get_full_record(i)[2] for i in train_indices_E],
             dtype=torch.float32,
             device=device,
         )
-        cumw_E = train_weights_E.cumsum(dim=0) if train_weights_E.numel() > 0 else torch.tensor([], device=device)
+        cumw_E = (
+            train_weights_E.cumsum(dim=0)
+            if train_weights_E.numel() > 0
+            else torch.tensor([], device=device)
+        )
         total_w_E = cumw_E[-1] if cumw_E.numel() > 0 else torch.tensor(1.0, device=device)
         if memory_debug_enabled():
             extra = (
@@ -507,8 +515,10 @@ def run_pretrain_phases(
                 )
 
                 if (
-                    (ep % light_interval_preE == 0) or (ep == epochs_pre_E - 1)
-                ) and loader_final_top_train_E is not None and loader_final_top_test_E is not None:
+                    ((ep % light_interval_preE == 0) or (ep == epochs_pre_E - 1))
+                    and loader_final_top_train_E is not None
+                    and loader_final_top_test_E is not None
+                ):
                     tr_loss, tr_recon, tr_pl = compute_beta_metrics(
                         pretrain_model_E,
                         loader_final_top_train_E,
@@ -560,7 +570,9 @@ def run_pretrain_phases(
                         test_recon_list=te_recon_list_preE,
                         train_pl_list=tr_pl_list_preE,
                         test_pl_list=te_pl_list_preE,
-                        out_path=str(artifact_mgr.path("pretrainE", f"pretrainE_history_epoch_{ep}.png")),
+                        out_path=str(
+                            artifact_mgr.path("pretrainE", f"pretrainE_history_epoch_{ep}.png")
+                        ),
                     )
 
                 if enable_heavy_logging and (
@@ -615,9 +627,7 @@ def run_pretrain_phases(
                         distribution_metrics_history=dist_metrics_history_E,
                         round_list=[r_final],
                         out_path=str(
-                            artifact_mgr.path(
-                                "pretrainE", f"dist_metrics_history_E_epoch_{ep}.png"
-                            )
+                            artifact_mgr.path("pretrainE", f"dist_metrics_history_E_epoch_{ep}.png")
                         ),
                     )
                     for metric_entry in dist_metrics or []:

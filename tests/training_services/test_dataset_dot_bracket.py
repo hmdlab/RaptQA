@@ -100,7 +100,9 @@ def test_load_dot_bracket_mapping_raises_for_missing_sequence(tmp_path: Path) ->
         service._load_dot_bracket_mapping(dataset, cfg.runtime.struct_features)
 
 
-def test_default_builders_include_dot_bracket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_default_builders_include_dot_bracket(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     dataset = _DatasetStub({0: "GACT", 1: "TTGC"})
     fasta_path = tmp_path / "structures.fa"
     _write_fasta(
@@ -118,7 +120,9 @@ def test_default_builders_include_dot_bracket(tmp_path: Path, monkeypatch: pytes
     cfg.runtime.struct_features.cache_root = str(tmp_path / "cache")
 
     service = DatasetService(cfg)
-    builders = service._default_struct_feature_builders(dataset, cfg.runtime.struct_features, cache_root=tmp_path)
+    builders = service._default_struct_feature_builders(
+        dataset, cfg.runtime.struct_features, cache_root=tmp_path
+    )
 
     assert "dot_bracket" in builders
     context = _make_struct_context(tmp_path, sequence_length=4)
@@ -163,7 +167,9 @@ def test_dot_bracket_builder_concat_base_one_hot(tmp_path: Path) -> None:
     cfg.runtime.struct_features.cache_root = str(tmp_path / "cache")
 
     service = DatasetService(cfg)
-    builders = service._default_struct_feature_builders(dataset, cfg.runtime.struct_features, cache_root=tmp_path)
+    builders = service._default_struct_feature_builders(
+        dataset, cfg.runtime.struct_features, cache_root=tmp_path
+    )
 
     context = _make_struct_context(tmp_path, sequence_length=4)
     context.config.dot_bracket.concat_base_one_hot = True

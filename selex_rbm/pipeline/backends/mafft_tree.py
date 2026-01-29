@@ -92,4 +92,3 @@ class MafftTreeBackend(SequenceClusteringBackend):
 
 
 __all__ = ["MafftTreeBackend"]
-

@@ -58,7 +58,10 @@ def test_evaluation_engine_handles_struct_features(tmp_path):
     )
 
     single_rbm = SingleTemperatureRBM(sequence_length, 4, hidden_units)
-    torch.save({"model_state_dict": single_rbm.state_dict()}, pretrain_dir / "pretrained_E_in_MultiTemperatureRBM.pth")
+    torch.save(
+        {"model_state_dict": single_rbm.state_dict()},
+        pretrain_dir / "pretrained_E_in_MultiTemperatureRBM.pth",
+    )
 
     potts_rbm = MultiTemperatureRBM(
         sequence_length,
@@ -68,12 +71,16 @@ def test_evaluation_engine_handles_struct_features(tmp_path):
         hidden_units_g=hidden_units,
         visible_layout=layout,
     )
-    torch.save({"model_state_dict": potts_rbm.state_dict()}, checkpoint_dir / "checkpoint_epoch_1.pth")
+    torch.save(
+        {"model_state_dict": potts_rbm.state_dict()}, checkpoint_dir / "checkpoint_epoch_1.pth"
+    )
 
     manifest_path = tmp_path / "struct_manifest.json"
     manifest_path.write_text("{}", encoding="utf-8")
 
-    def _fake_load_struct_features(self, context, dataset):  # pragma: no cover - monkeypatched in test
+    def _fake_load_struct_features(
+        self, context, dataset
+    ):  # pragma: no cover - monkeypatched in test
         records = {
             seq_id: FeatureRecord(msa=torch.zeros(sequence_length, msa_tokens))
             for seq_id in range(dataset.num_seqs)
@@ -100,7 +107,9 @@ def test_evaluation_engine_handles_struct_features(tmp_path):
         epoch=1,
         single_checkpoint=pretrain_dir / "pretrained_E_in_MultiTemperatureRBM.pth",
         split_json=split_path,
-        struct_features=StructFeatureConfig(enabled=["msa"], cache_root=str(tmp_path / "struct_cache")),
+        struct_features=StructFeatureConfig(
+            enabled=["msa"], cache_root=str(tmp_path / "struct_cache")
+        ),
         output_dir=tmp_path / "eval_output",
         summary_path=tmp_path / "eval_output" / "summary.txt",
         fac_hidden_unit_e=1,

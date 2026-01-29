@@ -24,7 +24,9 @@ def test_training_command_without_struct_features() -> None:
     assert "--struct-features" not in cmd
 
 
-def test_training_command_with_struct_features(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_training_command_with_struct_features(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setattr(smoke, "STRUCT_CACHE_ROOT", tmp_path)
     features = ("sequence", "per-base")
     cmd = smoke.training_command(features)
@@ -36,7 +38,9 @@ def test_training_command_with_struct_features(monkeypatch: pytest.MonkeyPatch, 
     assert Path(cmd[cache_idx + 1]) == expected_cache
 
 
-def test_run_all_passes_invokes_struct_modes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_run_all_passes_invokes_struct_modes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     recorded: list[tuple[Sequence[str] | None, Path]] = []
     monkeypatch.setenv("SELEX_RBM_SMOKE_MSA", "1")
     monkeypatch.setattr(smoke, "_missing_msa_tools", lambda *_: [])

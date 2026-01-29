@@ -37,4 +37,3 @@ def test_counts_tensor_wraps_runtime(monkeypatch):
 
     with pytest.raises(shared_utils.CountsTensorError):
         shared_utils.counts_tensor(dataset, [0, 1], device=shared_utils.torch.device("cpu"))
-

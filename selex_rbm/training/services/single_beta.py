@@ -122,7 +122,9 @@ class SingleBetaWorkflowAdapter:
         steps: Dict[str, Mapping[str, Any]] = {}
         steps["train"] = train_callable(config=self.config, output_dir=self.output_dir, context=ctx)
         steps["eval"] = eval_callable(config=self.config, output_dir=self.output_dir, context=ctx)
-        steps["sample"] = sample_callable(config=self.config, output_dir=self.output_dir, context=ctx)
+        steps["sample"] = sample_callable(
+            config=self.config, output_dir=self.output_dir, context=ctx
+        )
         steps["qubo"] = qubo_callable(config=self.config, output_dir=self.output_dir, context=ctx)
 
         summary_payload = {

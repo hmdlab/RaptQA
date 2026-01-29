@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Dict, List, Mapping, Optional, Tuple, cast
+from typing import SupportsFloat
 
 from .base import (
     BackendDescriptor,
@@ -30,7 +31,7 @@ def _read_fasta_headers(path: Path) -> List[str]:
 
 def _normalise_counts(value: object) -> Optional[float]:
     try:
-        return float(value)
+        return float(cast(SupportsFloat | str, value))
     except (TypeError, ValueError):
         return None
 

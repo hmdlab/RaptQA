@@ -22,7 +22,9 @@ def _toy_counts_dir() -> Path:
     )
 
 
-def _build_service(batch_size: int = 4, use_pcd: bool = True) -> tuple[SamplerService, TrainingServicesContext, DatasetService, MultiTemperatureRBM]:
+def _build_service(
+    batch_size: int = 4, use_pcd: bool = True
+) -> tuple[SamplerService, TrainingServicesContext, DatasetService, MultiTemperatureRBM]:
     cfg = TrainingConfig()
     cfg.data.data_dir = str(_toy_counts_dir())
     cfg.main.batch_size = batch_size
@@ -110,9 +112,13 @@ def test_sampler_service_step_cpu_pcd_matches_reference() -> None:
     )
 
     assert torch.allclose(result.v_neg, expected_neg, atol=1e-6)
-    assert torch.allclose(result.v_pos, batch.v_pos.view(batch.v_pos.size(0), -1).to(context.device))
+    assert torch.allclose(
+        result.v_pos, batch.v_pos.view(batch.v_pos.size(0), -1).to(context.device)
+    )
 
-    for buf_expected, buf_actual in zip(expected_buffers, sampler_service._persistent_buffers or []):
+    for buf_expected, buf_actual in zip(
+        expected_buffers, sampler_service._persistent_buffers or []
+    ):
         assert torch.allclose(buf_expected, buf_actual)
 
     assert result.metadata["mode"] == "cpu"

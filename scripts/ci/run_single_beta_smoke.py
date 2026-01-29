@@ -66,7 +66,11 @@ def _check_statuses(summary_path: Path, allowed: Set[str]) -> None:
     missing = {key for key in ("train", "eval", "sample", "qubo") if key not in metrics}
     if missing:
         raise RuntimeError(f"Summary missing stages: {sorted(missing)}")
-    bad = {stage: info.get("status") for stage, info in metrics.items() if info.get("status") not in allowed}
+    bad = {
+        stage: info.get("status")
+        for stage, info in metrics.items()
+        if info.get("status") not in allowed
+    }
     if bad:
         pairs = ", ".join(f"{stage}={status}" for stage, status in bad.items())
         raise RuntimeError(f"Unexpected stage status: {pairs} (allowed: {sorted(allowed)})")
@@ -145,9 +149,7 @@ def _check_qubo_solutions(qubo_dir: Path, min_solutions: int) -> int:
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     num_solutions = int(metadata.get("num_solutions", 0))
     if num_solutions < min_solutions:
-        raise RuntimeError(
-            f"QUBO solutions {num_solutions} below threshold {min_solutions}"
-        )
+        raise RuntimeError(f"QUBO solutions {num_solutions} below threshold {min_solutions}")
     return num_solutions
 
 
@@ -155,15 +157,47 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run SingleBeta smoke test via CLI and ensure all stages succeed.",
     )
-    parser.add_argument("--config", required=True, type=Path, help="Training TOML configuration path.")
-    parser.add_argument("--round-id", required=False, help="Round identifier (defaults to config runtime.single_beta.round_id).")
-    parser.add_argument("--device", default="cpu", help="Device passed to selex_rbm.cli.train (e.g. cpu, cuda:0).")
+    parser.add_argument(
+        "--config", required=True, type=Path, help="Training TOML configuration path."
+    )
+    parser.add_argument(
+        "--round-id",
+        required=False,
+        help="Round identifier (defaults to config runtime.single_beta.round_id).",
+    )
+    parser.add_argument(
+        "--device", default="cpu", help="Device passed to selex_rbm.cli.train (e.g. cpu, cuda:0)."
+    )
     parser.add_argument("--python", default=sys.executable, help="Python executable to invoke.")
-    parser.add_argument("--allow-status", action="append", default=["completed"], help="Additional stage statuses to accept (default: completed).")
-    parser.add_argument("--max-weighted-recon-delta", type=float, default=0.10, help="Maximum allowed relative increase (Single vs multi) for weighted recon error.")
-    parser.add_argument("--min-unique-ratio", type=float, default=0.95, help="Minimum ratio of unique sequences in sampling CSV (unique/top_x).")
-    parser.add_argument("--min-qubo-solutions", type=int, default=150, help="Minimum number of QUBO solutions expected.")
-    parser.add_argument("--eval-summary-name", default="evaluation_summary.txt", help="Filename of the evaluation summary text (default: evaluation_summary.txt).")
+    parser.add_argument(
+        "--allow-status",
+        action="append",
+        default=["completed"],
+        help="Additional stage statuses to accept (default: completed).",
+    )
+    parser.add_argument(
+        "--max-weighted-recon-delta",
+        type=float,
+        default=0.10,
+        help="Maximum allowed relative increase (Single vs multi) for weighted recon error.",
+    )
+    parser.add_argument(
+        "--min-unique-ratio",
+        type=float,
+        default=0.95,
+        help="Minimum ratio of unique sequences in sampling CSV (unique/top_x).",
+    )
+    parser.add_argument(
+        "--min-qubo-solutions",
+        type=int,
+        default=150,
+        help="Minimum number of QUBO solutions expected.",
+    )
+    parser.add_argument(
+        "--eval-summary-name",
+        default="evaluation_summary.txt",
+        help="Filename of the evaluation summary text (default: evaluation_summary.txt).",
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -185,7 +219,17 @@ def main() -> int:
     summary_path = _select_summary_path(summary_candidates)
 
     if not args.dry_run:
-        cmd = [args.python, "-m", "selex_rbm.cli.train", "--config", str(config_path), "--single-beta", str(round_id), "--device", args.device]
+        cmd = [
+            args.python,
+            "-m",
+            "selex_rbm.cli.train",
+            "--config",
+            str(config_path),
+            "--single-beta",
+            str(round_id),
+            "--device",
+            args.device,
+        ]
         subprocess.run(cmd, check=True)
 
         summary_path = _select_summary_path(summary_candidates)
@@ -208,7 +252,9 @@ def main() -> int:
             raise RuntimeError(
                 f"Weighted recon error delta {delta:.3%} exceeds threshold {args.max_weighted_recon_delta:.3%} (single={single_wr:.4f}, multi={multi_wr:.4f})"
             )
-        print(f"Weighted recon error delta {delta:.3%} within threshold (single={single_wr:.4f}, multi={multi_wr:.4f})")
+        print(
+            f"Weighted recon error delta {delta:.3%} within threshold (single={single_wr:.4f}, multi={multi_wr:.4f})"
+        )
     else:
         print("Skipping recon error delta check (multi-beta value is zero)")
 

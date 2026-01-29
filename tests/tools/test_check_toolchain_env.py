@@ -45,7 +45,9 @@ def test_run_collects_presence_and_version(monkeypatch: pytest.MonkeyPatch, demo
     assert statuses[1].severity == env.STATUS_OPTIONAL_MISSING
 
 
-def test_main_reports_failure_for_missing_required(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, demo_toolchains, capsys):
+def test_main_reports_failure_for_missing_required(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, demo_toolchains, capsys
+):
     monkeypatch.setattr(env.shutil, "which", lambda cmd: None)
     # avoid running version probes when nothing is present
     monkeypatch.setattr(env, "SKIP_VERSION", True)

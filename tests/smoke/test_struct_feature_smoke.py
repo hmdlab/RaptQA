@@ -100,8 +100,15 @@ def _run_service_pipeline(
     return summary, result_dir
 
 
-@pytest.mark.parametrize("enabled", [[], ["sequence", "per-base", "msa"]], ids=["struct_off", "struct_on"])
-def test_struct_feature_smoke(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, enabled: list[str], _stub_split: SplitLoadResult) -> None:
+@pytest.mark.parametrize(
+    "enabled", [[], ["sequence", "per-base", "msa"]], ids=["struct_off", "struct_on"]
+)
+def test_struct_feature_smoke(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    enabled: list[str],
+    _stub_split: SplitLoadResult,
+) -> None:
     cfg = _prepare_config(tmp_path, enabled)
 
     summary, result_dir = _run_service_pipeline(cfg, monkeypatch, tmp_path, _stub_split)
@@ -113,10 +120,13 @@ def test_struct_feature_smoke(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, e
     if enabled:
         assert "struct_features" in summary
         assert summary["struct_features"]["visible_dim"] == expected_visible_dim(enabled)
-        canonical = [block for block in ["sequence", "per_base", "msa"] if block in canonical_enabled(enabled)]
+        canonical = [
+            block
+            for block in ["sequence", "per_base", "msa"]
+            if block in canonical_enabled(enabled)
+        ]
         assert summary["struct_features"]["enabled_blocks"] == canonical
         assert payload["struct_features"]["visible_dim"] == expected_visible_dim(enabled)
     else:
         assert "struct_features" not in summary
         assert "struct_features" not in payload
-

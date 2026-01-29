@@ -16,7 +16,9 @@ from selex_rbm.qubo.engine import QuboEngine
         ("fujitsu-da4", "AMPLIFY_TOKEN_FUJITSU_DA"),
     ],
 )
-def test_resolve_config_uses_environment_token(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: str, env_var: str) -> None:
+def test_resolve_config_uses_environment_token(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: str, env_var: str
+) -> None:
     monkeypatch.delenv("AMPLIFY_TOKEN", raising=False)
     monkeypatch.delenv("AMPLIFY_TOKEN_SQBM", raising=False)
     monkeypatch.delenv("AMPLIFY_TOKEN_FIXSTARS", raising=False)
@@ -40,7 +42,9 @@ def test_resolve_config_uses_environment_token(monkeypatch: pytest.MonkeyPatch, 
     assert resolved.solver.token_source == f"env:{env_var}"
 
 
-def test_resolve_config_raises_when_missing_token(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_resolve_config_raises_when_missing_token(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     for var in ("AMPLIFY_TOKEN", "AMPLIFY_TOKEN_SQBM", "AMPLIFY_TOKEN_FIXSTARS"):
         monkeypatch.delenv(var, raising=False)
 

@@ -35,7 +35,9 @@ class JobResult:
     log_path: Optional[Path]
 
 
-def discover_jobs(input_root: Path, output_root: Path, metadata_root: Optional[Path]) -> List[ClusterJob]:
+def discover_jobs(
+    input_root: Path, output_root: Path, metadata_root: Optional[Path]
+) -> List[ClusterJob]:
     jobs: List[ClusterJob] = []
     for assignment_dir in sorted(input_root.iterdir()):
         if not assignment_dir.is_dir():
@@ -65,7 +67,15 @@ def _sanitize_fasta(source: Path, destination: Path) -> None:
                     fout.write(filtered + "\n")
 
 
-def run_mafft(job: ClusterJob, *, mafft_bin: str, mafft_args: List[str], threads: int, timeout: Optional[float], skip_existing: bool) -> JobResult:
+def run_mafft(
+    job: ClusterJob,
+    *,
+    mafft_bin: str,
+    mafft_args: List[str],
+    threads: int,
+    timeout: Optional[float],
+    skip_existing: bool,
+) -> JobResult:
     job.output_dir.mkdir(parents=True, exist_ok=True)
     job.metadata_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -100,7 +110,9 @@ def run_mafft(job: ClusterJob, *, mafft_bin: str, mafft_args: List[str], threads
             "command": cmd,
             "runtime_seconds": runtime,
         }
-        job.metadata_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        job.metadata_path.write_text(
+            json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
         return JobResult(job, "timeout", runtime, None, "timeout", None, log_path)
 
     alignment_path.write_text(completed.stdout, encoding="utf-8")
@@ -120,8 +132,12 @@ def run_mafft(job: ClusterJob, *, mafft_bin: str, mafft_args: List[str], threads
         "log": str(log_path),
         "sanitized_input": str(sanitized_path),
     }
-    job.metadata_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return JobResult(job, status, runtime, completed.returncode, error_msg, alignment_path, log_path)
+    job.metadata_path.write_text(
+        json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    return JobResult(
+        job, status, runtime, completed.returncode, error_msg, alignment_path, log_path
+    )
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -130,7 +146,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--metadata-root", type=Path)
     parser.add_argument("--mafft-bin", default="mafft")
-    parser.add_argument("--mafft-args", default="", help="Additional MAFFT arguments (quoted string)")
+    parser.add_argument(
+        "--mafft-args", default="", help="Additional MAFFT arguments (quoted string)"
+    )
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--max-workers", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=600.0)
@@ -189,7 +207,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             ],
         }
         args.summary.parent.mkdir(parents=True, exist_ok=True)
-        args.summary.write_text(json.dumps(summary_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        args.summary.write_text(
+            json.dumps(summary_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
     failures = [res for res in results if res.status not in {"ok", "skipped"}]
     return 1 if failures else 0

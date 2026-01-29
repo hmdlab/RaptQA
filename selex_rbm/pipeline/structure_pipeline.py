@@ -10,7 +10,6 @@ from .backends.adapters import ClusterManifest
 from .backends.base import (
     ExecutionContext,
     SequenceClusteringResult,
-    StructureClusteringBackend,
     StructureClusteringInput,
     StructureClusteringResult,
 )
@@ -47,4 +46,3 @@ class StructureClusteringPipeline:
 
 
 __all__ = ["StructureClusteringPipeline"]
-

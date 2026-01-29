@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from argparse import ArgumentParser, Namespace
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
+from selex_rbm.config import StructFeatureConfig
 
 
 def add_struct_feature_args(parser: ArgumentParser) -> None:

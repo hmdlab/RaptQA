@@ -43,6 +43,7 @@ def test_novelty_scores_normalises_case_and_t_to_u() -> None:
 def test_novelty_scores_matches_naive_small_random(n_gen: int, n_ref: int) -> None:
     rng = random.Random(0)
     alphabet = "ACGU"
+
     def make_seq(L: int = 8) -> str:
         # Include some "T" to exercise normalisation path.
         seq = "".join(rng.choices(alphabet + "T", k=L))
@@ -55,4 +56,3 @@ def test_novelty_scores_matches_naive_small_random(n_gen: int, n_ref: int) -> No
     got = _novelty_scores(generated, reference)
 
     assert np.array_equal(np.asarray(got), np.asarray(expect))
-

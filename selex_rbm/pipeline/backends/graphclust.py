@@ -48,7 +48,8 @@ class GraphClust2Backend(StructureClusteringBackend):
     ) -> StructureClusteringResult:
         if not inputs.sequence_clusters.clusters:
             return StructureClusteringResult(
-                clusters={}, metrics={"backend": self.descriptor.id, "reason": "empty_sequence_clusters"}
+                clusters={},
+                metrics={"backend": self.descriptor.id, "reason": "empty_sequence_clusters"},
             )
 
         work_dir = context.work_dir

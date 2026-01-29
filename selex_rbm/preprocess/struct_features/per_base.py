@@ -53,7 +53,9 @@ class PerBaseFeatureBuilder:
         for seq_id in seq_ids:
             seq_id_int = int(seq_id)
             capr_tensor = self._ensure_tensor(self._capr_states.get(seq_id_int), self._capr_dim)
-            rnafold_tensor = self._ensure_tensor(self._rnafold_tokens.get(seq_id_int), self._rnafold_dim)
+            rnafold_tensor = self._ensure_tensor(
+                self._rnafold_tokens.get(seq_id_int), self._rnafold_dim
+            )
 
             parts = []
             if self._capr_dim:
@@ -63,7 +65,9 @@ class PerBaseFeatureBuilder:
             if not parts:
                 continue
             per_base = torch.cat(parts, dim=1) if len(parts) > 1 else parts[0]
-            mask = torch.full((self.sequence_length,), self._default_mask_value, dtype=torch.float32)
+            mask = torch.full(
+                (self.sequence_length,), self._default_mask_value, dtype=torch.float32
+            )
             results[seq_id_int] = FeatureRecord(per_base=per_base, per_base_mask=mask)
         return results
 

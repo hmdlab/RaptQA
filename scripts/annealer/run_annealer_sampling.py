@@ -40,7 +40,9 @@ def _write_summary(output_root: Path, results: List[dict[str, object]]) -> None:
         "runs": results,
     }
     summary_path = output_root / "annealer_summary.json"
-    summary_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    summary_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def _run_for_modes(
@@ -66,19 +68,23 @@ def _run_for_modes(
         except Exception as exc:  # pragma: no cover - exercised via unit test
             message = f"{exc.__class__.__name__}: {exc}"
             print(f"[annealer] {mode} run failed: {message}")
-            results.append({
-                "mode": mode,
-                "status": "error",
-                "error": message,
-            })
+            results.append(
+                {
+                    "mode": mode,
+                    "status": "error",
+                    "error": message,
+                }
+            )
             continue
 
         print(f"[annealer] {mode} run completed: {out_dir}")
-        results.append({
-            "mode": mode,
-            "status": "success",
-            "output_dir": str(out_dir),
-        })
+        results.append(
+            {
+                "mode": mode,
+                "status": "success",
+                "output_dir": str(out_dir),
+            }
+        )
 
     _write_summary(output_root, results)
     return results

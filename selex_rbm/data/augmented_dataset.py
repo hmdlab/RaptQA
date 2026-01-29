@@ -26,9 +26,7 @@ class FeatureAwareDataset(Dataset):
         if base_dim > 0:
             base_vector = base_visible.reshape(-1)
             if base_vector.numel() != base_dim:
-                raise ValueError(
-                    f"Base tensor expected dim {base_dim}, got {base_vector.numel()}"
-                )
+                raise ValueError(f"Base tensor expected dim {base_dim}, got {base_vector.numel()}")
         else:
             base_vector = torch.empty(0, dtype=base_visible.dtype, device=base_visible.device)
         augmented = self._struct.concat_visible(int(seq_id), base_vector)

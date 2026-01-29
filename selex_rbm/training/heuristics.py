@@ -68,9 +68,7 @@ def evaluate_policy(
     threshold = max(policy.min_free_bytes, safety_margin)
     should_fallback = free_bytes < required_bytes + safety_margin or free_bytes < threshold
     if should_fallback:
-        reason = (
-            "Insufficient free GPU memory for sampling shards (policy)"
-        )
+        reason = "Insufficient free GPU memory for sampling shards (policy)"
     else:
         reason = "Sufficient GPU memory detected"
     return MemoryDecision(

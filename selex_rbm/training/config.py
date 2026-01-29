@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Mapping, Optional
 
 from selex_rbm.config import (
     AnnealingScheduleConfig,
@@ -26,6 +26,7 @@ def _float_or_none(value: Optional[float | int | str | Any]) -> Optional[float]:
     if isinstance(value, str) and not value.strip():
         return None
     return float(value)
+
 
 __all__ = [
     "TrainingConfig",
@@ -109,7 +110,7 @@ def apply_struct_feature_overrides(
 ) -> TrainingConfig:
     """Mutate the runtime struct feature configuration based on overrides."""
 
-    struct_cfg = getattr(config.runtime, 'struct_features', None)
+    struct_cfg = getattr(config.runtime, "struct_features", None)
     if struct_cfg is None:
         struct_cfg = StructFeatureConfig()
         config.runtime.struct_features = struct_cfg

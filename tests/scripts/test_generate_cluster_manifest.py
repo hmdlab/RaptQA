@@ -8,9 +8,7 @@ def _prepare_alignment(tmp_path: Path, cluster_id: str) -> None:
     cluster_dir = tmp_path / cluster_id / "results"
     cluster_dir.mkdir(parents=True)
     (cluster_dir / "result.aln").write_text(
-        "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-        "seq_0    ACGU\n"
-        "seq_1    A-GU\n\n",
+        "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_0    ACGU\n" "seq_1    A-GU\n\n",
         encoding="utf-8",
     )
     (cluster_dir / "result.bmreliability").write_text(

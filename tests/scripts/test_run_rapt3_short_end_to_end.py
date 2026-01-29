@@ -17,12 +17,22 @@ def test_dry_run_lists_commands(tmp_path: Path) -> None:
 
     for path in [dot_train, msa_train, dot_sample, msa_sample]:
         path.write_text("", encoding="utf-8")
-    for root in [alignment_root, auto_dot_root / "reports", auto_dot_root / "samples", auto_msa_root / "reports", auto_msa_root / "samples"]:
+    for root in [
+        alignment_root,
+        auto_dot_root / "reports",
+        auto_dot_root / "samples",
+        auto_msa_root / "reports",
+        auto_msa_root / "samples",
+    ]:
         root.mkdir(parents=True, exist_ok=True)
     (auto_dot_root / "reports" / "summary.json").write_text("{}", encoding="utf-8")
     (auto_msa_root / "reports" / "summary.json").write_text("{}", encoding="utf-8")
-    (auto_dot_root / "samples" / "example.csv").write_text("sequence,count\nA,1\n", encoding="utf-8")
-    (auto_msa_root / "samples" / "example.csv").write_text("sequence,count\nA,1\n", encoding="utf-8")
+    (auto_dot_root / "samples" / "example.csv").write_text(
+        "sequence,count\nA,1\n", encoding="utf-8"
+    )
+    (auto_msa_root / "samples" / "example.csv").write_text(
+        "sequence,count\nA,1\n", encoding="utf-8"
+    )
 
     args = [
         "--dot-train-config",

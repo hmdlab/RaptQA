@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Iterator, Optional, Sequence
+from typing import Iterator, Optional, Sequence
 
 import torch
 import torch.nn.functional as F
@@ -59,7 +59,6 @@ class SamplerArtifacts:
     train_idx_tensor: Optional[torch.Tensor]
     test_idx_tensor: Optional[torch.Tensor]
     subset_recycling: bool
-
 
 
 class SamplerService:
@@ -304,7 +303,6 @@ class SamplerService:
             chain_count = buf.size(0)
             size_sub = min(chain_count, idxs.numel())
             sub_indices = idxs[:size_sub]
-            v_sub = v_pos[sub_indices]
             buf_sub = buf[:size_sub]
             beta_tensor = torch.full((size_sub,), b_int, device=v_pos.device, dtype=torch.long)
             for _ in range(cd_steps):
@@ -342,4 +340,3 @@ class SamplerService:
             num_workers=0,
             pin_memory=False,
         )
-

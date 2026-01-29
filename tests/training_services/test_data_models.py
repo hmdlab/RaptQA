@@ -141,7 +141,9 @@ def test_vram_decision_to_dict_roundtrips() -> None:
 def test_training_run_context_holds_references(sample_split: SplitLoadResult) -> None:
     dataset = _DummyDataset("toy")
     guard = _DummyGuard("guard")
-    schedule = TemperatureScheduleSpec(mode="list", start=0.0, end=0.0, steps=2, values=[1.0, 0.5], clamp=False)
+    schedule = TemperatureScheduleSpec(
+        mode="list", start=0.0, end=0.0, steps=2, values=[1.0, 0.5], clamp=False
+    )
     context = TrainingRunContext(
         device=torch.device("cpu"),
         dataset_ref=dataset,  # type: ignore[arg-type]
@@ -212,7 +214,7 @@ def test_single_beta_summary_serialisation(tmp_path: Path) -> None:
     assert markdown_path.exists()
 
     json_payload = json_path.read_text(encoding="utf-8")
-    assert "\"run_id\": \"test-run\"" in json_payload
+    assert '"run_id": "test-run"' in json_payload
 
     markdown_payload = markdown_path.read_text(encoding="utf-8")
     assert "round2" in markdown_payload

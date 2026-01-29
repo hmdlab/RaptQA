@@ -189,10 +189,20 @@ def compute_statistical_summary(
     diff_pl_clean = _clean(diff_pl)
     diff_ais_clean = _clean(diff_ais)
 
-    p_shapiro_re = shapiro(diff_re_clean)[1] if diff_re_clean is not None and diff_re_clean.size >= 3 else np.nan
-    p_shapiro_pl = shapiro(diff_pl_clean)[1] if diff_pl_clean is not None and diff_pl_clean.size >= 3 else np.nan
+    p_shapiro_re = (
+        shapiro(diff_re_clean)[1]
+        if diff_re_clean is not None and diff_re_clean.size >= 3
+        else np.nan
+    )
+    p_shapiro_pl = (
+        shapiro(diff_pl_clean)[1]
+        if diff_pl_clean is not None and diff_pl_clean.size >= 3
+        else np.nan
+    )
     p_shapiro_ais = (
-        shapiro(diff_ais_clean)[1] if diff_ais_clean is not None and diff_ais_clean.size >= 3 else np.nan
+        shapiro(diff_ais_clean)[1]
+        if diff_ais_clean is not None and diff_ais_clean.size >= 3
+        else np.nan
     )
 
     shapiro_lines = [

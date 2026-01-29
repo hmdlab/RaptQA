@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Iterable, Mapping, Optional, Sequence
+from typing import Any, Dict, Mapping, Optional, Sequence
 
 import torch
 
@@ -79,7 +79,9 @@ class StructFeaturePipeline:
             msa=_choose(base.msa, update.msa, "msa"),
             msa_mask=_choose(base.msa_mask, update.msa_mask, "msa_mask"),
             dot_bracket=_choose(base.dot_bracket, update.dot_bracket, "dot_bracket"),
-            dot_bracket_mask=_choose(base.dot_bracket_mask, update.dot_bracket_mask, "dot_bracket_mask"),
+            dot_bracket_mask=_choose(
+                base.dot_bracket_mask, update.dot_bracket_mask, "dot_bracket_mask"
+            ),
             consensus=_choose(base.consensus, update.consensus, "consensus"),
         )
 
@@ -102,7 +104,9 @@ class StructFeaturePipeline:
         manifest_path, artifact_path = self.cache.resolve_paths(manifest.cache_key)
 
         if self.cache.has(manifest.cache_key):
-            return StructPipelineResult(manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=True)
+            return StructPipelineResult(
+                manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=True
+            )
 
         context = StructFeatureBuildContext(
             config=self.config,
@@ -155,7 +159,11 @@ class StructFeaturePipeline:
             "include_base_one_hot": bool(self.config.include_base_one_hot),
         }
 
-        consensus_map = {seq_id: record.consensus for seq_id, record in records.items() if record.consensus is not None}
+        consensus_map = {
+            seq_id: record.consensus
+            for seq_id, record in records.items()
+            if record.consensus is not None
+        }
         if consensus_map:
             payload["consensus"] = consensus_map
 
@@ -163,7 +171,9 @@ class StructFeaturePipeline:
         torch.save(payload, artifact_path)
         manifest.write(manifest_path)
 
-        return StructPipelineResult(manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=False)
+        return StructPipelineResult(
+            manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=False
+        )
 
 
 __all__ = ["FeatureCache", "StructFeaturePipeline", "StructPipelineResult"]

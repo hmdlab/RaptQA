@@ -74,7 +74,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path, help="Base training config (TOML)")
     parser.add_argument("--note", type=Path, default=Path("artifacts/struct_cache/benchmark.md"))
-    parser.add_argument("--output-dir", type=Path, default=Path("artifacts/struct_cache/benchmarks"))
+    parser.add_argument(
+        "--output-dir", type=Path, default=Path("artifacts/struct_cache/benchmarks")
+    )
     parser.add_argument("--tag", default="struct-feature-benchmark")
     parser.add_argument("--struct-features", default="sequence,per_base,msa")
     parser.add_argument("--struct-cache-root", type=Path, default=None)

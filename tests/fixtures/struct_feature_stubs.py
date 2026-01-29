@@ -103,9 +103,7 @@ class StubPipeline:
     ) -> StructPipelineResult:
         canon = canonical_enabled(self.config.enabled)
         enabled_blocks = [
-            block
-            for block in ["sequence", "per_base", "msa", "dot_bracket"]
-            if block in canon
+            block for block in ["sequence", "per_base", "msa", "dot_bracket"] if block in canon
         ]
 
         sequence_attr_dim = 2 if "sequence" in canon else 0
@@ -145,7 +143,11 @@ class StubPipeline:
                 if msa_tokens
                 else None
             )
-            msa_mask = torch.zeros(sequence_length, dtype=torch.float32) if msa_tensor is not None else None
+            msa_mask = (
+                torch.zeros(sequence_length, dtype=torch.float32)
+                if msa_tensor is not None
+                else None
+            )
             dot_bracket_tensor = (
                 torch.full((sequence_length, dot_bracket_tokens), 0.75, dtype=torch.float32)
                 if dot_bracket_tokens
@@ -203,11 +205,15 @@ class StubPipeline:
 
         if dot_bracket_meta is not None:
             payload["metadata"]["dot_bracket"] = dot_bracket_meta
-            payload.setdefault("tool_versions", {})["dot_bracket_source"] = dot_bracket_meta["source"]
+            payload.setdefault("tool_versions", {})["dot_bracket_source"] = dot_bracket_meta[
+                "source"
+            ]
 
         torch.save(payload, artifact_path)
         manifest.write(manifest_path)
-        return StructPipelineResult(manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=False)
+        return StructPipelineResult(
+            manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=False
+        )
 
 
 __all__ = [

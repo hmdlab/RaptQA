@@ -74,7 +74,9 @@ def test_chunked_counts_builder_accumulates(monkeypatch: pytest.MonkeyPatch) -> 
     builder = ChunkedCountsBuilder(_Dataset(), [0, 1], torch.device("cpu"))
 
     def _fake_counts(dataset, round_list, indices, device):  # pragma: no cover - helper
-        tensor = torch.zeros((len(round_list), dataset.num_seqs), dtype=torch.float32, device=device)
+        tensor = torch.zeros(
+            (len(round_list), dataset.num_seqs), dtype=torch.float32, device=device
+        )
         for idx in indices:
             tensor[:, idx] = float(len(indices))
         return tensor

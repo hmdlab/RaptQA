@@ -159,7 +159,9 @@ def test_prepare_sampling_resources_low_memory_gpu(monkeypatch):
 
     dataset = _Dataset(torch.device("cpu"))
 
-    monkeypatch.setattr(torch.cuda, "mem_get_info", lambda device=None: (8 * 1024 * 1024, 16 * 1024 * 1024))
+    monkeypatch.setattr(
+        torch.cuda, "mem_get_info", lambda device=None: (8 * 1024 * 1024, 16 * 1024 * 1024)
+    )
 
     sampling = prepare_sampling_resources(
         dataset,

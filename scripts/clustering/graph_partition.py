@@ -93,15 +93,23 @@ def load_xgmml_graph(path: Path, weight_attr: Optional[str] = None) -> nx.Graph:
     return graph
 
 
-def run_louvain(graph: nx.Graph, resolution: float, seed: Optional[int], weight_attr: Optional[str]) -> PartitionResult:
-    partition = community_louvain.best_partition(graph, resolution=resolution, weight="weight", random_state=seed)
+def run_louvain(
+    graph: nx.Graph, resolution: float, seed: Optional[int], weight_attr: Optional[str]
+) -> PartitionResult:
+    partition = community_louvain.best_partition(
+        graph, resolution=resolution, weight="weight", random_state=seed
+    )
     modularity = community_louvain.modularity(partition, graph, weight="weight")
     return PartitionResult(partition, "louvain", resolution, seed, weight_attr, modularity)
 
 
-def run_leiden(graph: nx.Graph, resolution: float, seed: Optional[int], weight_attr: Optional[str]) -> PartitionResult:
+def run_leiden(
+    graph: nx.Graph, resolution: float, seed: Optional[int], weight_attr: Optional[str]
+) -> PartitionResult:
     if ig is None or leidenalg is None:  # pragma: no cover - environment dependent
-        raise RuntimeError("leidenalg is not installed; install python-igraph and leidenalg to use this algorithm")
+        raise RuntimeError(
+            "leidenalg is not installed; install python-igraph and leidenalg to use this algorithm"
+        )
 
     mapping = {node: idx for idx, node in enumerate(graph.nodes())}
     inv_mapping = {idx: node for node, idx in mapping.items()}
@@ -146,7 +154,12 @@ def write_assignments(assignments: Dict[str, int], graph: nx.Graph, output_path:
             writer.writerow([node, label, cluster])
 
 
-def write_summary(result: PartitionResult, assignments: Dict[str, int], graph: nx.Graph, summary_path: Optional[Path]) -> None:
+def write_summary(
+    result: PartitionResult,
+    assignments: Dict[str, int],
+    graph: nx.Graph,
+    summary_path: Optional[Path],
+) -> None:
     if summary_path is None:
         return
     clusters = Counter(assignments.values())
@@ -164,18 +177,24 @@ def write_summary(result: PartitionResult, assignments: Dict[str, int], graph: n
         "modularity": result.modularity,
     }
     summary_path.parent.mkdir(parents=True, exist_ok=True)
-    summary_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    summary_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xgmml", type=Path, required=True, help="Path to XGMML graph")
-    parser.add_argument("--output", type=Path, required=True, help="Output TSV (node_id,label,cluster_id)")
+    parser.add_argument(
+        "--output", type=Path, required=True, help="Output TSV (node_id,label,cluster_id)"
+    )
     parser.add_argument("--algorithm", choices=["louvain", "leiden"], default="louvain")
     parser.add_argument("--resolution", type=float, default=1.0)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--weight-attr", help="Edge attribute to use as weight")
-    parser.add_argument("--min-cluster-size", type=int, default=1, help="Clusters smaller than this are assigned -1")
+    parser.add_argument(
+        "--min-cluster-size", type=int, default=1, help="Clusters smaller than this are assigned -1"
+    )
     parser.add_argument("--summary", type=Path, help="Optional JSON summary output")
 
     args = parser.parse_args(argv)

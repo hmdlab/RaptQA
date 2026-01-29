@@ -198,7 +198,9 @@ def validate_split_metadata(
             "dataset_files mismatch between metadata and dataset: "
             f"expected {dataset_files}, got {metadata_files}"
         )
-        log.warning("[shared] dataset_files mismatch: expected %s, got %s", dataset_files, metadata_files)
+        log.warning(
+            "[shared] dataset_files mismatch: expected %s, got %s", dataset_files, metadata_files
+        )
 
     if metadata.dataset_dir and Path(metadata.dataset_dir).name != Path(dataset.data_dir).name:
         warnings.append(
@@ -312,9 +314,7 @@ def load_or_prepare_split(
     test_indices = _collect_indices(test_seqs)
 
     unknown_sequences = {
-        seq
-        for seq in sequence_to_indices.keys()
-        if seq not in train_seqs and seq not in test_seqs
+        seq for seq in sequence_to_indices.keys() if seq not in train_seqs and seq not in test_seqs
     }
     if unknown_sequences:
         msg = (

@@ -208,7 +208,9 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--annealer-timeout-ms", type=int)
     parser.add_argument("--annealer-ignore-failures", action="store_true")
 
-    parser.add_argument("--skip-logos", action="store_true", help="Skip sequence/logo visualisation generation.")
+    parser.add_argument(
+        "--skip-logos", action="store_true", help="Skip sequence/logo visualisation generation."
+    )
     parser.add_argument("--dry-run", action="store_true", help="Print actions without executing")
     return parser.parse_args(argv)
 
@@ -230,11 +232,16 @@ def main(argv: Iterable[str] | None = None) -> int:
         output_dir = args.auto_output_dir or args.auto_dot_root.parent
         compare_output = output_dir / args.auto_output_name
         print(
-            "[auto] dot_summary=", dot_summary,
-            "dot_samples=", dot_samples,
-            "msa_summary=", msa_summary,
-            "msa_samples=", msa_samples,
-            "compare_output=", compare_output,
+            "[auto] dot_summary=",
+            dot_summary,
+            "dot_samples=",
+            dot_samples,
+            "msa_summary=",
+            msa_summary,
+            "msa_samples=",
+            msa_samples,
+            "compare_output=",
+            compare_output,
         )
     if dot_summary is None or msa_summary is None or compare_output is None:
         raise SystemExit("dot/msa summary paths and compare output must be specified")

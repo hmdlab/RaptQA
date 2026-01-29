@@ -11,9 +11,7 @@ def test_generate_msa_manifest(tmp_path: Path) -> None:
     cluster_root.mkdir(parents=True)
     alignment_path = cluster_root / "result.aln"
     alignment_path.write_text(
-        "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-        "seq_0    ACGU\n"
-        "seq_1    ACG-\n\n",
+        "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_0    ACGU\n" "seq_1    ACG-\n\n",
         encoding="utf-8",
     )
     (cluster_root / "result.bmreliability").write_text(
@@ -67,9 +65,7 @@ def test_generate_msa_manifest_merges_raptranker_metadata(tmp_path: Path) -> Non
     alignment_root = tmp_path / "cluster_0005" / "results"
     alignment_root.mkdir(parents=True)
     (alignment_root / "result.aln").write_text(
-        "CLUSTAL W (1.83) multiple sequence alignment\n\n"
-        "seq_2    ACGU\n"
-        "seq_7    AC-U\n\n",
+        "CLUSTAL W (1.83) multiple sequence alignment\n\n" "seq_2    ACGU\n" "seq_7    AC-U\n\n",
         encoding="utf-8",
     )
     (alignment_root / "result.bmreliability").write_text(

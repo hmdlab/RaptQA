@@ -49,7 +49,9 @@ def test_structure_msa_to_feature_records_single_alignment_key(tmp_path: Path) -
     cluster = StructureClusteringResult(clusters={"cluster-0": ["SEQ"]})
     alignment_path = tmp_path / "alignment.fa"
     _write_fasta(alignment_path, {"SEQ": "ATU-"})
-    msa_result = StructureMSAResult(alignments={"default": alignment_path}, consensus={"cluster-0": {"structure": "((("}})
+    msa_result = StructureMSAResult(
+        alignments={"default": alignment_path}, consensus={"cluster-0": {"structure": "((("}}
+    )
     sequences = {"SEQ": "ATUU"}
 
     records = structure_msa_to_feature_records(
@@ -69,10 +71,7 @@ def test_structure_msa_to_feature_records_stockholm(tmp_path: Path) -> None:
     cluster = StructureClusteringResult(clusters={"cluster-0": ["S1", "S2"]})
     alignment_path = tmp_path / "alignment.sto"
     alignment_path.write_text(
-        "# STOCKHOLM 1.0\n"
-        "S1 AC-GU\n"
-        "S2 ACUGU\n"
-        "//\n",
+        "# STOCKHOLM 1.0\n" "S1 AC-GU\n" "S2 ACUGU\n" "//\n",
         encoding="utf-8",
     )
     msa_result = StructureMSAResult(alignments={"cluster-0": alignment_path})

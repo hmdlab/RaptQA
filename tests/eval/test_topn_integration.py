@@ -36,16 +36,20 @@ def test_eval_split_loader_uses_shared(monkeypatch, tmp_path):
     dataset = RnaSeqBetaDataset(DATASET_DIR)
     split_path = tmp_path / "split.json"
     dataset_files = [Path(p).name for p in dataset.get_source_files()]
-    payload = shared_utils.build_split_payload({"A"}, {"C"}, shared_utils.SplitMetadata(
-        seed=0,
-        created_at="2025-09-27T00:00:00+00:00",
-        dataset_dir=str(Path(dataset.data_dir).resolve()),
-        dataset_files=dataset_files,
-        num_train=1,
-        num_test=1,
-        split_fraction=0.1,
-        version=1,
-    ))
+    payload = shared_utils.build_split_payload(
+        {"A"},
+        {"C"},
+        shared_utils.SplitMetadata(
+            seed=0,
+            created_at="2025-09-27T00:00:00+00:00",
+            dataset_dir=str(Path(dataset.data_dir).resolve()),
+            dataset_files=dataset_files,
+            num_train=1,
+            num_test=1,
+            split_fraction=0.1,
+            version=1,
+        ),
+    )
     shared_utils.write_split_payload(split_path, payload)
 
     tracker = _CallTracker(shared_utils.load_or_prepare_split)

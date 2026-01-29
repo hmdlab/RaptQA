@@ -50,8 +50,7 @@ class SequenceClusteringBackend(Protocol):
         self,
         inputs: SequenceClusteringInput,
         context: ExecutionContext,
-    ) -> SequenceClusteringResult:
-        ...
+    ) -> SequenceClusteringResult: ...
 
 
 @dataclass
@@ -77,8 +76,7 @@ class StructureClusteringBackend(Protocol):
         self,
         inputs: StructureClusteringInput,
         context: ExecutionContext,
-    ) -> StructureClusteringResult:
-        ...
+    ) -> StructureClusteringResult: ...
 
 
 @dataclass
@@ -102,5 +100,4 @@ class StructureMSABackend(Protocol):
         self,
         inputs: StructureMSAInput,
         context: ExecutionContext,
-    ) -> StructureMSAResult:
-        ...
+    ) -> StructureMSAResult: ...

@@ -397,11 +397,15 @@ def run_smoke_pass(pass_spec: SmokePassSpec) -> Dict[str, Path]:
             print("[SMOKE] Skipping msa pass in CI (set SELEX_RBM_SMOKE_MSA=1 to run)")
             return {"skipped": Path("SKIPPED")}
     if pass_spec.cli_struct_features:
-        struct_cfg = resolve_struct_config(pass_spec.cli_struct_features, config_path=pass_spec.train_config)
+        struct_cfg = resolve_struct_config(
+            pass_spec.cli_struct_features, config_path=pass_spec.train_config
+        )
         if "msa" in struct_cfg.enabled:
             missing = _missing_msa_tools(struct_cfg)
             if missing:
-                print(f"[SMOKE] Skipping {pass_spec.label} pass (missing tools: {', '.join(missing)})")
+                print(
+                    f"[SMOKE] Skipping {pass_spec.label} pass (missing tools: {', '.join(missing)})"
+                )
                 return {"skipped": Path("SKIPPED")}
     try:
         run_dir = ensure_training(

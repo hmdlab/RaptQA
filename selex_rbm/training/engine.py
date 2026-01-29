@@ -22,7 +22,7 @@ import os
 import shutil
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import matplotlib
 
@@ -154,13 +154,11 @@ class Trainer:
     def _run_legacy(self) -> None:
         cfg = self.config
         runtime_cfg = cfg.runtime
-        data_cfg = cfg.data
         pre_cfg = cfg.pretrain
         main_cfg = cfg.main
 
         init_seed(runtime_cfg.seed)
 
-        data_dir = data_cfg.data_dir
         requested_device = runtime_cfg.device
         device_str = requested_device or pick_free_gpu()
         device_str, remapped_from = normalise_device(device_str)
@@ -255,14 +253,21 @@ class Trainer:
         cluster_dim = int(seq_meta.get("cluster_dim", 0))
         numeric_dim = int(seq_meta.get("numeric_dim", 0))
         include_base = bool(struct_feature_meta.get("include_base_one_hot", True))
-        base_dim = feature_layout.base_dim if feature_layout is not None else (D * Q if include_base else 0)
+        base_dim = (
+            feature_layout.base_dim
+            if feature_layout is not None
+            else (D * Q if include_base else 0)
+        )
 
         if feature_layout is not None:
             if feature_layout.per_base_states:
                 raise NotImplementedError(
                     "per-base structural features are not supported in the legacy trainer"
                 )
-            if feature_layout.sequence_attr_dim and comp_dim + cluster_dim + numeric_dim < feature_layout.sequence_attr_dim:
+            if (
+                feature_layout.sequence_attr_dim
+                and comp_dim + cluster_dim + numeric_dim < feature_layout.sequence_attr_dim
+            ):
                 numeric_dim = feature_layout.sequence_attr_dim - comp_dim - cluster_dim
             visible_layout = AugmentedVisibleLayout(
                 sequence_length=D,
@@ -279,7 +284,9 @@ class Trainer:
                 base_matrix = base_dataset.onehot_cpu  # type: ignore[attr-defined]
                 data_rows = getattr(base_dataset, "data_list", None)
                 if data_rows is None:
-                    raise ValueError("Base dataset missing data_list for structural feature stitching")
+                    raise ValueError(
+                        "Base dataset missing data_list for structural feature stitching"
+                    )
                 total_rows = base_matrix.size(0)
                 visible_cpu_cache = torch.empty(
                     (total_rows, feature_layout.total_dim),
@@ -356,9 +363,7 @@ class Trainer:
             if isinstance(batch, (list, tuple)):
                 if len(batch) >= 2:
                     return batch[0], batch[1]
-            raise ValueError(
-                "Unexpected batch format; expected at least (visible, beta_index)."
-            )
+            raise ValueError("Unexpected batch format; expected at least (visible, beta_index).")
 
         # -----------------------------
         # 3) Round-wise read-count totals (train / test)
@@ -385,9 +390,11 @@ class Trainer:
                 soft_margin_mib=int(runtime_guard_cfg.soft_margin_mib),
                 retry=int(runtime_guard_cfg.retry),
                 fallback=str(runtime_guard_cfg.fallback),
-                chunk_candidates=tuple(runtime_guard_cfg.chunk_candidates)
-                if runtime_guard_cfg.chunk_candidates
-                else None,
+                chunk_candidates=(
+                    tuple(runtime_guard_cfg.chunk_candidates)
+                    if runtime_guard_cfg.chunk_candidates
+                    else None
+                ),
             )
         vram_guard = VRAMResourceGuard(guard_cfg, device)
         counts_builder = ChunkedCountsBuilder(dataset, round_list, device)
@@ -417,7 +424,6 @@ class Trainer:
             )
         counts_bundle = counts_builder.build(list(range(total_sequences)), decision)
         data_counts_map_all = counts_bundle.counts
-        counts_metadata = counts_bundle.metadata
         if memory_debug_enabled():
             extra = f"data_counts_map_all={format_bytes(tensor_nbytes(data_counts_map_all))}"
             log_cuda_memory("trainer:counts_map_all", device, extra=extra)
@@ -1230,7 +1236,9 @@ class Trainer:
             else:
                 print("[INFO] Skipping E pretrain (epochs_E <= 0)")
 
-            pretrainE_path = artifact_mgr.path("pretrainE", "pretrained_E_in_MultiTemperatureRBM.pth")
+            pretrainE_path = artifact_mgr.path(
+                "pretrainE", "pretrained_E_in_MultiTemperatureRBM.pth"
+            )
             if should_train_preE:
                 with torch.no_grad():
                     betas = pretrain_model_E.beta_schedule().detach()
@@ -1403,7 +1411,10 @@ class Trainer:
                 if visible_layout.base_dim:
                     buf[:, visible_layout.base_slice] = base_onehot
 
-                if visible_layout.sequence_attr_cluster_dim and visible_layout.sequence_cluster_slice is not None:
+                if (
+                    visible_layout.sequence_attr_cluster_dim
+                    and visible_layout.sequence_cluster_slice is not None
+                ):
                     cluster_probs = torch.full(
                         (chain_count, visible_layout.sequence_attr_cluster_dim),
                         1.0 / visible_layout.sequence_attr_cluster_dim,
@@ -1414,16 +1425,28 @@ class Trainer:
                     buf[:, visible_layout.sequence_cluster_slice] = cluster_onehot
 
                 if visible_layout.sequence_composition_slice is not None:
-                    width = visible_layout.sequence_composition_slice.stop - visible_layout.sequence_composition_slice.start
-                    buf[:, visible_layout.sequence_composition_slice] = torch.rand(chain_count, width, device=device)
+                    width = (
+                        visible_layout.sequence_composition_slice.stop
+                        - visible_layout.sequence_composition_slice.start
+                    )
+                    buf[:, visible_layout.sequence_composition_slice] = torch.rand(
+                        chain_count, width, device=device
+                    )
                 if visible_layout.sequence_numeric_slice is not None:
-                    width = visible_layout.sequence_numeric_slice.stop - visible_layout.sequence_numeric_slice.start
-                    buf[:, visible_layout.sequence_numeric_slice] = torch.rand(chain_count, width, device=device)
+                    width = (
+                        visible_layout.sequence_numeric_slice.stop
+                        - visible_layout.sequence_numeric_slice.start
+                    )
+                    buf[:, visible_layout.sequence_numeric_slice] = torch.rand(
+                        chain_count, width, device=device
+                    )
 
                 if visible_layout.msa_tokens and visible_layout.msa_slice is not None:
                     rows = torch.arange(chain_count, device=device)
                     for pos in range(D):
-                        cats = torch.randint(visible_layout.msa_tokens, (chain_count,), device=device)
+                        cats = torch.randint(
+                            visible_layout.msa_tokens, (chain_count,), device=device
+                        )
                         offset = visible_layout.msa_slice.start + pos * visible_layout.msa_tokens
                         buf[rows, offset + cats] = 1.0
 

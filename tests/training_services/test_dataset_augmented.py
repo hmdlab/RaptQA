@@ -98,7 +98,9 @@ class _StubPipeline:
                 if sequence_attr_dim
                 else None
             )
-            consensus = {"structure": "((..))", "delta_g": -5.4, "sci": 0.92} if seq_id == 0 else None
+            consensus = (
+                {"structure": "((..))", "delta_g": -5.4, "sci": 0.92} if seq_id == 0 else None
+            )
             if consensus is not None:
                 consensus_map[seq_id] = consensus
             per_base_tensor = (
@@ -114,7 +116,11 @@ class _StubPipeline:
                 if msa_tokens
                 else None
             )
-            msa_mask = torch.zeros(sequence_length, dtype=torch.float32) if msa_tensor is not None else None
+            msa_mask = (
+                torch.zeros(sequence_length, dtype=torch.float32)
+                if msa_tensor is not None
+                else None
+            )
             records[seq_id] = FeatureRecord(
                 sequence_attrs=seq_attrs,
                 per_base=per_base_tensor,
@@ -162,7 +168,9 @@ class _StubPipeline:
         artifact_path = cache_dir / "features.pt"
         torch.save(payload, artifact_path)
         manifest.write(manifest_path)
-        return StructPipelineResult(manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=False)
+        return StructPipelineResult(
+            manifest_path=manifest_path, artifact_path=artifact_path, cache_hit=False
+        )
 
 
 def _prepare_dataset_artifacts(
@@ -239,9 +247,15 @@ def test_dataset_service_drop_base_one_hot(monkeypatch, tmp_path: Path):
 
     assert artifacts.feature_layout.base_dim == 0
     assert artifacts.struct_feature_summary["include_base_one_hot"] is False
-    assert artifacts.struct_feature_summary["visible_dim"] == expected_visible_dim(["sequence"], include_base=False)
+    assert artifacts.struct_feature_summary["visible_dim"] == expected_visible_dim(
+        ["sequence"], include_base=False
+    )
 
-    payload = json.loads((tmp_path / "artifacts" / "struct_features" / "struct_features.json").read_text(encoding="utf-8"))
+    payload = json.loads(
+        (tmp_path / "artifacts" / "struct_features" / "struct_features.json").read_text(
+            encoding="utf-8"
+        )
+    )
     assert payload["include_base_one_hot"] is False
     assert payload["visible_dim"] == expected_visible_dim(["sequence"], include_base=False)
 
@@ -352,4 +366,6 @@ def test_main_loop_writes_struct_feature_summary(monkeypatch, tmp_path: Path):
     summary_path = reports_dir / "summary.json"
     assert summary_path.exists()
     written = json.loads(summary_path.read_text(encoding="utf-8"))
-    assert written["struct_features"]["visible_dim"] == artifacts.struct_feature_summary["visible_dim"]
+    assert (
+        written["struct_features"]["visible_dim"] == artifacts.struct_feature_summary["visible_dim"]
+    )

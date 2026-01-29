@@ -9,7 +9,6 @@ from typing import Mapping, Optional
 from .backends.base import (
     ExecutionContext,
     StructureClusteringResult,
-    StructureMSABackend,
     StructureMSAInput,
     StructureMSAResult,
 )

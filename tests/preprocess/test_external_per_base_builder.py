@@ -26,7 +26,9 @@ class _DatasetStub:
 
 
 class _RecordingRunner:
-    def __init__(self, capr_payload: Dict[int, Sequence[List[float]]], structures: Dict[int, str]) -> None:
+    def __init__(
+        self, capr_payload: Dict[int, Sequence[List[float]]], structures: Dict[int, str]
+    ) -> None:
         self.calls: List[str] = []
         self._capr_payload = capr_payload
         self._structures = structures

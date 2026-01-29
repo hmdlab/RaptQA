@@ -61,4 +61,3 @@ def test_extract_cluster_fastas(tmp_path: Path, repo_root: Path) -> None:
     assert data["assignment"] == "runA"
     sizes = {cluster["cluster_id"]: cluster["size"] for cluster in data["clusters"]}
     assert sizes == {"0": 2, "1": 2}
-

@@ -37,7 +37,9 @@ def run_struct_feature_experiment(
 
     for mode in modes:
         cfg = load_training_config(config_path)
-        cfg.runtime.struct_features.enabled = [feature.replace("-", "_") for feature in mode.features]
+        cfg.runtime.struct_features.enabled = [
+            feature.replace("-", "_") for feature in mode.features
+        ]
         if mode.cache_root is not None:
             cfg.runtime.struct_features.cache_root = str(mode.cache_root.expanduser())
 
@@ -62,10 +64,14 @@ def run_struct_feature_experiment(
 
         mode_summary_path = result_dir / "struct_feature_summary.json"
         mode_summary_path.parent.mkdir(parents=True, exist_ok=True)
-        mode_summary_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        mode_summary_path.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
     aggregate_path = output_root / "struct_feature_experiments.json"
-    aggregate_path.write_text(json.dumps(summary_records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    aggregate_path.write_text(
+        json.dumps(summary_records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
     _write_markdown_summary(output_root, summary_records)
 
@@ -85,10 +91,19 @@ def _write_markdown_summary(output_root: Path, records: Sequence[Mapping[str, ob
         "dot-bracket source",
         "include base",
     ]
-    lines = ["# Structural Feature Experiment", "", "| " + " | ".join(headers) + " |", "| " + " | ".join(["---"] * len(headers)) + " |"]
+    lines = [
+        "# Structural Feature Experiment",
+        "",
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join(["---"] * len(headers)) + " |",
+    ]
 
     for entry in records:
-        enabled = ", ".join(entry.get("enabled_blocks", [])) if isinstance(entry.get("enabled_blocks"), (list, tuple)) else str(entry.get("enabled_blocks"))
+        enabled = (
+            ", ".join(entry.get("enabled_blocks", []))
+            if isinstance(entry.get("enabled_blocks"), (list, tuple))
+            else str(entry.get("enabled_blocks"))
+        )
         dot_meta = entry.get("meta") if isinstance(entry.get("meta"), Mapping) else {}
         row = [
             str(entry.get("mode", "-")),

@@ -165,7 +165,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     commands: List[Dict[str, object]] = []
 
-    pytest_cmd: List[str] = [args.python, "-m", "pytest", "-q", f"--junitxml={pytest_dir / PYTEST_JUNIT}"]
+    pytest_cmd: List[str] = [
+        args.python,
+        "-m",
+        "pytest",
+        "-q",
+        f"--junitxml={pytest_dir / PYTEST_JUNIT}",
+    ]
     if args.pytest_args:
         pytest_cmd.extend(args.pytest_args)
     pytest_result = _run_command(pytest_cmd, pytest_dir / PYTEST_LOG, env)

@@ -43,7 +43,12 @@ def test_run_mafft_on_clusters(tmp_path: Path):
 
     cmd = [
         sys.executable,
-        str(Path(__file__).resolve().parents[2] / "scripts" / "preprocess" / "run_mafft_on_clusters.py"),
+        str(
+            Path(__file__).resolve().parents[2]
+            / "scripts"
+            / "preprocess"
+            / "run_mafft_on_clusters.py"
+        ),
         "--input-root",
         str(input_root),
         "--output-root",

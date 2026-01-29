@@ -27,7 +27,9 @@ def _clear_stub_instances():
     StubPipeline.instances.clear()
 
 
-def test_rapt3_reference_config_struct_features(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_rapt3_reference_config_struct_features(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     cfg = load_training_config("config/reference/rapt3_main_200.toml")
 
     cfg.runtime.use_trainer_services = True
@@ -122,7 +124,9 @@ def test_rapt3_struct_clusters_config_flags() -> None:
     assert struct_cfg.msa_tools.manifest.endswith("rapt3_struct_clusters_manifest.json")
 
 
-def test_rapt3_struct_clusters_training_pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_rapt3_struct_clusters_training_pipeline(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     cfg = load_training_config("config/reference/rapt3_struct_clusters.toml")
     cfg.runtime.use_trainer_services = True
     cfg.runtime.device = "cpu"
@@ -135,9 +139,7 @@ def test_rapt3_struct_clusters_training_pipeline(monkeypatch: pytest.MonkeyPatch
     manifest_payload = {
         "sequence_length": 2,
         "include_base_one_hot": False,
-        "clusters": [
-            {"cluster_id": "0001", "seq_ids": [0, 1], "alignment_path": "alignment.aln"}
-        ],
+        "clusters": [{"cluster_id": "0001", "seq_ids": [0, 1], "alignment_path": "alignment.aln"}],
     }
     manifest_path = Path(struct_cfg.msa_tools.manifest)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -203,4 +205,6 @@ def test_rapt3_struct_clusters_training_pipeline(monkeypatch: pytest.MonkeyPatch
 
     struct_summary = summary["struct_features"]
     assert struct_summary["include_base_one_hot"] is False
-    assert struct_summary["visible_dim"] == expected_visible_dim(struct_cfg.enabled, include_base=False)
+    assert struct_summary["visible_dim"] == expected_visible_dim(
+        struct_cfg.enabled, include_base=False
+    )

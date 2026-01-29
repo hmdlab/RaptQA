@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Set
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 import logging
 
@@ -15,7 +15,11 @@ from selex_rbm.config import TrainingConfig
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data import shared as shared_utils
 from selex_rbm.data.shared import CountsTensorBundle, SplitLoadResult
-from selex_rbm.data.struct_features import FeatureRecord, StructFeatureLayout, StructuralFeatureStore
+from selex_rbm.data.struct_features import (
+    FeatureRecord,
+    StructFeatureLayout,
+    StructuralFeatureStore,
+)
 from selex_rbm.data.struct_metrics import compute_dot_bracket_metrics
 from selex_rbm.data.augmented_dataset import FeatureAwareDataset
 from selex_rbm.logging.struct_features import StructFeatureLogger
@@ -206,11 +210,14 @@ class DatasetService:
         struct_summary: Optional[Dict[str, object]] = None
 
         if struct_store is not None:
-            base_dim = D * Q
             feature_layout = struct_store.get_layout()
             visible_dim = feature_layout.total_dim
             enabled_blocks = feature_layout.enabled_blocks
-            cache_hit = bool(context.metadata.get("struct_feature_cache_hit")) if context.metadata else False
+            cache_hit = (
+                bool(context.metadata.get("struct_feature_cache_hit"))
+                if context.metadata
+                else False
+            )
             include_base_flag = bool(
                 (struct_metadata or {}).get(
                     "include_base_one_hot",
@@ -245,12 +252,16 @@ class DatasetService:
             struct_summary["dot_bracket_consistency"] = dot_metrics
             if struct_metadata and struct_metadata.get("sequence_attrs"):
                 struct_summary["sequence_attrs"] = struct_metadata["sequence_attrs"]
-            payload_consensus = (context.metadata.get("struct_feature_consensus") if context.metadata else None)
+            payload_consensus = (
+                context.metadata.get("struct_feature_consensus") if context.metadata else None
+            )
             if payload_consensus:
                 struct_summary["consensus"] = payload_consensus
             dot_meta_context = None
             if context.metadata:
-                dot_meta_context = (context.metadata.get("struct_feature_metadata") or {}).get("dot_bracket")
+                dot_meta_context = (context.metadata.get("struct_feature_metadata") or {}).get(
+                    "dot_bracket"
+                )
             if dot_meta_context:
                 struct_summary["dot_bracket"] = {
                     "source": dot_meta_context.get("source", "unknown"),
@@ -264,16 +275,24 @@ class DatasetService:
                 logger = StructFeatureLogger(
                     output_dir=Path(artifact_dir) / "struct_features",
                     enabled_blocks=enabled_blocks,
-                    tool_versions=context.metadata.get("struct_feature_tool_versions") if context.metadata else None,
+                    tool_versions=(
+                        context.metadata.get("struct_feature_tool_versions")
+                        if context.metadata
+                        else None
+                    ),
                     cache_manifest_path=manifest_path,
                     extra={
-                        "input_files": context.metadata.get("struct_feature_input_files")
-                        if context.metadata
-                        else None,
+                        "input_files": (
+                            context.metadata.get("struct_feature_input_files")
+                            if context.metadata
+                            else None
+                        ),
                         "include_base_one_hot": include_base_flag,
                     },
                 )
-                struct_summary = logger.log(feature_layout, visible_dim=visible_dim, cache_hit=cache_hit)
+                struct_summary = logger.log(
+                    feature_layout, visible_dim=visible_dim, cache_hit=cache_hit
+                )
                 if payload_consensus:
                     struct_summary["consensus"] = payload_consensus
                 if dot_meta_context:
@@ -362,7 +381,9 @@ class DatasetService:
                 dot_path = Path(struct_cfg.dot_bracket.fasta).expanduser()
                 dot_bracket_paths.append(str(dot_path))
 
-        cache_root = struct_cfg.cache_root or (context.metadata.get("struct_cache_root") if context.metadata else None)
+        cache_root = struct_cfg.cache_root or (
+            context.metadata.get("struct_cache_root") if context.metadata else None
+        )
         if cache_root is None:
             cache_root = Path("artifacts") / "struct_cache"
         cache_root_path = Path(cache_root).expanduser()
@@ -419,7 +440,6 @@ class DatasetService:
         seq_meta.setdefault("numeric_dim", 0)
         payload_metadata["include_base_one_hot"] = payload_include_base
 
-
         struct_store = StructuralFeatureStore.from_records(
             base_dim=payload_base_dim,
             sequence_length=payload_seq_len,
@@ -438,7 +458,9 @@ class DatasetService:
             if payload_metadata:
                 context.metadata["struct_feature_metadata"] = payload_metadata
                 if dot_bracket_source is not None:
-                    dot_meta = context.metadata["struct_feature_metadata"].setdefault("dot_bracket", {})
+                    dot_meta = context.metadata["struct_feature_metadata"].setdefault(
+                        "dot_bracket", {}
+                    )
                     dot_meta.setdefault("source", dot_bracket_source)
                     if dot_bracket_paths:
                         dot_meta.setdefault("fasta_path", dot_bracket_paths[0])
@@ -474,7 +496,9 @@ class DatasetService:
                         except (TypeError, ValueError):
                             continue
                         if 0 <= seq_id < num_seqs:
-                            metadata.setdefault(seq_id, {"cluster_id": "unknown"})["cluster_id"] = cluster_id
+                            metadata.setdefault(seq_id, {"cluster_id": "unknown"})[
+                                "cluster_id"
+                            ] = cluster_id
         optional_keys = [key for key in struct_cfg.optional_metrics if key != "cluster_id"]
         if optional_keys:
             for record in metadata.values():
@@ -638,4 +662,6 @@ class DatasetService:
                 )
 
         return builders
+
+
 logger = logging.getLogger(__name__)

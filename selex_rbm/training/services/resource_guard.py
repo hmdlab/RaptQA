@@ -6,7 +6,19 @@ import datetime as dt
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Literal, Mapping, MutableMapping, Optional, Sequence, Tuple
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Literal,
+    Mapping,
+    MutableMapping,
+    Optional,
+    Sequence,
+    Tuple,
+)
 
 import torch
 
@@ -117,7 +129,11 @@ class VRAMDecision:
         parts = [
             f"status={self.status}",
             f"free={free:.1f}MiB" if isinstance(free, (int, float)) else f"free={free}",
-            f"requested={requested:.1f}MiB" if isinstance(requested, (int, float)) else f"requested={requested}",
+            (
+                f"requested={requested:.1f}MiB"
+                if isinstance(requested, (int, float))
+                else f"requested={requested}"
+            ),
         ]
         if total is not None:
             parts.append(
@@ -131,7 +147,9 @@ class VRAMDecision:
         return ", ".join(parts)
 
 
-def append_vram_decision_record(base_dir: Path, decision: VRAMDecision, *, filename: str = "vram_decisions.jsonl") -> Path:
+def append_vram_decision_record(
+    base_dir: Path, decision: VRAMDecision, *, filename: str = "vram_decisions.jsonl"
+) -> Path:
     """Append a VRAM decision to the telemetry JSONL file under the base directory."""
 
     telemetry_dir = base_dir / "telemetry"
@@ -194,7 +212,9 @@ class VRAMResourceGuard:
             telemetry.update({f"meta_{key}": value for key, value in metadata.items()})
 
         decision: VRAMDecision
-        config_chunk_candidates = list(self.config.chunk_candidates) if self.config.chunk_candidates else None
+        config_chunk_candidates = (
+            list(self.config.chunk_candidates) if self.config.chunk_candidates else None
+        )
         candidate_list = list(chunk_candidates or [])
         if not candidate_list and config_chunk_candidates:
             candidate_list = list(config_chunk_candidates)
@@ -260,7 +280,9 @@ class ChunkedCountsBuilder:
             return torch.device("cpu")
         return self.device
 
-    def _chunk_indices(self, indices: Sequence[int], chunk_size: Optional[int]) -> Iterable[List[int]]:
+    def _chunk_indices(
+        self, indices: Sequence[int], chunk_size: Optional[int]
+    ) -> Iterable[List[int]]:
         if not indices:
             return []
         if not chunk_size or chunk_size <= 0:

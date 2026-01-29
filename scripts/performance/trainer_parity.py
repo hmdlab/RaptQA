@@ -138,10 +138,16 @@ def load_service_metrics(run_dir: Path) -> ServiceMetrics:
     epoch_metrics = list(summary.get("epoch_metrics", []))
     final_epoch_metrics = epoch_metrics[-1] if epoch_metrics else None
 
-    epoch_history_count = len(epoch_metrics) if epoch_metrics else sum(1 for _ in _load_jsonl(telemetry_root / "epoch_history.jsonl"))
+    epoch_history_count = (
+        len(epoch_metrics)
+        if epoch_metrics
+        else sum(1 for _ in _load_jsonl(telemetry_root / "epoch_history.jsonl"))
+    )
 
     metadata_path = telemetry_root / "run_metadata.json"
-    run_metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
+    run_metadata = (
+        json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.exists() else {}
+    )
 
     vram_decisions = list(_load_jsonl(telemetry_root / "vram_decisions.jsonl"))
 
@@ -250,10 +256,18 @@ def build_dashboard_record(case: str, summary: Dict[str, Any]) -> Dict[str, Any]
         "test_size": service_run.get("test_size"),
         "num_rounds": service_run.get("num_rounds"),
         "use_gpu_sampling": service_run.get("use_gpu_sampling"),
-        "service_vram_requested_mib": vram_telemetry.get("requested_mib") if isinstance(vram_telemetry, dict) else None,
-        "service_vram_free_mib": vram_telemetry.get("free_mib") if isinstance(vram_telemetry, dict) else None,
-        "service_vram_chunk_size": final_vram.get("chunk_size") if isinstance(final_vram, dict) else None,
-        "service_metadata_context": service_metadata.get("context") if isinstance(service_metadata, dict) else None,
+        "service_vram_requested_mib": (
+            vram_telemetry.get("requested_mib") if isinstance(vram_telemetry, dict) else None
+        ),
+        "service_vram_free_mib": (
+            vram_telemetry.get("free_mib") if isinstance(vram_telemetry, dict) else None
+        ),
+        "service_vram_chunk_size": (
+            final_vram.get("chunk_size") if isinstance(final_vram, dict) else None
+        ),
+        "service_metadata_context": (
+            service_metadata.get("context") if isinstance(service_metadata, dict) else None
+        ),
     }
     return record
 
@@ -293,7 +307,9 @@ def update_dashboard_store(
             "generated_at": generated_at,
             "cases": sorted_cases,
         }
-        dashboard_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        dashboard_json.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
     if dashboard_markdown is not None:
         dashboard_markdown.parent.mkdir(parents=True, exist_ok=True)
@@ -351,10 +367,14 @@ def _format_bool(value: Any) -> str:
     return str(value)
 
 
-def write_output(summary: Dict[str, Any], output_json: Optional[Path], output_markdown: Optional[Path]) -> None:
+def write_output(
+    summary: Dict[str, Any], output_json: Optional[Path], output_markdown: Optional[Path]
+) -> None:
     if output_json:
         output_json.parent.mkdir(parents=True, exist_ok=True)
-        output_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        output_json.write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
     if output_markdown:
         output_markdown.parent.mkdir(parents=True, exist_ok=True)
@@ -368,34 +388,43 @@ def write_output(summary: Dict[str, Any], output_json: Optional[Path], output_ma
         )
         legacy_train = legacy_meta.get("final_metrics", {}).get("train") or {}
         service_loss = (service_meta.get("final_epoch_metrics") or {}).get("loss_estimate")
-        lines.append(
-            f"| Train Loss | {legacy_train.get('loss')} | {service_loss} |"
-        )
-        lines.append(
-            f"| Epoch Gap | {diff.get('epoch_gap')} | — |"
-        )
+        lines.append(f"| Train Loss | {legacy_train.get('loss')} | {service_loss} |")
+        lines.append(f"| Epoch Gap | {diff.get('epoch_gap')} | — |")
         lines.append(
             f"| VRAM Status | n/a | {service_meta.get('vram_decisions', {}).get('status') if service_meta.get('vram_decisions') else service_meta.get('vram_decisions')} |"
         )
         legacy_train_size = (legacy_meta.get("metadata") or {}).get("train_size")
-        lines.append(
-            f"| Train Size | {legacy_train_size} | {service_meta.get('train_size')} |"
-        )
-        lines.append(
-            f"| Use GPU Sampling | n/a | {service_meta.get('use_gpu_sampling')} |"
-        )
+        lines.append(f"| Train Size | {legacy_train_size} | {service_meta.get('train_size')} |")
+        lines.append(f"| Use GPU Sampling | n/a | {service_meta.get('use_gpu_sampling')} |")
         output_markdown.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Compare legacy vs service trainer runs")
-    parser.add_argument("--legacy", type=Path, required=True, help="Legacy run directory containing metrics.jsonl")
-    parser.add_argument("--service", type=Path, required=True, help="Service telemetry directory (summary.json + epoch history)")
+    parser.add_argument(
+        "--legacy", type=Path, required=True, help="Legacy run directory containing metrics.jsonl"
+    )
+    parser.add_argument(
+        "--service",
+        type=Path,
+        required=True,
+        help="Service telemetry directory (summary.json + epoch history)",
+    )
     parser.add_argument("--output-json", type=Path, help="Optional path to write JSON summary")
-    parser.add_argument("--output-markdown", type=Path, help="Optional path to write Markdown summary table")
-    parser.add_argument("--dashboard-json", type=Path, help="Aggregated dashboard JSON path (updated per case)")
-    parser.add_argument("--dashboard-markdown", type=Path, help="Aggregated dashboard Markdown path (updated per case)")
-    parser.add_argument("--case", help="Identifier for the comparison case (required with dashboard outputs)")
+    parser.add_argument(
+        "--output-markdown", type=Path, help="Optional path to write Markdown summary table"
+    )
+    parser.add_argument(
+        "--dashboard-json", type=Path, help="Aggregated dashboard JSON path (updated per case)"
+    )
+    parser.add_argument(
+        "--dashboard-markdown",
+        type=Path,
+        help="Aggregated dashboard Markdown path (updated per case)",
+    )
+    parser.add_argument(
+        "--case", help="Identifier for the comparison case (required with dashboard outputs)"
+    )
 
     args = parser.parse_args(argv)
 

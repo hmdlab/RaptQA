@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Sequence, Tuple
+from typing import Iterable, Sequence
 
 import torch
 
@@ -146,4 +146,3 @@ __all__ = [
     "default_schedule",
     "simulated_annealing_samples",
 ]
-
