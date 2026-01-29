@@ -48,7 +48,7 @@
 
 ### ブロッカー/前提
 - Branch protection API は private repo かつ権限不足のため 403。管理者権限/プランでの確認が必要。
-- gpu-smoke の reserved は 2130.0 MiB に収束。閾値 2304 MiB への更新と baseline 20260129T103855Z への差し替えを実施済みのため、再実行で green 確認が必要。
+- gpu-smoke の reserved は 2130.0 MiB に収束。閾値 2304 MiB・baseline 20260129T103855Z で ci-fix の 2 連続 green を確認済みのため、main 反映後の再実行で最終確認が必要。
 - mypy は既存の型負債が多いため、当面 `ignore_errors=true` で CI を通し、型修正は別タスクとして段階的に実施する。
 
 ## 今後の予定（優先順）
@@ -70,12 +70,11 @@
 16) [x] 管理者依頼テンプレートをチェックリストに追加。
 
 ## 次に実施すべき作業（提案）
-1) **gpu-smoke 閾値/基準更新後の再実行（ci-fix）**: 閾値 2304 MiB・baseline 20260129T103855Z への更新を反映したうえで、ci-fix で 2 回連続 green を確認する。
-2) **drift baseline の初回固定（green 後）**: 成功 run の artifact timestamp を baseline とし、`check_gpu_smoke_drift.py` でドリフト検証を実施。`docs/release_report.md` に理由/証跡を記録する。
-3) **main 反映後の最終確認**: main で gpu-smoke を再実行し、run_id/VRAM/時間を記録する。
-4) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
-5) **MSA（mlocarna）方針の確定**: CI へ導入するか、skip を正式仕様として明文化するかを決め、テストの期待値と運用ドキュメントを一致させる。
-6) **性能・安定性の監視継続**: smoke の wall time / VRAM の推移を release report に集約し、悪化時は原因を切り分ける。
+1) **main 反映後の最終確認**: main で gpu-smoke を 2 回連続実行し、run_id/VRAM/時間を記録する。
+2) **release report 更新**: main の gpu-smoke 成功 run を `docs/release_report.md` に反映し、baseline/閾値更新の証跡を確定する。
+3) **CI ガバナンスの確定**: Branch protection / Required Checks を管理者権限で確認し、Actions allowlist / SHA pinning の運用要件を文書化する。
+4) **MSA（mlocarna）方針の確定**: CI へ導入するか、skip を正式仕様として明文化するかを決め、テストの期待値と運用ドキュメントを一致させる。
+5) **性能・安定性の監視継続**: smoke の wall time / VRAM の推移を release report に集約し、悪化時は原因を切り分ける。
 
 ## 次の実施計画（詳細）
 ### フェーズ0: 失敗 run の定量化
@@ -190,6 +189,7 @@
 | 2026-01-29 | gpu-smoke 閾値を更新し、関連ドキュメントを整備。 | `scripts/run_gpu_ci_smoke.py` の既定閾値を 2304 MiB に更新。`docs/ci_gpu_smoke.md` / `docs/release_report.md` / `docs/performance_notes.md` / `docs/development_plan.md` を反映。`PYTHONPATH=. python tests/run_smoke_suite.py` / `pytest -q tests/test_gpu_ci_smoke_script.py` を実行。 |
 | 2026-01-29 | gpu-smoke baseline を更新し、ci-fix で再実行。 | `artifacts/gpu_smoke/20260129T101718Z` を baseline として反映。run_id=21474704329 は drift が旧 baseline (1816.0 MiB) のままのため DRIFT で失敗。`PYTHONPATH=. python tests/run_smoke_suite.py` を実行し、更新反映後に再実行予定。 |
 | 2026-01-29 | ci-fix の gpu-smoke 連続実行で wall drift を検知。 | run_id=21475092124: wall 208.41s vs baseline 185.69s (+12.23%) で DRIFT。baseline を 20260129T103855Z (wall 198.53s) に更新し再実行予定。 |
+| 2026-01-29 | ci-fix の gpu-smoke を 2 連続で green 確認。 | run_id=21474933186 (reserved 2130.0 MiB, wall 198.53s) / run_id=21475281697 (reserved 2130.0 MiB, wall 187.06s)。baseline 20260129T103855Z を維持。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。

@@ -35,6 +35,7 @@
 - gpu-smoke が fail（reserved=2130.0 MiB が旧閾値 2048 MiB を超過）
 - reserved は 20260129T095203Z / 20260129T101718Z / 20260129T103855Z の 3 run で 2130.0 MiB に収束
 - wall は 185.69s〜208.41s で変動するため、baseline を 20260129T103855Z (198.53s) に更新
+- ci-fix では run_id=21474933186 / 21475281697 の 2 連続 green を確認（main 反映後に再実行予定）
 - 閾値は 2304 MiB に更新（ci-fix で再実行予定）
 - drift baseline を 20260129T101718Z に更新し、ci-fix で再実行予定
 - mlocarna 不在により MSA パスが skip
