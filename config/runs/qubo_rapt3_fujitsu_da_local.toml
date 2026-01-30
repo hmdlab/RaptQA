@@ -4,7 +4,7 @@ epoch = 999
 
 weight_constraint = 2.5
 top_k = 3000
-near_k = 10
+near_k = 1
 timeout_ms = 10000
 max_hiddens = 0
 num_solves = 200

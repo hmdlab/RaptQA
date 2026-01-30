@@ -4,7 +4,7 @@ epoch = 999  # use the epoch-999 checkpoint from the 1000-epoch run
 
 weight_constraint = 2.5  # mirrors legacy QUBO solver constraints
 top_k = 3000             # emit top-3k sequences for downstream diffing
-near_k = 10              # annotate top-10 nearest neighbours per candidate
+near_k = 1               # annotate top-1 nearest neighbours per candidate
 timeout_ms = 10000       # solver timeout (SQBM-compatible)
 max_hiddens = 0
 # Simulator validation converges within 200 solves (≈45 s wall) while providing
