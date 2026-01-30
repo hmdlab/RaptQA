@@ -1,3 +1,4 @@
+import sys
 import types
 
 import numpy as np
@@ -241,6 +242,74 @@ def test_fujitsu_solver_decodes_client_result(monkeypatch, stub_problem):
     assert solution.sequence == "AG"
     assert solution.h_bits.tolist() == [1]
 
+
+def test_fujitsu_local_solver_uses_pyfjsvda(monkeypatch, stub_problem):
+    class FakePoly:
+        def __init__(self, bit):
+            self.bit = bit
+            self.terms = []
+
+        def add_term(self, coeff, i=None, j=None):
+            self.terms.append((coeff, i, j))
+
+    class FakeInequalities:
+        def __init__(self, bit):
+            self.bit = bit
+            self.constraints = []
+
+        def append_inequality(self, coeffs, limit, penalty=1):
+            self.constraints.append((coeffs, limit, penalty))
+
+    class FakeDA:
+        def __init__(self):
+            self.solver_kwargs = None
+            self.minimize_kwargs = None
+            self._solutions = []
+
+        def create_poly(self, bit):
+            return FakePoly(bit)
+
+        def create_inequalities(self, bit):
+            return FakeInequalities(bit)
+
+        def solver(self, **kwargs):
+            self.solver_kwargs = kwargs
+
+        def minimize(self, bp, penalty_poly=None, inequalities=None, **kwargs):
+            self.minimize_kwargs = {
+                "bp": bp,
+                "penalty_poly": penalty_poly,
+                "inequalities": inequalities,
+                **kwargs,
+            }
+            self._solutions = [
+                {"config": "100000101"},
+            ]
+
+        def get_solution_list(self):
+            return self._solutions
+
+        def get_min_feasible_solution(self):
+            return self._solutions
+
+    fake_module = types.SimpleNamespace(Pyfjsvda=FakeDA)
+    monkeypatch.setitem(sys.modules, "Pyfjsvda", fake_module)
+
+    cfg = SolverConfig(mode="fujitsu-da-local")
+    solver = solvers.get_solver("fujitsu-da-local", cfg)
+    results = solver.solve(
+        stub_problem,
+        top_k=2,
+        num_solves=3,
+        timeout_ms=1500,
+        token=None,
+        seed=123,
+        simulation_samples=0,
+    )
+
+    assert isinstance(solver, solvers.FujitsuDALocalSolver)
+    assert results, "expected at least one local DA solution"
+    assert results[0].sequence == "AG"
 
 def test_simulated_solver_default_auto_uses_cpu_without_gpu(monkeypatch):
     monkeypatch.setattr(solvers.torch.cuda, "is_available", lambda: False)

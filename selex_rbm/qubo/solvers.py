@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple, cast
+import os
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -19,6 +20,19 @@ from .config import SolverConfig
 
 FloatArray = npt.NDArray[np.float64]
 IntArray = npt.NDArray[np.int_]
+
+_CLIENT_URL_ENV_VARS = ("AMPLIFY_CLIENT_URL", "AMPLIFY_URL")
+
+
+def _apply_client_url(client: Any) -> Optional[str]:
+    for key in _CLIENT_URL_ENV_VARS:
+        value = os.getenv(key)
+        if value:
+            url = value.strip()
+            if hasattr(client, "url"):
+                client.url = url
+            return url
+    return None
 
 
 @dataclass
@@ -237,9 +251,6 @@ class SQBMSolver(BaseSolver):
         seed: int,
         simulation_samples: int,
     ) -> List[QuboSolution]:
-        if not token:
-            raise ValueError("Amplify token is required for SQBM solver mode.")
-
         from datetime import timedelta
 
         from amplify import ToshibaSQBM2Client, solve
@@ -247,7 +258,11 @@ class SQBMSolver(BaseSolver):
         params, objective, v_var, h_var = _build_amplify_formulation(problem)
 
         client = cast(Any, ToshibaSQBM2Client())
-        client.token = token
+        client_url = _apply_client_url(client)
+        if not token and not client_url:
+            raise ValueError("Amplify token is required for SQBM solver mode.")
+        if token:
+            client.token = token
         client.parameters.timeout = timedelta(milliseconds=timeout_ms)
         client.parameters.maxout = 1_000_000
         client.parameters.maxwait = timedelta(seconds=100_000)
@@ -273,15 +288,16 @@ class FixstarsSolver(BaseSolver):
         seed: int,
         simulation_samples: int,
     ) -> List[QuboSolution]:
-        if not token:
-            raise ValueError("Amplify token is required for Fixstars solver mode.")
-
         from amplify import FixstarsClient, solve
 
         params, objective, v_var, h_var = _build_amplify_formulation(problem)
 
         client = FixstarsClient()
-        client.token = token
+        client_url = _apply_client_url(client)
+        if not token and not client_url:
+            raise ValueError("Amplify token is required for Fixstars solver mode.")
+        if token:
+            client.token = token
         client.parameters.timeout = timedelta(milliseconds=timeout_ms)
 
         if self.config.fixstars_num_gpus is not None:
@@ -312,15 +328,16 @@ class FujitsuDASolver(BaseSolver):
         seed: int,
         simulation_samples: int,
     ) -> List[QuboSolution]:
-        if not token:
-            raise ValueError("Amplify token is required for Fujitsu Digital Annealer mode.")
-
         from amplify import FujitsuDA4Client, solve
 
         params, objective, v_var, h_var = _build_amplify_formulation(problem)
 
         client = FujitsuDA4Client()
-        client.token = token
+        client_url = _apply_client_url(client)
+        if not token and not client_url:
+            raise ValueError("Amplify token is required for Fujitsu Digital Annealer mode.")
+        if token:
+            client.token = token
 
         if self.config.fujitsu_time_limit_sec is not None:
             client.parameters.time_limit_sec = timedelta(
@@ -340,6 +357,190 @@ class FujitsuDASolver(BaseSolver):
 
         result = solve(objective, client, filter_solution=True, num_solves=num_solves)
         return _decode_amplify_solutions(params, v_var, h_var, result, top_k=top_k)
+
+
+def _penalty_weight(params: RbmParameters, weight_constraint: float) -> float:
+    return float(weight_constraint) * max(
+        float(np.abs(params.weights).max()),
+        float(np.abs(params.visible_bias).max()),
+        float(np.abs(params.hidden_bias).max()),
+        1.0,
+    )
+
+
+def _add_one_hot_penalties(
+    pbp: Any, *, start_idx: int, alphabet: int, lam: float
+) -> None:
+    for k in range(alphabet):
+        pbp.add_term(-lam, i=start_idx + k)
+    for left in range(alphabet):
+        for right in range(left + 1, alphabet):
+            pbp.add_term(2.0 * lam, i=start_idx + left, j=start_idx + right)
+
+
+def _coerce_bits(config: Any, bit_count: int) -> Optional[List[int]]:
+    if config is None:
+        return None
+    if isinstance(config, str):
+        bits = [1 if ch == "1" else 0 for ch in config.strip()]
+    elif isinstance(config, (list, tuple, np.ndarray)):
+        bits = [int(x) for x in config]
+    elif isinstance(config, dict):
+        bits = [0] * bit_count
+        for key, value in config.items():
+            try:
+                idx = int(key)
+            except (TypeError, ValueError):
+                continue
+            if 0 <= idx < bit_count:
+                bits[idx] = 1 if bool(value) else 0
+    else:
+        return None
+    if len(bits) != bit_count:
+        return None
+    return bits
+
+
+def _decode_local_da_solutions(
+    solutions: Sequence[Any],
+    *,
+    params: RbmParameters,
+    top_k: int,
+) -> List[QuboSolution]:
+    D, Q, H = params.weights.shape
+    bit_count = D * Q + H
+    decoded: List[QuboSolution] = []
+    seen: Set[str] = set()
+
+    for entry in solutions:
+        if not isinstance(entry, dict):
+            continue
+        config = (
+            entry.get("config")
+            or entry.get("configuration")
+            or entry.get("state")
+            or entry.get("bits")
+        )
+        bits = _coerce_bits(config, bit_count)
+        if bits is None:
+            continue
+        v_bits = np.array(bits[: D * Q], dtype=np.float64)
+        v_matrix = v_bits.reshape(D, Q)
+        h_bits = np.array(bits[D * Q :], dtype=int)
+        seq = "".join(np.array(["A", "C", "G", "U"])[v_matrix[i].argmax()] for i in range(D))
+        if seq in seen:
+            continue
+        objective, contributions, _ = _score_solution(params, v_matrix, h_bits)
+        decoded.append(
+            QuboSolution(
+                sequence=seq,
+                objective=objective,
+                h_bits=h_bits,
+                contributions=contributions,
+            )
+        )
+        seen.add(seq)
+        if len(decoded) >= top_k:
+            break
+    return decoded
+
+
+class FujitsuDALocalSolver(BaseSolver):
+    mode = "fujitsu-da-local"
+
+    def __init__(self, config: Optional[SolverConfig] = None) -> None:
+        super().__init__(config)
+
+    def solve(
+        self,
+        problem: QuboProblem,
+        *,
+        top_k: int,
+        num_solves: int,
+        timeout_ms: int,
+        token: Optional[str],
+        seed: int,
+        simulation_samples: int,
+    ) -> List[QuboSolution]:
+        del token, simulation_samples
+        from Pyfjsvda import Pyfjsvda
+
+        np.random.seed(seed)
+        params = problem.rbm
+        D, Q, H = params.weights.shape
+        bit_count = D * Q + H
+
+        da_instance = Pyfjsvda()
+        bp = da_instance.create_poly(bit_count)
+        pbp = da_instance.create_poly(bit_count)
+
+        # Base RBM energy (no constraints).
+        for i in range(D):
+            for k in range(Q):
+                idx = i * Q + k
+                coeff = float(-params.visible_bias[i, k])
+                if coeff != 0.0:
+                    bp.add_term(coeff, i=idx)
+        for j in range(H):
+            idx = D * Q + j
+            coeff = float(-params.hidden_bias[j])
+            if coeff != 0.0:
+                bp.add_term(coeff, i=idx)
+        for i in range(D):
+            for k in range(Q):
+                v_idx = i * Q + k
+                for j in range(H):
+                    coeff = float(-params.weights[i, k, j])
+                    if coeff != 0.0:
+                        bp.add_term(coeff, i=v_idx, j=D * Q + j)
+
+        lam = _penalty_weight(params, problem.weight_constraint)
+        for i in range(D):
+            _add_one_hot_penalties(pbp, start_idx=i * Q, alphabet=Q, lam=lam)
+
+        inequalities = None
+        if problem.max_hiddens > 0:
+            ineq = da_instance.create_inequalities(bit_count)
+            coeffs = [0] * bit_count
+            for j in range(H):
+                coeffs[D * Q + j] = 1
+            penalty = max(1, int(round(lam)))
+            ineq.append_inequality(coeffs, int(problem.max_hiddens), penalty=penalty)
+            inequalities = ineq
+
+        solver_kwargs: Dict[str, Any] = {}
+        if self.config.fujitsu_time_limit_sec is not None:
+            solver_kwargs["time_limit_sec"] = float(self.config.fujitsu_time_limit_sec)
+        else:
+            solver_kwargs["time_limit_sec"] = max(timeout_ms, 0) / 1000.0
+
+        max_outputs = max(1, min(top_k, num_solves))
+        solver_kwargs["num_output_solution"] = max_outputs
+        if self.config.fujitsu_one_way_one_hot:
+            solver_kwargs["one_way_one_hot_groups"] = {"numbers": [Q] * D}
+
+        try:
+            da_instance.solver(**solver_kwargs)
+        except TypeError:
+            solver_kwargs.pop("num_output_solution", None)
+            solver_kwargs.pop("one_way_one_hot_groups", None)
+            da_instance.solver(**solver_kwargs)
+
+        da_instance.minimize(
+            bp,
+            penalty_poly=pbp,
+            inequalities=inequalities,
+            show_progress=False,
+        )
+
+        raw_solutions = da_instance.get_solution_list()
+        if not raw_solutions:
+            raw_solutions = da_instance.get_min_feasible_solution()
+        raw_solutions = raw_solutions or []
+        if not isinstance(raw_solutions, list):
+            raw_solutions = [raw_solutions]
+
+        return _decode_local_da_solutions(raw_solutions, params=params, top_k=top_k)
 
 
 class SimulatedSolver(BaseSolver):
@@ -445,6 +646,8 @@ def get_solver(mode: str, solver_config: Optional[SolverConfig] = None) -> BaseS
         return FixstarsSolver(config)
     if normalized in {"fujitsu", "fujitsu-da", "fujitsu-da4", "digital-annealer"}:
         return FujitsuDASolver(config)
+    if normalized in {"fujitsu-da-local", "digital-annealer-local", "da-local"}:
+        return FujitsuDALocalSolver(config)
     if normalized in {"sim", "simulate", "simulation", "simulated"}:
         return SimulatedSolver(config)
     raise ValueError(f"Unknown solver mode: {mode}")
@@ -456,6 +659,7 @@ __all__ = [
     "SQBMSolver",
     "FixstarsSolver",
     "FujitsuDASolver",
+    "FujitsuDALocalSolver",
     "SimulatedSolver",
     "get_solver",
 ]

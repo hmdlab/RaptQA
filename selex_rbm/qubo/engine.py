@@ -35,6 +35,9 @@ _CANONICAL_SOLVER_MODE = {
     "fujitsu-da": "fujitsu-da4",
     "fujitsu-da4": "fujitsu-da4",
     "digital-annealer": "fujitsu-da4",
+    "fujitsu-da-local": "fujitsu-da-local",
+    "digital-annealer-local": "fujitsu-da-local",
+    "da-local": "fujitsu-da-local",
 }
 
 _SOLVER_ENV_VARS = {
@@ -42,6 +45,16 @@ _SOLVER_ENV_VARS = {
     "fixstars": ("AMPLIFY_TOKEN_FIXSTARS", "AMPLIFY_TOKEN_SQBM", "AMPLIFY_TOKEN"),
     "fujitsu-da4": ("AMPLIFY_TOKEN_FUJITSU_DA", "AMPLIFY_TOKEN_DA", "AMPLIFY_TOKEN"),
 }
+
+_CLIENT_URL_ENV_VARS = ("AMPLIFY_CLIENT_URL", "AMPLIFY_URL")
+
+
+def _resolve_client_url() -> Optional[str]:
+    for key in _CLIENT_URL_ENV_VARS:
+        value = os.getenv(key)
+        if value:
+            return value.strip()
+    return None
 
 
 def _resolve_solver_token(
@@ -101,8 +114,10 @@ class QuboEngine:
         cfg.solver.token_source = token_source
 
         canonical_mode = _CANONICAL_SOLVER_MODE.get(solver_mode, solver_mode)
+        client_url = _resolve_client_url()
         if canonical_mode in {"sqbm", "fixstars", "fujitsu-da4"} and not cfg.solver.token:
-            raise ValueError("Solver token is required for remote solver modes.")
+            if not client_url:
+                raise ValueError("Solver token is required for remote solver modes.")
         self.config = cfg
         return cfg
 

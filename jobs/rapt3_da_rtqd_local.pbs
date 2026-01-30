@@ -1,0 +1,63 @@
+#!/bin/bash
+#PBS -l rt_QD=1
+#PBS -l walltime=02:00:00
+#PBS -j oe
+#PBS -W group_list=qgah50100
+#PBS -N rapt3_da_local
+
+set -euo pipefail
+
+REPO_DIR=""
+if [ -n "${PBS_O_WORKDIR:-}" ]; then
+  if [ -d "${PBS_O_WORKDIR}/selex_rbm" ]; then
+    REPO_DIR="${PBS_O_WORKDIR}"
+  elif [ -d "${PBS_O_WORKDIR}/../selex_rbm" ]; then
+    REPO_DIR="$(cd "${PBS_O_WORKDIR}/.." && pwd)"
+  fi
+fi
+if [ -z "${REPO_DIR}" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  if [ -d "${SCRIPT_DIR}/../selex_rbm" ]; then
+    REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+  else
+    echo "Could not locate repo root" >&2
+    exit 1
+  fi
+fi
+cd "${REPO_DIR}"
+source /etc/profile.d/modules.sh
+module load python/3.11
+
+PY_LIB_DIRS=(
+  /apps/rhel9/python/3.11.11/lib
+)
+for dir in "${PY_LIB_DIRS[@]}"; do
+  if [ -d "${dir}" ]; then
+    export LD_LIBRARY_PATH="${dir}:${LD_LIBRARY_PATH:-}"
+  fi
+done
+
+# Digital Annealer local environment (ABCI-Q docs).
+export LD_LIBRARY_PATH=/opt/FJSVda/lib:${LD_LIBRARY_PATH:-}
+export PYTHONPATH=/opt/FJSVda/python3.11:${PYTHONPATH:-}
+
+DA_VENV_DIR="${DA_VENV_DIR:-$HOME/venv/raptqa_da}"
+if [ ! -x "${DA_VENV_DIR}/bin/python" ]; then
+  echo "Missing DA venv at ${DA_VENV_DIR}." >&2
+  echo "Create it on login node with:" >&2
+  echo "  module load python/3.11" >&2
+  echo "  python3.11 -m venv --system-site-packages ${DA_VENV_DIR}" >&2
+  echo "  source ${DA_VENV_DIR}/bin/activate" >&2
+  echo "  pip install -e ." >&2
+  exit 1
+fi
+
+source "${DA_VENV_DIR}/bin/activate"
+PYTHON="${DA_VENV_DIR}/bin/python"
+if [ ! -x "${PYTHON}" ]; then
+  echo "Missing python at ${PYTHON}" >&2
+  exit 1
+fi
+
+CONFIG="${CONFIG:-config/runs/qubo_rapt3_fujitsu_da_local.toml}"
+"${PYTHON}" -m selex_rbm.cli.qubo --config "${CONFIG}"
