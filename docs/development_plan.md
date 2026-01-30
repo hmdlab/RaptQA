@@ -222,6 +222,7 @@
 | 2026-01-30 | MSA パスの Formal skip 方針を明文化し、関連ドキュメントを更新。 | `docs/README.md` / `docs/developer_guide.md` / `docs/ci_admin_checklist.md` / `docs/development_plan.md` を更新。`PYTHONPATH=. python tests/run_smoke_suite.py`（mlocarna が return code -1 のため MSA pass は skip）。 |
 | 2026-01-30 | mypy 型負債の棚卸しを実施し、優先修正順を記録。 | `mypy --config-file /tmp/mypy-noignore.ini --show-error-codes --no-error-summary` で 114 件 / 21 ファイルを確認。`docs/structural_toolchain_installation.md` に MSA 有効化手順を追記。`PYTHONPATH=. python tests/run_smoke_suite.py`（MSA pass は skip）。 |
 | 2026-01-30 | struct_features の型修正を先行し、mypy エラー数を削減。 | `builders.py` の重複メソッド削除と `seq_ids` の list 化で iterator 消費を防止。`mypy --config-file /tmp/mypy-noignore.ini --show-error-codes --no-error-summary` は 89 件 / 19 ファイルに改善。`mlocarna --version` は LocARNA 2.0.1、toy_smoke では return code -1 のため MSA pass は skip。`PYTHONPATH=. python tests/run_smoke_suite.py` 実行、`artifacts/struct_cache/toy_smoke` 清掃。 |
+| 2026-01-30 | release artifact の依存を更新して Dependabot 対応 | `artifacts/release/0.3.0/venv_release_requirements.txt`（filelock/fonttools/torch を更新） |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
