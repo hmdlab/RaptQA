@@ -20,8 +20,6 @@ enabled = []
 mode = "fujitsu-da-local"
 simulation_samples = 2000
 simulation_device = "auto"
-simulation_samples = 2000
-simulation_device = "auto"
 
 [solver.fujitsu]
 # time_limit_sec can be set to bound annealer runtime (DA local / Pyfjsvda)
