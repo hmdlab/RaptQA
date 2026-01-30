@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from dataclasses import dataclass, field
+import math
 import os
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, cast
 
@@ -510,9 +511,10 @@ class FujitsuDALocalSolver(BaseSolver):
 
         solver_kwargs: Dict[str, Any] = {}
         if self.config.fujitsu_time_limit_sec is not None:
-            solver_kwargs["time_limit_sec"] = float(self.config.fujitsu_time_limit_sec)
+            time_limit = float(self.config.fujitsu_time_limit_sec)
         else:
-            solver_kwargs["time_limit_sec"] = max(timeout_ms, 0) / 1000.0
+            time_limit = max(timeout_ms, 0) / 1000.0
+        solver_kwargs["time_limit_sec"] = max(1, int(math.ceil(time_limit)))
 
         max_outputs = max(1, min(top_k, num_solves))
         solver_kwargs["num_output_solution"] = max_outputs
