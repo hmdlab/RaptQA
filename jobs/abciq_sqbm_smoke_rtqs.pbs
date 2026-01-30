@@ -1,0 +1,71 @@
+#!/bin/bash
+#PBS -l rt_QS=1
+#PBS -l walltime=00:20:00
+#PBS -j oe
+#PBS -W group_list=qgah50100
+#PBS -N sqbm_smoke
+
+set -euo pipefail
+
+REPO_DIR=""
+if [ -n "${PBS_O_WORKDIR:-}" ]; then
+  if [ -d "${PBS_O_WORKDIR}/selex_rbm" ]; then
+    REPO_DIR="${PBS_O_WORKDIR}"
+  elif [ -d "${PBS_O_WORKDIR}/../selex_rbm" ]; then
+    REPO_DIR="$(cd "${PBS_O_WORKDIR}/.." && pwd)"
+  fi
+fi
+if [ -z "${REPO_DIR}" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  if [ -d "${SCRIPT_DIR}/../selex_rbm" ]; then
+    REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+  else
+    echo "Could not locate repo root" >&2
+    exit 1
+  fi
+fi
+cd "${REPO_DIR}"
+source /etc/profile.d/modules.sh
+module load python/3.12
+
+PY_LIB_DIRS=(
+  /home/apps/rocky9/python/3.12.8_gcc11.4.1/lib
+  /home/apps/rhel9/python/3.12.8_gcc11.4.1/lib
+)
+for dir in "${PY_LIB_DIRS[@]}"; do
+  if [ -d "${dir}" ]; then
+    export LD_LIBRARY_PATH="${dir}:${LD_LIBRARY_PATH:-}"
+  fi
+done
+
+echo "Job started at $(date)"
+echo "Host: $(hostname)"
+module list
+python -V
+
+# Start SQBM+ server (ABCI-Q docs).
+/usr/local/sbin/sqbmplus_start
+sleep 2
+curl -fsS http://localhost:8000/version
+
+VENV_DIR="${VENV_DIR:-$HOME/venv/raptqa}"
+CONFIG="${CONFIG:-config/runs/abciq_qubo_rapt3_sqbm.toml}"
+export AMPLIFY_CLIENT_URL="${AMPLIFY_CLIENT_URL:-http://localhost:8000}"
+
+source "${VENV_DIR}/bin/activate"
+PYTHON="${VENV_DIR}/bin/python"
+if [ ! -x "${PYTHON}" ]; then
+  echo "Missing python at ${PYTHON}" >&2
+  exit 1
+fi
+
+OUTPUT_DIR="${OUTPUT_DIR:-data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain1000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/ep999_k5_wc2.5_mh0_to1000_ns5_sqbm_smoke}"
+
+"${PYTHON}" -m selex_rbm.cli.qubo \
+  --config "${CONFIG}" \
+  --solver-mode sqbm \
+  --top-k 5 \
+  --num-solves 5 \
+  --timeout-ms 1000 \
+  --near-k 1 \
+  --output-dir "${OUTPUT_DIR}"
