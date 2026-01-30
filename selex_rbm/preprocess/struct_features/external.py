@@ -218,9 +218,10 @@ class ExternalPerBaseBuilder:
         *,
         context: StructFeatureBuildContext,
     ) -> Dict[int, FeatureRecord]:
+        seq_list = [int(seq_id) for seq_id in seq_ids]
         seq_map = {
-            int(seq_id): self._dataset.id_to_sequence(seq_id).upper().replace("T", "U")
-            for seq_id in seq_ids
+            seq_id: self._dataset.id_to_sequence(seq_id).upper().replace("T", "U")
+            for seq_id in seq_list
         }
         if not seq_map:
             return {}
@@ -241,7 +242,7 @@ class ExternalPerBaseBuilder:
                 rnafold_tokens=rnafold_tokens,
                 default_mask_value=0.0,
             )
-            return builder.build(seq_ids, context=context)
+            return builder.build(seq_list, context=context)
         finally:
             shutil.rmtree(work_dir, ignore_errors=True)
 

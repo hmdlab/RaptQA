@@ -53,7 +53,7 @@
 - Actions は `actions/checkout` / `setup-python` / `upload-artifact` の **SHA pinning 済み**。allowlist は GitHub Actions のみに制限すれば現行 workflow はそのまま通る。
 - mypy は既存の型負債が多いため、当面 `ignore_errors=true` で CI を通し、型修正は別タスクとして段階的に実施する。
 - MSA パスは **Formal skip** を採用（CI では `SELEX_RBM_SMOKE_MSA=1` 明示時のみ実行）。
-- mypy の棚卸し（`--no-ignore-errors`）では 114 件 / 21 ファイルのエラーを確認（2026-01-30）。主要な修正対象は `selex_rbm/preprocess/struct_features/builders.py`、`selex_rbm/data/__init__.py`、`selex_rbm/training/services/loops/main_loop.py`。
+- mypy の棚卸し（`--no-ignore-errors`）では 89 件 / 19 ファイルのエラーを確認（2026-01-30）。主要な修正対象は `selex_rbm/data/__init__.py`、`selex_rbm/training/services/loops/main_loop.py`、`selex_rbm/eval/engine.py`。
 
 ## 今後の予定（優先順）
 1) [x] 最新の push 起因 `ci` の完了結果を確定し、run_id/結果を記録する。
@@ -110,12 +110,12 @@
 
 ### フェーズ5: 型負債の解消計画
 - `mypy --no-ignore-errors` の棚卸し結果を基に小タスク化する。
-  - 2026-01-30 時点: 114 エラー / 21 ファイル。
-  - 上位: `selex_rbm/preprocess/struct_features/builders.py` (24)、
-    `selex_rbm/data/__init__.py` (17)、
+  - 2026-01-30 時点: 89 エラー / 19 ファイル。
+  - 上位: `selex_rbm/data/__init__.py` (17)、
     `selex_rbm/training/services/loops/main_loop.py` (17)、
     `selex_rbm/eval/engine.py` (9)、
-    `selex_rbm/training/engine.py` (8)。
+    `selex_rbm/training/engine.py` (8)、
+    `selex_rbm/training/services/dataset.py` (6)。
   - 週次で修正し、`ignore_errors=true` の撤去を目標とする。
 
 ### 受け入れ基準（更新）
@@ -221,6 +221,7 @@
 | 2026-01-30 | 進捗履歴の競合を解消し、最新の push 起因 CI を記録。 | run_id: ci=21477724185(success, push)。`PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py tests/test_gpu_ci_smoke_script.py tests/test_ci_gpu_smoke_runner.py -q` (14 passed)。 |
 | 2026-01-30 | MSA パスの Formal skip 方針を明文化し、関連ドキュメントを更新。 | `docs/README.md` / `docs/developer_guide.md` / `docs/ci_admin_checklist.md` / `docs/development_plan.md` を更新。`PYTHONPATH=. python tests/run_smoke_suite.py`（mlocarna が return code -1 のため MSA pass は skip）。 |
 | 2026-01-30 | mypy 型負債の棚卸しを実施し、優先修正順を記録。 | `mypy --config-file /tmp/mypy-noignore.ini --show-error-codes --no-error-summary` で 114 件 / 21 ファイルを確認。`docs/structural_toolchain_installation.md` に MSA 有効化手順を追記。`PYTHONPATH=. python tests/run_smoke_suite.py`（MSA pass は skip）。 |
+| 2026-01-30 | struct_features の型修正を先行し、mypy エラー数を削減。 | `builders.py` の重複メソッド削除と `seq_ids` の list 化で iterator 消費を防止。`mypy --config-file /tmp/mypy-noignore.ini --show-error-codes --no-error-summary` は 89 件 / 19 ファイルに改善。`mlocarna --version` は LocARNA 2.0.1、toy_smoke では return code -1 のため MSA pass は skip。`PYTHONPATH=. python tests/run_smoke_suite.py` 実行、`artifacts/struct_cache/toy_smoke` 清掃。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
