@@ -53,6 +53,7 @@
 - Actions は `actions/checkout` / `setup-python` / `upload-artifact` の **SHA pinning 済み**。allowlist は GitHub Actions のみに制限すれば現行 workflow はそのまま通る。
 - mypy は既存の型負債が多いため、当面 `ignore_errors=true` で CI を通し、型修正は別タスクとして段階的に実施する。
 - MSA パスは **Formal skip** を採用（CI では `SELEX_RBM_SMOKE_MSA=1` 明示時のみ実行）。
+- mypy の棚卸し（`--no-ignore-errors`）では 114 件 / 21 ファイルのエラーを確認（2026-01-30）。主要な修正対象は `selex_rbm/preprocess/struct_features/builders.py`、`selex_rbm/data/__init__.py`、`selex_rbm/training/services/loops/main_loop.py`。
 
 ## 今後の予定（優先順）
 1) [x] 最新の push 起因 `ci` の完了結果を確定し、run_id/結果を記録する。
@@ -78,8 +79,10 @@
    - Actions allowlist を **GitHub Actions のみに制限**（現行 workflow は SHA pin 済みのため影響なし）。
    - 設定内容・実施日を `docs/ci_admin_checklist.md` に記録（完了後に追記）。
 2) **mypy 型負債の解消計画**:
-   - 失敗モジュールを棚卸しし、優先度順に小タスク化（週次で数件ずつ修正）。
-   - `ignore_errors=true` を撤去できるまで CI で警告数を減らす。
+   - `mypy --no-ignore-errors` の棚卸し結果（114 件 / 21 ファイル）を基準に、
+     `struct_features/builders.py` → `data/__init__.py` →
+     `training/services/loops/main_loop.py` の順で修正タスクを分割。
+   - 週次で数件ずつ修正し、`ignore_errors=true` を撤去できるまでエラー数を減らす。
 3) **MSA 有効化の準備（必要時のみ）**:
    - `mlocarna` / `RNAalifold` / `RNAfold` を導入する場合は `docs/structural_toolchain_installation.md` を更新し、`SELEX_RBM_SMOKE_MSA=1` で CI 再実行。
 
@@ -106,7 +109,14 @@
 - 有効化が必要な場合は `docs/structural_toolchain_installation.md` を参照し、toolchain を導入後に再実行する。
 
 ### フェーズ5: 型負債の解消計画
-- mypy 型負債の解消プランを小分けに作成し、`ignore_errors=true` の撤去計画を別タスクで運用。
+- `mypy --no-ignore-errors` の棚卸し結果を基に小タスク化する。
+  - 2026-01-30 時点: 114 エラー / 21 ファイル。
+  - 上位: `selex_rbm/preprocess/struct_features/builders.py` (24)、
+    `selex_rbm/data/__init__.py` (17)、
+    `selex_rbm/training/services/loops/main_loop.py` (17)、
+    `selex_rbm/eval/engine.py` (9)、
+    `selex_rbm/training/engine.py` (8)。
+  - 週次で修正し、`ignore_errors=true` の撤去を目標とする。
 
 ### 受け入れ基準（更新）
 - `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` が main で green。
@@ -116,6 +126,7 @@
 - 最新 push 起因 `ci` の run_id と結果が **実質的な変更時のみ** 記録されている（ドキュメント更新のみでは更新しない）。
 - mypy の `ignore_errors=true` が撤去済み。
 - MSA パスは `SELEX_RBM_SMOKE_MSA=1` 未指定時に skip となる仕様がドキュメントに明記されている。
+- `mypy --no-ignore-errors` の棚卸し結果が記録され、修正順序が明文化されている。
 
 ### 品質/性能ガードレール
 - 変更は必ずテストで挙動を固定し、CI とローカル smoke の両方で回帰を検知する。
@@ -209,6 +220,7 @@
 | 2026-01-29 | 管理者向けチェックリストを最新化（allowlist 手順/runner 状態の反映）。 | `docs/ci_admin_checklist.md` を更新（ドキュメント変更のみのためテストは未実施）。 |
 | 2026-01-30 | 進捗履歴の競合を解消し、最新の push 起因 CI を記録。 | run_id: ci=21477724185(success, push)。`PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py tests/test_gpu_ci_smoke_script.py tests/test_ci_gpu_smoke_runner.py -q` (14 passed)。 |
 | 2026-01-30 | MSA パスの Formal skip 方針を明文化し、関連ドキュメントを更新。 | `docs/README.md` / `docs/developer_guide.md` / `docs/ci_admin_checklist.md` / `docs/development_plan.md` を更新。`PYTHONPATH=. python tests/run_smoke_suite.py`（mlocarna が return code -1 のため MSA pass は skip）。 |
+| 2026-01-30 | mypy 型負債の棚卸しを実施し、優先修正順を記録。 | `mypy --config-file /tmp/mypy-noignore.ini --show-error-codes --no-error-summary` で 114 件 / 21 ファイルを確認。`docs/structural_toolchain_installation.md` に MSA 有効化手順を追記。`PYTHONPATH=. python tests/run_smoke_suite.py`（MSA pass は skip）。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。

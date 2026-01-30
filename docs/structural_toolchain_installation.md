@@ -29,6 +29,12 @@ RaptRanker は任意ツールに降格済み。per-base 系（ViennaRNA, CapR）
 - Keep build logs under `artifacts/struct_cache/tool_checks/<date>/` for
   auditing.
 
+## 0.1 CI / Smoke MSA Enablement
+- CI では `SELEX_RBM_SMOKE_MSA=1` を明示しない限り MSA パスを skip します。
+- MSA を有効化する場合は `mlocarna` / `RNAalifold` / `RNAfold` を導入し、
+  `PYTHONPATH=. python tests/run_smoke_suite.py` が MSA パスを完走することを
+  確認してください（結果は `docs/release_report.md` に記録）。
+
 ---
 ## 1. 必須ツール概要
 
