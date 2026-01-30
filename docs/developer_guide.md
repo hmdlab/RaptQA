@@ -69,6 +69,11 @@ SingleBeta パイプラインは単一ラウンドの SELEX データを対象�
 
 大型機能の際は、アニーラを用いた実走テストや AIS のスポットチェックなども追加で検討してください。
 
+> **MSA パスの扱い** — CI では `SELEX_RBM_SMOKE_MSA=1` を明示しない限り
+> `tests/run_smoke_suite.py` の MSA パスを skip します。
+> `mlocarna` / `RNAalifold` / `RNAfold` が揃った環境でのみ有効化し、
+> skip 時は `docs/release_report.md` に明記します。
+
 ### 3.1 リグレッション実行カレンダー (v0.3.0+)
 
 - **各 PR / main へのマージ前** — `ruff check .` → `python -m black --check --fast .` → `mypy` → `PYTHONPATH=. pytest -q`。CI でも同一コマンド列を実行し、失敗時は修正が入るまでマージ禁止。

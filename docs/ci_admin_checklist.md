@@ -1,6 +1,6 @@
 # CI Admin Checklist
 
-_Last updated: 2026-01-29_
+_Last updated: 2026-01-30_
 
 This checklist captures the admin-only steps needed to fully enable CI
 quality gates and GPU smoke coverage. Use it when coordinating with
@@ -49,6 +49,11 @@ Options:
   - Ensure `tests/run_smoke_suite.py` MSA pass completes successfully.
 - **Formal skip**: document skip condition and treat it as expected.
   - Record skip in `docs/release_report.md` and in CI notes.
+
+Decision (2026-01-30):
+- **Formal skip** を採用。CI では `SELEX_RBM_SMOKE_MSA=1` を明示しない限り MSA パスを skip し、
+  `mlocarna` / `RNAalifold` / `RNAfold` が揃った環境のみで再開する。
+  有効化する場合は `docs/structural_toolchain_installation.md` の手順を参照する。
 
 ## 4. Evidence Capture
 Goal: keep the audit trail minimal and useful.

@@ -14,6 +14,7 @@
 - **GPU smoke 判定**: GPU ランナー稼働時は `gpu-smoke` が実行され `scripts.ci.run_gpu_smoke` の閾値（reserved ≤ 2300 MiB / wall ≤ 300s）を満たすことが必須。GPU ランナー不在時は queue を「ブロッカー」として記録し、復旧後に再実行する。
 - **drift baseline 運用**: `artifacts/gpu_smoke/<timestamp>/probe_summary.json` を比較対象として `scripts/performance/check_gpu_smoke_drift.py` を使用。baseline 更新は「green の安定 run」後のみ実施し、同一しきい値/同一 config の baseline を優先する。更新理由と timestamp を `docs/release_report.md` に記録する。
 - **release report**: `docs/release_report.md` のテンプレに run_id / 結果 / 例外（例: mlocarna 未導入による MSA skip）を必ず記録する。
+- **MSA smoke**: CI では `SELEX_RBM_SMOKE_MSA=1` を明示しない限り MSA パスを skip。`mlocarna` / `RNAalifold` / `RNAfold` が揃った環境でのみ有効化し、skip 時は `docs/release_report.md` に記録する。
 
 ## CI改善計画 (2026-01-29)
 ### 目的
@@ -51,12 +52,13 @@
 - gpu-smoke の reserved は 2130.0 MiB に収束。閾値 2300 MiB・baseline 20260129T114920Z で **main 2 連続 green を確認済み**（run_id=21476970781/21477115799）。
 - Actions は `actions/checkout` / `setup-python` / `upload-artifact` の **SHA pinning 済み**。allowlist は GitHub Actions のみに制限すれば現行 workflow はそのまま通る。
 - mypy は既存の型負債が多いため、当面 `ignore_errors=true` で CI を通し、型修正は別タスクとして段階的に実施する。
+- MSA パスは **Formal skip** を採用（CI では `SELEX_RBM_SMOKE_MSA=1` 明示時のみ実行）。
 
 ## 今後の予定（優先順）
 1) [x] 最新の push 起因 `ci` の完了結果を確定し、run_id/結果を記録する。
 2) [x] gpu-smoke が queue で長時間停滞する場合の対処手順を README/運用メモに追記（2026-01-29）。
 3) [x] GPU あり/なしの両方で成功する smoke-test の基準を明文化（2026-01-29）。
-4) GPU ランナー復帰後は `GPU_SMOKE_ALLOW_NO_GPU=false` への段階的な戻しを検討。
+4) [x] GPU ランナー復帰後の `GPU_SMOKE_ALLOW_NO_GPU=false` を既定化（2026-01-30、workflow 既定値を運用）。
 5) [x] drift チェック用の baseline アーティファクトを固定化（必要なら初回だけ保存）（2026-01-29）。
 6) [x] smoke-test 結果を `release_report.md` に記録するテンプレを用意（2026-01-29）。
 7) [x] main の最新 push 起因 `ci` を確定し、`docs/release_report.md` の CI Summary に run_id/結果を記録（2026-01-29）。
@@ -64,23 +66,22 @@
 9) [x] `gpu-smoke` を main で手動実行し、run_id / 実行時間 / VRAM を記録する（21476970781/21477115799）。
 10) [x] drift baseline を初回固定し、`docs/release_report.md` に理由と timestamp を記録する（baseline=20260129T114920Z）。
 11) [x] `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` を手動実行し、run_id と結果を 1 回だけ記録する（ci=21473670358 / eval=21473671265 / singlebeta=21473672271 / nightly=21473673144）。
-12) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。
-13) mlocarna 依存（MSA パス）を CI/開発環境で安定化するか、skip 条件を明文化して期待値を固定。
+12) Branch protection の Required Checks を管理者権限で設定し、必要なら Actions allowlist / SHA pinning を更新。（管理者作業）
+13) [x] mlocarna 依存（MSA パス）の skip 条件を明文化し、期待値を固定（2026-01-30）。
 14) mypy の型負債を段階的に解消し、`ignore_errors=true` を撤去する。
 15) [x] 管理者向けチェックリスト（`docs/ci_admin_checklist.md`）を整備。
 16) [x] 管理者依頼テンプレートをチェックリストに追加。
 
 ## 次に実施すべき作業（提案）
-1) **CI ガバナンスの確定（管理者作業）**:
+1) **CI ガバナンスの確定（管理者作業・現プランでは保留）**:
    - Branch protection で Required Checks（`ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke`）を必須化。
    - Actions allowlist を **GitHub Actions のみに制限**（現行 workflow は SHA pin 済みのため影響なし）。
    - 設定内容・実施日を `docs/ci_admin_checklist.md` に記録（完了後に追記）。
-2) **MSA（mlocarna）方針の確定**:
-   - A: CI に mlocarna を導入 → 依存導入手順と再現テストを整備。
-   - B: skip を正式仕様化 → skip 条件と期待値をドキュメントに明記。
-3) **性能・安定性の監視継続**:
-   - GPU smoke の wall / reserved を `docs/release_report.md` に定期記録。
-   - drift 逸脱時は原因切り分け（入力/依存/ドライバ/負荷）。
+2) **mypy 型負債の解消計画**:
+   - 失敗モジュールを棚卸しし、優先度順に小タスク化（週次で数件ずつ修正）。
+   - `ignore_errors=true` を撤去できるまで CI で警告数を減らす。
+3) **MSA 有効化の準備（必要時のみ）**:
+   - `mlocarna` / `RNAalifold` / `RNAfold` を導入する場合は `docs/structural_toolchain_installation.md` を更新し、`SELEX_RBM_SMOKE_MSA=1` で CI 再実行。
 
 ## 次の実施計画（詳細）
 ### フェーズ0: main 反映（完了）
@@ -100,9 +101,9 @@
 - Branch protection の Required Checks を `ci` / `eval-smoke` / `singlebeta-smoke` / `nightly-cpu` / `gpu-smoke` に設定。
 - Actions allowlist / SHA pinning 強制の可否を再確認（必要なら設定変更）。
 
-### フェーズ4: MSA 方針の確定
-- `mlocarna` を CI に導入するか、skip を正式仕様として明文化するかを決定。
-- テストの期待値と運用ドキュメントを一致させ、skip 条件を明記。
+### フェーズ4: MSA 方針の確定（完了）
+- **Formal skip** を採用（CI では `SELEX_RBM_SMOKE_MSA=1` がない限り MSA パスを skip）。
+- 有効化が必要な場合は `docs/structural_toolchain_installation.md` を参照し、toolchain を導入後に再実行する。
 
 ### フェーズ5: 型負債の解消計画
 - mypy 型負債の解消プランを小分けに作成し、`ignore_errors=true` の撤去計画を別タスクで運用。
@@ -114,6 +115,7 @@
 - Actions allowlist が GitHub Actions に制限され、SHA pinning された workflow のみ実行される。
 - 最新 push 起因 `ci` の run_id と結果が **実質的な変更時のみ** 記録されている（ドキュメント更新のみでは更新しない）。
 - mypy の `ignore_errors=true` が撤去済み。
+- MSA パスは `SELEX_RBM_SMOKE_MSA=1` 未指定時に skip となる仕様がドキュメントに明記されている。
 
 ### 品質/性能ガードレール
 - 変更は必ずテストで挙動を固定し、CI とローカル smoke の両方で回帰を検知する。
@@ -206,6 +208,7 @@
 | 2026-01-29 | 次の実施計画を再推敲し、ガバナンス/allowlist/MLocarna 方針を明確化。 | 計画の優先順位と受け入れ基準を更新（ドキュメント変更のみのためテストは未実施）。 |
 | 2026-01-29 | 管理者向けチェックリストを最新化（allowlist 手順/runner 状態の反映）。 | `docs/ci_admin_checklist.md` を更新（ドキュメント変更のみのためテストは未実施）。 |
 | 2026-01-30 | 進捗履歴の競合を解消し、最新の push 起因 CI を記録。 | run_id: ci=21477724185(success, push)。`PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py tests/test_gpu_ci_smoke_script.py tests/test_ci_gpu_smoke_runner.py -q` (14 passed)。 |
+| 2026-01-30 | MSA パスの Formal skip 方針を明文化し、関連ドキュメントを更新。 | `docs/README.md` / `docs/developer_guide.md` / `docs/ci_admin_checklist.md` / `docs/development_plan.md` を更新。`PYTHONPATH=. python tests/run_smoke_suite.py`（mlocarna が return code -1 のため MSA pass は skip）。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
