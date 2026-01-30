@@ -1,6 +1,6 @@
 # smoke-test 計画（gpu-smoke / nightly-cpu）
 
-更新日: 2026-01-29
+更新日: 2026-01-30
 
 ## 目的
 - gpu-smoke / nightly-cpu を安定して green にする（外部公開の品質ゲート）。
@@ -205,6 +205,7 @@
 | 2026-01-29 | push 起因の ci を更新し、最新 run を成功として記録。 | run_id: ci=21477521715(success, push)。 |
 | 2026-01-29 | 次の実施計画を再推敲し、ガバナンス/allowlist/MLocarna 方針を明確化。 | 計画の優先順位と受け入れ基準を更新（ドキュメント変更のみのためテストは未実施）。 |
 | 2026-01-29 | 管理者向けチェックリストを最新化（allowlist 手順/runner 状態の反映）。 | `docs/ci_admin_checklist.md` を更新（ドキュメント変更のみのためテストは未実施）。 |
+| 2026-01-30 | 進捗履歴の競合を解消し、最新の push 起因 CI を記録。 | run_id: ci=21477724185(success, push)。`PYTHONPATH=. pytest tests/performance/test_check_gpu_smoke_drift.py tests/test_gpu_ci_smoke_script.py tests/test_ci_gpu_smoke_runner.py -q` (14 passed)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。

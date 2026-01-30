@@ -1,15 +1,15 @@
 # Release Report
 
-## Latest Report (2026-01-29)
-更新日: 2026-01-29
+## Latest Report (2026-01-30)
+更新日: 2026-01-30
 担当:
 対象タグ/リリース:
-対象コミット: 4700288
+対象コミット: 485794e
 
 ## CI Summary
 | Workflow | run_id | status | trigger | notes |
 | --- | --- | --- | --- | --- |
-| ci | 21477521715 | success | push | CI Summary 更新の push 起因 |
+| ci | 21477724185 | success | push | CI Summary 更新の push 起因 |
 | eval-smoke | 21473671265 | success | workflow_dispatch | 手動実行 |
 | singlebeta-smoke | 21473672271 | success | workflow_dispatch | 手動実行 |
 | nightly-cpu | 21473673144 | success | workflow_dispatch | 手動実行 |
