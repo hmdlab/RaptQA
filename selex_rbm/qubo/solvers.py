@@ -369,9 +369,7 @@ def _penalty_weight(params: RbmParameters, weight_constraint: float) -> float:
     )
 
 
-def _add_one_hot_penalties(
-    pbp: Any, *, start_idx: int, alphabet: int, lam: float
-) -> None:
+def _add_one_hot_penalties(pbp: Any, *, start_idx: int, alphabet: int, lam: float) -> None:
     for k in range(alphabet):
         pbp.add_term(-lam, i=start_idx + k)
     for left in range(alphabet):

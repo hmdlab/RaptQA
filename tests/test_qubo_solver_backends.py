@@ -311,6 +311,7 @@ def test_fujitsu_local_solver_uses_pyfjsvda(monkeypatch, stub_problem):
     assert results, "expected at least one local DA solution"
     assert results[0].sequence == "AG"
 
+
 def test_simulated_solver_default_auto_uses_cpu_without_gpu(monkeypatch):
     monkeypatch.setattr(solvers.torch.cuda, "is_available", lambda: False)
     monkeypatch.setattr(solvers.torch.cuda, "device_count", lambda: 0)
