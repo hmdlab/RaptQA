@@ -224,6 +224,7 @@
 | 2026-01-30 | struct_features の型修正を先行し、mypy エラー数を削減。 | `builders.py` の重複メソッド削除と `seq_ids` の list 化で iterator 消費を防止。`mypy --config-file /tmp/mypy-noignore.ini --show-error-codes --no-error-summary` は 89 件 / 19 ファイルに改善。`mlocarna --version` は LocARNA 2.0.1、toy_smoke では return code -1 のため MSA pass は skip。`PYTHONPATH=. python tests/run_smoke_suite.py` 実行、`artifacts/struct_cache/toy_smoke` 清掃。 |
 | 2026-01-30 | release artifact の依存を更新して Dependabot 対応 | `artifacts/release/0.3.0/venv_release_requirements.txt`（filelock/fonttools/torch を更新） |
 | 2026-01-30 | main へ Dependabot 対応の依存更新を反映し、テストデータの最小テストを実行。 | `PYTHONPATH=. pytest tests/test_diversity.py -q` (5 passed) |
+| 2026-01-31 | main の push 起因 CI を確認し、最新 run の失敗理由を記録。 | run_id: ci=21522317372(failure, push)。`lint-test` の black format check で失敗。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
