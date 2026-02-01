@@ -226,6 +226,7 @@
 | 2026-01-30 | main へ Dependabot 対応の依存更新を反映し、テストデータの最小テストを実行。 | `PYTHONPATH=. pytest tests/test_diversity.py -q` (5 passed) |
 | 2026-01-31 | main の push 起因 CI を確認し、最新 run の失敗理由を記録。 | run_id: ci=21522317372(failure, push)。`lint-test` の black format check で失敗。 |
 | 2026-01-31 | black の差分を解消し、該当テストを再実行。 | `python -m black selex_rbm/qubo/solvers.py tests/test_qubo_solver_backends.py` / `PYTHONPATH=. pytest tests/test_qubo_solver_backends.py tests/test_diversity.py -q` (14 passed) |
+| 2026-01-31 | main の push 起因 CI を再確認し、最新 run の成功を記録。 | run_id: ci=21545057789(success, push)。 |
 
 ## 最終手順（main branch 反映）
 1) smoke-test が green であることを確認。
