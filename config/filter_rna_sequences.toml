@@ -1,0 +1,18 @@
+# Post-processing config for SQBM outputs in artifacts/model_data.
+# The default input targets RAPT3. Change this path for RAPT1/RAPT4 as needed.
+input_csv = "./artifacts/model_data/sqbm_solutions/RAPT3_qubo_solutions_20260109_092803.csv"
+
+# Drop exact matches against the original pool when dist1 == 0.
+exclude_dist_zero = true
+
+# Row names expected in the wide-form SQBM CSV.
+target_row_name = "sequence"
+additional_info_rows = ["objective", "nearest1_seq", "dist1", "orig_rank1"]
+
+# Greedy selection settings.
+initial_sequence_index = 1
+distance_threshold = 5
+
+# Output destination for the filtered long-form CSV.
+output_filename = "RAPT3_qubo_solutions_20260109_092803_filtered_sequences_with_details.csv"
+output_dir = "./artifacts/model_data/filtered_sequences"
