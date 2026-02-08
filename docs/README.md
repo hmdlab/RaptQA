@@ -27,23 +27,23 @@
 | `selex_rbm/cli/` | CLI サブコマンド (`python -m selex_rbm.cli.*`) | `train`, `eval`, `sample`, `preprocess`, `qubo` |
 | `selex_rbm/legacy/` | 旧 `selex_rbm_core.py` 互換レイヤー | `legacy.*` モジュール群 |
 
-補助スクリプト (`scripts/*.py`) は CLI ではカバーしきれないバッチ処理や可視化を担います。レガシースクリプトは `scripts/legacy/` に隔離され、互換運用のみを目的として保守されています。
+補助スクリプト (`scripts/*.py`) は CLI ではカバーしきれないバッチ処理や可視化を担います。互換レイヤーは `selex_rbm.legacy.*` と一部の `scripts/legacy/` で維持されています。
 
 ## 2. CLI ワークフロー詳細
 
 ### 2.1 データ前処理
 ```bash
 python -m selex_rbm.cli.preprocess fastq-to-csv \
-  data/RAPT3/raw_fastq <PREFIX> <SUFFIX> \
-  --output-dir data/RAPT3/raw_csv
+  data/RAPT3/raw/fastq <PREFIX> <SUFFIX> \
+  --output-dir data/RAPT3/raw/csv
 
 python -m selex_rbm.cli.preprocess log-transform \
-  data/RAPT3/raw_csv \
+  data/RAPT3/raw/csv \
   data/RAPT3/processed/counts
 ```
 - FASTQ→CSV 変換では prefix/suffix を指定することで定常領域を除去し、ラウンドごとのカウント表を生成します。
 - `log-transform` は RBM 学習で使用する log1p 正規化を実施し、`processed/counts/*.csv` を出力します。
-- 詳細な抽出・フィルタリング要件は `scripts/fastq_htselex_dataset_extractor.py` と `config/reference/preprocess_*.toml` を参照してください。
+- 詳細な抽出・フィルタリング要件は `scripts/fastq_htselex_dataset_extractor.py` と `python -m selex_rbm.cli.preprocess --help` を参照してください。
 
 ### 2.2 学習 (`selex_rbm.cli.train`)
 ```bash
@@ -51,7 +51,7 @@ python -m selex_rbm.cli.train \
   --config config/reference/rapt3_main_1000_fast.toml \
   --device cuda:0
 ```
-- TOML は `[data]`, `[pretrain]`, `[main]`, `[logging]`, `[artifact]` などのセクションで構成されます。完全な項目一覧は `config/templates/default_config.toml`。
+- TOML は `[data]`, `[pretrain]`, `[main]`, `[logging]`, `[artifact]` などのセクションで構成されます。完全な項目一覧は `config/templates/default_config.toml`、用途別テンプレート一覧は `config/README.md` を参照してください。
 - 主要オプション:
   - `runtime.use_trainer_services` — モジュラーサービス経由で `DatasetService` / `SamplerService` / `MainLoopService` を有効化します。デフォルト `false`。Objective A 完了後は `true` が既定ルートになる予定で、legacy `Trainer` 呼び出しは v0.4.0 で段階的に非推奨化します。CLI からは `--trainer-services` / `--no-trainer-services` で強制切り替えできます。
   - `main.recycle_gpu_sampling_caches` — GPU キャッシュを必要時に再構築して VRAM を節約。デフォルト `false` (legacy 同等)。
@@ -324,10 +324,10 @@ p_r(h_j = 1 \mid \mathbf v) &= \sigma\bigl(\beta_r A_j(\mathbf v)\bigr).
 ### 5.1 トレーニング / コアパイプライン対応表
 | Legacy invocation | Modular replacement | Notes |
 |-------------------|---------------------|-------|
-| `python scripts/legacy/rbm.py --config <cfg>` | `python -m selex_rbm.cli.train --config <cfg>` | `selex-rbm-train` エントリポイントも利用可。 |
-| `python scripts/legacy/sample_rbm.py --config <cfg>` | `python -m selex_rbm.cli.sample --config <cfg>` | 出力レイアウトは legacy と互換。 |
-| `python scripts/legacy/run_qubo.py --config <cfg>` | `python -m selex_rbm.cli.qubo --config <cfg>` | SQBM/DA/シミュレータを TOML で制御。 |
-| `python scripts/legacy/eval_selex_rbm.py --config <cfg>` | `python -m selex_rbm.cli.eval --config <cfg>` | AIS 設定や出力先を一元管理。 |
+| `python -m selex_rbm.legacy.rbm --config <cfg>` | `python -m selex_rbm.cli.train --config <cfg>` | `selex-rbm-train` エントリポイントも利用可。 |
+| `python -m selex_rbm.legacy.sample_rbm --config <cfg>` | `python -m selex_rbm.cli.sample --config <cfg>` | 出力レイアウトは legacy と互換。 |
+| `python -m selex_rbm.legacy.run_qubo --config <cfg>` | `python -m selex_rbm.cli.qubo --config <cfg>` | SQBM/DA/シミュレータを TOML で制御。 |
+| `python -m selex_rbm.legacy.eval_selex_rbm --config <cfg>` | `python -m selex_rbm.cli.eval --config <cfg>` | AIS 設定や出力先を一元管理。 |
 
 `selex-rbm-train` は CLI オプションでも shared data utility のサービス層を直接制御できます。
 
@@ -380,20 +380,21 @@ Result_<suffix>/
 ### 5.2 解析パイプライン対応表
 | Legacy invocation | Modular replacement | Notes |
 |-------------------|---------------------|-------|
-| `python scripts/legacy/calculate_qubo_contribution.py --config <cfg>` | `python scripts/calculate_qubo_contribution.py --config <cfg>` | QUBO 貢献度解析 (互換テンプレートあり)。 |
-| `python scripts/legacy/plot_energy_vs_enrichment.py --config <cfg>` | `python scripts/plot_energy_vs_enrichment.py --config <cfg>` | エネルギー vs エンリッチメント図。 |
-| `python scripts/legacy/plot_qubo_metrics.py --config <cfg>` | `python scripts/plot_qubo_metrics.py --config <cfg>` | QUBO メトリクス CSV/PNG を生成。 |
-| `python scripts/legacy/plot_rbm_hidden.py --config <cfg>` | `python scripts/plot_rbm_hidden.py --config <cfg>` | 隠れユニット可視化。 |
-| `python scripts/legacy/visualize_sequence_diversity.py --config <cfg>` | `python scripts/visualize_sequence_diversity.py --config <cfg>` | 多様性解析レポート。 |
+| `python -m selex_rbm.legacy.calculate_qubo_contribution --config <cfg>` | `python scripts/calculate_qubo_contribution.py --config <cfg>` | QUBO 貢献度解析 (互換テンプレートあり)。 |
+| `python -m selex_rbm.legacy.plot_energy_vs_enrichment --config <cfg>` | `python scripts/plot_energy_vs_enrichment.py --config <cfg>` | エネルギー vs エンリッチメント図。 |
+| `python -m selex_rbm.legacy.plot_qubo_metrics --config <cfg>` | `python scripts/plot_qubo_metrics.py --config <cfg>` | QUBO メトリクス CSV/PNG を生成。 |
+| `python -m selex_rbm.legacy.plot_rbm_hidden --config <cfg>` | `python scripts/plot_rbm_hidden.py --config <cfg>` | 隠れユニット可視化。 |
+| `python -m selex_rbm.legacy.visualize_sequence_diversity --config <cfg>` | `python scripts/visualize_sequence_diversity.py --config <cfg>` | 多様性解析レポート。 |
 
 ### 5.3 データ前処理 / ユーティリティ対応表
 | Legacy invocation | Modular replacement | Notes |
 |-------------------|---------------------|-------|
 | `python scripts/legacy/fastq_htselex_dataset_extractor.py --config <cfg>` | `python scripts/fastq_htselex_dataset_extractor.py --config <cfg>` | FASTQ 変換・図表生成。 |
-| `python scripts/legacy/filter_rna_sequences.py --config <cfg>` | `python scripts/filter_rna_sequences.py --config <cfg>` | シーケンスフィルタリング。 |
+| `python scripts/legacy/filter_rna_sequences.py [config/filter_rna_sequences.toml]` | `python scripts/filter_rna_sequences.py config/filter_rna_sequences.toml` | シーケンスフィルタリング（位置引数で設定ファイルを指定）。 |
+| legacy 互換なし | `bash scripts/postprocess_model_data.sh --dataset RAPT3` | `artifacts/model_data/sqbm_solutions/*.csv` の後処理（距離フィルタ）を一括実行。`--all` で全データセット。 |
 | `python scripts/legacy/find_checkpoints.py --start ...` | `python scripts/find_checkpoints.py --start ...` | チェックポイント探索。 |
-| `python scripts/legacy/log_transform_counts.py ...` | `python scripts/log_transform_counts.py ...` or `python -m selex_rbm.cli.preprocess log-transform ...` | カウントの log1p 変換。 |
-| `python scripts/legacy/make_testdata.py --config <cfg>` | `python scripts/make_testdata.py --config <cfg>` | toy データ生成。 |
+| legacy 互換なし（CLI 推奨） | `python scripts/log_transform_counts.py ...` or `python -m selex_rbm.cli.preprocess log-transform ...` | カウントの log1p 変換。 |
+| `python scripts/legacy/make_testdata.py [config/make_testdata.toml]` | `python scripts/make_testdata.py config/make_testdata.toml` | toy データ生成（位置引数で設定ファイルを指定）。 |
 
 ### 5.4 継続対応中の領域
 | Legacy invocation | 現状 | Notes |
@@ -410,7 +411,7 @@ Result_<suffix>/
 - **性能最適化**: `docs/performance_notes.md` — VRAM プローブ、chunk 化、buffer shard の効果を記録。
 - **GPU CI 手順**: `docs/ci_gpu_smoke.md` — CI ランナーでの GPU スモーク実行方法とスケジュール例。
 - **リリース関連**: `docs/release_signoff.md`, `docs/release_tagging.md` — ステークホルダー承認とタグ付けの手順。
-- **履歴ノート**: `docs/work_notebook.md`, `docs/persistent_buffer_shard_plan.md` — 設計検討や実験ログを保存。
+- **履歴ノート**: `docs/archive/v0.3.0/development_plan.md` — 旧フェーズの設計検討や実験ログを保存。
 
 ---
 理論面やアーキテクチャに関する追加の質問があれば、`docs/development_plan.md` のリスク・フォローアップ、または `docs/rapt3_production_validation.md` の再現結果を合わせて参照してください。
