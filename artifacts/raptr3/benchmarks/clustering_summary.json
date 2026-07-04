@@ -1,0 +1,290 @@
+{
+  "entries": [
+    {
+      "algorithm": "aptamer_runner",
+      "artifacts": {
+        "clusters_dir": "tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/",
+        "partition_eval": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/partition_eval.json",
+        "summary": "artifacts/raptr3/benchmarks/20251004/aptamer_runner_graph_sweep_ed4-8_td15-25/summary.json"
+      },
+      "configurations": [
+        {
+          "cluster_assignment_tsv": "./tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e4_d15.tsv",
+          "cluster_counts": {
+            "0": 600,
+            "1": 1,
+            "2": 347,
+            "3": 368,
+            "4": 216,
+            "5": 468
+          },
+          "edge_count": 165689,
+          "edge_type": "both",
+          "edit_distance": 4,
+          "modularity": 0.48121275797675467,
+          "node_count": 2000,
+          "num_clusters": 6,
+          "runtime_seconds": 213.78299446002347,
+          "tree_distance": 15
+        },
+        {
+          "cluster_assignment_tsv": "./tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e4_d20.tsv",
+          "cluster_counts": {
+            "0": 525,
+            "1": 623,
+            "2": 416,
+            "3": 436
+          },
+          "edge_count": 576342,
+          "edge_type": "both",
+          "edit_distance": 4,
+          "modularity": 0.31762164383643415,
+          "node_count": 2000,
+          "num_clusters": 4,
+          "runtime_seconds": 224.7561786689912,
+          "tree_distance": 20
+        },
+        {
+          "cluster_assignment_tsv": "./tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e4_d25.tsv",
+          "cluster_counts": {
+            "0": 834,
+            "1": 744,
+            "2": 422
+          },
+          "edge_count": 1028817,
+          "edge_type": "both",
+          "edit_distance": 4,
+          "modularity": 0.2004720448170013,
+          "node_count": 2000,
+          "num_clusters": 3,
+          "runtime_seconds": 231.7367603490129,
+          "tree_distance": 25
+        },
+        {
+          "cluster_assignment_tsv": "./tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d15.tsv",
+          "cluster_counts": {
+            "0": 600,
+            "1": 1,
+            "2": 347,
+            "3": 368,
+            "4": 216,
+            "5": 468
+          },
+          "edge_count": 165689,
+          "edge_type": "both",
+          "edit_distance": 6,
+          "modularity": 0.48121275797675467,
+          "node_count": 2000,
+          "num_clusters": 6,
+          "runtime_seconds": 213.9004047989729,
+          "tree_distance": 15
+        },
+        {
+          "cluster_assignment_tsv": "./tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d20.tsv",
+          "cluster_counts": {
+            "0": 525,
+            "1": 623,
+            "2": 416,
+            "3": 436
+          },
+          "edge_count": 576342,
+          "edge_type": "both",
+          "edit_distance": 6,
+          "modularity": 0.31762164383643415,
+          "node_count": 2000,
+          "num_clusters": 4,
+          "runtime_seconds": 227.17283511103597,
+          "tree_distance": 20
+        },
+        {
+          "cluster_assignment_tsv": "./tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e6_d25.tsv",
+          "cluster_counts": {
+            "0": 834,
+            "1": 744,
+            "2": 422
+          },
+          "edge_count": 1028817,
+          "edge_type": "both",
+          "edit_distance": 6,
+          "modularity": 0.2004720448170013,
+          "node_count": 2000,
+          "num_clusters": 3,
+          "runtime_seconds": 220.65641872398555,
+          "tree_distance": 25
+        },
+        {
+          "cluster_assignment_tsv": "./tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e8_d15.tsv",
+          "cluster_counts": {
+            "0": 600,
+            "1": 1,
+            "2": 347,
+            "3": 368,
+            "4": 216,
+            "5": 468
+          },
+          "edge_count": 165689,
+          "edge_type": "both",
+          "edit_distance": 8,
+          "modularity": 0.48121275797675467,
+          "node_count": 2000,
+          "num_clusters": 6,
+          "runtime_seconds": 213.4385428170208,
+          "tree_distance": 15
+        },
+        {
+          "cluster_assignment_tsv": "./tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e8_d20.tsv",
+          "cluster_counts": {
+            "0": 525,
+            "1": 623,
+            "2": 416,
+            "3": 436
+          },
+          "edge_count": 576342,
+          "edge_type": "both",
+          "edit_distance": 8,
+          "modularity": 0.31762164383643415,
+          "node_count": 2000,
+          "num_clusters": 4,
+          "runtime_seconds": 216.52314623299753,
+          "tree_distance": 20
+        },
+        {
+          "cluster_assignment_tsv": "./tmp/clustering_bench/aptamer_runner/predict/rapt3_subset_2000/graph_sweep_ed4-8_td15-25/clusters/rapt3_subset_2000_fa_struct_fa_tboth_e8_d25.tsv",
+          "cluster_counts": {
+            "0": 834,
+            "1": 744,
+            "2": 422
+          },
+          "edge_count": 1028817,
+          "edge_type": "both",
+          "edit_distance": 8,
+          "modularity": 0.2004720448170013,
+          "node_count": 2000,
+          "num_clusters": 3,
+          "runtime_seconds": 225.67380027100444,
+          "tree_distance": 25
+        }
+      ],
+      "dataset": "rapt3_subset_2000",
+      "metrics": {
+        "edge_count": {
+          "max": 1028817,
+          "mean": 590282.6666666666,
+          "min": 165689
+        },
+        "modularity": {
+          "max": 0.48121275797675467,
+          "mean": 0.33310214887673006,
+          "min": 0.2004720448170013
+        },
+        "node_count": 2000,
+        "pairwise_ami": {
+          "max": 1.0,
+          "mean": 0.6071864593972085,
+          "min": 0.3921026227496629
+        },
+        "pairwise_ari": {
+          "max": 1.0,
+          "mean": 0.6013010256648011,
+          "min": 0.3494465344196459
+        },
+        "runtime_seconds": {
+          "max": 231.7367603490129,
+          "mean": 220.84900904811607,
+          "min": 213.4385428170208
+        }
+      },
+      "parameters": {
+        "edge_types": [
+          "both"
+        ],
+        "edit_distances": [
+          4,
+          6,
+          8
+        ],
+        "tree_distances": [
+          15,
+          20,
+          25
+        ]
+      },
+      "stage": "create_graph_sweep"
+    },
+    {
+      "algorithm": "aptamer_runner",
+      "dataset": "rapt3_subset_2000",
+      "modes": [
+        {
+          "command": "dotnet run -- predict-structures tmp/clustering_bench/rapt3_subset_2000.fa",
+          "dataset": "rapt3_subset_2000",
+          "mode": "chroot-sequential",
+          "notes": "CHROOT root=/tmp/thiel-aptamer-root",
+          "runtime_seconds": 26.01,
+          "sequences": 2000,
+          "subcommand": "predict-structures"
+        },
+        {
+          "command": "dotnet run -- create-graph <struct.fa>",
+          "dataset": "rapt3_subset_2000",
+          "mode": "chroot-sequential",
+          "notes": "Multiprocessing disabled via env",
+          "runtime_seconds": 219.46,
+          "sequences": null,
+          "subcommand": "create-graph"
+        }
+      ],
+      "stage": "legacy_chroot_runs"
+    },
+    {
+      "algorithm": "rbm",
+      "artifacts": {
+        "singlebeta_run": "tests/training/test_singlebeta_struct_cluster_smoke.py",
+        "temperature_run": "tests/training/test_temperature_struct_cluster_pipeline.py"
+      },
+      "dataset": "rapt3_struct_clusters",
+      "stage": "struct_cluster_checks",
+      "tests": [
+        {
+          "config": "config/reference/rapt3_struct_clusters.toml",
+          "enabled_blocks": [
+            "sequence",
+            "per_base",
+            "msa"
+          ],
+          "include_base_one_hot": false,
+          "name": "temperature_struct_cluster_pipeline",
+          "status": "passed",
+          "test": "tests/training/test_temperature_struct_cluster_pipeline.py",
+          "visible_dim": 16
+        },
+        {
+          "config": "config/reference/rapt3_struct_clusters.toml",
+          "enabled_blocks": [
+            "sequence",
+            "per_base",
+            "msa"
+          ],
+          "include_base_one_hot": false,
+          "name": "singlebeta_struct_cluster_smoke",
+          "status": "passed",
+          "test": "tests/training/test_singlebeta_struct_cluster_smoke.py",
+          "visible_dim": 16
+        }
+      ]
+    },
+    {
+      "algorithm": "fastaptamer",
+      "artifacts": {
+        "source": "tmp/clustering_bench/fastaptamer_clusters.tsv"
+      },
+      "dataset": "rapt3_subset_2000.fa",
+      "metrics": {
+        "cluster_count": 1995
+      },
+      "notes": "Runtime and memory not instrumented; cluster count derived from TSV output.",
+      "stage": "cluster"
+    }
+  ],
+  "generated_at": "2025-10-05T10:24:43.311532+00:00"
+}

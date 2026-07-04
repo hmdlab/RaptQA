@@ -1,0 +1,10 @@
+# Legacy wrapper default for scripts/legacy/make_testdata.py
+rounds = 3
+sequence_length = 20
+alphabet_size = 4
+hidden_units = 5
+samples_per_round = 1000
+burn_in = 50
+betas = [1.0, 1.5, 2.0]
+output_dir = "./data/toy_data_10/raw/csv"
+device = "cpu"

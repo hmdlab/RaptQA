@@ -1,0 +1,135 @@
+# -----------------------------------------------------------------------------
+# SELEX RBM master template (v0.3.x)
+# -----------------------------------------------------------------------------
+# Copy this file when authoring a new experiment config. Every option is listed
+# with the default applied by the refactored trainer. Remove sections you do not
+# override to keep project configs focused.
+# -----------------------------------------------------------------------------
+
+[runtime]
+# RNG seed forwarded to torch / numpy / python.random. Set to `null` to auto-seed.
+seed = 12345678
+# Resume from the latest checkpoint in `output_dir`. CLI flag `--resume` overwrites.
+resume = false
+# Persist an exact copy of the resolved config under `output_dir/config/`.
+save_config_copy = true
+# Device override ("auto" → prefer CUDA if available). CLI `--device` takes priority.
+device = "auto"
+# Toggle the modular trainer services path. Set to true to bypass the legacy engine.
+use_trainer_services = false
+
+# Optional VRAM guard overrides for the service path. CLI `--vram-threshold` updates
+# `threshold_mib` dynamically. Leave commented to keep defaults.
+[runtime.vram_guard]
+# threshold_mib = 4096
+# soft_margin_mib = 2048
+# retry = 2
+# fallback = "cpu"  # valid: "cpu", "skip", "error"
+
+# Temperature schedule configuration for the annealing sampler. Provide
+# `start`/`end`/`steps` for linear or exponential modes, or supply explicit
+# `values` when using list mode. CLI `--annealing-schedule` mirrors these keys.
+[runtime.annealing_schedule]
+# mode = "linear"
+# start = 1.0
+# end = 0.1
+# steps = 5
+# values = [1.0, 0.5, 0.25]
+# clamp = false
+
+# SingleBeta workflow settings. When `round_id` is set the CLI can drive the
+# SingleBeta adapter and persist summaries under `Result_*/single_beta/`.
+[runtime.single_beta]
+# round_id = "round1"
+# input_counts_path = "./data/RAPT3/processed/counts"
+# output_suffix = "round1"
+# inherit_eval = true
+
+[data]
+# Directory containing `processed/counts/*.csv` (one CSV per SELEX round).
+data_dir = "./data/RAPT3/processed/counts"
+# Optional precomputed split metadata. Leave blank to regenerate via `test_fraction`.
+# When both `split_file` and `test_fraction` are provided, the existing JSON wins.
+split_file = "./data/RAPT3/metadata/split_info.json"
+# Fraction of sequences routed to the evaluation split when `split_file` is missing.
+# For legacy parity use 0.1; set to 0 to disable evaluation slicing entirely.
+test_fraction = 0.1
+# PRNG seed for split generation; ignored when `split_file` exists.
+split_seed = 1234
+
+[pretrain]
+# Toggle per-component pretraining. Legacy production uses E-only to warm-start the main phase.
+enable_E = true
+enable_G = false
+# Epoch budget for each pretrain stage.
+epochs_E = 100000
+epochs_G = 10000
+# Learning rates for the E/G stages.
+lr_E = 0.001
+lr_G = 0.0001
+# Contrastive Divergence steps for pretraining. 2 matches legacy.
+cd_k = 2
+# Limit of unique sequences loaded into GPU cache during pretrain (1e11 ≈ unlimited).
+# Reduce this to ~1e5 when profiling on GPUs with <12 GiB VRAM.
+top_k = 100000000000
+# Number of MCMC samples drawn per beta for diagnostics.
+samples = 10000
+# Hidden units per visible site during pretrain. (legacy factors: 4 / 4)
+hidden_factor_E = 4
+hidden_factor_G = 4
+# Logging cadence.
+light_interval = 1000
+heavy_interval = 10000
+
+[main]
+# Epoch budget for the multi-beta training loop. Scale down to 50/200 for smoke or profiling runs.
+epochs = 200000
+# Gibbs sampling steps per CD/PCD update.
+cd_steps = 2
+# Learning rates for visible/hidden parameters and beta schedule.
+lr_main = 0.001
+lr_beta = 0.0001
+# Mini-batch size. 65536 matches the legacy GPU jobs.
+batch_size = 65536
+# Persistent Contrastive Divergence flag. `true` keeps chains warm between updates.
+use_pcd = true
+# Regularisation knobs — keep aligned with legacy baselines unless experimenting.
+l1_square_lambda = 0.0005
+beta_reg_lambda = 0.000001
+l1_lambda = 0.0
+activation_sparsity_lambda = 0.0
+# Target active hidden units when activation sparsity is enabled.
+target_active_units = 0
+# Diversity regulariser used in some exploration branches.
+diversity_lambda = 0.0
+# Enforce non-negative weights (legacy default).
+use_non_negative = true
+# Samples drawn per round for AIS / diagnostics.
+samples_per_round = 10000
+# Samples used when estimating distribution statistics.
+samples_for_distribution = 10000
+# Logging cadence during the main loop. Heavy logging produces plots/CSV snapshots every interval.
+light_interval = 1000
+heavy_interval = 10000
+# OneCycleLR settings (pct_start / div_factor / final_div_factor).
+pct_start = 0.1
+div_factor = 10.0
+final_div_factor = 100.0
+# Enable three-phase OneCycle schedule (rarely used in prod).
+three_phase = false
+# Toggle GPU sampling caches. Disable on CPU-only hosts to save memory.
+use_gpu_sampling = true
+# Persistent buffer shard reuse for sampler tensors. Requires GPU sampler enabled.
+recycle_buffer_shards = false
+# Rebuild GPU caches lazily instead of holding train/test tensors in memory.
+recycle_gpu_sampling_caches = false
+
+[outputs]
+# Optional explicit output directory. Defaults to `data_dir / Result_*` (legacy naming).
+# Use this when running multiple experiments against the same dataset.
+output_dir = ""
+
+[hparams]
+# Section reserved for custom experiment notes or downstream tooling. Values are
+# propagated into the resolved config artefact and can be inspected from metadata.
+notes = ""

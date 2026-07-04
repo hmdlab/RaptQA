@@ -1,0 +1,29 @@
+data_dir = "./data/RAPT3/processed/counts"
+checkpoint_dir = "./data/RAPT3/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre500_epE0_epG_0_cdPre1_epMain2_usePCDTrue_hE4_hG4_batch4096_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+epoch = 1
+beta_index = 3
+num_samples = 5000
+top_x = 200
+burn_in = 100
+sampler_mode = "gibbs"
+
+[struct_features]
+enabled = [ "sequence", "msa" ]
+cache_root = "./artifacts/struct_cache/rapt3/struct_msa_smoke/cache"
+strict_mode = false
+optional_metrics = []
+msa_confidence_threshold = 0.75
+enable_msa_consensus = true
+
+[struct_features.parallel]
+backend = "thread"
+max_workers = 4
+
+[struct_features.msa_tools]
+mlocarna = "mlocarna"
+rnaalifold = "RNAalifold"
+rnafold = "RNAfold"
+threads = 4
+manifest = "./artifacts/struct_cache/rapt3/mafft_ginsi_full_manifest.json"
+perl5lib = ""
+extra_env = { LOCARNA_DISABLE_THREADS = "1" }

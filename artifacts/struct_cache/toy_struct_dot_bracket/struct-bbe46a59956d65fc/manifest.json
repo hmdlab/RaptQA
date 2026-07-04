@@ -1,0 +1,15 @@
+{
+  "cache_key": "struct-bbe46a59956d65fc",
+  "include_base_one_hot": true,
+  "input_files": [
+    "counts.csv",
+    "tests/fixtures/struct_features/dot_bracket_toy_data_10.fa"
+  ],
+  "toggles": [
+    "dot_bracket"
+  ],
+  "tool_versions": {
+    "dot_bracket": "stub",
+    "dot_bracket_source": "aptamer_runner"
+  }
+}

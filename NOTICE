@@ -1,0 +1,19 @@
+RaptQA / SELEX RBM Toolkit
+
+Copyright (c) 2026 RaptQA contributors.
+
+Unless a file or directory states otherwise, the original source code,
+configuration files, documentation, bundled toy data, processed manuscript
+tables, and curated paper artifacts in this repository are licensed under the
+Creative Commons Attribution-NonCommercial 4.0 International Public License
+(CC BY-NC 4.0). See LICENSE.
+
+Commercial use is not granted by this repository license. For commercial
+licensing, patent permissions, trademark permissions, or redistribution terms
+outside CC BY-NC 4.0, contact the copyright holders.
+
+Third-party Python packages, optional command-line tools, solver services,
+container images, and upstream datasets retain their own licenses and terms.
+They are not relicensed by this repository. See THIRD_PARTY_LICENSES.md and
+DATA_AVAILABILITY.md.
+

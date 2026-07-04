@@ -1,0 +1,65 @@
+[runtime]
+seed = 123
+resume = false
+save_config_copy = false
+
+[runtime.struct_features]
+enabled = ["dot_bracket"]
+cache_root = "./artifacts/struct_cache/toy_struct_dot_bracket"
+strict_mode = false
+include_base_one_hot = true
+command_timeout_seconds = 30
+
+[runtime.struct_features.sequence_context]
+prefix = "GGGAA"
+suffix = "UUCC"
+
+[runtime.struct_features.dot_bracket]
+fasta = "./tests/fixtures/struct_features/dot_bracket_toy_data_10.fa"
+alphabet = [".", "(", ")"]
+source = "aptamer_runner"
+
+[data]
+data_dir = "./data/toy_data_10/processed/counts"
+split_file = "./data/toy_data_10/metadata/split_info.json"
+test_fraction = 0.2
+split_seed = 1234
+
+[pretrain]
+enable_E = true
+enable_G = false
+epochs_E = 1
+epochs_G = 0
+lr_E = 0.001
+lr_G = 0.0005
+cd_k = 1
+top_k = 50
+samples = 80
+hidden_factor_E = 2
+hidden_factor_G = 2
+light_interval = 1
+heavy_interval = 2
+
+[main]
+epochs = 1
+cd_steps = 1
+lr_main = 0.001
+lr_beta = 0.0005
+batch_size = 64
+use_pcd = true
+l1_square_lambda = 0.001
+beta_reg_lambda = 0.000001
+l1_lambda = 0.0
+activation_sparsity_lambda = 0.0
+target_active_units = 0
+diversity_lambda = 0.0
+use_non_negative = true
+samples_per_round = 50
+samples_for_distribution = 50
+light_interval = 2
+heavy_interval = 4
+pct_start = 0.1
+div_factor = 10.0
+final_div_factor = 100.0
+three_phase = false
+use_gpu_sampling = false

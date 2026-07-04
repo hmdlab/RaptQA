@@ -1,0 +1,13 @@
+{
+  "cache_key": "struct-36023fcfe655e660",
+  "include_base_one_hot": false,
+  "input_files": [
+    "counts.csv"
+  ],
+  "toggles": [
+    "sequence"
+  ],
+  "tool_versions": {
+    "sequence": "stub"
+  }
+}

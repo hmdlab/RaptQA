@@ -1,0 +1,6 @@
+include LICENSE
+include NOTICE
+include THIRD_PARTY_LICENSES.md
+include DATA_AVAILABILITY.md
+include REPRODUCIBILITY.md
+include PUBLICATION.md

@@ -1,0 +1,121 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "selex-rbm"
+version = "0.4.0-dev"
+description = "Toolkit for training and analysing RBM models on SELEX datasets."
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+keywords = [
+  "rna",
+  "aptamer",
+  "ht-selex",
+  "rbm",
+  "pytorch",
+  "qubo",
+  "annealing",
+  "bioinformatics",
+  "reproducible-research",
+]
+authors = [
+  { name = "AIST RNA Annealer Team" }
+]
+dependencies = [
+  "amplify>=1.0",
+  "logomaker>=0.8",
+  "matplotlib>=3.7",
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "rapidfuzz>=3.0",
+  "scikit-learn>=1.3",
+  "scipy>=1.11",
+  "seaborn>=0.12",
+  "statsmodels>=0.14",
+  "torch>=2.4",
+  "tqdm>=4.65",
+]
+
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: Free for non-commercial use",
+  "Operating System :: OS Independent",
+]
+
+[project.optional-dependencies]
+ci = [
+  "black==25.9.0",
+  "mypy>=1.10",
+  "pytest>=8.3",
+  "python-louvain>=0.16",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+selex-rbm-train = "selex_rbm.cli.train:main"
+selex-rbm-preprocess = "selex_rbm.cli.preprocess:main"
+selex-rbm-qubo = "selex_rbm.cli.qubo:main"
+selex-rbm-eval = "selex_rbm.cli.eval:main"
+selex-rbm-gpu-smoke = "scripts.run_gpu_ci_smoke:main"
+
+[tool.setuptools.packages.find]
+include = ["selex_rbm", "selex_rbm.*"]
+
+[tool.setuptools]
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md"]
+py-modules = ["selex_rbm_core"]
+script-files = [
+  "scripts/calculate_qubo_contribution.py",
+  "scripts/eval_rbm.py",
+  "scripts/fastq_htselex_dataset_extractor.py",
+  "scripts/legacy/fastq_htselex_dataset_extractor.py",
+  "scripts/fastq_to_csv.py",
+  "scripts/filter_rna_sequences.py",
+  "scripts/legacy/filter_rna_sequences.py",
+  "scripts/legacy/find_checkpoints.py",
+  "scripts/legacy/inspect_rna_seq_beta.py",
+  "scripts/log_transform_counts.py",
+  "scripts/make_testdata.py",
+  "scripts/find_checkpoints.py",
+  "scripts/legacy/make_testdata.py",
+  "scripts/plot_energy_vs_enrichment.py",
+  "scripts/plot_qubo_metrics.py",
+  "scripts/plot_rbm_hidden.py",
+  "scripts/rbm.py",
+  "scripts/run_qubo.py",
+  "scripts/sample_rbm.py",
+  "scripts/visualize_sequence_diversity.py",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["selex_rbm"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["selex_rbm/legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**/*.py" = ["E402", "F401", "F841", "I001"]
+"tests/**/*.py" = ["E402", "F401", "F841"]
+"tests/run_smoke_suite.py" = ["E402", "I001"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "silent"
+warn_unused_configs = true
+ignore_errors = true
+exclude = ["^selex_rbm/legacy", "^scripts", "^tests"]
+files = ["selex_rbm"]

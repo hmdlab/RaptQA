@@ -1,0 +1,61 @@
+[runtime]
+seed = 271828
+resume = false
+save_config_copy = true
+use_trainer_services = true
+
+[runtime.single_beta]
+round_id = "6R"
+input_counts_path = "./data/RAPT3/processed/counts"
+output_suffix = "R6_single_beta_smoke"
+inherit_eval = false
+
+[data]
+data_dir = "./data/RAPT3/processed/counts"
+split_file = "./data/RAPT3/metadata/split_info.json"
+test_fraction = 0.1
+split_seed = 314159
+
+[pretrain]
+enable_E = true
+enable_G = false
+epochs_E = 0
+epochs_G = 0
+lr_E = 0.001
+lr_G = 0.0001
+cd_k = 2
+top_k = 5000
+samples = 2000
+hidden_factor_E = 4
+hidden_factor_G = 4
+light_interval = 50
+heavy_interval = 100
+
+[main]
+epochs = 20
+cd_steps = 2
+lr_main = 0.001
+lr_beta = 0.0001
+batch_size = 8192
+use_pcd = true
+l1_square_lambda = 0.0005
+beta_reg_lambda = 0.000001
+l1_lambda = 0.0
+activation_sparsity_lambda = 0.0
+target_active_units = 0
+diversity_lambda = 0.0
+use_non_negative = true
+samples_per_round = 5000
+samples_for_distribution = 5000
+light_interval = 5
+heavy_interval = 20
+pct_start = 0.1
+div_factor = 10.0
+final_div_factor = 100.0
+three_phase = false
+use_gpu_sampling = true
+recycle_gpu_sampling_caches = true
+recycle_buffer_shards = true
+
+[outputs]
+output_dir = "artifacts/single_beta/rapt3_smoke"

@@ -1,0 +1,60 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+Result_*/
+*/Result_*/
+*/*/Result_*/
+*/*/epoch_*/
+*/*/eval_*/
+*/*/plots_*/
+*/*/hidden_units/
+*/*/qubo_smoke/
+!config/tests/fixtures/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/
+!config/tests/fixtures/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/**
+!config/tests/fixtures/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain1000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/
+!config/tests/fixtures/Result_lrMain0.001_lrBeta0.0001_l1sq0.0005_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100000000000_epE0_epG_0_cdPre2_epMain1000_usePCDTrue_hE4_hG4_batch65536_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/**
+# Local development environments
+.venv/
+.rna_seq_beta_cache_v*.pt
+
+# Editable install metadata
+selex_rbm.egg-info/
+
+# Generated run artifacts. Keep small checked-in fixtures under config/tests.
+artifacts/gpu_smoke/
+artifacts/nightly/
+artifacts/release/
+artifacts/sampling_compare/
+artifacts/model_data/
+artifacts/raptr3/msa_runs/
+artifacts/raptr3/raptranker_runs/
+artifacts/struct_cache/benchmark.md
+artifacts/struct_cache/features.pt
+artifacts/struct_cache/manifest.json
+artifacts/struct_cache/benchmarks/
+artifacts/struct_cache/tool_checks/
+artifacts/struct_cache/rapt3/benchmarks/
+artifacts/struct_cache/**/cache/
+artifacts/struct_cache/**/tool_checks/
+artifacts/struct_cache/**/*_timings/
+data/*/processed/counts/*_smoke/
+
+# Raw research reads are not redistributed in the public source release unless
+# their terms have been documented. Keep toy data and placeholder directories.
+data/*/raw/**
+!data/*/raw/
+!data/*/raw/**/
+!data/*/raw/**/.gitkeep
+!data/toy_data_10/raw/**
+
+# Non-source spreadsheets and non-manuscript bulk datasets are excluded from
+# the public source tree.
+data/**/*.xlsx
+data/RAPT20/

@@ -1,0 +1,24 @@
+[paths]
+data_dir = "./data/toy_data_10/processed/counts"
+split_json = "./data/toy_data_10/metadata/split_info.json"
+checkpoint_dir = "./data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+single_checkpoint = "./data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_MultiTemperatureRBM.pth"
+
+[evaluation]
+epoch = 4                 # use the final toy checkpoint
+ignore_g = false
+weighted_stats = true
+unweighted_stats = true
+top_n = 20               # toy dataset has limited sequences
+num_samples = 500        # small sample for quick smoke validation
+burn_in = 50
+seed = 1234
+fac_hidden_unit_e = 2
+fac_hidden_unit_g = 2
+
+[ais]
+compute = false          # disable AIS to keep smoke run lightweight
+chains = 10
+intermediates = 100
+gibbs_steps = 1
+alpha = 4.0
