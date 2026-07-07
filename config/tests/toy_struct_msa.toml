@@ -1,0 +1,42 @@
+[runtime]
+seed = 456
+resume = false
+save_config_copy = false
+
+[runtime.struct_features]
+enabled = ["msa"]
+cache_root = "./artifacts/struct_cache/toy_struct_msa"
+strict_mode = false
+optional_metrics = []
+msa_confidence_threshold = 0.75
+command_timeout_seconds = 30
+
+[runtime.struct_features.sequence_context]
+prefix = "GGGAA"
+suffix = "UUCC"
+
+[runtime.struct_features.msa_tools]
+mlocarna = "mlocarna"
+rnaalifold = "RNAalifold"
+rnafold = "RNAfold"
+threads = 1
+mlocarna_args = []
+
+[data]
+data_dir = "./selex_data/toy_data_10/processed/counts"
+split_file = "./selex_data/toy_data_10/metadata/split_info.json"
+test_fraction = 0.2
+split_seed = 4321
+
+[pretrain]
+enable_E = true
+enable_G = false
+epochs_E = 1
+lr_E = 0.001
+cd_k = 1
+samples = 100
+
+[main]
+epochs = 1
+batch_size = 64
+use_gpu_sampling = false

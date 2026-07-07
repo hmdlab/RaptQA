@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Training outputs (generated at runtime)
+Result_*/
+*/Result_*/
+*/*/Result_*/
+*/*/epoch_*/
+*/*/eval_*/
+*/*/plots_*/
+*/*/hidden_units/
+*/*/qubo_smoke/
+
+# Fixtures (allow test fixtures through)
+!config/tests/fixtures/**/
+
+# Environment
+.venv/
+.env
+
+# Data caches (auto-regenerated)
+.rna_seq_beta_cache_v*.pt
+artifacts/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/

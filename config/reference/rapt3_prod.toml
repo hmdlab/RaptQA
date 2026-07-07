@@ -1,0 +1,58 @@
+# -----------------------------------------------------------------------------
+# RAPT3 (Integrin αVβ3) — multi-β RBM training, 20k epochs
+# Matches the configuration used to produce paper_results/models/RAPT3/multi_beta/
+# (see config_resolved.toml in that directory for the exact snapshot)
+# -----------------------------------------------------------------------------
+
+[runtime]
+seed = 27182818
+resume = false
+save_config_copy = true
+
+[data]
+data_dir = "./selex_data/RAPT3/processed/counts"
+split_file = "./selex_data/RAPT3/metadata/split_info.json"
+test_fraction = 0.1
+split_seed = 1234
+
+[pretrain]
+enable_E = false
+enable_G = false
+epochs_E = 0
+epochs_G = 0
+lr_E = 0.001
+lr_G = 0.0001
+cd_k = 2
+top_k = 1000000
+samples = 1000
+hidden_factor_E = 4
+hidden_factor_G = 4
+light_interval = 1000
+heavy_interval = 10000
+
+[main]
+epochs = 20000
+cd_steps = 2
+lr_main = 0.0001
+lr_beta = 0.0001
+batch_size = 65536
+use_pcd = true
+l1_square_lambda = 0.001
+beta_reg_lambda = 0.0
+l1_lambda = 0.0
+activation_sparsity_lambda = 0.0
+target_active_units = 0
+diversity_lambda = 0.0
+use_non_negative = true
+samples_per_round = 10000
+samples_for_distribution = 10000
+light_interval = 200
+heavy_interval = 200
+pct_start = 0.05
+div_factor = 8.0
+final_div_factor = 100.0
+three_phase = false
+use_gpu_sampling = true
+recycle_buffer_shards = false
+recycle_gpu_sampling_caches = false
+checkpoint_interval = 1000

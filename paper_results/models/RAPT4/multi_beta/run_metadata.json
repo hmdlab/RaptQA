@@ -1,0 +1,15 @@
+{
+  "timestamp": "2026-01-09T14:24:44.294607+00:00",
+  "device": "cuda:0",
+  "command": [
+    "<TRAIN_ROOT>/selex_rbm/cli/train.py",
+    "--config",
+    "artifacts/hparam_search/20250928_motif/configs/stage71_gl_l1sq_tune_lr1e4_RAPT4_hE4_ep20000_l1_0_l1sq_1p00em03_seed27182818.toml"
+  ],
+  "python_version": "3.11.3 (main, Jul 25 2025, 14:49:05) [GCC 13.3.0]",
+  "torch_version": "2.7.1+cu126",
+  "config_input_path": "<TRAIN_ROOT>/artifacts/hparam_search/20250928_motif/configs/stage71_gl_l1sq_tune_lr1e4_RAPT4_hE4_ep20000_l1_0_l1sq_1p00em03_seed27182818.toml",
+  "working_directory": "<REDACTED>/RaptQA-run",
+  "git_revision": "2aba01c5d8d23be3350f5e12009afbf893a616b9",
+  "git_dirty": true
+}

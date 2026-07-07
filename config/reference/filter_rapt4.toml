@@ -1,0 +1,15 @@
+# Reproduce paper_results/candidates/RAPT4_filtered_ed5.csv from the shipped
+# RAPT4 QUBO solutions. Verified to match the shipped candidate set bit-for-bit.
+#   python scripts/filter_rna_sequences.py config/reference/filter_rapt4.toml
+#
+# The filter greedily keeps sequences that are pairwise >= distance_threshold
+# (edit distance) apart and drops solutions identical to a training sequence.
+input_csv = "./paper_results/generated/RAPT4_qubo_solutions_20260110_140347.csv"
+target_row_name = "sequence"
+exclude_dist_zero = true
+distance_threshold = 5            # edit-distance diversity threshold ("ed5")
+max_selected = 100
+initial_sequence_index = 1
+additional_info_rows = ["objective", "nearest1_seq", "dist1", "orig_rank1"]
+output_dir = "./artifacts/candidates"
+output_filename = "RAPT4_filtered_ed5.csv"

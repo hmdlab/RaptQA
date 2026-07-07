@@ -1,0 +1,18 @@
+# Reproduce paper_results/candidates/RAPT3_filtered_ed5.csv from the ranked SQBM pool.
+#   python scripts/filter_rna_sequences.py config/reference/filter_rapt3.toml
+#
+# Pool = the top-7285 (rank<7286) unique SQBM solutions actually fed to selection.
+# Novelty (exclude sequences identical to a training sequence) uses the RAPT3 split.
+# NOTE: the full SQBM sample pool (~11M reads) is raw commercial-hardware output;
+# it is not shipped (available from the authors on request). This compact pool
+# reproduces ~98/100 candidates. See docs/REPRODUCTION.md.
+input_csv = "./paper_results/generated/RAPT3_qubo_pool_ranklt7286.csv"
+original_sequences_json = "./selex_data/RAPT3/metadata/split_info.json"
+target_row_name = "sequence"
+exclude_dist_zero = true
+distance_threshold = 5
+max_selected = 100
+initial_sequence_index = 1
+additional_info_rows = ["objective"]
+output_dir = "./artifacts/candidates"
+output_filename = "RAPT3_filtered_ed5.csv"

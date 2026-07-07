@@ -1,0 +1,65 @@
+[runtime]
+seed = 31415
+resume = false
+save_config_copy = false
+device = "cpu"
+
+[runtime.sampler_memory]
+min_free_mib = 128
+absolute_safety_mib = 64
+safety_ratio = 0.2
+
+[runtime.vram_guard]
+threshold_mib = 32768
+soft_margin_mib = 8192
+retry = 0
+fallback = "cpu"
+chunk_candidates = [256]
+
+[data]
+data_dir = "./selex_data/RAPT3/processed/counts"
+split_file = "./selex_data/RAPT3/metadata/split_info.json"
+test_fraction = 0.1
+split_seed = 1234
+
+[pretrain]
+enable_E = true
+enable_G = false
+epochs_E = 0
+epochs_G = 0
+lr_E = 0.001
+lr_G = 0.0001
+cd_k = 1
+top_k = 1000
+samples = 1000
+hidden_factor_E = 4
+hidden_factor_G = 4
+light_interval = 10
+heavy_interval = 20
+
+[main]
+epochs = 2
+cd_steps = 1
+lr_main = 0.001
+lr_beta = 0.0001
+batch_size = 4096
+use_pcd = true
+l1_square_lambda = 0.0005
+beta_reg_lambda = 0.000001
+l1_lambda = 0.0
+activation_sparsity_lambda = 0.0
+target_active_units = 0
+diversity_lambda = 0.0
+use_non_negative = true
+samples_per_round = 2000
+samples_for_distribution = 2000
+light_interval = 1
+heavy_interval = 2
+enable_heavy_logging = false
+pct_start = 0.1
+div_factor = 10.0
+final_div_factor = 100.0
+three_phase = false
+use_gpu_sampling = true
+recycle_buffer_shards = true
+recycle_gpu_sampling_caches = true
