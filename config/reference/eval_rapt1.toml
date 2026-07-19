@@ -1,0 +1,35 @@
+# Evaluate the shipped RAPT1 design/QUBO checkpoint and its independent
+# single-beta baseline. These are the January seed-27182818 artifacts, not the
+# later ten-seed model-comparison retraining series.
+
+[paths]
+data_dir = "./selex_data/RAPT1/processed/counts"
+split_json = "./selex_data/RAPT1/metadata/split_info.json"
+checkpoint_dir = "./paper_results/models/RAPT1/multi_beta"
+single_checkpoint = "./paper_results/models/RAPT1/single_beta/single_beta_checkpoint_epoch_19999.pth"
+
+[evaluation]
+epoch = 19999
+ignore_g = false
+weighted_stats = true
+unweighted_stats = true
+# Unified paper-evaluation settings used across all three targets.
+top_n = 200
+overlap_max_n = 500
+num_samples = 5000
+burn_in = 100
+seed = 1234
+fac_hidden_unit_e = 4
+fac_hidden_unit_g = 4
+frequency_already_log = false
+
+[ais]
+# M=128 chains, K=1000 intermediates, and S=2 Gibbs updates.
+compute = true
+chains = 128
+intermediates = 1000
+gibbs_steps = 2
+alpha = 4.0
+
+[runtime]
+save_config_copy = true

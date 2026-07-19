@@ -2,6 +2,7 @@
 data_dir = "./selex_data/RAPT4/processed/counts"
 split_json = "./selex_data/RAPT4/metadata/split_info.json"
 checkpoint_dir = "./paper_results/models/RAPT4/multi_beta"
+single_checkpoint = "./paper_results/models/RAPT4/single_beta/single_beta_checkpoint_epoch_19999.pth"
 
 [evaluation]
 epoch = 19999
@@ -12,7 +13,7 @@ top_n = 200
 overlap_max_n = 500
 num_samples = 5000
 burn_in = 100
-seed = 4321
+seed = 1234
 fac_hidden_unit_e = 4
 fac_hidden_unit_g = 4
 

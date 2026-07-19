@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterator, Optional, Sequence
+from typing import Any, Callable, Iterator, Optional, Sequence, cast
 
 import torch
 import torch.nn.functional as F
@@ -38,7 +38,7 @@ class SamplerResult:
     v_neg: torch.Tensor
     beta_indices: torch.Tensor
     neg_beta_indices: torch.Tensor
-    metadata: dict
+    metadata: dict[str, int | str | bool]
 
 
 @dataclass
@@ -47,10 +47,10 @@ class SamplerArtifacts:
 
     sampling_resources: SamplingResources
     use_gpu_sampling: bool
-    train_loader: Optional[DataLoader]
-    test_loader: Optional[DataLoader]
-    train_eval_loader: DataLoader
-    test_eval_loader: DataLoader
+    train_loader: Optional[DataLoader[Any]]
+    test_loader: Optional[DataLoader[Any]]
+    train_eval_loader: DataLoader[Any]
+    test_eval_loader: DataLoader[Any]
     train_weights: torch.Tensor
     test_weights: torch.Tensor
     gpu_sampling: Optional[GpuSamplingTensors]
@@ -246,7 +246,8 @@ class SamplerService:
         self._persistent_buffers = buffers
 
     def _next_batch(self, device: torch.device) -> SamplerBatch:
-        if self._artifacts.use_gpu_sampling:
+        artifacts = cast(SamplerArtifacts, self._artifacts)
+        if artifacts.use_gpu_sampling:
             return self._next_gpu_batch(device)
         return self._next_cpu_batch(device)
 
@@ -256,7 +257,8 @@ class SamplerService:
         try:
             v_batch, bidx_batch = next(self._train_iter)
         except StopIteration:
-            self._train_iter = iter(self._artifacts.train_eval_loader)  # type: ignore[arg-type]
+            artifacts = cast(SamplerArtifacts, self._artifacts)
+            self._train_iter = iter(artifacts.train_eval_loader)
             v_batch, bidx_batch = next(self._train_iter)
         v_batch = v_batch.to(device)
         if v_batch.dim() == 3:
@@ -291,7 +293,8 @@ class SamplerService:
         if self._persistent_buffers is None:
             raise RuntimeError("Persistent buffers not initialised")
         neg_samples = torch.empty_like(v_pos)
-        unique_betas = beta_indices.unique(sorted=True)
+        unique = cast(Callable[..., torch.Tensor], beta_indices.unique)
+        unique_betas = unique(sorted=True)
         cd_steps = int(self.config.main.cd_steps)
         for beta in unique_betas:
             b_int = int(beta.item())
@@ -326,10 +329,10 @@ class SamplerService:
     def _ensure_eval_loader(
         self,
         dataset_artifacts: DatasetArtifacts,
-        loader: Optional[DataLoader],
+        loader: Optional[DataLoader[Any]],
         indices: Sequence[int],
         batch_size: int,
-    ) -> DataLoader:
+    ) -> DataLoader[Any]:
         if loader is not None:
             return loader
         return create_weighted_subset_loader(

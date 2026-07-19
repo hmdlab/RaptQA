@@ -2,23 +2,23 @@
 
 # Required paths
 data_dir = "./selex_data/RAPT3/processed/counts"
-checkpoint_dir = "./RAPT3/Result_lrMain0.001_lrBeta0.0001_reg0.001_l1_0.0_betaReg1e-06_hE8_hG4"
-epoch = 200000
+checkpoint_dir = "./paper_results/models/RAPT3/multi_beta"
+epoch = 19999
 
 # Sampling options
- beta_index = -1            # default: infer from latest round
- num_samples = 200000
- top_x = 2000
- top_y = 10
- burn_in = 100
- sampler_mode = "annealing"  # "gibbs" (default) or "annealing"
- annealing_temperatures = [2.0, 1.5, 1.0, 0.8, 0.6]
- annealing_steps_per_temp = 10
- annealing_burn_in = 200      # overrides burn_in when using annealing
+beta_index = -1            # default: infer from latest round
+num_samples = 200000
+top_x = 2000
+top_y = 10
+burn_in = 100
+sampler_mode = "annealing"  # "gibbs" (default) or "annealing"
+annealing_temperatures = [2.0, 1.5, 1.0, 0.8, 0.6]
+annealing_steps_per_temp = 10
+annealing_burn_in = 200      # overrides burn_in when using annealing
 
 # Output behaviour
- csv_encoding = "utf-8-sig"
- save_config_copy = true
+csv_encoding = "utf-8-sig"
+save_config_copy = true
 
 # Optional round collapse when comparing Multi-β to Single-β RBM
- ignore_g = false
+ignore_g = false

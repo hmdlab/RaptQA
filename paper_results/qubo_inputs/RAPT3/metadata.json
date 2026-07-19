@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "dataset": "RAPT3",
+  "target": "Integrin alphaVbeta3",
+  "source_config": "config/reference/qubo_rapt3.toml",
+  "checkpoint": "paper_results/models/RAPT3/multi_beta/checkpoint_epoch_19999.pth",
+  "checkpoint_sha256": "b22cbe6855cccde574a12a1601bec95a432be3a00c950250004c4df76f2a133b",
+  "dimensions": {
+    "sequence_length": 40,
+    "alphabet_size": 4,
+    "hidden_units": 160,
+    "binary_variables": 320
+  },
+  "variable_order": "visible_position_major_ACGU_then_hidden",
+  "energy_convention": "x^T Q x + offset; upper-triangle terms once",
+  "offset": 99.81392860412598,
+  "weight_constraint_kappa": 1.0,
+  "penalty_scale_lambda": 2.4953482151031494,
+  "max_hiddens": 0,
+  "files": {
+    "coefficients": "coefficients.csv",
+    "variables": "variables.csv"
+  },
+  "protocol": "RAPT3",
+  "solver": "SQBM+",
+  "source_config_sha256": "423315bff2665953b45a8d384506b58223ea99eae5a0cb819dcf5548ab530104"
+}

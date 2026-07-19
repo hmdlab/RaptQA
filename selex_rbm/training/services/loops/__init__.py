@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, Callable, cast
+
 from selex_rbm.config import TrainingConfig
 from selex_rbm.training.run_io import TrainingRunIO
 from selex_rbm.training.services.context import TrainingServicesContext
@@ -25,13 +27,16 @@ def execute_training_run(
     sampler_artifacts: SamplerArtifacts,
     run_io: TrainingRunIO,
     diagnostics: DiagnosticsService,
-) -> dict:
+) -> dict[str, Any]:
     """Execute the trainer using preassembled service artefacts."""
 
     from selex_rbm.training.engine import Trainer  # local import to avoid cycle
 
     trainer = Trainer(config)
-    summary = trainer.run_with_services(
+    run_with_services = cast(
+        Callable[..., dict[str, Any] | None], getattr(trainer, "run_with_services")
+    )
+    summary = run_with_services(
         services_context=services_context,
         dataset_artifacts=dataset_artifacts,
         sampler_artifacts=sampler_artifacts,

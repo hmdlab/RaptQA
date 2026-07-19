@@ -17,7 +17,7 @@ from selex_rbm.qubo import QuboRunConfig, load_qubo_config, run_from_config
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="selex-rbm-qubo",
+        prog="raptqa-qubo",
         description="Submit QUBO problems derived from RBM checkpoints.",
     )
 
@@ -29,7 +29,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--data-dir", type=str, help="Directory containing SELEX CSV rounds.")
     parser.add_argument("--checkpoint-dir", type=str, help="Directory holding RBM checkpoints.")
     parser.add_argument("--epoch", type=int, help="Epoch number of the checkpoint to use.")
-    parser.add_argument("--token", type=str, help="Amplify access token (sqbm mode).")
+    parser.add_argument(
+        "--token",
+        type=str,
+        help="External-solver access token (prefer the documented environment variables).",
+    )
 
     parser.add_argument(
         "--weight-constraint", type=float, help="Weight constraint used in QUBO construction."
@@ -46,7 +50,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output-dir", type=str, help="Optional override for the output directory."
     )
-    parser.add_argument("--solver-mode", type=str, help="Solver backend ('sqbm' or 'simulated').")
+    parser.add_argument(
+        "--solver-mode",
+        type=str,
+        help="Solver backend ('sqbm', 'fixstars', 'fujitsu-da4', or 'simulated').",
+    )
     parser.add_argument(
         "--simulation-samples", type=int, help="Number of samples for simulated solver."
     )

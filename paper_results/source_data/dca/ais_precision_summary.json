@@ -1,0 +1,3045 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-07-14T00:13:42.003620Z",
+  "validation": {
+    "status": "passed",
+    "datasets": [
+      "RAPT3",
+      "RAPT4",
+      "RAPT1"
+    ],
+    "seeds": [
+      123,
+      456,
+      789,
+      1337,
+      4242,
+      9001,
+      10007,
+      16180339,
+      27182818,
+      31415926
+    ],
+    "n_run_pairs": 30,
+    "same_checkpoint_within_each_pair": true,
+    "same_split_within_each_pair_and_dataset": true,
+    "same_evaluation_code_all_pairs": true,
+    "same_evaluation_and_reconstruction_seed": true,
+    "same_nll_sequence_selection": true,
+    "reconstruction_csvs_byte_identical": true,
+    "only_ais_m_k_differ": true
+  },
+  "protocol": {
+    "standard_ais": {
+      "chains": 128,
+      "intermediates": 1000,
+      "gibbs_sweeps": 2
+    },
+    "high_precision_ais": {
+      "chains": 512,
+      "intermediates": 2000,
+      "gibbs_sweeps": 2
+    },
+    "eval_seed": 1234,
+    "nll_shift": "high precision minus standard, nats per nucleotide",
+    "sem_reduction": "standard minus high precision; positive means reduced",
+    "only_protocol_change": "AIS chain count M and intermediate count K; NLL/logZ/SEM, file paths, and elapsed time are resulting outputs rather than inputs"
+  },
+  "dataset_summaries": [
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "n_seeds": 10,
+      "n_sequences_per_seed": 69,
+      "standard_nll_mean": 1.0404717253256535,
+      "standard_nll_sd": 0.004764179405703818,
+      "high_nll_mean": 1.042689209399016,
+      "high_nll_sd": 0.0047443014656233734,
+      "mean_nll_shift_high_minus_standard": 0.0022174840733624633,
+      "nll_shift_sd": 0.005045707177152862,
+      "mean_abs_seed_nll_shift": 0.00379909570666328,
+      "max_abs_seed_nll_shift": 0.010619163513183594,
+      "max_abs_seed_nll_shift_seeds": "456",
+      "standard_sem_nll_mean": 0.004003836885094643,
+      "high_sem_nll_mean": 0.0015993543528020383,
+      "mean_sem_nll_reduction_standard_minus_high": 0.0024044825322926044,
+      "relative_mean_sem_nll_reduction": 0.6005445779382113,
+      "n_seeds_sem_nll_reduced": 10,
+      "fraction_seeds_sem_nll_reduced": 1.0,
+      "standard_sem_log_z_mean": 0.16015347540378572,
+      "high_sem_log_z_mean": 0.06397417411208153,
+      "mean_sem_log_z_reduction_standard_minus_high": 0.09617930129170418,
+      "relative_mean_sem_log_z_reduction": 0.6005445779382113,
+      "n_seeds_sem_log_z_reduced": 10,
+      "all_reconstruction_csvs_byte_identical": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "n_seeds": 10,
+      "n_sequences_per_seed": 79,
+      "standard_nll_mean": 1.1805100366133678,
+      "standard_nll_sd": 0.001074243689949487,
+      "high_nll_mean": 1.180702724491278,
+      "high_nll_sd": 0.0011790877030163683,
+      "mean_nll_shift_high_minus_standard": 0.0001926878779102248,
+      "nll_shift_sd": 0.00013957913914333368,
+      "mean_abs_seed_nll_shift": 0.00019774480064358447,
+      "max_abs_seed_nll_shift": 0.00033460344587044055,
+      "max_abs_seed_nll_shift_seeds": "456",
+      "standard_sem_nll_mean": 0.0005096658319234848,
+      "high_sem_nll_mean": 0.00018000735635203977,
+      "mean_sem_nll_reduction_standard_minus_high": 0.00032965847557144505,
+      "relative_mean_sem_nll_reduction": 0.6468129800408831,
+      "n_seeds_sem_nll_reduced": 10,
+      "fraction_seeds_sem_nll_reduced": 1.0,
+      "standard_sem_log_z_mean": 0.017838304117321967,
+      "high_sem_log_z_mean": 0.006300257472321391,
+      "mean_sem_log_z_reduction_standard_minus_high": 0.011538046645000577,
+      "relative_mean_sem_log_z_reduction": 0.6468129800408831,
+      "n_seeds_sem_log_z_reduced": 10,
+      "all_reconstruction_csvs_byte_identical": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "n_seeds": 10,
+      "n_sequences_per_seed": 58,
+      "standard_nll_mean": 1.1135554653474655,
+      "standard_nll_sd": 0.07081968371857868,
+      "high_nll_mean": 1.118030944034971,
+      "high_nll_sd": 0.06602963127921106,
+      "mean_nll_shift_high_minus_standard": 0.004475478687505507,
+      "nll_shift_sd": 0.01862514784043579,
+      "mean_abs_seed_nll_shift": 0.01172259144399379,
+      "max_abs_seed_nll_shift": 0.051919047037760624,
+      "max_abs_seed_nll_shift_seeds": "456",
+      "standard_sem_nll_mean": 0.009323488573233287,
+      "high_sem_nll_mean": 0.003457019291818142,
+      "mean_sem_nll_reduction_standard_minus_high": 0.005866469281415145,
+      "relative_mean_sem_nll_reduction": 0.6292139723597812,
+      "n_seeds_sem_nll_reduced": 9,
+      "fraction_seeds_sem_nll_reduced": 0.9,
+      "standard_sem_log_z_mean": 0.2797046571969986,
+      "high_sem_log_z_mean": 0.10371057875454426,
+      "mean_sem_log_z_reduction_standard_minus_high": 0.17599407844245435,
+      "relative_mean_sem_log_z_reduction": 0.6292139723597812,
+      "n_seeds_sem_log_z_reduced": 9,
+      "all_reconstruction_csvs_byte_identical": true
+    }
+  ],
+  "seedwise_rows": [
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 123,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "753f334ec91a1a40b80287340e9138d40764146e3fa9ce6e1451f62ee30a6a54",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "206c7f1fa61879b8f4fd990e163e9798e981b6fefb10372c009bd0e615c0bd04",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0423774387525475,
+      "high_nll_nats_per_nt": 1.0410138752149498,
+      "nll_shift_high_minus_standard": -0.0013635635375977007,
+      "abs_nll_shift": 0.0013635635375977007,
+      "standard_log_z": 93.77044668059418,
+      "high_log_z": 93.71590413909027,
+      "standard_sem_log_z": 0.1522723138332367,
+      "high_sem_log_z": 0.05847041308879852,
+      "sem_log_z_reduction_standard_minus_high": 0.09380190074443817,
+      "sem_log_z_ratio_high_over_standard": 0.3839858449437714,
+      "standard_sem_nll_per_nt": 0.003806807845830917,
+      "high_sem_nll_per_nt": 0.001461760327219963,
+      "sem_nll_reduction_standard_minus_high": 0.002345047518610954,
+      "sem_nll_relative_reduction": 0.6160141550562286,
+      "sem_nll_ratio_high_over_standard": 0.3839858449437714,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 456,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "a279db798a55dc3116ebf72af8dca60e8ac03f4b01a99f054466cd07b3e095a7",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "e5de8194a0c077cb565d9d962f72dcd130163277931461ea72749699201e7137",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0319630415543266,
+      "high_nll_nats_per_nt": 1.0425822050675102,
+      "nll_shift_high_minus_standard": 0.010619163513183594,
+      "abs_nll_shift": 0.010619163513183594,
+      "standard_log_z": 93.4665756225586,
+      "high_log_z": 93.89134216308594,
+      "standard_sem_log_z": 0.14916104078292847,
+      "high_sem_log_z": 0.06145427003502846,
+      "sem_log_z_reduction_standard_minus_high": 0.08770677074790001,
+      "sem_log_z_ratio_high_over_standard": 0.41199947192954905,
+      "standard_sem_nll_per_nt": 0.003729026019573212,
+      "high_sem_nll_per_nt": 0.0015363567508757114,
+      "sem_nll_reduction_standard_minus_high": 0.0021926692686975004,
+      "sem_nll_relative_reduction": 0.588000528070451,
+      "sem_nll_ratio_high_over_standard": 0.41199947192954905,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 789,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "c0151dd25ca2fa52892b4161fc896f06ac8f10277a341b703e1f6e29bd6fcf3a",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "6664ae92482c690793011357564168160c3a8fbdf22ab36966d0083c065ef8a3",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.043466621896495,
+      "high_nll_nats_per_nt": 1.0424377980439559,
+      "nll_shift_high_minus_standard": -0.001028823852539107,
+      "abs_nll_shift": 0.001028823852539107,
+      "standard_log_z": 93.86318955905196,
+      "high_log_z": 93.8220366049504,
+      "standard_sem_log_z": 0.15758323669433594,
+      "high_sem_log_z": 0.07645226269960403,
+      "sem_log_z_reduction_standard_minus_high": 0.0811309739947319,
+      "sem_log_z_ratio_high_over_standard": 0.4851547937671722,
+      "standard_sem_nll_per_nt": 0.003939580917358398,
+      "high_sem_nll_per_nt": 0.001911306567490101,
+      "sem_nll_reduction_standard_minus_high": 0.0020282743498682976,
+      "sem_nll_relative_reduction": 0.5148452062328278,
+      "sem_nll_ratio_high_over_standard": 0.48515479376717224,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 1337,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "937178e4408847aafe7ab9dbaf1f984e52f7ec491968cf1e72c6dde06f973f95",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "292eb70939f564579490fe4eaed050b9b2a4ab10afa73051a9fd624674bc861d",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0392293487769972,
+      "high_nll_nats_per_nt": 1.0398906320765398,
+      "nll_shift_high_minus_standard": 0.0006612832995425144,
+      "abs_nll_shift": 0.0006612832995425144,
+      "standard_log_z": 93.62822722006536,
+      "high_log_z": 93.65467855204706,
+      "standard_sem_log_z": 0.1364511251449585,
+      "high_sem_log_z": 0.05800478532910347,
+      "sem_log_z_reduction_standard_minus_high": 0.07844633981585503,
+      "sem_log_z_ratio_high_over_standard": 0.4250956909844623,
+      "standard_sem_nll_per_nt": 0.0034112781286239624,
+      "high_sem_nll_per_nt": 0.0014501196332275868,
+      "sem_nll_reduction_standard_minus_high": 0.0019611584953963756,
+      "sem_nll_relative_reduction": 0.5749043090155377,
+      "sem_nll_ratio_high_over_standard": 0.4250956909844623,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 4242,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "224799073a31cc2947d3c7a49903b92758628395f76446e64d2390ec45e0b20c",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "6b8fefd9c4afc8e5a1059d51f0e7dd028fb658d921c1b53fba63584b2e8a371f",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0430296635282215,
+      "high_nll_nats_per_nt": 1.0500536656034167,
+      "nll_shift_high_minus_standard": 0.007024002075195268,
+      "abs_nll_shift": 0.007024002075195268,
+      "standard_log_z": 93.7872542505679,
+      "high_log_z": 94.06821433357571,
+      "standard_sem_log_z": 0.18651555478572845,
+      "high_sem_log_z": 0.06622405350208282,
+      "sem_log_z_reduction_standard_minus_high": 0.12029150128364563,
+      "sem_log_z_ratio_high_over_standard": 0.3550591454860797,
+      "standard_sem_nll_per_nt": 0.004662888869643211,
+      "high_sem_nll_per_nt": 0.0016556013375520705,
+      "sem_nll_reduction_standard_minus_high": 0.0030072875320911407,
+      "sem_nll_relative_reduction": 0.6449408545139204,
+      "sem_nll_ratio_high_over_standard": 0.3550591454860797,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 9001,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "52e14f188ad822fd9b92da9f27ef77c7c29040ff63ebb5a6eebb3b2aba0f0e56",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "c4f213da4be0a05daf389efee82411ad547a9778a65abf2c755a0e4cd5b730c8",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0476183988045957,
+      "high_nll_nats_per_nt": 1.0458239652108456,
+      "nll_shift_high_minus_standard": -0.0017944335937500888,
+      "abs_nll_shift": 0.0017944335937500888,
+      "standard_log_z": 93.92001340009165,
+      "high_log_z": 93.84823605634165,
+      "standard_sem_log_z": 0.23598048090934753,
+      "high_sem_log_z": 0.08476550132036209,
+      "sem_log_z_reduction_standard_minus_high": 0.15121497958898544,
+      "sem_log_z_ratio_high_over_standard": 0.3592055622300599,
+      "standard_sem_nll_per_nt": 0.005899512022733688,
+      "high_sem_nll_per_nt": 0.0021191375330090524,
+      "sem_nll_reduction_standard_minus_high": 0.003780374489724636,
+      "sem_nll_relative_reduction": 0.64079443776994,
+      "sem_nll_ratio_high_over_standard": 0.3592055622300599,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 10007,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "2efcb9e529dc21f760bafd5ca7bb77de5dc860f64fa3fb4190594d8473c6c34f",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "94715f16f67c5a0b7ff931935e6f385f3befc20dfb287e4f96cce458be8fc69f",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0363426913385805,
+      "high_nll_nats_per_nt": 1.0459311236505924,
+      "nll_shift_high_minus_standard": 0.009588432312011896,
+      "abs_nll_shift": 0.009588432312011896,
+      "standard_log_z": 93.51265711024188,
+      "high_log_z": 93.89619440272234,
+      "standard_sem_log_z": 0.10319499671459198,
+      "high_sem_log_z": 0.07947443425655365,
+      "sem_log_z_reduction_standard_minus_high": 0.02372056245803833,
+      "sem_log_z_ratio_high_over_standard": 0.7701384445639098,
+      "standard_sem_nll_per_nt": 0.0025798749178647996,
+      "high_sem_nll_per_nt": 0.0019868608564138413,
+      "sem_nll_reduction_standard_minus_high": 0.0005930140614509583,
+      "sem_nll_relative_reduction": 0.2298615554360902,
+      "sem_nll_ratio_high_over_standard": 0.7701384445639098,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 16180339,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "fe7840b2c77397f4da4f4df8cb3a00f3b86fbd4a5d5810acfd7d9f55484940eb",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "da7b915a706c04da3f0fed1d3fc0dddb40a47319650c6274252ce6fb02dd09f4",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0366659344106481,
+      "high_nll_nats_per_nt": 1.0369116009145543,
+      "nll_shift_high_minus_standard": 0.0002456665039061168,
+      "abs_nll_shift": 0.0002456665039061168,
+      "standard_log_z": 93.65715037912562,
+      "high_log_z": 93.66697703928187,
+      "standard_sem_log_z": 0.12098817527294159,
+      "high_sem_log_z": 0.048253364861011505,
+      "sem_log_z_reduction_standard_minus_high": 0.07273481041193008,
+      "sem_log_z_ratio_high_over_standard": 0.3988271147337746,
+      "standard_sem_nll_per_nt": 0.00302470438182354,
+      "high_sem_nll_per_nt": 0.0012063341215252875,
+      "sem_nll_reduction_standard_minus_high": 0.0018183702602982523,
+      "sem_nll_relative_reduction": 0.6011728852662255,
+      "sem_nll_ratio_high_over_standard": 0.3988271147337745,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 27182818,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "9f3c4b877cde369abe9b8a10d0e75f2b79cab05773ea2b1326282b678986f047",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "cb3894778c7bb4cf543c3bb28f0646942a7c1d107ec00818c80b2e05945d1fd7",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0454644548720207,
+      "high_nll_nats_per_nt": 1.04740880606831,
+      "nll_shift_high_minus_standard": 0.001944351196289329,
+      "abs_nll_shift": 0.001944351196289329,
+      "standard_log_z": 93.85842902418496,
+      "high_log_z": 93.93620307203652,
+      "standard_sem_log_z": 0.1323578953742981,
+      "high_sem_log_z": 0.06872789561748505,
+      "sem_log_z_reduction_standard_minus_high": 0.06362999975681305,
+      "sem_log_z_ratio_high_over_standard": 0.519257996835986,
+      "standard_sem_nll_per_nt": 0.0033089473843574526,
+      "high_sem_nll_per_nt": 0.001718197390437126,
+      "sem_nll_reduction_standard_minus_high": 0.0015907499939203265,
+      "sem_nll_relative_reduction": 0.48074200316401405,
+      "sem_nll_ratio_high_over_standard": 0.519257996835986,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 31415926,
+      "n_sequences": 69,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "24ab44fc65a84156f8aed029230b26173194d27550fd525efe5be5cc2ef6280a",
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "2808ff1ec79710352364b89578e53949a4e5167108939087afed72e3f362565f",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0385596593221027,
+      "high_nll_nats_per_nt": 1.0348384221394855,
+      "nll_shift_high_minus_standard": -0.0037212371826171875,
+      "abs_nll_shift": 0.0037212371826171875,
+      "standard_log_z": 93.67237859532453,
+      "high_log_z": 93.52352910801984,
+      "standard_sem_log_z": 0.2270299345254898,
+      "high_sem_log_z": 0.037914760410785675,
+      "sem_log_z_reduction_standard_minus_high": 0.18911517411470413,
+      "sem_log_z_ratio_high_over_standard": 0.16700335350063183,
+      "standard_sem_nll_per_nt": 0.0056757483631372455,
+      "high_sem_nll_per_nt": 0.0009478690102696419,
+      "sem_nll_reduction_standard_minus_high": 0.004727879352867604,
+      "sem_nll_relative_reduction": 0.8329966464993682,
+      "sem_nll_ratio_high_over_standard": 0.16700335350063183,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 123,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "077ff7446cd0aee9aa070db14d4b6c3d21d5b85f175ba71484b6d65bb6781051",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "80f587ffc599ce34f62a62587b0416693c4479ab6254086e6a10487d72b578a5",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1793900253544234,
+      "high_nll_nats_per_nt": 1.1793683402145962,
+      "nll_shift_high_minus_standard": -2.1685139827143374e-05,
+      "abs_nll_shift": 2.1685139827143374e-05,
+      "standard_log_z": 58.22952634775186,
+      "high_log_z": 58.22876736785792,
+      "standard_sem_log_z": 0.017208309844136238,
+      "high_sem_log_z": 0.006328793242573738,
+      "sem_log_z_reduction_standard_minus_high": 0.0108795166015625,
+      "sem_log_z_ratio_high_over_standard": 0.36777541198970715,
+      "standard_sem_nll_per_nt": 0.0004916659955467497,
+      "high_sem_nll_per_nt": 0.00018082266407353536,
+      "sem_nll_reduction_standard_minus_high": 0.0003108433314732143,
+      "sem_nll_relative_reduction": 0.6322245880102929,
+      "sem_nll_ratio_high_over_standard": 0.3677754119897071,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 456,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "dc156cdf0a98526a9be7356985d0f8f26d9ac1d9cfe082762fc8dc5d22033ed7",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "359b556782108adae6e765d0aca2946684a2f9ed8c842e155c149e91e44e7151",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.182640588908687,
+      "high_nll_nats_per_nt": 1.1829751923545575,
+      "nll_shift_high_minus_standard": 0.00033460344587044055,
+      "abs_nll_shift": 0.00033460344587044055,
+      "standard_log_z": 58.19401557234269,
+      "high_log_z": 58.20572669294816,
+      "standard_sem_log_z": 0.01865585707128048,
+      "high_sem_log_z": 0.006663739215582609,
+      "sem_log_z_reduction_standard_minus_high": 0.01199211785569787,
+      "sem_log_z_ratio_high_over_standard": 0.357192874608855,
+      "standard_sem_nll_per_nt": 0.0005330244877508708,
+      "high_sem_nll_per_nt": 0.00019039254901664598,
+      "sem_nll_reduction_standard_minus_high": 0.00034263193873422483,
+      "sem_nll_relative_reduction": 0.6428071253911449,
+      "sem_nll_ratio_high_over_standard": 0.357192874608855,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 789,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "157e8f3c25212da544ee46009bab7a6edd0825048f06fd7bc35f2d16a2114512",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "51b460e5b26a093d202512b60672b57a0937ca6ff5d9e79a0d362e9806951fd8",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1809649958964066,
+      "high_nll_nats_per_nt": 1.1812648255829352,
+      "nll_shift_high_minus_standard": 0.00029982968652864095,
+      "abs_nll_shift": 0.00029982968652864095,
+      "standard_log_z": 58.18284611460529,
+      "high_log_z": 58.19334015363379,
+      "standard_sem_log_z": 0.018170226365327835,
+      "high_sem_log_z": 0.006527535151690245,
+      "sem_log_z_reduction_standard_minus_high": 0.01164269121363759,
+      "sem_log_z_ratio_high_over_standard": 0.3592434689831929,
+      "standard_sem_nll_per_nt": 0.0005191493247236525,
+      "high_sem_nll_per_nt": 0.000186501004334007,
+      "sem_nll_reduction_standard_minus_high": 0.0003326483203896455,
+      "sem_nll_relative_reduction": 0.6407565310168071,
+      "sem_nll_ratio_high_over_standard": 0.3592434689831929,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 1337,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "7eeeebf01eae723c03589ddb6139c46a98608bad04674f68178839a3186a145e",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "f6420e4274bd01dea2b1903a926d1aaadd5d1ca1f86235fc6d122002092149c6",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1796888948133581,
+      "high_nll_nats_per_nt": 1.1799485122101216,
+      "nll_shift_high_minus_standard": 0.0002596173967635007,
+      "abs_nll_shift": 0.0002596173967635007,
+      "standard_log_z": 58.221664271777186,
+      "high_log_z": 58.230750880663905,
+      "standard_sem_log_z": 0.017146188765764236,
+      "high_sem_log_z": 0.006122969556599855,
+      "sem_log_z_reduction_standard_minus_high": 0.011023219209164381,
+      "sem_log_z_ratio_high_over_standard": 0.3571038229105221,
+      "standard_sem_nll_per_nt": 0.0004898911075932639,
+      "high_sem_nll_per_nt": 0.00017494198733142445,
+      "sem_nll_reduction_standard_minus_high": 0.00031494912026183946,
+      "sem_nll_relative_reduction": 0.6428961770894779,
+      "sem_nll_ratio_high_over_standard": 0.3571038229105221,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 4242,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "7adfd5e175a9311636aeb490e9b827010e00c08707e60fc5d2b6015810ee8cc0",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "d94efeb274d146ad2c8a7418ed3ac704065be83166fb4b3b73dca236c2ee117d",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1801025542385106,
+      "high_nll_nats_per_nt": 1.1802486026481087,
+      "nll_shift_high_minus_standard": 0.0001460484095980874,
+      "abs_nll_shift": 0.0001460484095980874,
+      "standard_log_z": 58.262786853162545,
+      "high_log_z": 58.26789854749848,
+      "standard_sem_log_z": 0.017092891037464142,
+      "high_sem_log_z": 0.006172099616378546,
+      "sem_log_z_reduction_standard_minus_high": 0.010920791421085596,
+      "sem_log_z_ratio_high_over_standard": 0.36109161421848174,
+      "standard_sem_nll_per_nt": 0.0004883683153561184,
+      "high_sem_nll_per_nt": 0.00017634570332510132,
+      "sem_nll_reduction_standard_minus_high": 0.00031202261203101703,
+      "sem_nll_relative_reduction": 0.6389083857815182,
+      "sem_nll_ratio_high_over_standard": 0.36109161421848174,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 9001,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "ae1c90d11ddafca63d13fd5287fb8d813c7c079c01232dd0dcff1e3d57a12b6a",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "2ee1740a1ac418b9e9c730c4f41dafd80b2edf586759ea48b8791b2fa99793ac",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1805484047418908,
+      "high_nll_nats_per_nt": 1.1808445507967023,
+      "nll_shift_high_minus_standard": 0.0002961460548114303,
+      "abs_nll_shift": 0.0002961460548114303,
+      "standard_log_z": 58.18736232986933,
+      "high_log_z": 58.19772744178772,
+      "standard_sem_log_z": 0.01770617440342903,
+      "high_sem_log_z": 0.006129725836217403,
+      "sem_log_z_reduction_standard_minus_high": 0.011576448567211628,
+      "sem_log_z_ratio_high_over_standard": 0.346191429981075,
+      "standard_sem_nll_per_nt": 0.0005058906972408295,
+      "high_sem_nll_per_nt": 0.0001751350238919258,
+      "sem_nll_reduction_standard_minus_high": 0.00033075567334890367,
+      "sem_nll_relative_reduction": 0.653808570018925,
+      "sem_nll_ratio_high_over_standard": 0.34619142998107494,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 10007,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "f5194ddf119200f7c4213d0e1418c46000f34f95de43357d64d424fce3b9199d",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "2712ff95f1d49faf8f270f5e8e26f15b22a43d4d4005cde8624086bc537e85f9",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1801600147543936,
+      "high_nll_nats_per_nt": 1.1804150545144385,
+      "nll_shift_high_minus_standard": 0.00025503976004492834,
+      "abs_nll_shift": 0.00025503976004492834,
+      "standard_log_z": 58.23702608180952,
+      "high_log_z": 58.24595247341108,
+      "standard_sem_log_z": 0.01799837499856949,
+      "high_sem_log_z": 0.006292921025305986,
+      "sem_log_z_reduction_standard_minus_high": 0.011705453973263502,
+      "sem_log_z_ratio_high_over_standard": 0.34963828822358395,
+      "standard_sem_nll_per_nt": 0.000514239285673414,
+      "high_sem_nll_per_nt": 0.00017979774358017103,
+      "sem_nll_reduction_standard_minus_high": 0.0003344415420932429,
+      "sem_nll_relative_reduction": 0.650361711776416,
+      "sem_nll_ratio_high_over_standard": 0.34963828822358395,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 16180339,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "0ea8efbd1bd5b12433a81532c5a44f3d8772a2e5d01ab3d3d5c953032b5bc779",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "ecfdeb1e1c90791769481c8b16b5256750a7be05557784d020301e82029a7d12",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.180273545111713,
+      "high_nll_nats_per_nt": 1.1803167056864898,
+      "nll_shift_high_minus_standard": 4.316057477682378e-05,
+      "abs_nll_shift": 4.316057477682378e-05,
+      "standard_log_z": 58.24095519584945,
+      "high_log_z": 58.24246581596664,
+      "standard_sem_log_z": 0.01800142042338848,
+      "high_sem_log_z": 0.00623896112665534,
+      "sem_log_z_reduction_standard_minus_high": 0.011762459296733141,
+      "sem_log_z_ratio_high_over_standard": 0.34658160189122206,
+      "standard_sem_nll_per_nt": 0.0005143262978110994,
+      "high_sem_nll_per_nt": 0.00017825603219015257,
+      "sem_nll_reduction_standard_minus_high": 0.00033607026562094684,
+      "sem_nll_relative_reduction": 0.653418398108778,
+      "sem_nll_ratio_high_over_standard": 0.34658160189122206,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 27182818,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "c92d36381e7b35362e04719b7d30fd3700753c3d1c087641ea5b3192031b3120",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "c5e6a4eaad7845ef7ca9889ec7e48076828fbaad2dc4e4c97a0ee5796d22a6c4",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1793779107588758,
+      "high_nll_nats_per_nt": 1.1793743112850361,
+      "nll_shift_high_minus_standard": -3.5994738396549764e-06,
+      "abs_nll_shift": 3.5994738396549764e-06,
+      "standard_log_z": 58.25985724412942,
+      "high_log_z": 58.259731262545046,
+      "standard_sem_log_z": 0.018498525023460388,
+      "high_sem_log_z": 0.00610097823664546,
+      "sem_log_z_reduction_standard_minus_high": 0.012397546786814928,
+      "sem_log_z_ratio_high_over_standard": 0.329808902542663,
+      "standard_sem_nll_per_nt": 0.0005285292863845825,
+      "high_sem_nll_per_nt": 0.000174313663904156,
+      "sem_nll_reduction_standard_minus_high": 0.00035421562248042653,
+      "sem_nll_relative_reduction": 0.6701910974573371,
+      "sem_nll_ratio_high_over_standard": 0.32980890254266304,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 31415926,
+      "n_sequences": 79,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "4f1d9df2a6eb71aa3ebc53f248bb30a825e3d66eb54d6a91a6e3b493a3f7a13a",
+      "split_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "c02a722fc5cdb9d2aa3fea105619fb5ca22f1afbb8d4f2c4a06e3a63029e756a",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1819534315554188,
+      "high_nll_nats_per_nt": 1.182271149619794,
+      "nll_shift_high_minus_standard": 0.00031771806437519423,
+      "abs_nll_shift": 0.00031771806437519423,
+      "standard_log_z": 58.20086669318284,
+      "high_log_z": 58.21198682543598,
+      "standard_sem_log_z": 0.01790507324039936,
+      "high_sem_log_z": 0.006424851715564728,
+      "sem_log_z_reduction_standard_minus_high": 0.011480221524834633,
+      "sem_log_z_ratio_high_over_standard": 0.35882856379879435,
+      "standard_sem_nll_per_nt": 0.0005115735211542674,
+      "high_sem_nll_per_nt": 0.00018356719187327794,
+      "sem_nll_reduction_standard_minus_high": 0.00032800632928098945,
+      "sem_nll_relative_reduction": 0.6411714362012055,
+      "sem_nll_ratio_high_over_standard": 0.3588285637987944,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 123,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "a7fe4c97e82d4838d00319403c36638881a2503de527fe36d38486638edc2302",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "ff64371109816e4f634fd5788e9337301e718688ef4ca8dc5aa0c88a7e2e3579",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.12388604043544,
+      "high_nll_nats_per_nt": 1.1291047962232568,
+      "nll_shift_high_minus_standard": 0.00521875578781672,
+      "abs_nll_shift": 0.00521875578781672,
+      "standard_log_z": 102.53849792480469,
+      "high_log_z": 102.69506059843918,
+      "standard_sem_log_z": 0.3233281373977661,
+      "high_sem_log_z": 0.11733683943748474,
+      "sem_log_z_reduction_standard_minus_high": 0.20599129796028137,
+      "sem_log_z_ratio_high_over_standard": 0.36290327337992895,
+      "standard_sem_nll_per_nt": 0.010777604579925538,
+      "high_sem_nll_per_nt": 0.003911227981249491,
+      "sem_nll_reduction_standard_minus_high": 0.006866376598676047,
+      "sem_nll_relative_reduction": 0.6370967266200711,
+      "sem_nll_ratio_high_over_standard": 0.3629032733799289,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 456,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "b19fad76b602cc219558eb4a18b352e178fb0360da7bccc4a8fcb2d6b649aba2",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "6b32698d84bc0f3921672c4fcf3d381f75640967b262f4fcf4ce500feb111878",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0403932987958535,
+      "high_nll_nats_per_nt": 1.0923123458336141,
+      "nll_shift_high_minus_standard": 0.051919047037760624,
+      "abs_nll_shift": 0.051919047037760624,
+      "standard_log_z": 99.78330983786748,
+      "high_log_z": 101.34088124900029,
+      "standard_sem_log_z": 0.13584910333156586,
+      "high_sem_log_z": 0.1406295746564865,
+      "sem_log_z_reduction_standard_minus_high": -0.004780471324920654,
+      "sem_log_z_ratio_high_over_standard": 1.0351895684821195,
+      "standard_sem_nll_per_nt": 0.004528303444385528,
+      "high_sem_nll_per_nt": 0.00468765248854955,
+      "sem_nll_reduction_standard_minus_high": -0.00015934904416402187,
+      "sem_nll_relative_reduction": -0.03518956848211943,
+      "sem_nll_ratio_high_over_standard": 1.0351895684821195,
+      "sem_nll_reduced": false
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 789,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "f4ad91f1d7bda5349a1ea54b60fe83fe6490d1fe07e2795f7a8447a538e2c84e",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "733d6b94cf7217cd9bd7322fcb25360c9e6b8d0443e47b97249731ffccc13434",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0304641789403453,
+      "high_nll_nats_per_nt": 1.0399035201675588,
+      "nll_shift_high_minus_standard": 0.009439341227213571,
+      "abs_nll_shift": 0.009439341227213571,
+      "standard_log_z": 99.53312684749734,
+      "high_log_z": 99.81630708431375,
+      "standard_sem_log_z": 0.12320707738399506,
+      "high_sem_log_z": 0.0586862750351429,
+      "sem_log_z_reduction_standard_minus_high": 0.06452080234885216,
+      "sem_log_z_ratio_high_over_standard": 0.47632227207401,
+      "standard_sem_nll_per_nt": 0.004106902579466502,
+      "high_sem_nll_per_nt": 0.0019562091678380967,
+      "sem_nll_reduction_standard_minus_high": 0.002150693411628405,
+      "sem_nll_relative_reduction": 0.52367772792599,
+      "sem_nll_ratio_high_over_standard": 0.47632227207401007,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 1337,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "8e3b9fe6a4f5b42b62f21424d5544af78c6319f14bf1f58e6f571d456c4ff5ff",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "e15b49065f93f9010edba2c66f6cbd1ab02352fc6f8a59121daf275706e09ae7",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1379561939458736,
+      "high_nll_nats_per_nt": 1.1399573841314206,
+      "nll_shift_high_minus_standard": 0.0020011901855470082,
+      "abs_nll_shift": 0.0020011901855470082,
+      "standard_log_z": 102.4360656409428,
+      "high_log_z": 102.4961013465092,
+      "standard_sem_log_z": 0.14942574501037598,
+      "high_sem_log_z": 0.06120022386312485,
+      "sem_log_z_reduction_standard_minus_high": 0.08822552114725113,
+      "sem_log_z_ratio_high_over_standard": 0.40956947451642395,
+      "standard_sem_nll_per_nt": 0.004980858167012533,
+      "high_sem_nll_per_nt": 0.0020400074621041617,
+      "sem_nll_reduction_standard_minus_high": 0.002940850704908371,
+      "sem_nll_relative_reduction": 0.590430525483576,
+      "sem_nll_ratio_high_over_standard": 0.409569474516424,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 4242,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "22be66b1fba3ab67d12dbb17351f77c112f88c099ff09cc6cee0f7139585ecc5",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "0633e8c2ceede5730ce419815b7407f224a523287ee9b6c28053cff18345b9e7",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.0928224541675087,
+      "high_nll_nats_per_nt": 1.0818340915373001,
+      "nll_shift_high_minus_standard": -0.010988362630208526,
+      "abs_nll_shift": 0.010988362630208526,
+      "standard_log_z": 100.430610525197,
+      "high_log_z": 100.10095964629075,
+      "standard_sem_log_z": 0.2055007815361023,
+      "high_sem_log_z": 0.07270464301109314,
+      "sem_log_z_reduction_standard_minus_high": 0.13279613852500916,
+      "sem_log_z_ratio_high_over_standard": 0.3537925377588913,
+      "standard_sem_nll_per_nt": 0.00685002605120341,
+      "high_sem_nll_per_nt": 0.002423488100369771,
+      "sem_nll_reduction_standard_minus_high": 0.004426537950833639,
+      "sem_nll_relative_reduction": 0.6462074622411087,
+      "sem_nll_ratio_high_over_standard": 0.35379253775889125,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 9001,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "ab97ad2994b2207c5a4f63d077afa7e9ff73dccb458f436b007fab3da0046bb3",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "9f56b3fb3dc3b3404f74eff46d106e9c0a150d4721e86396005eb7c730fccf5d",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.130160272532496,
+      "high_nll_nats_per_nt": 1.1161679629621835,
+      "nll_shift_high_minus_standard": -0.0139923095703125,
+      "abs_nll_shift": 0.0139923095703125,
+      "standard_log_z": 104.77460478092063,
+      "high_log_z": 104.35483549381125,
+      "standard_sem_log_z": 0.5074953436851501,
+      "high_sem_log_z": 0.10110586881637573,
+      "sem_log_z_reduction_standard_minus_high": 0.4063894748687744,
+      "sem_log_z_ratio_high_over_standard": 0.19922521472256455,
+      "standard_sem_nll_per_nt": 0.016916511456171672,
+      "high_sem_nll_per_nt": 0.0033701956272125244,
+      "sem_nll_reduction_standard_minus_high": 0.013546315828959148,
+      "sem_nll_relative_reduction": 0.8007747852774355,
+      "sem_nll_ratio_high_over_standard": 0.19922521472256455,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 10007,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "5d9ea5f5508d05ca932c92edbdb977f0e575a8646b0bf07aca1833a219cef91f",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "00ef791648c2477d551d5cdcbf6a849423746258506cd262f7ad3b1456de5c13",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.044200905986216,
+      "high_nll_nats_per_nt": 1.0495030896417028,
+      "nll_shift_high_minus_standard": 0.005302183655486736,
+      "abs_nll_shift": 0.005302183655486736,
+      "standard_log_z": 100.09954061179326,
+      "high_log_z": 100.25860612145786,
+      "standard_sem_log_z": 0.32105082273483276,
+      "high_sem_log_z": 0.15542460978031158,
+      "sem_log_z_reduction_standard_minus_high": 0.16562621295452118,
+      "sem_log_z_ratio_high_over_standard": 0.4841121678379322,
+      "standard_sem_nll_per_nt": 0.010701694091161092,
+      "high_sem_nll_per_nt": 0.005180820326010386,
+      "sem_nll_reduction_standard_minus_high": 0.005520873765150706,
+      "sem_nll_relative_reduction": 0.5158878321620678,
+      "sem_nll_ratio_high_over_standard": 0.48411216783793226,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 16180339,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "475869c4ab8680504896b0c73a565da4219fe9c98501e3300b0c04acdb3ec869",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "88f6f13ffdb93c59688a49f7e8401bbacec89186b55070d93afd8cf128cdd049",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1630808446599148,
+      "high_nll_nats_per_nt": 1.1701906774235866,
+      "nll_shift_high_minus_standard": 0.007109832763671831,
+      "abs_nll_shift": 0.007109832763671831,
+      "standard_log_z": 102.22375479237786,
+      "high_log_z": 102.43704977528802,
+      "standard_sem_log_z": 0.425721138715744,
+      "high_sem_log_z": 0.11580865830183029,
+      "sem_log_z_reduction_standard_minus_high": 0.3099124804139137,
+      "sem_log_z_ratio_high_over_standard": 0.2720293820766938,
+      "standard_sem_nll_per_nt": 0.014190704623858134,
+      "high_sem_nll_per_nt": 0.00386028861006101,
+      "sem_nll_reduction_standard_minus_high": 0.010330416013797123,
+      "sem_nll_relative_reduction": 0.7279706179233062,
+      "sem_nll_ratio_high_over_standard": 0.2720293820766938,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 27182818,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "5ecc4c6cea36e7b19c27fc985a755ae0ca551aa90c15c55e20680b9bc50e7cd6",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "f844081e3b6b79d7c036a1e18f119c5e4d5519b2e10a013030925951cfd85641",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.1037442634845605,
+      "high_nll_nats_per_nt": 1.0932225611018036,
+      "nll_shift_high_minus_standard": -0.010521702382756848,
+      "abs_nll_shift": 0.010521702382756848,
+      "standard_log_z": 102.40162665268471,
+      "high_log_z": 102.085975581202,
+      "standard_sem_log_z": 0.30202922224998474,
+      "high_sem_log_z": 0.07762601971626282,
+      "sem_log_z_reduction_standard_minus_high": 0.22440320253372192,
+      "sem_log_z_ratio_high_over_standard": 0.25701493099900447,
+      "standard_sem_nll_per_nt": 0.010067640741666158,
+      "high_sem_nll_per_nt": 0.002587533990542094,
+      "sem_nll_reduction_standard_minus_high": 0.007480106751124064,
+      "sem_nll_relative_reduction": 0.7429850690009955,
+      "sem_nll_ratio_high_over_standard": 0.25701493099900447,
+      "sem_nll_reduced": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 31415926,
+      "n_sequences": 58,
+      "rc_threshold": 5,
+      "eval_seed": 1234,
+      "checkpoint_sha256": "8bc01af80aeee8fad09df7090a8f258195c9d574f1b5e57a6a9a1a78ea512105",
+      "split_sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54",
+      "evaluation_code_sha256": "49e67f7e33000b82b3dfa112d8fd4ec8375163559ea802ed1b3a3a2ff2183b4e",
+      "reconstruction_csv_sha256": "14ac412c837d5d6d59d07468e3d13d3c851006581daa6fbe05c4927c8056e99d",
+      "reconstruction_byte_identical": true,
+      "nll_selection_identical": true,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_ais_chains": 512,
+      "high_ais_intermediates": 2000,
+      "ais_gibbs_sweeps": 2,
+      "ais_alpha": 4.0,
+      "standard_nll_nats_per_nt": 1.2688462005264463,
+      "high_nll_nats_per_nt": 1.2681130113272827,
+      "nll_shift_high_minus_standard": -0.000733189199163542,
+      "abs_nll_shift": 0.000733189199163542,
+      "standard_log_z": 105.5498886766105,
+      "high_log_z": 105.5278930006356,
+      "standard_sem_log_z": 0.303439199924469,
+      "high_sem_log_z": 0.13658307492733002,
+      "sem_log_z_reduction_standard_minus_high": 0.16685612499713898,
+      "sem_log_z_ratio_high_over_standard": 0.4501167777970934,
+      "standard_sem_nll_per_nt": 0.0101146399974823,
+      "high_sem_nll_per_nt": 0.004552769164244334,
+      "sem_nll_reduction_standard_minus_high": 0.005561870833237966,
+      "sem_nll_relative_reduction": 0.5498832222029065,
+      "sem_nll_ratio_high_over_standard": 0.45011677779709347,
+      "sem_nll_reduced": true
+    }
+  ],
+  "source_run_pairs": [
+    {
+      "dataset": "RAPT3",
+      "training_seed": 123,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_123/eval_result.json",
+        "size_bytes": 8585,
+        "sha256": "5a7e419bef07cf65c5042ca62042410026319b0de86b34b6eba1e126281426e9"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_123/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8640,
+        "sha256": "74dede338f15987a370f4524cde4ed186bca1ecebfd93659ae3d225f330ee2cc"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_123/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "753f334ec91a1a40b80287340e9138d40764146e3fa9ce6e1451f62ee30a6a54"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_123/nll_per_sequence.csv",
+        "size_bytes": 9666,
+        "sha256": "b59d175f096d4c6553ee559d4f463fabafe37c22d86f3f644c487d563d086c38"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_123/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 9676,
+        "sha256": "3215b8be68a561c6b6de623c82dca5456c2afd4dfb67ca8664de4df4d3022f6d"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_123/reconstruction_per_sequence.csv",
+        "size_bytes": 21464,
+        "sha256": "206c7f1fa61879b8f4fd990e163e9798e981b6fefb10372c009bd0e615c0bd04"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_123/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 21464,
+        "sha256": "206c7f1fa61879b8f4fd990e163e9798e981b6fefb10372c009bd0e615c0bd04"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT3",
+      "training_seed": 456,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_456/eval_result.json",
+        "size_bytes": 8592,
+        "sha256": "e79c52766ed4769d6deb3aa0afbeec5122f44c91d0ced55ff2a996a8c65dc658"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_456/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8648,
+        "sha256": "6670853714d3f09394f39998ab6ce8700c1a98b4a917cd91e25b13b34c798447"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_456/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "a279db798a55dc3116ebf72af8dca60e8ac03f4b01a99f054466cd07b3e095a7"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_456/nll_per_sequence.csv",
+        "size_bytes": 9597,
+        "sha256": "47e283fcc4d4bd9f9e04f5247cbc59a3f035848ee095078b599c0057519ab31a"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_456/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 9675,
+        "sha256": "f8ade5cb0fc251e55e0ccc4383702307cf290e0b8ac2acdc4a162da382a52865"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_456/reconstruction_per_sequence.csv",
+        "size_bytes": 21456,
+        "sha256": "e5de8194a0c077cb565d9d962f72dcd130163277931461ea72749699201e7137"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_456/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 21456,
+        "sha256": "e5de8194a0c077cb565d9d962f72dcd130163277931461ea72749699201e7137"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT3",
+      "training_seed": 789,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_789/eval_result.json",
+        "size_bytes": 8595,
+        "sha256": "0bd4001b48e09fcfdb27bc98b27aab9bbc69b3ef969d2531c99754f71afd9140"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_789/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8648,
+        "sha256": "fdb524cb4316ba8ee8cafb442af25eb193f9ce45536961a77102d4de4aaa7654"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_789/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "c0151dd25ca2fa52892b4161fc896f06ac8f10277a341b703e1f6e29bd6fcf3a"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_789/nll_per_sequence.csv",
+        "size_bytes": 9665,
+        "sha256": "f0e52a54e95fc10a6e0bd3df948e72686d1cefda2645bcb0bcf020ce014d0d6d"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_789/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 9605,
+        "sha256": "8040df609aac1c678e840c9f1816451114853e1c631791ea244948d7fb398800"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_789/reconstruction_per_sequence.csv",
+        "size_bytes": 21467,
+        "sha256": "6664ae92482c690793011357564168160c3a8fbdf22ab36966d0083c065ef8a3"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_789/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 21467,
+        "sha256": "6664ae92482c690793011357564168160c3a8fbdf22ab36966d0083c065ef8a3"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT3",
+      "training_seed": 1337,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_1337/eval_result.json",
+        "size_bytes": 8603,
+        "sha256": "5aa2149f2afe81a0248ff835415ac43b2e9c4dc6a1a01567b231ad45f2bc53c4"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_1337/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8657,
+        "sha256": "4d2d850b991d1a9e4155539c934c29a6854ac453871cd0fee6be10fe3e9c966b"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_1337/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "937178e4408847aafe7ab9dbaf1f984e52f7ec491968cf1e72c6dde06f973f95"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_1337/nll_per_sequence.csv",
+        "size_bytes": 9729,
+        "sha256": "8f4b88393564c1c0c719502a7c9b8c41454787317a19c5773c5bf2d8444f6401"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_1337/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 9749,
+        "sha256": "7b948f035eae3e237d5eed4c04a8a2e5013f9889d25987296080650a691e064f"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_1337/reconstruction_per_sequence.csv",
+        "size_bytes": 21647,
+        "sha256": "292eb70939f564579490fe4eaed050b9b2a4ab10afa73051a9fd624674bc861d"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_1337/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 21647,
+        "sha256": "292eb70939f564579490fe4eaed050b9b2a4ab10afa73051a9fd624674bc861d"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT3",
+      "training_seed": 4242,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_4242/eval_result.json",
+        "size_bytes": 8597,
+        "sha256": "0e96c5795fc5fad5fe08220b622e1c73d4266eb14b1d416e316d90c6a8d03155"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_4242/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8653,
+        "sha256": "ba72d48667b1e7fa02fad760f8f27cbc06030760a67154156b103152e554cf55"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_4242/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "224799073a31cc2947d3c7a49903b92758628395f76446e64d2390ec45e0b20c"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_4242/nll_per_sequence.csv",
+        "size_bytes": 9666,
+        "sha256": "10ddefee2ba5fec75bf7cbad067c03a49e8938dc775f7a1587daa7ba61d4603b"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_4242/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 9747,
+        "sha256": "a096aa41f0b3c633079b2c006c593a346a3c8298b82fa5ab9485db1413dff522"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_4242/reconstruction_per_sequence.csv",
+        "size_bytes": 21665,
+        "sha256": "6b8fefd9c4afc8e5a1059d51f0e7dd028fb658d921c1b53fba63584b2e8a371f"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_4242/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 21665,
+        "sha256": "6b8fefd9c4afc8e5a1059d51f0e7dd028fb658d921c1b53fba63584b2e8a371f"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT3",
+      "training_seed": 9001,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_9001/eval_result.json",
+        "size_bytes": 8602,
+        "sha256": "0fbf6d2a89ab74b36762135a02dfe1a077046100e8952676143235332ee8e2d6"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_9001/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8655,
+        "sha256": "aa7814002658cc6806f2ec5d7367ee6e0e40cf9f2a1935a25c8721e7d473767f"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_9001/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "52e14f188ad822fd9b92da9f27ef77c7c29040ff63ebb5a6eebb3b2aba0f0e56"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_9001/nll_per_sequence.csv",
+        "size_bytes": 9747,
+        "sha256": "d3a2d8775ac3ea94ca649d884c01ee0f0df25c7a824c78d38b9d822dfcb942a9"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_9001/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 9740,
+        "sha256": "a227deef774c50323876c92cd6631f5cb1faeaeecb42960424038d06b7a7d099"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_9001/reconstruction_per_sequence.csv",
+        "size_bytes": 21647,
+        "sha256": "c4f213da4be0a05daf389efee82411ad547a9778a65abf2c755a0e4cd5b730c8"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_9001/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 21647,
+        "sha256": "c4f213da4be0a05daf389efee82411ad547a9778a65abf2c755a0e4cd5b730c8"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT3",
+      "training_seed": 10007,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_10007/eval_result.json",
+        "size_bytes": 8612,
+        "sha256": "06496e940a2d4a2a4086ca09a5a205af1e5a635fce0ebc92a5e1934d1f0263c6"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_10007/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8663,
+        "sha256": "ee7ff03590a0e4e636fcd98e632051567df0ca9cef34bb0ccb0e5bfe094b90fa"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_10007/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586853,
+        "sha256": "2efcb9e529dc21f760bafd5ca7bb77de5dc860f64fa3fb4190594d8473c6c34f"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_10007/nll_per_sequence.csv",
+        "size_bytes": 9779,
+        "sha256": "20aa3f1a714713462da1b7a424da09df29231bf6aacfee09f7c89c86c0227ba1"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_10007/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 9802,
+        "sha256": "c4911153185762f71f1fd78acdd538b5935c24e379ddb7d6dfe8ae26fb5d9ec9"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_10007/reconstruction_per_sequence.csv",
+        "size_bytes": 21851,
+        "sha256": "94715f16f67c5a0b7ff931935e6f385f3befc20dfb287e4f96cce458be8fc69f"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_10007/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 21851,
+        "sha256": "94715f16f67c5a0b7ff931935e6f385f3befc20dfb287e4f96cce458be8fc69f"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT3",
+      "training_seed": 16180339,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_16180339/eval_result.json",
+        "size_bytes": 8638,
+        "sha256": "330081680fd831734e5d326159d5af4e626182529b044021824d71572914b744"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_16180339/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8695,
+        "sha256": "70c6da228af6ba410b365f7093ed26cf1e3fdc2b2ba3426842d3d5b5e214995d"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_16180339/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586853,
+        "sha256": "fe7840b2c77397f4da4f4df8cb3a00f3b86fbd4a5d5810acfd7d9f55484940eb"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_16180339/nll_per_sequence.csv",
+        "size_bytes": 10004,
+        "sha256": "a35c8c38ccb1b5269dc1a55f3e91bc4944da80805a37b2ecc27f4cfdb088ead0"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_16180339/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10013,
+        "sha256": "852416561da1b486c8b7973f2e31ae9def08e6038352bbfa1421ec605a7b5f02"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_16180339/reconstruction_per_sequence.csv",
+        "size_bytes": 22454,
+        "sha256": "da7b915a706c04da3f0fed1d3fc0dddb40a47319650c6274252ce6fb02dd09f4"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_16180339/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 22454,
+        "sha256": "da7b915a706c04da3f0fed1d3fc0dddb40a47319650c6274252ce6fb02dd09f4"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT3",
+      "training_seed": 27182818,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_27182818/eval_result.json",
+        "size_bytes": 8642,
+        "sha256": "d4e617f627073a247a2458f4f728695d7026a676f0db452fa57c296fd0c2cee7"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_27182818/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8688,
+        "sha256": "a9d11dbb9fb49f758cf42b388814349cb86d5d806938d1d4aa867f383c02c7d2"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_27182818/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "9f3c4b877cde369abe9b8a10d0e75f2b79cab05773ea2b1326282b678986f047"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_27182818/nll_per_sequence.csv",
+        "size_bytes": 10013,
+        "sha256": "522b6345b0870e77c62653bdc81b91ad769a3381f8a42668c1ee953f4cbefc41"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_27182818/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 9996,
+        "sha256": "36cfb8a7619fe372baa9d82327f250a10d121c36dfd471be6ec894e0dba50a52"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_27182818/reconstruction_per_sequence.csv",
+        "size_bytes": 22440,
+        "sha256": "cb3894778c7bb4cf543c3bb28f0646942a7c1d107ec00818c80b2e05945d1fd7"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_27182818/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 22440,
+        "sha256": "cb3894778c7bb4cf543c3bb28f0646942a7c1d107ec00818c80b2e05945d1fd7"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT3",
+      "training_seed": 31415926,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_31415926/eval_result.json",
+        "size_bytes": 8634,
+        "sha256": "7ab3118314a2d9925ff2d7cc84966f3254b9f38e376b0c1e60dad26acc5ef862"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_31415926/eval_high_precision_m512_k2000.json",
+        "size_bytes": 8691,
+        "sha256": "37caacdf6af9bf5fc7341d09f2c5b859f601f271e0fe4523f1bd32aa1cb903bb"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_31415926/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586853,
+        "sha256": "24ab44fc65a84156f8aed029230b26173194d27550fd525efe5be5cc2ef6280a"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "size_bytes": 5636349,
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_31415926/nll_per_sequence.csv",
+        "size_bytes": 9996,
+        "sha256": "21c12d72c4e8516eaab22ff8a9b7597a7682b4d09c5f5746b14a8cf09998d856"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_31415926/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10022,
+        "sha256": "41192419d847501225d308a3b17532615b092085c6df8505bff01a39876e2ff2"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_31415926/reconstruction_per_sequence.csv",
+        "size_bytes": 22445,
+        "sha256": "2808ff1ec79710352364b89578e53949a4e5167108939087afed72e3f362565f"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_31415926/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 22445,
+        "sha256": "2808ff1ec79710352364b89578e53949a4e5167108939087afed72e3f362565f"
+      },
+      "selection_validation": {
+        "n_rows": 69,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 123,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_123/eval_result.json",
+        "size_bytes": 9027,
+        "sha256": "fd9c0e384e4fab0bc9c1afc8017586ff0a4a50aa8f61a3cb2592d03df2d23aef"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_123/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9080,
+        "sha256": "babb43620a595387c11b46e7049d0348d060bb12a7ba331795d5eaf34218b036"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_123/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550649,
+        "sha256": "077ff7446cd0aee9aa070db14d4b6c3d21d5b85f175ba71484b6d65bb6781051"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_123/nll_per_sequence.csv",
+        "size_bytes": 10408,
+        "sha256": "b9cbf80c49c0eb71ce36d662103554701f3b81f6fcbefc5e5027e1e78ab922e4"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_123/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10412,
+        "sha256": "dfa7d0191c147338838bcc75645aa183d1c172292ade1c5c2f6d41d4b4118a3b"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_123/reconstruction_per_sequence.csv",
+        "size_bytes": 19662,
+        "sha256": "80f587ffc599ce34f62a62587b0416693c4479ab6254086e6a10487d72b578a5"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_123/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 19662,
+        "sha256": "80f587ffc599ce34f62a62587b0416693c4479ab6254086e6a10487d72b578a5"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 456,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_456/eval_result.json",
+        "size_bytes": 9020,
+        "sha256": "b986e73035fc286fb280d7ecdd21b244ed026f167130b3652f1cba118260713b"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_456/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9077,
+        "sha256": "dc8de9ac5d16e673fe16060ca8229610fe0eafeb93b89b4cb18361125c3e1844"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_456/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550649,
+        "sha256": "dc156cdf0a98526a9be7356985d0f8f26d9ac1d9cfe082762fc8dc5d22033ed7"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_456/nll_per_sequence.csv",
+        "size_bytes": 10403,
+        "sha256": "3807bf643869d76a0550d84201a4f4fcb45f829ff534ea4dbff36dabc4166dab"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_456/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10411,
+        "sha256": "c0c3bda04e8b528d6ff2411ed0a5362f8bbbfc82556b082666bd8b8368d8f6bb"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_456/reconstruction_per_sequence.csv",
+        "size_bytes": 19685,
+        "sha256": "359b556782108adae6e765d0aca2946684a2f9ed8c842e155c149e91e44e7151"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_456/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 19685,
+        "sha256": "359b556782108adae6e765d0aca2946684a2f9ed8c842e155c149e91e44e7151"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 789,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_789/eval_result.json",
+        "size_bytes": 9021,
+        "sha256": "d00e898b386d0e0416e5bbad2636ff0e83b9d686beebe9cd16fa8bac055ab8d2"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_789/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9070,
+        "sha256": "e1854f9d1899295fa7ae2285d42e5c2e7636026142665b2d98c8708fddbf5192"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_789/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550649,
+        "sha256": "157e8f3c25212da544ee46009bab7a6edd0825048f06fd7bc35f2d16a2114512"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_789/nll_per_sequence.csv",
+        "size_bytes": 10424,
+        "sha256": "8676d50269a276c8b1d9d5c1aed92b7a8b6027586c4d2e0fb9ab67bd0452a702"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_789/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10415,
+        "sha256": "b83d6d3ccdc1990757a4c3315ff6b5b08e2cd027b9f94f1f842d517807243e7a"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_789/reconstruction_per_sequence.csv",
+        "size_bytes": 19652,
+        "sha256": "51b460e5b26a093d202512b60672b57a0937ca6ff5d9e79a0d362e9806951fd8"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_789/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 19652,
+        "sha256": "51b460e5b26a093d202512b60672b57a0937ca6ff5d9e79a0d362e9806951fd8"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 1337,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_1337/eval_result.json",
+        "size_bytes": 9031,
+        "sha256": "bb1625dc3c7a7fa9b9630a0209ab5de60d7f632a27c7bb2e1e5a067e3f3bc8dd"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_1337/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9086,
+        "sha256": "b6ede96833d012fecd5ac4bcbd8b078111d1beb8f9f1424eba63798068996d17"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_1337/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550649,
+        "sha256": "7eeeebf01eae723c03589ddb6139c46a98608bad04674f68178839a3186a145e"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_1337/nll_per_sequence.csv",
+        "size_bytes": 10555,
+        "sha256": "5709a8c3cdbbd1492e74645401af48e60e03414bbf4d79432b11a93a63b19bf7"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_1337/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10563,
+        "sha256": "63b2800e13d27c754a8b435df283d7915645ac2ad572229dff12d57d1f2f4bfe"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_1337/reconstruction_per_sequence.csv",
+        "size_bytes": 19889,
+        "sha256": "f6420e4274bd01dea2b1903a926d1aaadd5d1ca1f86235fc6d122002092149c6"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_1337/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 19889,
+        "sha256": "f6420e4274bd01dea2b1903a926d1aaadd5d1ca1f86235fc6d122002092149c6"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 4242,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_4242/eval_result.json",
+        "size_bytes": 9032,
+        "sha256": "1992ac0d5b7f421bb64d57a8558fb4dd6c03d232999db301a165c2fa99638a27"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_4242/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9084,
+        "sha256": "3d8034d31b6722089a1e2546dfe3f4655eba8a1016527189fb7ae25d26a01f75"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_4242/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550649,
+        "sha256": "7adfd5e175a9311636aeb490e9b827010e00c08707e60fc5d2b6015810ee8cc0"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_4242/nll_per_sequence.csv",
+        "size_bytes": 10562,
+        "sha256": "5080784052740e7b25a11b082133daa5f2189e134f38ffe54904b8981128dbc4"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_4242/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10481,
+        "sha256": "6309131c7bca72879639fc66b54702bb150d07e0d636f646bc25b749435e9fd0"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_4242/reconstruction_per_sequence.csv",
+        "size_bytes": 19850,
+        "sha256": "d94efeb274d146ad2c8a7418ed3ac704065be83166fb4b3b73dca236c2ee117d"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_4242/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 19850,
+        "sha256": "d94efeb274d146ad2c8a7418ed3ac704065be83166fb4b3b73dca236c2ee117d"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 9001,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_9001/eval_result.json",
+        "size_bytes": 9034,
+        "sha256": "900b0bc17e665a37a3740beabe35337e3fd8b4c7fd26f51d4c31ff37d70a4cf5"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_9001/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9087,
+        "sha256": "f9383caf49bcb83b7ee30963b596b613f609828af9cc3c022804eb3c895036e6"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_9001/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550649,
+        "sha256": "ae1c90d11ddafca63d13fd5287fb8d813c7c079c01232dd0dcff1e3d57a12b6a"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_9001/nll_per_sequence.csv",
+        "size_bytes": 10478,
+        "sha256": "0bc9e1f1827bd544995fc718b1f6130f8114c56798cfb66ca68eff9373acdaa6"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_9001/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10485,
+        "sha256": "81855f8160823913f2746824b1ea91aa03d8ae7df86e49f83ce62bdae9994345"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_9001/reconstruction_per_sequence.csv",
+        "size_bytes": 19876,
+        "sha256": "2ee1740a1ac418b9e9c730c4f41dafd80b2edf586759ea48b8791b2fa99793ac"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_9001/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 19876,
+        "sha256": "2ee1740a1ac418b9e9c730c4f41dafd80b2edf586759ea48b8791b2fa99793ac"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 10007,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_10007/eval_result.json",
+        "size_bytes": 9036,
+        "sha256": "0b1fb206835bb64462be3787542829329844ef9d97d3d5e7bc5af0c53275917d"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_10007/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9094,
+        "sha256": "a579e50c6b08d2aa1c812795f558f83c0988fe7b481032217af980d776742f5b"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_10007/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550613,
+        "sha256": "f5194ddf119200f7c4213d0e1418c46000f34f95de43357d64d424fce3b9199d"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_10007/nll_per_sequence.csv",
+        "size_bytes": 10555,
+        "sha256": "08cf332188558eae9c72e0577e22dd10031be0f05b2d81be0f82467e4ab879fa"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_10007/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10556,
+        "sha256": "d888755fc5a6e24f654063ca2b99fd4d1102a551c5d555e78b4ffbfdd73437d1"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_10007/reconstruction_per_sequence.csv",
+        "size_bytes": 20074,
+        "sha256": "2712ff95f1d49faf8f270f5e8e26f15b22a43d4d4005cde8624086bc537e85f9"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_10007/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 20074,
+        "sha256": "2712ff95f1d49faf8f270f5e8e26f15b22a43d4d4005cde8624086bc537e85f9"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 16180339,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_16180339/eval_result.json",
+        "size_bytes": 9069,
+        "sha256": "1a41901f93dc6bb8c3fa2d6604fb29cb6debdf9ae62ef0568172c889486451fe"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_16180339/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9125,
+        "sha256": "d7f7965a51a3782a1a454530afd24c7460c689fe3f86d642f1eb9ceb126d9f18"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_16180339/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550613,
+        "sha256": "0ea8efbd1bd5b12433a81532c5a44f3d8772a2e5d01ab3d3d5c953032b5bc779"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_16180339/nll_per_sequence.csv",
+        "size_bytes": 10798,
+        "sha256": "945ab27f1100f48ca0f50a95ff246780b75d6a97d1f5720d3bd9ec245975bb32"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_16180339/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10795,
+        "sha256": "cca84825274b51917652a4ea531ebe1a2daf1f8c6d8c05661be2c20643a5ffce"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_16180339/reconstruction_per_sequence.csv",
+        "size_bytes": 20670,
+        "sha256": "ecfdeb1e1c90791769481c8b16b5256750a7be05557784d020301e82029a7d12"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_16180339/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 20670,
+        "sha256": "ecfdeb1e1c90791769481c8b16b5256750a7be05557784d020301e82029a7d12"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 27182818,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_27182818/eval_result.json",
+        "size_bytes": 9069,
+        "sha256": "512a216ddb679087565858ac11525f9b2f2f55b2641c8d284721ef767fda723c"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_27182818/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9116,
+        "sha256": "be928b7cd52ebb2bca32f47bef7cdb69d83e06b8df7a753af51c3cc0cfecdbee"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_27182818/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550649,
+        "sha256": "c92d36381e7b35362e04719b7d30fd3700753c3d1c087641ea5b3192031b3120"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_27182818/nll_per_sequence.csv",
+        "size_bytes": 10815,
+        "sha256": "fb0bfb9bc68b3c8b3ef853d648dadf58a8a1fac8ef9a4fd13c38e128504b32f6"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_27182818/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10884,
+        "sha256": "ad2d639041879c5a63669c4eedd49130b5da1fbcc8826d0f6eab72823b5f5ebe"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_27182818/reconstruction_per_sequence.csv",
+        "size_bytes": 20681,
+        "sha256": "c5e6a4eaad7845ef7ca9889ec7e48076828fbaad2dc4e4c97a0ee5796d22a6c4"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_27182818/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 20681,
+        "sha256": "c5e6a4eaad7845ef7ca9889ec7e48076828fbaad2dc4e4c97a0ee5796d22a6c4"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT4",
+      "training_seed": 31415926,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_31415926/eval_result.json",
+        "size_bytes": 9066,
+        "sha256": "9f298f8d3e0e2cf3373a2eb33ef302f0ac2515a272e43274eee6e13a30e57f18"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_31415926/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9120,
+        "sha256": "1c5f7eecd37a1feb60223724035384ba7964adaa0b8424df6479823acce68193"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_31415926/checkpoint_epoch_19999.pth",
+        "size_bytes": 55550613,
+        "sha256": "4f1d9df2a6eb71aa3ebc53f248bb30a825e3d66eb54d6a91a6e3b493a3f7a13a"
+      },
+      "split": {
+        "path": "repository://selex_data/RAPT4/metadata/split_info.json",
+        "size_bytes": 5222825,
+        "sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_31415926/nll_per_sequence.csv",
+        "size_bytes": 10805,
+        "sha256": "ccacffb02aef68bb2114f93d6fe4d9769c55c14cf675dbd8287acc22ef2d41f0"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_31415926/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 10807,
+        "sha256": "a0d55a5568b8a3bd5e02acea176eeeaea4b0a49c52abf2b5548fa065c7806dbc"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_31415926/reconstruction_per_sequence.csv",
+        "size_bytes": 20689,
+        "sha256": "c02a722fc5cdb9d2aa3fea105619fb5ca22f1afbb8d4f2c4a06e3a63029e756a"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT4/seed_31415926/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 20689,
+        "sha256": "c02a722fc5cdb9d2aa3fea105619fb5ca22f1afbb8d4f2c4a06e3a63029e756a"
+      },
+      "selection_validation": {
+        "n_rows": 79,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 123,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_123/eval_result.json",
+        "size_bytes": 9643,
+        "sha256": "aaba155e4c6445572eeb3db4341f14a327aa91a7adbf00361340f62500b6e9cb"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_123/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9702,
+        "sha256": "af3cd3faf9d3e22b24fef48ed47bb549cb4a079f3ea136afb0584fa5dde49e17"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_123/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155780,
+        "sha256": "a7fe4c97e82d4838d00319403c36638881a2503de527fe36d38486638edc2302"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_123/nll_per_sequence.csv",
+        "size_bytes": 7289,
+        "sha256": "87d90a705eb7932cf16e3fdede0a82e518bbb211231034a15c0a9e335347d933"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_123/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7293,
+        "sha256": "d31ed23483f89d43fbe353541f659bb0204c9895e541a537b1fd9b0529a2826e"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_123/reconstruction_per_sequence.csv",
+        "size_bytes": 18501,
+        "sha256": "ff64371109816e4f634fd5788e9337301e718688ef4ca8dc5aa0c88a7e2e3579"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_123/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 18501,
+        "sha256": "ff64371109816e4f634fd5788e9337301e718688ef4ca8dc5aa0c88a7e2e3579"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 456,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_456/eval_result.json",
+        "size_bytes": 9647,
+        "sha256": "c4167de07c963607ae9d7b671510dbe2e1f0fe5be172eb3361cae09c03336d77"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_456/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9699,
+        "sha256": "f8aaebcdfd1cfcb85db03d19391c04cd2e86ade31d7c1c09f41a65cf1320b5da"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_456/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155780,
+        "sha256": "b19fad76b602cc219558eb4a18b352e178fb0360da7bccc4a8fcb2d6b649aba2"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_456/nll_per_sequence.csv",
+        "size_bytes": 7255,
+        "sha256": "b8b46d2f51de82bcc6decbd165c1be8ba8353ac6bf2852dea418c2bd4816c5b6"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_456/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7310,
+        "sha256": "90dc0810c2d88d49b5a0909942fd59de42078f24488eca39210894d2069b85eb"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_456/reconstruction_per_sequence.csv",
+        "size_bytes": 18504,
+        "sha256": "6b32698d84bc0f3921672c4fcf3d381f75640967b262f4fcf4ce500feb111878"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_456/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 18504,
+        "sha256": "6b32698d84bc0f3921672c4fcf3d381f75640967b262f4fcf4ce500feb111878"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 789,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_789/eval_result.json",
+        "size_bytes": 9643,
+        "sha256": "b4714eb304cf4b344c4c998af49b3edbc6628a93542b00e2903fd6232899d44d"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_789/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9695,
+        "sha256": "5103a7a4aa588d612e1c573fd7ba3cdec3d9221141675053b27a71149930e889"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_789/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155716,
+        "sha256": "f4ad91f1d7bda5349a1ea54b60fe83fe6490d1fe07e2795f7a8447a538e2c84e"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_789/nll_per_sequence.csv",
+        "size_bytes": 7247,
+        "sha256": "a8c513bc9b49f67b010e1335fdb6f1ad2c3e0aadffc9c0cd854dfe0bc0843d8b"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_789/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7256,
+        "sha256": "c7be4504b030883f8300692eab7a0054242c28e495cd6a9bedea52b5442f9fd5"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_789/reconstruction_per_sequence.csv",
+        "size_bytes": 18506,
+        "sha256": "733d6b94cf7217cd9bd7322fcb25360c9e6b8d0443e47b97249731ffccc13434"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_789/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 18506,
+        "sha256": "733d6b94cf7217cd9bd7322fcb25360c9e6b8d0443e47b97249731ffccc13434"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 1337,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_1337/eval_result.json",
+        "size_bytes": 9659,
+        "sha256": "b721d39a5b19e9f7d260bf3e23919c8c683c3b44249f6eac2d26eb7dfada50b2"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_1337/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9713,
+        "sha256": "d6670c21c2fe816b4e5b5c1e69c87b26ff4beeb9521d36c26e301a157ba21c4a"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_1337/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155780,
+        "sha256": "8e3b9fe6a4f5b42b62f21424d5544af78c6319f14bf1f58e6f571d456c4ff5ff"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_1337/nll_per_sequence.csv",
+        "size_bytes": 7297,
+        "sha256": "8077a2c7facabee9fb989ea201204a5a191d08ecf0f34eddbc2744c5934a963e"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_1337/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7301,
+        "sha256": "6b30ef9e5a2c242a5d4e4cbcf0d496d03eb95175cd3bcff894be8b44ea2f3950"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_1337/reconstruction_per_sequence.csv",
+        "size_bytes": 18712,
+        "sha256": "e15b49065f93f9010edba2c66f6cbd1ab02352fc6f8a59121daf275706e09ae7"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_1337/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 18712,
+        "sha256": "e15b49065f93f9010edba2c66f6cbd1ab02352fc6f8a59121daf275706e09ae7"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 4242,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_4242/eval_result.json",
+        "size_bytes": 9656,
+        "sha256": "fd9d940cb6d38719e81ec16b0ac11357cfe87a8cbba440ee3712bf9dc9ce88c7"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_4242/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9715,
+        "sha256": "b64560aee9fce6424eef8f52a16f5ae81557a24d21568ecdbe55136ec5a08309"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_4242/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155677,
+        "sha256": "22be66b1fba3ab67d12dbb17351f77c112f88c099ff09cc6cee0f7139585ecc5"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_4242/nll_per_sequence.csv",
+        "size_bytes": 7247,
+        "sha256": "2250410b06f48de27f3422ab9da32bd6864eb528b2a4b803bbb40bdac59a4f6b"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_4242/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7362,
+        "sha256": "19f17b8a39b6ac0fadf130c84cfbda9c3acbf717c36b0fcb93181bc7516b883b"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_4242/reconstruction_per_sequence.csv",
+        "size_bytes": 18709,
+        "sha256": "0633e8c2ceede5730ce419815b7407f224a523287ee9b6c28053cff18345b9e7"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_4242/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 18709,
+        "sha256": "0633e8c2ceede5730ce419815b7407f224a523287ee9b6c28053cff18345b9e7"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 9001,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_9001/eval_result.json",
+        "size_bytes": 9654,
+        "sha256": "bb5698941462c2e3da2de1cf93104b9855e3490d734e73bb04778a14347edcfd"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_9001/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9710,
+        "sha256": "2f2fa1029a193cb9544bda903ce084bc2fe0f9ac14018a180e7c963afd2b4aa0"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_9001/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155677,
+        "sha256": "ab97ad2994b2207c5a4f63d077afa7e9ff73dccb458f436b007fab3da0046bb3"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_9001/nll_per_sequence.csv",
+        "size_bytes": 7354,
+        "sha256": "3c7a9b60321f55d0c69d6394a3c3fc1e45b9f82422e7a1632e5871d6dec32e21"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_9001/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7368,
+        "sha256": "b751d9a8c353ce65349e483e33cd5e14915719b117f189425e5ff6d227b611ef"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_9001/reconstruction_per_sequence.csv",
+        "size_bytes": 18714,
+        "sha256": "9f56b3fb3dc3b3404f74eff46d106e9c0a150d4721e86396005eb7c730fccf5d"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_9001/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 18714,
+        "sha256": "9f56b3fb3dc3b3404f74eff46d106e9c0a150d4721e86396005eb7c730fccf5d"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 10007,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_10007/eval_result.json",
+        "size_bytes": 9667,
+        "sha256": "5b6a761eb32d3b1aca1187846966e6c51deef1a7663692ba461717deec1f8965"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_10007/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9722,
+        "sha256": "4a253cae87f6232d66f632727b5b5e8df8673ac90d0edb663439cd2071f6e2df"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_10007/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155716,
+        "sha256": "5d9ea5f5508d05ca932c92edbdb977f0e575a8646b0bf07aca1833a219cef91f"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_10007/nll_per_sequence.csv",
+        "size_bytes": 7420,
+        "sha256": "7d6d05181ad5a56c16630e8083d2ea9417b03bce02b281f726e35e7a8f70d0ca"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_10007/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7418,
+        "sha256": "92156e978b0352ec0c5dc424f3d8dafea6ba0994cc7169a3b16c4b54ca6ee583"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_10007/reconstruction_per_sequence.csv",
+        "size_bytes": 18899,
+        "sha256": "00ef791648c2477d551d5cdcbf6a849423746258506cd262f7ad3b1456de5c13"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_10007/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 18899,
+        "sha256": "00ef791648c2477d551d5cdcbf6a849423746258506cd262f7ad3b1456de5c13"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 16180339,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_16180339/eval_result.json",
+        "size_bytes": 9685,
+        "sha256": "eba4ed337c091918042af345aed284f00e7f37bf134e7d8db47e7cec25485798"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_16180339/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9739,
+        "sha256": "cd4ff8e41fc3f7e711e942c4b0aa79ac0b1e5baaa459ca4f75e9a94d8db42053"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_16180339/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155716,
+        "sha256": "475869c4ab8680504896b0c73a565da4219fe9c98501e3300b0c04acdb3ec869"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_16180339/nll_per_sequence.csv",
+        "size_bytes": 7593,
+        "sha256": "4003ddce2a1b3a81894651b739818747f57e650c6cb0135a3f14d541b2fad52d"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_16180339/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7593,
+        "sha256": "021764748e1d656c02deb0c39904b028d7ac2bcd3fdabb2c617bfc4d336f7417"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_16180339/reconstruction_per_sequence.csv",
+        "size_bytes": 19500,
+        "sha256": "88f6f13ffdb93c59688a49f7e8401bbacec89186b55070d93afd8cf128cdd049"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_16180339/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 19500,
+        "sha256": "88f6f13ffdb93c59688a49f7e8401bbacec89186b55070d93afd8cf128cdd049"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 27182818,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_27182818/eval_result.json",
+        "size_bytes": 9696,
+        "sha256": "e19ed41ee7a440217a9e312f8ae2480482aae9bbe70fa19a8962c1d262a3bc14"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_27182818/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9744,
+        "sha256": "9fbe46587868cbd4bbac0b590823b5fc10e6cc8775485b2f2d9b966d30178949"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_27182818/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155716,
+        "sha256": "5ecc4c6cea36e7b19c27fc985a755ae0ca551aa90c15c55e20680b9bc50e7cd6"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_27182818/nll_per_sequence.csv",
+        "size_bytes": 7606,
+        "sha256": "83eb91525c47dda09ef299670c33aa523cf48d8bb55b6bff696fdfe4d2176ebc"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_27182818/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7488,
+        "sha256": "ea18cba91e481060a57cb04bb3cb2d3d733cb06ecb074b4c5af8e550c93745be"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_27182818/reconstruction_per_sequence.csv",
+        "size_bytes": 19483,
+        "sha256": "f844081e3b6b79d7c036a1e18f119c5e4d5519b2e10a013030925951cfd85641"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_27182818/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 19483,
+        "sha256": "f844081e3b6b79d7c036a1e18f119c5e4d5519b2e10a013030925951cfd85641"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    },
+    {
+      "dataset": "RAPT1",
+      "training_seed": 31415926,
+      "standard_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_31415926/eval_result.json",
+        "size_bytes": 9687,
+        "sha256": "4ac17b944069a15b6d51d011c5a9d70bd5d1b20ced755055836827c51c622193"
+      },
+      "high_eval_json": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_31415926/eval_high_precision_m512_k2000.json",
+        "size_bytes": 9746,
+        "sha256": "41da804b69676d028496ec99a7c692e8bc00bb4207825bbc27913cdb45ea094d"
+      },
+      "checkpoint": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_31415926/checkpoint_epoch_19999.pth",
+        "size_bytes": 71155716,
+        "sha256": "8bc01af80aeee8fad09df7090a8f258195c9d574f1b5e57a6a9a1a78ea512105"
+      },
+      "split": {
+        "path": "training-run://data/RAPT1/processed/counts/split_info.json",
+        "size_bytes": 11666133,
+        "sha256": "23304a64ec172bc9c086b34c61a3e0b1d6f387ab98251901e26a8508ac20eb54"
+      },
+      "evaluation_script": {
+        "path": "repository://scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 52440,
+        "sha256": "eaad63bbf8c4e37ec5d0a29c54fc9519460c33c976366c7c3fbf3784fc4fa6d5"
+      },
+      "standard_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_31415926/nll_per_sequence.csv",
+        "size_bytes": 7536,
+        "sha256": "5612377e3488092387894ce5307af69df35631b807e8f7e1ebaa91f752386edd"
+      },
+      "high_nll_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_31415926/nll_high_precision_m512_k2000.csv",
+        "size_bytes": 7545,
+        "sha256": "95f414a5701e732c9d7199f796c735163031d9b523e479e4332780c59bb2b65c"
+      },
+      "standard_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_31415926/reconstruction_per_sequence.csv",
+        "size_bytes": 19481,
+        "sha256": "14ac412c837d5d6d59d07468e3d13d3c851006581daa6fbe05c4927c8056e99d"
+      },
+      "high_reconstruction_csv": {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT1/seed_31415926/reconstruction_high_precision_m512_k2000.csv",
+        "size_bytes": 19481,
+        "sha256": "14ac412c837d5d6d59d07468e3d13d3c851006581daa6fbe05c4927c8056e99d"
+      },
+      "selection_validation": {
+        "n_rows": 58,
+        "stable_selection_columns": [
+          "target",
+          "dataset",
+          "training_seed",
+          "sequence",
+          "read_count",
+          "energy"
+        ],
+        "constant_per_sequence_nll_shift": true
+      }
+    }
+  ]
+}

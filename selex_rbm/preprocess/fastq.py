@@ -12,15 +12,20 @@ import pandas as pd
 def extract_random_region(sequence: str, prefix: str, suffix: str) -> Optional[str]:
     """Return the substring sandwiched between ``prefix`` and ``suffix``.
 
-    ``None`` is returned if either marker is absent in ``sequence``.
+    A repeated prefix before the suffix is treated as the end of the first
+    library template. ``None`` is returned if no closing marker is present.
     """
 
     try:
         start = sequence.index(prefix) + len(prefix)
-        end = sequence.index(suffix, start)
     except ValueError:
         return None
-    return sequence[start:end]
+    next_prefix = sequence.find(prefix, start)
+    next_suffix = sequence.find(suffix, start)
+    if next_suffix < 0:
+        return None
+    region_end = min(next_prefix, next_suffix) if next_prefix >= 0 else next_suffix
+    return sequence[start:region_end]
 
 
 def _normalise_marker(marker: str) -> str:
@@ -70,26 +75,43 @@ def parse_fastq(path: Path, prefix: str, suffix: str) -> Counter[str]:
     return counter
 
 
+def _validate_length_bounds(min_length: int | None, max_length: int | None) -> None:
+    if min_length is not None and min_length <= 0:
+        raise ValueError("min_length must be positive")
+    if max_length is not None and max_length <= 0:
+        raise ValueError("max_length must be positive")
+    if min_length is not None and max_length is not None and min_length > max_length:
+        raise ValueError("min_length cannot exceed max_length")
+
+
 def fastq_to_csv(
     fastq_path: Path,
     *,
     prefix: str,
     suffix: str,
     output_path: Path | None = None,
+    min_length: int | None = None,
+    max_length: int | None = None,
 ) -> Path:
     """Convert a single FASTQ file to the legacy CSV format used in training."""
 
+    _validate_length_bounds(min_length, max_length)
     output_path = output_path or fastq_path.with_suffix(".csv")
     counts = parse_fastq(fastq_path, prefix, suffix)
+    if min_length is not None:
+        counts = Counter({seq: count for seq, count in counts.items() if len(seq) >= min_length})
+    if max_length is not None:
+        counts = Counter({seq: count for seq, count in counts.items() if len(seq) <= max_length})
     if not counts:
         raise ValueError(f"No sequences matched the provided prefix/suffix in {fastq_path}")
 
+    total_count = sum(counts.values())
     rows = [
         {
             "SeqID": f"{fastq_path.stem}-{idx:03d}-{count}",
             "Aptamer_sequence": seq,
             "read_counts": count,
-            "Freq": count / sum(counts.values()),
+            "Freq": count / total_count,
         }
         for idx, (seq, count) in enumerate(
             sorted(counts.items(), key=lambda x: x[1], reverse=True), start=1
@@ -106,9 +128,12 @@ def batch_fastq_to_csv(
     prefix: str,
     suffix: str,
     output_dir: str | Path | None = None,
+    min_length: int | None = None,
+    max_length: int | None = None,
 ) -> List[Path]:
     """Run :func:`fastq_to_csv` for every FASTQ file inside ``input_dir``."""
 
+    _validate_length_bounds(min_length, max_length)
     src = Path(input_dir)
     if not src.is_dir():  # pragma: no cover - defensive
         raise FileNotFoundError(f"Input directory does not exist: {src}")
@@ -125,5 +150,14 @@ def batch_fastq_to_csv(
     )
     for fastq_path in fastq_files:
         out_path = output_root / _csv_filename(fastq_path)
-        written.append(fastq_to_csv(fastq_path, prefix=prefix, suffix=suffix, output_path=out_path))
+        written.append(
+            fastq_to_csv(
+                fastq_path,
+                prefix=prefix,
+                suffix=suffix,
+                output_path=out_path,
+                min_length=min_length,
+                max_length=max_length,
+            )
+        )
     return written

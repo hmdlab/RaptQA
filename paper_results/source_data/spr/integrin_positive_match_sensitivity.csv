@@ -1,0 +1,2 @@
+experiment_id,target,dataset,solver,candidate_group,analysis_scope,analysis_subset,n_candidates,spearman_rho,exact_permutation_p_two_sided
+integrin_20260202,Integrin alphaVbeta3,RAPT3,SQBM+,low_energy_diversity,within_experiment_candidate_group,exclude_candidate_#2_known_positive_sequence_match,9,-0.6333333333333333,0.07603615520282186

@@ -8,7 +8,10 @@ from selex_rbm.config import TrainingConfig
 
 
 def derive_result_directory(cfg: TrainingConfig) -> Path:
-    """Return the legacy Result_* output directory for a training config."""
+    """Return the default ``Result_*`` output directory for a training config."""
+
+    if cfg.outputs.output_dir:
+        return Path(cfg.outputs.output_dir).expanduser()
 
     pre = cfg.pretrain
     main = cfg.main

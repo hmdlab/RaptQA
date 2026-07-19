@@ -286,7 +286,7 @@ def collapse_beta_potts_to_single(
         and potts.visible_layout.total_dim != potts.D * potts.Q
     ):
         raise NotImplementedError(
-            "collapse_beta_potts_to_single does not yet support augmented visible layouts"
+            "collapse_beta_potts_to_single supports base-only visible layouts"
         )
 
     if device is None:
@@ -381,7 +381,7 @@ class MultiTemperatureRBM(nn.Module):
             raise ValueError("visible layout base states mismatch")
         self._has_base = layout.include_base
         if layout.per_base_states:
-            raise NotImplementedError("per-base structural features are not yet supported")
+            raise NotImplementedError("RBM visible layouts do not support per-base feature blocks")
 
         self.visible_layout = layout
         self.visible_dim = layout.total_dim

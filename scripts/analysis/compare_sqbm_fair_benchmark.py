@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import hashlib
 import json
 import math
 import sys
@@ -39,6 +41,25 @@ from selex_rbm.qubo.builder import load_rbm_parameters
 NATURE_SINGLE_COL_IN = 89.0 / 25.4
 NATURE_DOUBLE_COL_IN = 183.0 / 25.4
 _PROGRESS_TRACE_COLUMNS = ["dataset", "method", "seed", "eval_idx", "best_so_far", "time_sec"]
+_RANK_AUDIT_COLUMNS = [
+    "dataset",
+    "method",
+    "seed_base",
+    "sampler_seed",
+    "rank",
+    "sequence",
+    "energy",
+]
+_METADATA_AUDIT_COLUMNS = [
+    "dataset",
+    "method",
+    "seed_base",
+    "sampler_seed",
+    "status",
+    "elapsed_sec",
+    "ranked_sequences",
+    "metadata_json",
+]
 
 
 @dataclass(frozen=True)
@@ -57,6 +78,133 @@ class ClassicalSeedResult:
     seed_base: int
     neal: SamplerRanking
     ptemcee: SamplerRanking
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _file_provenance(path: Path) -> Dict[str, str]:
+    resolved = path.expanduser().resolve()
+    return {"path": str(resolved), "sha256": sha256_file(resolved)}
+
+
+def _condition_source_path(
+    *,
+    model_data_dir: Path,
+    condition: Mapping[str, object],
+) -> Optional[Path]:
+    source = str(condition.get("source", ""))
+    if source.startswith("manifest:"):
+        return model_data_dir / "postprocess_manifests" / source.removeprefix("manifest:")
+    if source.startswith("log:"):
+        return model_data_dir / "logs" / source.removeprefix("log:")
+    if source == "provenance":
+        return model_data_dir / "PROVENANCE.md"
+    return None
+
+
+def _sampler_completion_status(
+    *,
+    method: str,
+    metadata: Mapping[str, object],
+    ranked_sequences: int,
+) -> str:
+    if ranked_sequences <= 0:
+        return "no_ranked_sequences"
+    if method == "neal":
+        requested = int(metadata.get("num_reads", 0))
+        completed = int(metadata.get("num_reads_completed", requested))
+        if completed < requested:
+            return "time_limit_reached"
+    elif method == "ptemcee":
+        burn_in = int(metadata.get("burn_in", 0))
+        burn_in_executed = int(metadata.get("burn_in_executed", burn_in))
+        iterations = int(metadata.get("iterations", 0))
+        iterations_executed = int(metadata.get("iterations_executed", iterations))
+        if burn_in_executed < burn_in or iterations_executed < iterations:
+            return "time_limit_reached"
+    return "completed"
+
+
+def build_seed_audit_records(
+    *,
+    dataset: str,
+    result: ClassicalSeedResult,
+) -> Tuple[List[Dict[str, object]], List[Dict[str, object]]]:
+    rank_rows: List[Dict[str, object]] = []
+    metadata_rows: List[Dict[str, object]] = []
+    samplers = (
+        ("neal", int(result.seed_base) + 1, result.neal),
+        ("ptemcee", int(result.seed_base) + 2, result.ptemcee),
+    )
+    for method, sampler_seed, sampler in samplers:
+        for rank, (sequence, energy) in enumerate(sampler.ranked, start=1):
+            rank_rows.append(
+                {
+                    "dataset": dataset,
+                    "method": method,
+                    "seed_base": int(result.seed_base),
+                    "sampler_seed": int(sampler_seed),
+                    "rank": int(rank),
+                    "sequence": str(sequence),
+                    "energy": float(energy),
+                }
+            )
+
+        metadata = dict(sampler.metadata)
+        metadata_row: Dict[str, object] = {
+            "dataset": dataset,
+            "method": method,
+            "seed_base": int(result.seed_base),
+            "sampler_seed": int(sampler_seed),
+            "status": _sampler_completion_status(
+                method=method,
+                metadata=metadata,
+                ranked_sequences=len(sampler.ranked),
+            ),
+            "elapsed_sec": float(metadata.get("elapsed_sec", float("nan"))),
+            "ranked_sequences": int(len(sampler.ranked)),
+            "metadata_json": json.dumps(metadata, sort_keys=True, separators=(",", ":")),
+        }
+        for key, value in metadata.items():
+            if key not in metadata_row:
+                metadata_row[key] = value
+        metadata_rows.append(metadata_row)
+    return rank_rows, metadata_rows
+
+
+def write_dataset_seed_audit(
+    *,
+    dataset_dir: Path,
+    dataset: str,
+    results: Sequence[ClassicalSeedResult],
+) -> List[Dict[str, object]]:
+    rank_path = dataset_dir / "seedwise_ranked_sequences.csv"
+    metadata_records: List[Dict[str, object]] = []
+    with rank_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=_RANK_AUDIT_COLUMNS)
+        writer.writeheader()
+        for result in results:
+            rank_rows, rows = build_seed_audit_records(dataset=dataset, result=result)
+            writer.writerows(rank_rows)
+            metadata_records.extend(rows)
+
+    metadata_frame = pd.DataFrame(metadata_records)
+    metadata_extras = sorted(
+        column for column in metadata_frame.columns if column not in _METADATA_AUDIT_COLUMNS
+    )
+    metadata_frame = metadata_frame[_METADATA_AUDIT_COLUMNS + metadata_extras]
+    metadata_frame.to_csv(
+        dataset_dir / "seedwise_sampler_metadata.csv",
+        index=False,
+        encoding="utf-8",
+    )
+    return metadata_records
 
 
 _CLASSICAL_WORKER_CTX: Optional[Dict[str, object]] = None
@@ -430,19 +578,28 @@ def plot_min_energy_publication(
         subset = seed_df[seed_df["dataset"] == dataset]
         neal_vals = subset[subset["method"] == "neal"]["min_energy"].to_numpy(dtype=float)
         pt_vals = subset[subset["method"] == "ptemcee"]["min_energy"].to_numpy(dtype=float)
-        parts = ax.violinplot(
-            [neal_vals, pt_vals],
-            positions=[1, 2],
-            widths=0.8,
-            showmeans=True,
-            showextrema=False,
-        )
+        neal_vals = neal_vals[np.isfinite(neal_vals)]
+        pt_vals = pt_vals[np.isfinite(pt_vals)]
         colors = ["#1f77b4", "#d62728"]
-        for body, color in zip(parts["bodies"], colors):
-            body.set_facecolor(color)
-            body.set_alpha(0.22)
-            body.set_edgecolor(color)
-            body.set_linewidth(0.8)
+        for position, values, color in zip(
+            [1, 2],
+            [neal_vals, pt_vals],
+            colors,
+        ):
+            if values.size < 2:
+                continue
+            parts = ax.violinplot(
+                [values],
+                positions=[position],
+                widths=0.8,
+                showmeans=True,
+                showextrema=False,
+            )
+            for body in parts["bodies"]:
+                body.set_facecolor(color)
+                body.set_alpha(0.22)
+                body.set_edgecolor(color)
+                body.set_linewidth(0.8)
 
         rng = np.random.default_rng(12345 + sum(ord(ch) for ch in dataset))
         for x0, values, color in [(1, neal_vals, "#1f77b4"), (2, pt_vals, "#d62728")]:
@@ -469,7 +626,7 @@ def plot_min_energy_publication(
     handles, labels = axes[0].get_legend_handles_labels()
     if handles:
         fig.legend(handles, labels, frameon=False, loc="upper center", ncol=1)
-    fig.suptitle("Fair benchmark minima by dataset (10 seeds)", y=1.03, fontsize=8.5)
+    fig.suptitle("Fair benchmark minima by dataset", y=1.03, fontsize=8.5)
     fig.tight_layout()
     _save_figure_variants(fig, out_base)
     plt.close(fig)
@@ -507,7 +664,7 @@ def plot_gap_to_sqbm(
     ax.set_xticks(x)
     ax.set_xticklabels(datasets)
     ax.set_ylabel("Gap to SQBM minimum (classical - SQBM)")
-    ax.set_title("Classical samplers relative to SQBM (mean ± s.d., 10 seeds)")
+    ax.set_title("Classical samplers relative to SQBM (mean ± s.d. across seeds)")
     ax.grid(True, axis="y")
     ax.legend(frameon=False)
     fig.tight_layout()
@@ -767,6 +924,7 @@ def _resolve_budget(
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = _build_parser()
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
     args = parser.parse_args(argv)
     configure_publication_style()
 
@@ -778,6 +936,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     seed_records: List[Dict[str, object]] = []
     progress_records: List[Dict[str, object]] = []
+    sampler_metadata_records: List[Dict[str, object]] = []
     method_summary_rows: List[Dict[str, object]] = []
     sqbm_min_map: Dict[str, float] = {}
     run_details: Dict[str, object] = {}
@@ -908,6 +1067,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     )
 
         results.sort(key=lambda item: item.seed_base)
+        sampler_metadata_records.extend(
+            write_dataset_seed_audit(
+                dataset_dir=dataset_dir,
+                dataset=dataset,
+                results=results,
+            )
+        )
         for result in results:
             seed_base = int(result.seed_base)
             neal_rankings.append(result.neal.ranked)
@@ -1024,6 +1190,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             out_base=dataset_dir / "fig_time_budget_context",
         )
 
+        input_provenance = {
+            "sqbm_csv": _file_provenance(sqbm_csv_path),
+            "checkpoint": _file_provenance(checkpoint_path),
+        }
+        condition_source_path = _condition_source_path(
+            model_data_dir=model_data_dir,
+            condition=condition,
+        )
+        if condition_source_path is not None and condition_source_path.exists():
+            input_provenance["sqbm_condition_source"] = _file_provenance(condition_source_path)
+
         dataset_summary = {
             "dataset": dataset,
             "sqbm_csv": str(sqbm_csv_path),
@@ -1049,6 +1226,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 "progress_trace_max_points": int(args.progress_trace_max_points),
             },
             "sqbm_min_energy": sqbm_min,
+            "input_provenance": input_provenance,
         }
         (dataset_dir / "dataset_summary.json").write_text(
             json.dumps(dataset_summary, indent=2, ensure_ascii=False) + "\n",
@@ -1064,6 +1242,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not progress_df.empty:
         progress_df = progress_df.sort_values(["dataset", "method", "seed", "eval_idx"])
     progress_df.to_csv(output_dir / "seedwise_progress_trace.csv", index=False, encoding="utf-8")
+    sampler_metadata_frame = pd.DataFrame(sampler_metadata_records)
+    metadata_extras = sorted(
+        column for column in sampler_metadata_frame.columns if column not in _METADATA_AUDIT_COLUMNS
+    )
+    sampler_metadata_frame = sampler_metadata_frame[_METADATA_AUDIT_COLUMNS + metadata_extras]
+    sampler_metadata_frame.to_csv(
+        output_dir / "seedwise_sampler_metadata.csv",
+        index=False,
+        encoding="utf-8",
+    )
 
     for dataset in datasets:
         subset = seed_df[seed_df["dataset"] == dataset]
@@ -1148,6 +1336,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "ptemcee_tmax": float(args.ptemcee_tmax),
         "progress_trace_max_points": int(args.progress_trace_max_points),
         "fairness_note": fairness_note,
+        "argv": raw_argv,
+        "software_provenance": {
+            "benchmark_script": _file_provenance(Path(__file__)),
+            "sampler_script": _file_provenance(
+                _PROJECT_ROOT / "scripts" / "analysis" / "compare_sqbm_classical_samplers.py"
+            ),
+        },
         "run_details": run_details,
     }
     (output_dir / "run_metadata.json").write_text(

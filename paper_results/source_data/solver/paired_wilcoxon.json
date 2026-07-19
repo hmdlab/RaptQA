@@ -1,0 +1,77 @@
+{
+  "RAPT1": {
+    "dataset": "RAPT1",
+    "difference_direction": "neal_min_minus_ptemcee_min",
+    "mean_difference": -0.01222140287444161,
+    "median_difference": -0.03147181969082524,
+    "method": "exact_signed_rank_dynamic_programming",
+    "n_nonzero": 280,
+    "n_pairs": 280,
+    "n_zero": 0,
+    "negative_rank_sum": 24570.0,
+    "p_two_sided": 0.000280417630017913,
+    "pair_key": "seed_base",
+    "paired_bootstrap_ci95": {
+      "confidence_level": 0.95,
+      "high": -0.001812624732843897,
+      "low": -0.022358150719318095,
+      "method": "paired_seed_resampling_percentile",
+      "replicates": 100000,
+      "seed": 20260736
+    },
+    "positive_rank_sum": 14770.0,
+    "rank_biserial_correlation": -0.2491103202846975,
+    "sign_assignments": 1942668892225729070919461906823518906642406839052139521251812409738904285205208498176,
+    "w_two_sided": 14770.0
+  },
+  "RAPT3": {
+    "dataset": "RAPT3",
+    "difference_direction": "neal_min_minus_ptemcee_min",
+    "mean_difference": -1.697737518535711,
+    "median_difference": -1.7154680623253595,
+    "method": "exact_signed_rank_dynamic_programming",
+    "n_nonzero": 280,
+    "n_pairs": 280,
+    "n_zero": 0,
+    "negative_rank_sum": 39340.0,
+    "p_two_sided": 1.0295115178936058e-84,
+    "pair_key": "seed_base",
+    "paired_bootstrap_ci95": {
+      "confidence_level": 0.95,
+      "high": -1.6529950587935338,
+      "low": -1.7420936338275848,
+      "method": "paired_seed_resampling_percentile",
+      "replicates": 100000,
+      "seed": 20260716
+    },
+    "positive_rank_sum": 0.0,
+    "rank_biserial_correlation": -1.0,
+    "sign_assignments": 1942668892225729070919461906823518906642406839052139521251812409738904285205208498176,
+    "w_two_sided": 0.0
+  },
+  "RAPT4": {
+    "dataset": "RAPT4",
+    "difference_direction": "neal_min_minus_ptemcee_min",
+    "mean_difference": -0.6459272883143998,
+    "median_difference": -0.6606992387158253,
+    "method": "exact_signed_rank_dynamic_programming",
+    "n_nonzero": 280,
+    "n_pairs": 280,
+    "n_zero": 0,
+    "negative_rank_sum": 39333.0,
+    "p_two_sided": 1.956071883997851e-83,
+    "pair_key": "seed_base",
+    "paired_bootstrap_ci95": {
+      "confidence_level": 0.95,
+      "high": -0.6221186433271111,
+      "low": -0.6693562930064201,
+      "method": "paired_seed_resampling_percentile",
+      "replicates": 100000,
+      "seed": 20260726
+    },
+    "positive_rank_sum": 7.0,
+    "rank_biserial_correlation": -0.999644128113879,
+    "sign_assignments": 1942668892225729070919461906823518906642406839052139521251812409738904285205208498176,
+    "w_two_sided": 7.0
+  }
+}

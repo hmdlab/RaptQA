@@ -11,7 +11,7 @@ from selex_rbm.preprocess import batch_fastq_to_csv, log_transform_read_counts
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="selex-rbm-preprocess",
+        prog="raptqa-preprocess",
         description="Run preprocessing routines for SELEX RBM workflows.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -31,6 +31,16 @@ def _build_parser() -> argparse.ArgumentParser:
         "--output-dir",
         type=str,
         help="Directory in which to place generated CSV files (defaults to the input directory).",
+    )
+    fastq_parser.add_argument(
+        "--min-length",
+        type=int,
+        help="Discard extracted random regions shorter than this length.",
+    )
+    fastq_parser.add_argument(
+        "--max-length",
+        type=int,
+        help="Discard extracted random regions longer than this length.",
     )
 
     log_parser = subparsers.add_parser(
@@ -60,6 +70,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             prefix=prefix,
             suffix=suffix,
             output_dir=args.output_dir,
+            min_length=args.min_length,
+            max_length=args.max_length,
         )
         for path in written:
             print(path)

@@ -7,7 +7,7 @@ import os
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, Iterator, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import pandas as pd
@@ -56,7 +56,9 @@ def load_reference_sequences(
     return ReferenceSequences(sequences=sequences, rank_map=rank_map, count_map=counts)
 
 
-def _iter_sequences_for_round(dataset: RnaSeqBetaDataset, round_number: int):
+def _iter_sequences_for_round(
+    dataset: RnaSeqBetaDataset, round_number: int
+) -> Iterator[Tuple[str, float]]:
     bidx_to_round = dataset.get_rounds_sorted()
     target_indices = [
         idx
@@ -201,7 +203,7 @@ def write_solutions_csv(
         for i, contrib in enumerate(sol.contributions):
             row[f"c{i}"] = float(contrib)
         for idx, neighbour in enumerate(sol.nearest, start=1):
-            row[f"nearest{idx}_seq"] = strip_gap_characters(neighbour["seq"])
+            row[f"nearest{idx}_seq"] = strip_gap_characters(cast(str, neighbour["seq"]))
             row[f"dist{idx}"] = neighbour["dist"]
             row[f"orig_count{idx}"] = neighbour["orig_count"]
             row[f"orig_rank{idx}"] = neighbour["orig_rank"]

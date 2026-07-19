@@ -1,61 +1,89 @@
-# RaptQA Technical Reference
+# RaptQA architecture
 
-This document provides a technical overview of the `selex_rbm` package architecture for developers and advanced users.
+This page summarizes the `selex_rbm` package for developers and advanced
+users. For executable paper protocols, use
+[REPRODUCTION.md](REPRODUCTION.md).
 
-## Module Structure
+## Package map
 
-| Module | Purpose | Key Classes / Functions |
-|--------|---------|----------------------|
-| `selex_rbm/models.py` | Multi-temperature RBM model | `MultiTemperatureRBM` |
-| `selex_rbm/training/` | Training engine and services | `Trainer`, `run_training` |
-| `selex_rbm/eval/` | Evaluation and AIS log-likelihood | `EvaluationEngine`, `EvaluationResult` |
-| `selex_rbm/qubo/` | QUBO formulation and solvers | `QuboProblem`, `QuboEngine` |
-| `selex_rbm/analysis/` | Hidden unit analysis, energy–enrichment plots | `hidden_units`, `energy_vs_enrichment` |
-| `selex_rbm/baselines/` | Potts DCA baseline model | `potts_dca`, `potts_dca_ais` |
-| `selex_rbm/preprocess/` | FASTQ → CSV preprocessing, structural features (optional) | `batch_fastq_to_csv`, `StructFeaturePipeline` |
-| `selex_rbm/data/` | Dataset loading and caching | `RnaSeqBetaDataset` |
-| `selex_rbm/cli/` | CLI entry points | `train`, `eval`, `qubo`, `preprocess`, `sample` |
+| Module | Responsibility | Main interface |
+| --- | --- | --- |
+| `selex_rbm/models.py` | Multi- and single-temperature RBMs | `MultiTemperatureRBM`, `SingleTemperatureRBM` |
+| `selex_rbm/data/` | Count-table loading, fixed splits, and caching | `RnaSeqBetaDataset` |
+| `selex_rbm/training/` | PCD training and checkpoint output | `Trainer`, `run_training` |
+| `selex_rbm/eval/` | Reconstruction and AIS likelihood evaluation | `EvaluationEngine` |
+| `selex_rbm/qubo/` | QUBO construction, export, solving, and filtering | `QuboProblem`, `QuboEngine` |
+| `selex_rbm/analysis/` | Hidden-unit and enrichment analyses | analysis functions |
+| `selex_rbm/baselines/` | Potts DCA baseline | `potts_dca`, `potts_dca_ais` |
+| `selex_rbm/preprocess/` | FASTQ extraction and count-table preparation | preprocessing subcommands |
+| `selex_rbm/cli/` | Installed command-line entry points | `train`, `eval`, `qubo`, `preprocess`, `sample` |
 
-## CLI Commands
+## Command-line interfaces
 
-All CLI commands accept TOML configuration files:
+Training, evaluation, QUBO, and sampling commands accept TOML configuration
+files. Preprocessing provides task-specific subcommands.
 
 ```bash
-python -m selex_rbm.cli.train      --config <TOML>  # Train multi-β RBM
-python -m selex_rbm.cli.eval       --config <TOML>  # Evaluate model
-python -m selex_rbm.cli.qubo       --config <TOML>  # Generate QUBO and solve
-python -m selex_rbm.cli.sample     --config <TOML>  # Sample sequences from RBM
-python -m selex_rbm.cli.preprocess <subcommand>      # Preprocess FASTQ/CSV
+raptqa-train      --config <training.toml>
+raptqa-eval       --config <evaluation.toml>
+raptqa-qubo       --config <qubo.toml>
+raptqa-sample     --config <sampling.toml>
+raptqa-preprocess <subcommand>
 ```
 
-See `config/templates/default_config.toml` for a fully annotated configuration reference.
+The files in `config/reference/` define the paper and analysis protocols;
+`config/tests/` contains small CI examples. See the
+[configuration index](../config/README.md) before adapting a protocol.
 
-## Multi-β RBM Model
+## Multi-temperature RBM
 
-The `MultiTemperatureRBM` in `selex_rbm/models.py` implements:
+`MultiTemperatureRBM` combines two latent components:
 
-- **Energy function**: E(s) = −Σ_μ softplus(I_μ(s)) with sparse group-lasso (L₂,₁) regularization
-- **Background term**: G(s) = −Σ_j g_j · s_j (position-wise biases absorbing experimental noise)
-- **Boltzmann weights**: P_r(s) ∝ exp(−β_r · E(s) − G(s)) for each SELEX round r
-- **Inverse temperatures**: {β_r} learned jointly via gradient descent with monotonicity constraint
+- The enrichment-associated component has visible bias `b_v`, hidden bias
+  `b_h`, and weights `W`. Its fields are scaled by the inverse temperature for
+  each selection round.
+- The baseline-round component has visible bias `c_v`, hidden bias `b_ht`, and
+  weights `U`. It represents the baseline distribution, which can include
+  library composition and effects already present at that round.
 
-Training uses Persistent Contrastive Divergence (PCD) with block Gibbs sampling.
+The inverse temperatures are learned under a monotonicity constraint.
+Marginalizing both hidden layers yields the round-conditioned free energy
+implemented by `MultiTemperatureRBM.free_energy`. Training uses Persistent
+Contrastive Divergence with block Gibbs sampling.
 
-## QUBO Formulation
+The paper models combine AdamW weight decay with a hidden-unit-wise squared
+`L1` penalty,
+`sum_mu (sum_jq |W_jqmu|)^2`. This is distinct from an `L2,1` group-lasso
+penalty.
 
-The QUBO module (`selex_rbm/qubo/`) maps the RBM energy to a binary optimization problem:
+## QUBO representation
 
-- One-hot encoding: each position × nucleotide → binary variable
-- One-hot constraints enforced via penalty terms
-- Hidden variables marginalized exactly for small hidden layers or approximated
-- Compatible with SQBM+, Fujitsu Digital Annealer, Fixstars Amplify, and simulated annealing
+The QUBO layer represents each position-nucleotide pair with a binary variable
+and applies a quadratic penalty to the one-hot constraint. Fitness-side hidden
+units are explicit binary variables, so the exported joint RBM energy is
+quadratic without approximating the marginalized softplus term.
 
-## Configuration System
+The same coefficient table can be exported independently of the solver. RaptQA
+provides a local simulated backend and adapters for the remote backends used in
+the study; provider credentials and terms remain external to the package.
 
-All experiments are driven by TOML files. Key sections:
+## Configuration schemas
 
-- `[data]` — Dataset paths, sequence length, train/test split
-- `[pretrain]` / `[main]` — Learning rates, epochs, regularization
-- `[model]` — Hidden units, architecture choices
-- `[qubo]` — Solver selection, constraint weights, number of reads
-- `[runtime]` — Device, logging, structural features toggle
+The command schemas are separate by design:
+
+- Training: `[runtime]`, `[data]`, `[pretrain]`, `[main]`, plus optional
+  `[outputs]` and `[hparams]`.
+- Evaluation: `[paths]`, `[evaluation]`, `[ais]`, and `[runtime]`.
+- QUBO: problem fields, `[solver]`, and optional annotations.
+- Sampling: the flat schema illustrated by
+  `config/reference/rapt3_sampling.toml`.
+
+Use `config/templates/default_config.toml` as an annotated training template;
+copy the corresponding reference file for other commands. All paths in the
+reference files are resolved from the repository root.
+
+## Related documentation
+
+- [Paper reproduction](REPRODUCTION.md)
+- [Configuration index](../config/README.md)
+- [Released artifact inventory](../paper_results/README.md)

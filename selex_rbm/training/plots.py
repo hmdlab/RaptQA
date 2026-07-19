@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import os
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, cast
 
 import matplotlib
 
 matplotlib.use("Agg", force=True)
 import matplotlib.pyplot as plt
+from matplotlib.colors import Colormap
 import numpy as np
 import torch
 
+from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.models import (
     MultiTemperatureRBM,
     SingleTemperatureRBM,
@@ -27,8 +29,8 @@ def plot_top_n_patterns_bar_chart(
     top_n: int,
     figure_title: str,
     out_png_path: str,
-    train_seq_set: Optional[set] = None,  # kept for signature compatibility
-    test_seq_set: Optional[set] = None,  # kept for signature compatibility
+    train_seq_set: Optional[set[str]] = None,  # kept for signature compatibility
+    test_seq_set: Optional[set[str]] = None,  # kept for signature compatibility
 ) -> None:
     """Plot side-by-side bar chart comparing data/model frequencies for top-N motifs."""
 
@@ -348,7 +350,7 @@ def plot_round_wise_metrics_history(
     epochs_sorted = sorted(
         set(round_recon_history_train.keys()) | set(round_recon_history_test.keys())
     )
-    tab_cmap = matplotlib.colormaps.get("tab10")
+    tab_cmap = cast(Colormap, matplotlib.colormaps.get("tab10"))
     colors = getattr(tab_cmap, "colors", None)
     if colors is None:
         colors = tuple(tab_cmap(i) for i in np.linspace(0, 1, len(round_list) or 1))
@@ -453,7 +455,7 @@ def plot_round_wise_metrics_history(
 @torch.no_grad()
 def plot_marginal_distribution_comparison_by_round(
     rbm: MultiTemperatureRBM | SingleTemperatureRBM,
-    dataset,
+    dataset: RnaSeqBetaDataset,
     round_list: List[int],
     out_dir: str,
     epoch: int,

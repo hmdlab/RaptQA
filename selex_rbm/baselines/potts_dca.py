@@ -8,6 +8,7 @@ It is intended as a likelihood-based baseline for SELEX sequence modelling.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import cast
 
 import torch
 import torch.nn as nn
@@ -51,6 +52,8 @@ class MultiBetaPottsDCA(nn.Module):
     mirroring the RBM E/G decomposition used in the multi-β pipeline.
     """
 
+    _coupling_mask: torch.Tensor
+
     def __init__(self, spec: PottsDCASpec):
         super().__init__()
         if spec.D <= 0 or spec.Q <= 1:
@@ -91,7 +94,7 @@ class MultiBetaPottsDCA(nn.Module):
         return self.spec.num_betas
 
     def betas(self, *, device: torch.device | None = None) -> torch.Tensor:
-        betas = self.beta_schedule()
+        betas = cast(torch.Tensor, self.beta_schedule())
         if device is not None:
             betas = betas.to(device)
         return betas
@@ -197,7 +200,7 @@ class MultiBetaPottsDCA(nn.Module):
             coupling_G = 0.5 * (onehot_flat @ J_G_sym * onehot_flat).sum(dim=1)
             energy = energy - coupling_G
 
-        return energy
+        return cast(torch.Tensor, energy)
 
     @torch.no_grad()
     def gibbs_step(

@@ -1,0 +1,5 @@
+condition_id,n,raw_pearson_r,raw_pearson_p,gc_partial_pearson_r,gc_partial_pearson_p_df_n_minus_3,degrees_of_freedom,score_definition
+multi_beta,60,-0.4948839510716326,5.8311666926839666e-05,-0.5788836582135801,1.5644760873228e-06,57,E-side zero-temperature score; G excluded
+single_r6_h160,60,-0.5298632088258406,1.338698145144955e-05,-0.5444877301725095,8.273495205598375e-06,57,full single-RBM zero-temperature score
+single_all_h160,60,-0.18911687176207578,0.14784849373259926,-0.11685014986598077,0.37812099440128955,57,full single-RBM zero-temperature score
+single_all_h320,60,-0.21308168880919615,0.10212533570270761,-0.14542071271116336,0.27178877128300327,57,full single-RBM zero-temperature score

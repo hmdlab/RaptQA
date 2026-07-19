@@ -1,19 +1,4 @@
-"""
-Training engine for SELEX RBM
-===============================
-
-Historically the end-to-end training flow lived in a single monolithic script.
-This module keeps a single orchestrator class (`Trainer`) so the CLIs and smoke
-suite still have one entry point, while the heavy lifting is delegated to the
-refactored training submodules (config resolution, sampling, metrics, plotting,
-checkpointing, …).
-
-The code is intentionally explicit rather than clever: each stage mirrors the
-legacy sequence of steps (dataset prep → optional pretrain passes → main
-training loop → artifact/logging fan-out). Comments are documented at a fairly
-high level to make the orchestration readable while Phase 3 work further breaks
-the engine apart.
-"""
+"""End-to-end orchestration for the public SELEX RBM training command."""
 
 from __future__ import annotations
 
@@ -22,7 +7,7 @@ import os
 import shutil
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple, cast
 
 import matplotlib
 
@@ -57,6 +42,7 @@ from selex_rbm.training.config import resolve_training_config
 from selex_rbm.training.logging import ExperimentLogger
 from selex_rbm.training.metadata import persist_run_metadata
 from selex_rbm.training.metrics import (
+    BatchTuple,
     compute_activation_sparsity_loss,
     compute_beta_metrics,
     compute_free_energy_for_loader_by_beta_subset,
@@ -89,6 +75,7 @@ from selex_rbm.training.services import (
 )
 from selex_rbm.training.services.resource_guard import (
     ChunkedCountsBuilder,
+    FallbackPolicy,
     VRAMGuardConfig,
     VRAMResourceGuard,
 )
@@ -137,7 +124,7 @@ class Trainer:
             run_trainer_with_services(self.config)
             return
 
-        # A rough outline of the flow handled below:
+        # Training proceeds through the following stages:
         #   1. Resolve runtime/device/data configuration and initialise RNG.
         #   2. Materialise dataset + train/test split and staging DataLoaders.
         #   3. Build weighted samplers / lookup tensors used by both pretrain and
@@ -147,11 +134,10 @@ class Trainer:
         #   5. Run the main MultiTemperatureRBM training loop with periodic "light"
         #      (cheap) and "heavy" (expensive) evaluation passes.
         #   6. Persist checkpoints, plots, tables, and console summaries for each
-        #      milestone so downstream analysis scripts observe the same outputs
-        #      as the legacy pipeline.
+        #      milestone for downstream analysis.
         self._run_legacy()
 
-    def _run_legacy(self) -> None:
+    def _run_legacy(self) -> Optional[Dict[str, Any]]:
         cfg = self.config
         runtime_cfg = cfg.runtime
         pre_cfg = cfg.pretrain
@@ -220,6 +206,11 @@ class Trainer:
         div_factor = main_cfg.div_factor
         final_div_factor = main_cfg.final_div_factor
         three_phase = main_cfg.three_phase
+        weight_decay = main_cfg.weight_decay
+        adam_betas = (main_cfg.adam_beta1, main_cfg.adam_beta2)
+        cycle_momentum = main_cfg.cycle_momentum
+        base_momentum = main_cfg.base_momentum
+        max_momentum = main_cfg.max_momentum
         use_gpu_sampling = main_cfg.use_gpu_sampling
 
         freeze_g = main_cfg.freeze_g
@@ -250,7 +241,10 @@ class Trainer:
         struct_store = dataset_ctx.struct_features
         visible_cpu_cache: Optional[torch.Tensor] = None
         struct_feature_meta = dataset_ctx.struct_feature_metadata or {}
-        seq_meta = struct_feature_meta.get("sequence_attrs", {}) if struct_feature_meta else {}
+        seq_meta = cast(
+            Dict[str, Any],
+            struct_feature_meta.get("sequence_attrs", {}) if struct_feature_meta else {},
+        )
         comp_dim = int(seq_meta.get("composition_dim", 0))
         cluster_dim = int(seq_meta.get("cluster_dim", 0))
         numeric_dim = int(seq_meta.get("numeric_dim", 0))
@@ -263,9 +257,7 @@ class Trainer:
 
         if feature_layout is not None:
             if feature_layout.per_base_states:
-                raise NotImplementedError(
-                    "per-base structural features are not supported in the legacy trainer"
-                )
+                raise NotImplementedError("RBM training does not support per-base feature blocks")
             if (
                 feature_layout.sequence_attr_dim
                 and comp_dim + cluster_dim + numeric_dim < feature_layout.sequence_attr_dim
@@ -282,8 +274,8 @@ class Trainer:
                 dot_tokens=feature_layout.dot_bracket_tokens,
             )
             if struct_store is not None and feature_layout.total_dim != base_dim:
-                base_dataset = dataset._base if hasattr(dataset, "_base") else dataset
-                base_matrix = base_dataset.onehot_cpu  # type: ignore[attr-defined]
+                base_dataset = cast(Any, dataset._base if hasattr(dataset, "_base") else dataset)
+                base_matrix = base_dataset.onehot_cpu
                 data_rows = getattr(base_dataset, "data_list", None)
                 if data_rows is None:
                     raise ValueError(
@@ -304,14 +296,14 @@ class Trainer:
                     visible_cpu_cache[idx_row] = struct_store.concat_visible(seq_id, base_vector)
         else:
             visible_layout = AugmentedVisibleLayout.base_only(D, Q)
-            base_dataset = dataset._base if hasattr(dataset, "_base") else dataset
-            visible_cpu_cache = base_dataset.onehot_cpu  # type: ignore[attr-defined]
+            base_dataset = cast(Any, dataset._base if hasattr(dataset, "_base") else dataset)
+            visible_cpu_cache = base_dataset.onehot_cpu
 
         supports_pseudo_likelihood = visible_layout.base_dim > 0
 
         if visible_cpu_cache is None:
-            base_dataset = dataset._base if hasattr(dataset, "_base") else dataset
-            visible_cpu_cache = base_dataset.onehot_cpu  # type: ignore[attr-defined]
+            base_dataset = cast(Any, dataset._base if hasattr(dataset, "_base") else dataset)
+            visible_cpu_cache = base_dataset.onehot_cpu
 
         sampler_service = SamplerService(self.config)
         sampler_ctx = sampler_service.prepare(services_context, dataset_ctx)
@@ -391,7 +383,7 @@ class Trainer:
                 threshold_mib=int(runtime_guard_cfg.threshold_mib),
                 soft_margin_mib=int(runtime_guard_cfg.soft_margin_mib),
                 retry=int(runtime_guard_cfg.retry),
-                fallback=str(runtime_guard_cfg.fallback),
+                fallback=cast(FallbackPolicy, str(runtime_guard_cfg.fallback)),
                 chunk_candidates=(
                     tuple(runtime_guard_cfg.chunk_candidates)
                     if runtime_guard_cfg.chunk_candidates
@@ -595,8 +587,8 @@ class Trainer:
         def pretrain_evaluation_singleRBM(
             rbm: SingleTemperatureRBM,
             epoch: int,
-            train_loader_full: DataLoader,
-            test_loader_full: DataLoader,
+            train_loader_full: DataLoader[Any],
+            test_loader_full: DataLoader[Any],
             train_data_counts_map: torch.Tensor,
             test_data_counts_map: torch.Tensor,
             round_list: List[int],
@@ -609,7 +601,7 @@ class Trainer:
             flag_E_or_G: str = "E",
             train_seqs: Set[str] = set(),
             test_seqs: Set[str] = set(),
-        ):
+        ) -> List[Dict[str, float]]:
             """Run the expensive SingleTemperatureRBM diagnostics for the pretrain pass.
 
             Outputs include:
@@ -661,7 +653,7 @@ class Trainer:
             out_txt = Path(out_dir) / f"single_distribution_comparison_{suffix}_epoch_{epoch}.txt"
 
             # 4) Run the reporting helper and capture metrics for logging.
-            metrics = print_distribution_comparison_singleBeta(
+            metrics: List[Dict[str, float]] = print_distribution_comparison_singleBeta(
                 rbm=rbm,
                 round_list=rounds,
                 data_counts_map=data_dicts,
@@ -706,7 +698,7 @@ class Trainer:
 
         def compute_single_rbm_metrics(
             rbm: SingleTemperatureRBM,
-            loader_subset: DataLoader,
+            loader_subset: DataLoader[Any],
             device: torch.device,
             cd_k: int = 1,
         ) -> Tuple[float, float, float]:
@@ -760,10 +752,10 @@ class Trainer:
             and visible_cpu_cache.numel() > 0
             and visible_cpu_cache.size(1) == visible_layout.total_dim
         ):
-            base_dataset = dataset._base if hasattr(dataset, "_base") else dataset
+            base_dataset = cast(Any, dataset._base if hasattr(dataset, "_base") else dataset)
             onehot_all = visible_cpu_cache.to(device, non_blocking=True)
-            bidx_all = base_dataset.bidx_cpu.to(device, non_blocking=True)  # type: ignore[attr-defined]
-            seqid_all = base_dataset.seq_id_cpu.to(device, non_blocking=True)  # type: ignore[attr-defined]
+            bidx_all = base_dataset.bidx_cpu.to(device, non_blocking=True)
+            seqid_all = base_dataset.seq_id_cpu.to(device, non_blocking=True)
         else:
             onehot_all, bidx_all, seqid_all = dataset.to_gpu_tensors(device)
 
@@ -1265,7 +1257,7 @@ class Trainer:
         if epochs_main <= 0:
             print("[INFO] No main training epochs specified, exiting.")
             experiment_logger.close()
-            return
+            return None
 
         if device.type == "cuda":
             torch.cuda.empty_cache()
@@ -1324,10 +1316,12 @@ class Trainer:
                     "U_cont",
                     "c_cont",
                 ):
-                    p = getattr(rbm, p_name, None)
-                    if p is not None and isinstance(p, torch.nn.Parameter):
-                        p.zero_()
-                        p.requires_grad_(False)
+                    param_to_freeze = getattr(rbm, p_name, None)
+                    if param_to_freeze is not None and isinstance(
+                        param_to_freeze, torch.nn.Parameter
+                    ):
+                        param_to_freeze.zero_()
+                        param_to_freeze.requires_grad_(False)
             print("[INFO] freeze_g=True: all G(s) parameters zeroed and frozen")
 
         # Optimiser / scheduler mirror the legacy configuration: shared learning
@@ -1346,13 +1340,17 @@ class Trainer:
         if rbm.beta_schedule.K > 2:
             param_groups.append({"params": rbm.beta_schedule.diff_params, "lr": lr_beta})
 
-        optimizer = optim.AdamW(param_groups)
+        optimizer = optim.AdamW(
+            param_groups,
+            weight_decay=weight_decay,
+            betas=adam_betas,
+        )
         steps_per_epoch = (len(train_indices) // batch_size) + 1
         total_steps_main = steps_per_epoch * epochs_main
         # Build per-group max_lr list that matches the actual number of param_groups.
         max_lr_list: list[float] = []
         for pg in param_groups:
-            max_lr_list.append(pg["lr"])
+            max_lr_list.append(cast(float, pg["lr"]))
         max_lr_value: float | List[float] = max_lr_list if len(max_lr_list) > 1 else max_lr_list[0]
 
         scheduler = OneCycleLR(
@@ -1364,6 +1362,9 @@ class Trainer:
             div_factor=div_factor,
             final_div_factor=final_div_factor,
             three_phase=three_phase,
+            cycle_momentum=cycle_momentum,
+            base_momentum=base_momentum,
+            max_momentum=max_momentum,
         )
 
         # scheduler = ReduceLROnPlateau(
@@ -1705,13 +1706,13 @@ class Trainer:
 
                             train_energies_by_beta = compute_free_energy_for_loader_by_beta_subset(
                                 rbm,
-                                train_loader_for_fe,
+                                cast(DataLoader[BatchTuple], train_loader_for_fe),
                                 device,
                                 max_samples_per_beta=samples_for_distribution_main,
                             )
                             test_energies_by_beta = compute_free_energy_for_loader_by_beta_subset(
                                 rbm,
-                                test_loader_for_fe,
+                                cast(DataLoader[BatchTuple], test_loader_for_fe),
                                 device,
                                 max_samples_per_beta=samples_for_distribution_main,
                             )
@@ -2062,7 +2063,7 @@ class Trainer:
                 def _param_abs_mean(param: Optional[torch.nn.Parameter]) -> float:
                     if param is None:
                         return 0.0
-                    return param.data.abs().mean().item()
+                    return float(param.data.abs().mean().item())
 
                 cur_w_mean = _param_abs_mean(rbm.W)
                 cur_bv_mean = _param_abs_mean(rbm.b_v)
@@ -2154,13 +2155,13 @@ class Trainer:
 
                 train_energies_by_beta = compute_free_energy_for_loader_by_beta_subset(
                     rbm,
-                    train_loader_for_fe,
+                    cast(DataLoader[BatchTuple], train_loader_for_fe),
                     device,
                     max_samples_per_beta=samples_for_distribution_main,
                 )
                 test_energies_by_beta = compute_free_energy_for_loader_by_beta_subset(
                     rbm,
-                    test_loader_for_fe,
+                    cast(DataLoader[BatchTuple], test_loader_for_fe),
                     device,
                     max_samples_per_beta=samples_for_distribution_main,
                 )
@@ -2215,13 +2216,13 @@ class Trainer:
         experiment_logger.close()
         print("[Done]")
 
-        epoch_metrics = [epoch_metrics_map[idx] for idx in sorted(epoch_metrics_map)]
-        final_epoch_metrics = epoch_metrics[-1] if epoch_metrics else {}
+        epoch_metrics_history = [epoch_metrics_map[idx] for idx in sorted(epoch_metrics_map)]
+        final_epoch_metrics = epoch_metrics_history[-1] if epoch_metrics_history else {}
         return {
             "epochs_requested": epochs_main,
             "epochs_completed": epochs_main,
             "result_dir": str(output_dir),
-            "epoch_metrics": epoch_metrics,
+            "epoch_metrics": epoch_metrics_history,
             "final_epoch_metrics": final_epoch_metrics,
         }
 

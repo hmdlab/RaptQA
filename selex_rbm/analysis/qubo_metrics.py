@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import torch
 from matplotlib.collections import PolyCollection
+from matplotlib.colors import Colormap
 from rapidfuzz.distance import Levenshtein
 from rapidfuzz import process as rf_process
 
@@ -277,7 +278,7 @@ def _novelty_scores(
 def _plot_energy_histogram(df: pd.DataFrame, output_path: Path) -> None:
     plt.figure(figsize=(8, 5))
     categories = df["category"].unique()
-    cmap = matplotlib.colormaps.get("tab10")
+    cmap = cast(Colormap, matplotlib.colormaps.get("tab10"))
     colors = cmap(np.linspace(0, 1, len(categories)))
     for color, cat in zip(colors, categories):
         subset = df[df["category"] == cat]

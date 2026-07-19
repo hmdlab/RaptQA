@@ -1,175 +1,261 @@
-# Reproducing Paper Results
+# Reproducing paper results
 
-This guide maps each artifact in `paper_results/` to the configuration and script
-that produces it, and documents the environment and the steps to reproduce the
-RaptQA manuscript results.
+This is the authoritative guide to the configurations, commands, and external
+inputs used for the RaptQA manuscript. Run commands from the repository root.
 
-> **What can be reproduced from this repository alone**
->
-> - **Model training** (RAPT3 / RAPT4 multi‑β and single‑β RBMs) from the shipped
->   processed count CSVs.
-> - **Evaluation** (NLL / AIS log‑likelihood, reconstruction error, enrichment
->   correlations) using the shipped checkpoints in `paper_results/models/`.
-> - **QUBO candidate generation** with the built‑in **simulated** solver.
-> - **RAPT4 candidate filtering** (edit‑distance diversity selection) — bit‑for‑bit.
->
-> **What requires external resources or is not fully reproducible from shipped files**
-> is listed under [Caveats](#caveats) (e.g. hardware Ising‑machine benchmarks and
-> the RAPT3 candidate solution pool).
+## Reproduction map
 
----
+| Released artifact | Command or source | Additional requirement |
+| --- | --- | --- |
+| `models/RAPT1/multi_beta/checkpoint_epoch_19999.pth` | `raptqa-train --config config/reference/rapt1_prod.toml` | CUDA GPU recommended |
+| `models/RAPT3/multi_beta/checkpoint_epoch_19999.pth` | `raptqa-train --config config/reference/rapt3_prod.toml` | CUDA GPU recommended |
+| `models/RAPT4/multi_beta/checkpoint_epoch_19999.pth` | `raptqa-train --config config/reference/rapt4_main.toml` | CUDA GPU recommended |
+| `models/*/single_beta/*.pth` | `scripts/analysis/train_single_beta.py` | CUDA GPU recommended |
+| Representative NLL and reconstruction evaluation | `raptqa-eval --config config/reference/eval_<dataset>.toml` | Shipped checkpoints |
+| `source_data/dca/` | Potts-PCD launcher and aggregator | Long CUDA workload |
+| Integrin DCA partial correlation | `eval_potts_pcd_partial_correlation.py` | Pinned compressed FASTQ and DCA checkpoints |
+| Recorded QUBO solver pools | `raptqa-qubo --config config/reference/qubo_*.toml` | Corresponding remote solver access |
+| `qubo_inputs/` | `scripts/analysis/export_paper_qubo_inputs.py` | Shipped checkpoints; no solver access |
+| Candidate tables | `scripts/filter_rna_sequences.py` with `filter_*.toml` | Shipped ranked pools |
+| `source_data/` panels | `scripts/analysis/render_publication_figures.py` | Shipped source-data bundle |
+| `source_data/solver/` | Released 280-seed aggregates | Raw reruns require solver access |
+
+The recorded outputs are included in `paper_results/`, so figures and most
+evaluations do not require retraining or renewed solver access.
 
 ## Environment
 
-The paper models were trained and evaluated with:
+The paper computations used:
 
 | Component | Version |
-|-----------|---------|
+| --- | --- |
 | Python | 3.11.3 |
-| PyTorch | 2.7.1 (CUDA 12.6 build, `2.7.1+cu126`) |
+| PyTorch | 2.7.1 (`2.7.1+cu126`) |
 | CUDA | 12.6 |
-| OS | Linux (x86‑64) |
+| OS | Linux x86-64 |
 
-`pyproject.toml` pins the minimum supported PyTorch as `>=2.4`. Install exactly
-the tested build for closest parity:
+Install PyTorch before the editable package to retain the selected CPU or CUDA
+build:
 
 ```bash
-pip install -e .
 pip install --index-url https://download.pytorch.org/whl/cu126 torch==2.7.1
-# CPU-only (toy data, evaluation, simulated QUBO):
-# pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+pip install -e .
 ```
 
-### Hardware
+For CPU-only toy, evaluation, and simulated-QUBO runs, substitute the PyTorch
+CPU index. Production training uses `batch_size = 65536`; reduce the batch size
+for GPUs with less memory. Paper AIS evaluation is also substantially faster on
+a GPU.
 
-| Stage | Device | Notes |
-|-------|--------|-------|
-| Toy quick start | CPU | < 1 min |
-| RAPT3 / RAPT4 training | CUDA GPU | Production configs use `batch_size = 65536`; this needs a **large‑memory GPU**. Reduce `main.batch_size` for smaller cards. |
-| Evaluation | CPU or GPU | Minutes on CPU |
-| QUBO (simulated solver) | CPU or GPU | Minutes |
-| Hardware Ising‑machine benchmarks | External | Requires SQBM+ / Fujitsu DA / Fixstars Amplify access (see below) |
+## 1. Data inputs
 
-`raptqa-train` accepts `--device cpu` / `--device cuda:0`.
+Processed count tables and fixed split metadata are released under
+`selex_data/RAPT1/`, `selex_data/RAPT3/`, and `selex_data/RAPT4/`. They are the
+model-training inputs and require no preprocessing.
 
----
+| Dataset | Target | Public raw reads |
+| --- | --- | --- |
+| RAPT1 | TG2 | DRA009383, R0-R8 |
+| RAPT3 | Integrin αVβ3 | DRA009384, R3-R6 |
+| RAPT4 | hFGF9 | DRA019577, R1-R6 |
 
-## Artifact → producing config / script
-
-| Artifact (`paper_results/`) | Produced by | Reproducible from shipped data? |
-|---|---|---|
-| `models/RAPT3/multi_beta/checkpoint_epoch_19999.pth` | `raptqa-train --config config/reference/rapt3_prod.toml` (20k epochs) | ✅ (retrain) |
-| `models/RAPT4/multi_beta/checkpoint_epoch_19999.pth` | `raptqa-train --config config/reference/rapt4_main.toml` (20k epochs) | ✅ (retrain) |
-| `models/RAPT3/single_beta/*.pth` | `raptqa-train --config config/reference/rapt3_single_beta.toml` | ✅ (retrain) |
-| `models/*/*/metrics.jsonl` | `raptqa-eval --config config/reference/eval_rapt{3,4}.toml` | ✅ (uses shipped checkpoints) |
-| `generated/RAPT4_qubo_solutions_*.csv` | `raptqa-qubo --config config/reference/qubo_rapt4.toml` (simulated) | ✅ |
-| `generated/RAPT3_qubo_solutions_*.csv` | `raptqa-qubo --config config/reference/qubo_rapt3.toml` (simulated) | ✅ (simulated sample; top-1000) |
-| `generated/RAPT3_qubo_pool_ranklt7286.csv` | ranked SQBM pool actually fed to candidate selection (7285 seqs) | ✅ (shipped) |
-| `candidates/RAPT4_filtered_ed5.csv` | `python scripts/filter_rna_sequences.py config/reference/filter_rapt4.toml` | ✅ **bit‑for‑bit** |
-| `candidates/RAPT3_filtered_ed5.csv` | `python scripts/filter_rna_sequences.py config/reference/filter_rapt3.toml` | ⚠️ ~98/100 from compact pool (see [Caveats](#caveats)) |
-| `benchmarks/*_rank_curve_merged.csv`, `benchmarks/table_min_energy_by_dataset.csv` | `scripts/analysis/compare_sqbm_*` + `merge_fair_protocol_with_annealers.py` | ⚠️ requires commercial solvers |
-| Manuscript benchmark figures | `scripts/analysis/render_nature_figures_from_benchmark.py --input-dir <benchmark dir>` | ⚠️ renders from benchmark outputs (above) |
-
----
-
-## Step‑by‑step
-
-### 1. Data (already included)
-
-Pre‑processed count CSVs and split metadata for both datasets ship under
-`selex_data/RAPT3/` and `selex_data/RAPT4/`, so **no preprocessing is required**.
-Regenerating counts from raw FASTQ is optional (see the main README): it downloads
-the DDBJ runs and converts them with `raptqa-preprocess fastq-to-csv`.
-
-### 2. Train the multi‑β RBM
+To replay extraction from DDBJ with SRA Toolkit installed:
 
 ```bash
-# Full paper models (20,000 epochs) — GPU recommended
+bash scripts/download_raw_data.sh all
+```
+
+RAPT1 count tables retain extracted reads of 28-32 nt. The loader selects the
+read-count-weighted modal length of 30 nt, giving 317,548 round-specific records
+and 306,989 unique model-input sequences. The released tables and split hashes
+in `selex_data/RAPT1/README.md` define the canonical byte-level inputs.
+
+Raw DRA records remain third-party data. Licensing of contributor-authored
+processing and derived artifacts is described in
+[`DATA_LICENSE.md`](../DATA_LICENSE.md) and
+[`THIRD_PARTY_LICENSES.md`](../THIRD_PARTY_LICENSES.md).
+
+## 2. Train the RBMs
+
+Train the three representative multi-beta models for 20,000 epochs:
+
+```bash
+raptqa-train --config config/reference/rapt1_prod.toml --device cuda:0
 raptqa-train --config config/reference/rapt3_prod.toml --device cuda:0
 raptqa-train --config config/reference/rapt4_main.toml --device cuda:0
-
-# Quick verification (RAPT3, 1,000 epochs)
-raptqa-train --config config/reference/rapt3_main_1000.toml --device cuda:0
 ```
 
-Checkpoints are written to a `Result_*/` directory under the dataset's
-`processed/counts/` folder.
+A shorter Integrin verification run is available as
+`config/reference/rapt3_main_1000.toml`. Training outputs checkpoints, resolved
+configuration, metadata, and metrics below the configured `Result_*/`
+directory.
 
-### 3. Evaluate
-
-Evaluation uses the shipped checkpoints in `paper_results/models/` by default:
+The independent single-beta baselines use only each target's final round (R8,
+R6, and R6 for RAPT1, RAPT3, and RAPT4) and the settings below:
 
 ```bash
+for dataset in RAPT1 RAPT3 RAPT4; do
+  python scripts/analysis/train_single_beta.py \
+    --data-dir "selex_data/${dataset}/processed/counts" \
+    --split-json "selex_data/${dataset}/metadata/split_info.json" \
+    --output-dir "artifacts/models/${dataset}/single_beta" \
+    --round final --epochs 20000 --batch-size 65536 --cd-k 2 \
+    --lr 0.0001 --hidden-factor 4 --l1-square-lambda 0.001 \
+    --weight-decay 0.01 --adam-beta1 0.9 --adam-beta2 0.999 \
+    --seed 27182818 --light-interval 200 --checkpoint-interval 1000 \
+    --device cuda:0
+done
+```
+
+The RAPT1 checkpoints in `paper_results/models/RAPT1/` are the design/QUBO
+run. The later ten-seed model-comparison series is distinct; checkpoint roles
+and the design-checkpoint hash are recorded in
+[`paper_results/README.md`](../paper_results/README.md#rapt1-checkpoint-identity).
+
+## 3. Evaluate representative models
+
+The reference evaluation files point to the released multi- and single-beta
+checkpoints:
+
+```bash
+raptqa-eval --config config/reference/eval_rapt1.toml
 raptqa-eval --config config/reference/eval_rapt3.toml
 raptqa-eval --config config/reference/eval_rapt4.toml
 ```
 
-### 4. Generate QUBO candidates
+The paper settings evaluate the fixed final-round test subset with
+`top_n = 200` and use AIS with 128 chains, 1,000 intermediate distributions,
+and two Gibbs updates per intermediate distribution. Each evaluation config
+names the independent single-beta checkpoint explicitly.
+
+## 4. Train and evaluate the Potts-PCD baseline
+
+The launcher fixes the three targets, ten seeds, PCD and AIS settings,
+evaluation cohorts, and output schema. The first command prints the job plan;
+the second runs up to three jobs on each of two GPUs.
 
 ```bash
-raptqa-qubo --config config/reference/qubo_rapt4.toml   # uses paper_results checkpoint
-raptqa-qubo --config config/reference/qubo_rapt3.toml   # see note in that file re: checkpoint
+python scripts/analysis/launch_potts_pcd_paper_runs.py \
+  --raw-output-root artifacts/potts_pcd_paper
+
+python scripts/analysis/launch_potts_pcd_paper_runs.py \
+  --raw-output-root artifacts/potts_pcd_paper \
+  --gpus 0 1 --slots-per-gpu 3 --execute
 ```
 
-Both configs default to the built‑in **simulated** solver. To use a hardware
-Ising machine, set the solver mode/token (see [Solver access](#solver-access)).
+Completed jobs are validated and skipped on restart. Per-target aggregates are
+written below `artifacts/potts_pcd_paper/aggregates/`; the released aggregate,
+seedwise, and per-sequence values are in `paper_results/source_data/dca/`.
 
-### 5. Filter candidate sequences
-
-The filter greedily selects sequences that are pairwise ≥ `distance_threshold`
-(edit distance) apart and drops solutions identical to a training sequence:
+The Integrin DCA partial-correlation workflow additionally requires the pinned
+compressed R5/R6 FASTQ files, the canonical split, and all ten DCA checkpoints.
+The hash contract is encoded in the script; inspect its command-line interface
+with:
 
 ```bash
-python scripts/filter_rna_sequences.py config/reference/filter_rapt4.toml
-python scripts/filter_rna_sequences.py config/reference/filter_rapt3.toml
+python scripts/analysis/eval_potts_pcd_partial_correlation.py --help
 ```
 
-`filter_rapt4.toml` reproduces `paper_results/candidates/RAPT4_filtered_ed5.csv`
-exactly from the shipped RAPT4 solutions. See [Caveats](#caveats) for RAPT3.
+Its released results are under
+`paper_results/source_data/dca/RAPT3/partial_correlation/`. Files under
+`source_data/fairness/` are the separate RBM capacity/data-matching analysis.
 
-### 6. Benchmarks and figures (external solvers)
+## 5. Export or solve the QUBOs
 
-The solver‑comparison data (`paper_results/benchmarks/`) and the manuscript
-benchmark figures are produced by the `scripts/analysis/compare_sqbm_*` and
-`render_nature_figures_from_benchmark.py` scripts. The raw benchmark runs require
-access to commercial Ising machines and are **not** reproducible on stock CI
-hardware; the merged rank‑curve / min‑energy CSVs are provided so the figures can
-be re‑rendered without re‑running the solvers.
+Export the four solver-independent problems from the released checkpoints:
 
----
+```bash
+python scripts/analysis/export_paper_qubo_inputs.py
+```
 
-## Solver access
+Each directory in `paper_results/qubo_inputs/` contains an upper-triangular
+coefficient table, variable map, constant offset, and checkpoint/config
+provenance for one protocol: Integrin SQBM+, hFGF9 SQBM+, TG2 SQBM+, or TG2
+Fixstars.
 
-QUBO solver tokens are read from environment variables (never hard‑coded):
+The paper configs default to their recorded remote protocol. For example:
 
-| Variable | Solver |
-|----------|--------|
-| `AMPLIFY_TOKEN_SQBM` / `AMPLIFY_TOKEN_FIXSTARS` | Fixstars Amplify / SQBM+ |
-| `AMPLIFY_TOKEN_FUJITSU_DA` | Fujitsu Digital Annealer |
+```bash
+raptqa-qubo --config config/reference/qubo_rapt1.toml
+raptqa-qubo --config config/reference/qubo_rapt1_fixstars.toml
+raptqa-qubo --config config/reference/qubo_rapt3.toml
+raptqa-qubo --config config/reference/qubo_rapt4.toml
+```
+
+The recorded TG2 SQBM+ and Fixstars penalties are `kappa=2.0` and `kappa=1.0`,
+respectively. To check QUBO construction locally without reproducing the
+hardware sampling protocol, append:
+
+```text
+--solver-mode simulated --num-solves 1
+```
+
+Install the remote integration with `pip install -e ".[qubo]"`. Tokens are read
+from the environment:
+
+| Variable | Backend |
+| --- | --- |
+| `AMPLIFY_TOKEN_SQBM` | SQBM+ |
+| `AMPLIFY_TOKEN_FIXSTARS` | Fixstars Amplify AE |
+| `AMPLIFY_TOKEN_FUJITSU_DA` or `AMPLIFY_TOKEN_DA` | Fujitsu Digital Annealer |
 | `AMPLIFY_TOKEN` | Generic fallback |
 
-Install the SDK with `pip install -e ".[qubo]"`. Without a token the simulated
-solver is used.
+An Amplify-compatible endpoint can instead be supplied through
+`AMPLIFY_CLIENT_URL` or `AMPLIFY_URL`.
 
----
+## 6. Filter candidate sequences
 
-## Caveats
+Candidate filtering greedily enforces pairwise edit-distance diversity.
+Protocol-specific exact-match exclusion is encoded in each TOML.
 
-- **RAPT3 candidate reproduction fidelity.** The RAPT3 candidates were selected
-  from a large hardware SQBM sample pool (~11M reads). We ship the compact ranked
-  pool actually fed to selection — `paper_results/generated/RAPT3_qubo_pool_ranklt7286.csv`
-  (7285 unique solutions) — and `filter_rapt3.toml` reproduces **98/100** of the
-  shipped candidates from it (`exclude_dist_zero` + pairwise edit‑distance ≥ 5,
-  `max_selected = 100`, novelty from the RAPT3 split). The remaining 2 depend on
-  the full ~11M‑sample SQBM pool (~286 MB), which is raw commercial‑hardware
-  (Ising‑machine) output and is **not shipped** — available from the authors on
-  request; it is not required to reproduce the pipeline. The **authoritative**
-  candidate set is shipped in `paper_results/candidates/RAPT3_filtered_ed5.csv`.
-  RAPT4 reproduces bit‑for‑bit. Note: `generated/RAPT3_qubo_solutions_*.csv` is
-  the top‑1000 nearest‑neighbour‑annotated sample and is not the full selection pool.
-- **Model config snapshots** under `paper_results/models/*/config_*.toml` record
-  the original training run and reference a `data/…` path layout. Use the
-  `config/reference/*.toml` files (which reference `selex_data/…`) to re‑run.
-- **`qubo_rapt3.toml`** points at a self‑trained epoch‑999 checkpoint; run
-  `rapt3_main_1000.toml` first, or repoint `checkpoint_dir` to
-  `paper_results/models/RAPT3/multi_beta`.
+```bash
+python scripts/filter_rna_sequences.py config/reference/filter_rapt1_sqbm.toml
+python scripts/filter_rna_sequences.py config/reference/filter_rapt1_fixstars.toml
+python scripts/filter_rna_sequences.py config/reference/filter_rapt3.toml
+python scripts/filter_rna_sequences.py config/reference/filter_rapt4.toml
+```
+
+The outputs reproduce the selected sequence order in:
+
+- `paper_results/candidates/RAPT1_sqbm_filtered_ed5.csv` (100 TG2 SQBM+)
+- `paper_results/candidates/RAPT1_filtered_ed5.csv` (100 TG2 Fixstars)
+- `paper_results/candidates/RAPT3_spr_tested_candidates.csv` (ten Integrin SPR
+  candidates)
+- `paper_results/candidates/RAPT4_filtered_ed5.csv` (twelve hFGF9 candidates)
+
+The TG2 SQBM+ protocol excludes exact matches to the all-round observed set.
+The TG2 Fixstars, Integrin, and hFGF9 protocols use pairwise diversity for
+selection and report distance to observed sequences afterward.
+
+For Integrin, `generated/RAPT3_qubo_pool_ranklt7286.csv` is the compact ranked
+pool used by `filter_rapt3.toml`. The larger raw hardware return is not needed
+to reproduce the ten tested candidates. The separate top-1,000 annotated file
+is an analysis artifact rather than the selection input.
+
+## 7. Render source-data panels
+
+`paper_results/source_data/figure_table_source_map.csv` maps figures and tables
+to their numerical inputs. Render the supported panels with:
+
+```bash
+python scripts/analysis/render_publication_figures.py \
+  --source-data paper_results/source_data \
+  --output-dir reproduced_figures
+```
+
+The renderer reconstructs the data-driven panels. The final multi-panel layout,
+conceptual artwork, and sensorgram graphics are separate presentation assets.
+Current 280-seed solver aggregates and paired tests are under
+`paper_results/source_data/solver/`; use those files rather than historical
+wide-form benchmark exports.
+
+## 8. Verify released artifacts
+
+```bash
+(cd paper_results && sha256sum -c SHA256SUMS.txt)
+(cd selex_data/RAPT1 && sha256sum -c SHA256SUMS.txt)
+```
+
+The model `config_input_snapshot.toml` and `config_resolved.toml` files preserve
+their original training paths. Reference configs under `config/reference/`
+provide repository-relative paths for reruns.

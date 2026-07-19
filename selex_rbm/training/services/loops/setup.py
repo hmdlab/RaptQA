@@ -1,4 +1,4 @@
-"""Shared setup helpers for training services and legacy paths."""
+"""Shared setup helpers for the internal training-services harness."""
 
 from __future__ import annotations
 

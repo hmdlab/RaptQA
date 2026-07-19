@@ -3,6 +3,7 @@
 from .config import (
     DataConfig,
     MainTrainingConfig,
+    OutputConfig,
     PretrainConfig,
     RuntimeConfig,
     TrainingConfig,
@@ -52,6 +53,7 @@ __all__ = [
     "DataConfig",
     "PretrainConfig",
     "MainTrainingConfig",
+    "OutputConfig",
     "load_training_config",
     "write_toml_config",
     "CheckpointManager",

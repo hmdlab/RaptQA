@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, cast
 
 import pandas as pd
 import torch
@@ -36,7 +36,10 @@ def _file_summary(paths: Sequence[str]) -> List[Tuple[str, int, int]]:
     return summary
 
 
-class RnaSeqBetaDataset(Dataset):
+DatasetItem = Tuple[torch.Tensor, int, float, int]
+
+
+class RnaSeqBetaDataset(Dataset[DatasetItem]):
     """Dataset wrapping multiple SELEX rounds with one-hot representations."""
 
     def __init__(self, data_dir: str):
@@ -72,7 +75,7 @@ class RnaSeqBetaDataset(Dataset):
         self.cache_hit = False
 
         round_data_map: Dict[int, List[Tuple[str, float]]] = defaultdict(list)
-        length_counter: Counter = Counter()
+        length_counter: Counter[int] = Counter()
 
         for csv_path in csv_files:
             fname = os.path.basename(csv_path)
@@ -172,7 +175,7 @@ class RnaSeqBetaDataset(Dataset):
         return oh, bidx, rc, seq_id
 
     def get_weights(self) -> List[float]:
-        return self.weights_cpu.tolist()
+        return cast(List[float], self.weights_cpu.tolist())
 
     def get_num_betas(self) -> int:
         return self.num_betas
@@ -230,26 +233,27 @@ class RnaSeqBetaDataset(Dataset):
         return list(self.data_files)
 
     def _load_cached_state(self, state: Dict[str, object]) -> None:
-        self.mode_length = int(state["mode_length"])
-        self.rounds_sorted = list(state["rounds_sorted"])
+        self.mode_length = int(cast(int, state["mode_length"]))
+        self.rounds_sorted = list(cast(Sequence[int], state["rounds_sorted"]))
         self.round_to_idx = {r: i for i, r in enumerate(self.rounds_sorted)}
         self.num_betas = len(self.rounds_sorted)
-        self.id_to_seq = list(state["id_to_seq"])
+        self.id_to_seq = list(cast(Sequence[str], state["id_to_seq"]))
         self.seq_to_id = {seq: idx for idx, seq in enumerate(self.id_to_seq)}
         self.num_seqs = len(self.id_to_seq)
-        self.data_list = [tuple(item) for item in state["data_list"]]
+        cached_data = cast(Sequence[Sequence[int | float]], state["data_list"])
+        self.data_list = cast(List[Tuple[int, int, float]], [tuple(item) for item in cached_data])
         self._length = len(self.data_list)
         self.D = self.mode_length
         self.Q = 4
-        self.onehot_cpu = state["onehot"].clone().contiguous()
-        self.bidx_cpu = state["bidx"].clone().contiguous()
-        self.seq_id_cpu = state["seq_id"].clone().contiguous()
-        self.weights_cpu = state["weights"].clone().contiguous()
+        self.onehot_cpu = cast(torch.Tensor, state["onehot"]).clone().contiguous()
+        self.bidx_cpu = cast(torch.Tensor, state["bidx"]).clone().contiguous()
+        self.seq_id_cpu = cast(torch.Tensor, state["seq_id"]).clone().contiguous()
+        self.weights_cpu = cast(torch.Tensor, state["weights"]).clone().contiguous()
         self._gpu_cache = {}
 
 
-class SeqSubset(Subset):
-    def __getattr__(self, item):
+class SeqSubset(Subset[DatasetItem]):
+    def __getattr__(self, item: str) -> Any:
         return getattr(self.dataset, item)
 
 

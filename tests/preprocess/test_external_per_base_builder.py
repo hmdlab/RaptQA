@@ -14,7 +14,23 @@ from selex_rbm.config import StructFeatureConfig
 from selex_rbm.data.struct_features import FeatureRecord
 from selex_rbm.preprocess.struct_features.command_runner import CommandResult
 from selex_rbm.preprocess.struct_features.context import StructFeatureBuildContext
+from selex_rbm.preprocess.struct_features import builders as builders_module
+from selex_rbm.preprocess.struct_features import external as external_module
 from selex_rbm.preprocess.struct_features.external import ExternalPerBaseBuilder
+
+
+def test_capr_install_hints_use_the_upstream_source_repository() -> None:
+    expected = "https://github.com/fukunagatsu/CapR"
+
+    assert external_module._TOOL_INSTALL_URLS["capr"] == expected
+    assert builders_module._TOOL_INSTALL_URLS["capr"] == expected
+
+
+def test_mlocarna_install_hint_uses_the_live_project_page() -> None:
+    assert (
+        builders_module._TOOL_INSTALL_URLS["mlocarna"]
+        == "https://rna.informatik.uni-freiburg.de/LocARNA/"
+    )
 
 
 class _DatasetStub:

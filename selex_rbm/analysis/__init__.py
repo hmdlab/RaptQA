@@ -1,4 +1,4 @@
-"""Structured wrappers around legacy analysis pipelines."""
+"""Analysis configuration and execution interfaces."""
 
 from __future__ import annotations
 

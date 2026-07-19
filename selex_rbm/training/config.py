@@ -5,28 +5,16 @@ from __future__ import annotations
 import copy
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, Mapping, Optional
+from typing import Any, Mapping, Optional
 
 from selex_rbm.config import (
-    AnnealingScheduleConfig,
     DataConfig,
     MainTrainingConfig,
     PretrainConfig,
-    RuntimeVRAMGuardConfig,
-    SingleBetaRuntimeConfig,
     StructFeatureConfig,
     TrainingConfig,
     load_training_config,
 )
-
-
-def _float_or_none(value: Optional[float | int | str | Any]) -> Optional[float]:
-    if value is None:
-        return None
-    if isinstance(value, str) and not value.strip():
-        return None
-    return float(value)
-
 
 __all__ = [
     "TrainingConfig",
@@ -44,10 +32,6 @@ def apply_runtime_overrides(
     device: Optional[str] = None,
     seed: Optional[int] = None,
     save_config_copy: Optional[bool] = None,
-    vram_threshold_mib: Optional[int] = None,
-    annealing_schedule: Optional[Dict[str, Any]] = None,
-    single_beta_round: Optional[str] = None,
-    use_trainer_services: Optional[bool] = None,
 ) -> TrainingConfig:
     """Mutate runtime configuration fields according to CLI-style overrides."""
 
@@ -60,37 +44,6 @@ def apply_runtime_overrides(
         runtime.seed = int(seed)
     if save_config_copy is not None:
         runtime.save_config_copy = bool(save_config_copy)
-    if vram_threshold_mib is not None:
-        guard = runtime.vram_guard or RuntimeVRAMGuardConfig()
-        guard.threshold_mib = int(vram_threshold_mib)
-        runtime.vram_guard = guard
-    if annealing_schedule is not None:
-        schedule = runtime.annealing_schedule or AnnealingScheduleConfig()
-        schedule.mode = str(annealing_schedule.get("mode", schedule.mode))
-        schedule.start = _float_or_none(annealing_schedule.get("start", schedule.start))
-        schedule.end = _float_or_none(annealing_schedule.get("end", schedule.end))
-        if "steps" in annealing_schedule:
-            schedule.steps = int(annealing_schedule["steps"])
-        if "values" in annealing_schedule and annealing_schedule["values"] is not None:
-            values_raw = annealing_schedule["values"]
-            if isinstance(values_raw, str):
-                values = [float(part) for part in values_raw.split(",") if part]
-            else:
-                values = [float(part) for part in values_raw]
-            schedule.values = values
-            if schedule.steps == 0:
-                schedule.steps = len(values)
-        if "clamp" in annealing_schedule:
-            schedule.clamp = bool(annealing_schedule["clamp"])
-        runtime.annealing_schedule = schedule
-    if single_beta_round is not None:
-        single_beta = runtime.single_beta or SingleBetaRuntimeConfig()
-        single_beta.round_id = single_beta_round
-        if not single_beta.output_suffix:
-            single_beta.output_suffix = single_beta_round
-        runtime.single_beta = single_beta
-    if use_trainer_services is not None:
-        runtime.use_trainer_services = bool(use_trainer_services)
     return config
 
 
@@ -167,6 +120,18 @@ def _validate_main(cfg: MainTrainingConfig) -> None:
         raise ValueError("main.div_factor must be positive")
     if cfg.final_div_factor <= 0:
         raise ValueError("main.final_div_factor must be positive")
+    if cfg.weight_decay < 0:
+        raise ValueError("main.weight_decay must be non-negative")
+    if cfg.adam_beta1 < 0 or cfg.adam_beta1 >= 1:
+        raise ValueError("main.adam_beta1 must be in the interval [0, 1)")
+    if cfg.adam_beta2 < 0 or cfg.adam_beta2 >= 1:
+        raise ValueError("main.adam_beta2 must be in the interval [0, 1)")
+    if cfg.base_momentum < 0 or cfg.base_momentum >= 1:
+        raise ValueError("main.base_momentum must be in the interval [0, 1)")
+    if cfg.max_momentum < 0 or cfg.max_momentum >= 1:
+        raise ValueError("main.max_momentum must be in the interval [0, 1)")
+    if cfg.base_momentum > cfg.max_momentum:
+        raise ValueError("main.base_momentum cannot exceed main.max_momentum")
     if cfg.pseudo_likelihood_chunk_size < 0:
         raise ValueError("main.pseudo_likelihood_chunk_size must be non-negative")
 

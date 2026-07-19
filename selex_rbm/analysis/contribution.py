@@ -319,7 +319,7 @@ class ContributionAnalyzer:
 
 
 def run_from_config(cfg: QuboContributionConfig) -> Path:
-    """Entrypoint mirroring the legacy shim API."""
+    """Run contribution analysis from a resolved configuration."""
 
     result = ContributionAnalyzer(cfg).run()
     return result.output_dir

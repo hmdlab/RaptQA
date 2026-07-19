@@ -36,7 +36,7 @@ def execute_training_run(
     run_io,
     diagnostics: DiagnosticsService,
 ) -> Dict[str, Any]:
-    """Delegate to the legacy training runner (patched in tests)."""
+    """Delegate to an injected training runner used by integration tests."""
 
     try:
         from selex_rbm.training.services.loops import execute_training_run as delegate
@@ -53,7 +53,8 @@ def execute_training_run(
             diagnostics,
         )
     except AttributeError:
-        # Trainer.run_with_services not implemented; fall back to stub summary.
+        # The internal integration harness records diagnostics without invoking
+        # the production training loop when no delegate is installed.
         return {}
     if result is None:
         return {}

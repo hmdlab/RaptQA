@@ -21,7 +21,7 @@ _CAPR_ORDER = ["bulge", "exterior", "hairpin", "internal", "multibranch", "stem"
 _RNAFOLD_SYMBOLS = [".", "(", ")", "?"]
 
 _TOOL_INSTALL_URLS = {
-    "capr": "https://rna.naist.jp/capr/",
+    "capr": "https://github.com/fukunagatsu/CapR",
     "rnafold": "https://www.tbi.univie.ac.at/RNA/",
 }
 

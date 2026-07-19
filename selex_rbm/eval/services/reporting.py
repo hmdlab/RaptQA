@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Optional, Sequence, Tuple, cast
 
 import numpy as np
+import numpy.typing as npt
 from scipy.stats import pearsonr, shapiro, spearmanr, ttest_rel, wilcoxon
 
 from selex_rbm.eval.metrics import (
@@ -110,7 +111,7 @@ def build_metric_table(
 
 def build_correlation_table(
     *,
-    rc_weights: Sequence[float],
+    rc_weights: Sequence[float] | npt.NDArray[np.float64],
     metrics_single: MetricSamples,
     metrics_potts: MetricSamples,
     freq_already_log: bool,
@@ -123,7 +124,7 @@ def build_correlation_table(
     def _formatted_value(value: float) -> str:
         return "N/A" if np.isnan(value) else f"{value:+.3f}"
 
-    metrics: Sequence[Tuple[Optional[np.ndarray], str]] = [
+    metrics: List[Tuple[Optional[np.ndarray], str]] = [
         (metrics_single.reconstruction, "Single ReconErr"),
         (metrics_potts.reconstruction, "Potts ReconErr"),
         (metrics_single.pseudo_neg_loglik, "Single PseudoNegLogPL"),
@@ -249,7 +250,7 @@ def compute_statistical_summary(
                 "AIS neg-logLL",
                 diff_ais,
                 samples_single.ais_neg_loglik,
-                samples_potts.ais_neg_loglik,
+                cast(npt.NDArray[np.float64], samples_potts.ais_neg_loglik),
             )
         )
 

@@ -18,6 +18,7 @@ from typing import (
     Optional,
     Sequence,
     Tuple,
+    cast,
 )
 
 import torch
@@ -76,7 +77,7 @@ class VRAMGuardConfig:
             threshold_mib=int(payload.get("threshold_mib", 0)),
             soft_margin_mib=int(payload.get("soft_margin_mib", 0)),
             retry=int(payload.get("retry", 0)),
-            fallback=str(payload.get("fallback", "cpu")),
+            fallback=cast(FallbackPolicy, str(payload.get("fallback", "cpu"))),
             chunk_candidates=tuple(chunk_candidates) if chunk_candidates else None,
         )
 
@@ -284,7 +285,7 @@ class ChunkedCountsBuilder:
         self, indices: Sequence[int], chunk_size: Optional[int]
     ) -> Iterable[List[int]]:
         if not indices:
-            return []
+            return
         if not chunk_size or chunk_size <= 0:
             yield list(indices)
             return

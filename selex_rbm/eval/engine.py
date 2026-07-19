@@ -6,7 +6,7 @@ import random
 import copy
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import torch
@@ -120,7 +120,7 @@ class EvaluationEngine:
         context = TrainingServicesContext(config=training_cfg, device=torch.device("cpu"))
         dataset_service = DatasetService(training_cfg)
 
-        struct_store, _ = dataset_service._load_struct_features(context, dataset)  # type: ignore[attr-defined]
+        struct_store, _ = dataset_service._load_struct_features(context, dataset)
         if struct_store is None:
             raise RuntimeError(
                 "Structural features were requested but no cached artefacts were found. "
@@ -458,22 +458,27 @@ class EvaluationEngine:
         )
 
         if dot_metrics_top is not None:
+            annotated = cast(int, dot_metrics_top["annotated"])
+            total = cast(int, dot_metrics_top["total"])
+            match_ratio = cast(float, dot_metrics_top["match_ratio"])
             reporter.log(
                 "[INFO] Dot-bracket consistency (top-%d): matched=%d/%d (%.4f)"
                 % (
                     cfg.top_n,
-                    dot_metrics_top["annotated"],
-                    dot_metrics_top["total"],
-                    float(dot_metrics_top["match_ratio"]),
+                    annotated,
+                    total,
+                    match_ratio,
                 )
             )
             if dot_metrics_top["coverage_samples"]:
+                coverage_mean = cast(float, dot_metrics_top["coverage_mean"])
+                coverage_std = cast(float, dot_metrics_top["coverage_std"])
                 reporter.log(
                     "[INFO] Dot-bracket coverage (annotated top-%d): mean=%.4f, std=%.4f"
                     % (
                         cfg.top_n,
-                        float(dot_metrics_top["coverage_mean"]),
-                        float(dot_metrics_top["coverage_std"]),
+                        coverage_mean,
+                        coverage_std,
                     )
                 )
             else:
@@ -528,9 +533,7 @@ class EvaluationEngine:
         for line in stats_summary.recommendations:
             reporter.log(line)
 
-        def _log_table(
-            title: str, headers: Sequence[str], rows: Sequence[Sequence[object]]
-        ) -> None:
+        def _log_table(title: str, headers: Sequence[str], rows: Sequence[Sequence[str]]) -> None:
             if isinstance(rows, Sequence) and rows:
                 reporter.log_table(title, headers, rows)
 

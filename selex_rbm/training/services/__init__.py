@@ -1,4 +1,4 @@
-"""Service-oriented training pipeline scaffolding."""
+"""Internal integration harness for service-oriented training components."""
 
 from __future__ import annotations
 

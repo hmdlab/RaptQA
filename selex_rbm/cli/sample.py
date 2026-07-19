@@ -17,7 +17,7 @@ from selex_rbm.sampling import SampleRunConfig, load_sample_config, run_from_con
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="selex-rbm-sample",
+        prog="raptqa-sample",
         description="Generate sequences from an RBM checkpoint using Gibbs sampling.",
     )
     parser.add_argument("--config", type=Path, help="Path to a sampling TOML configuration.")

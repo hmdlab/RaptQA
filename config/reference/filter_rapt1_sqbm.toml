@@ -1,0 +1,13 @@
+# Re-select the 100 diverse SQBM+ sequences from the shipped wide-form pool.
+# The selected sequence order and metadata agree with the authoritative CSV;
+# pandas may differ in the final floating-point text digit (<= 3.6e-15).
+
+input_csv = "./paper_results/generated/RAPT1_qubo_solutions_20260122_044714.csv"
+target_row_name = "sequence"
+exclude_dist_zero = true
+distance_threshold = 5
+max_selected = 100
+initial_sequence_index = 1
+additional_info_rows = ["objective", "nearest1_seq", "dist1", "orig_rank1"]
+output_dir = "./artifacts/candidates/RAPT1/sqbm"
+output_filename = "RAPT1_sqbm_filtered_ed5.csv"

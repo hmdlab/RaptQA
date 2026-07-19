@@ -7,7 +7,7 @@ import json
 import re
 from types import SimpleNamespace
 import inspect
-from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple, Type
+from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple, Type, cast
 
 import torch
 
@@ -24,6 +24,7 @@ from selex_rbm.training.services.main_loop import MainLoopService
 from selex_rbm.training.services.pretrain import PretrainService
 from selex_rbm.training.services.resource_guard import (
     ChunkedCountsBuilder,
+    FallbackPolicy,
     VRAMGuardConfig,
     VRAMResourceGuard,
 )
@@ -154,9 +155,9 @@ def _infer_hidden_factors(checkpoint_path: Path) -> Tuple[int | None, int | None
     match = re.search(r"hE(\d+)", checkpoint_path.name)
     match_g = re.search(r"hG(\d+)", checkpoint_path.name)
     if match:
-        hidden_e = int(match.group(1))
-        hidden_g = int(match_g.group(1)) if match_g else None
-        return hidden_e, hidden_g
+        filename_hidden_e = int(match.group(1))
+        filename_hidden_g = int(match_g.group(1)) if match_g else None
+        return filename_hidden_e, filename_hidden_g
 
     try:
         state = torch.load(checkpoint_path, map_location="cpu")
@@ -173,8 +174,8 @@ def _infer_hidden_factors(checkpoint_path: Path) -> Tuple[int | None, int | None
     W = payload.get("W")
     U = payload.get("U")
 
-    hidden_e = None
-    hidden_g = None
+    hidden_e: int | None = None
+    hidden_g: int | None = None
 
     if isinstance(W, torch.Tensor):
         if W.ndim == 3:
@@ -282,7 +283,7 @@ def run_trainer_with_services(
             threshold_mib=int(guard_data.threshold_mib),
             soft_margin_mib=int(guard_data.soft_margin_mib),
             retry=int(guard_data.retry),
-            fallback=str(guard_data.fallback),
+            fallback=cast(FallbackPolicy, str(guard_data.fallback)),
             chunk_candidates=(
                 tuple(guard_data.chunk_candidates) if guard_data.chunk_candidates else None
             ),

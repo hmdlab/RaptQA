@@ -1,4 +1,4 @@
-"""Shared training run IO helpers for legacy and services pipelines."""
+"""Shared filesystem and logging helpers for training runs."""
 
 from __future__ import annotations
 

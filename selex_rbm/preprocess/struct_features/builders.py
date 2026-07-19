@@ -28,10 +28,10 @@ _CAPR_ORDER = ["bulge", "exterior", "hairpin", "internal", "multibranch", "stem"
 _RNAFOLD_TOKENS = [".", "(", ")", "?"]
 
 _TOOL_INSTALL_URLS = {
-    "capr": "https://rna.naist.jp/capr/",
+    "capr": "https://github.com/fukunagatsu/CapR",
     "rnafold": "https://www.tbi.univie.ac.at/RNA/",
     "rnaalifold": "https://www.tbi.univie.ac.at/RNA/",
-    "mlocarna": "https://www.bioinf.uni-freiburg.de/Software/LocARNA/",
+    "mlocarna": "https://rna.informatik.uni-freiburg.de/LocARNA/",
 }
 
 

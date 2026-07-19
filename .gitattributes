@@ -1,0 +1,3 @@
+# Preserve byte-exact legal and scientific release artifacts.
+LICENSES/CC-BY-4.0.txt -whitespace
+paper_results/**/*.csv -whitespace

@@ -1,0 +1,26 @@
+# Paper-exact TG2 Fixstars Amplify AE candidate-generation protocol.
+# This group used the same shipped multi-beta checkpoint as the TG2 SQBM+
+# group but a different one-hot penalty and solver backend. Pass
+# `--solver-mode simulated --num-solves 1` for a credential-free smoke test;
+# both values differ from the recorded protocol.
+
+data_dir = "./selex_data/RAPT1/processed/counts"
+checkpoint_dir = "./paper_results/models/RAPT1/multi_beta"
+epoch = 19999
+
+weight_constraint = 1.0
+top_k = 2000
+near_k = 10
+timeout_ms = 10000
+max_hiddens = 0
+num_solves = 1000
+beta_index = -1
+seed = 42
+csv_encoding = "utf-8-sig"
+
+[solver]
+mode = "fixstars"
+
+[solver.fixstars]
+solver = "CONSTRAINT"
+num_outputs = 0

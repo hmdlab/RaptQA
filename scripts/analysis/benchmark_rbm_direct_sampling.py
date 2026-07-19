@@ -20,10 +20,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
+import random
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, Callable
 
 import numpy as np
 import torch
@@ -42,6 +47,224 @@ from selex_rbm.sampling.annealing import (
 )
 
 BASES = np.array(["A", "C", "G", "U"])
+_ACTIVE_MANIFEST_PATH: Path | None = None
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def sha256_file(path: Path) -> str:
+    """Return the SHA-256 digest of *path* without loading it into memory."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _artifact_record(path: Path) -> dict[str, Any]:
+    resolved = path.expanduser().resolve()
+    return {
+        "path": str(resolved),
+        "size_bytes": resolved.stat().st_size,
+        "sha256": sha256_file(resolved),
+    }
+
+
+def seed_everything(seed: int) -> None:
+    """Seed every random-number generator used by this benchmark."""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="RBM direct sampling benchmark (single method)")
+    parser.add_argument("--checkpoint", required=True, type=Path)
+    parser.add_argument("--dataset", required=True, choices=["RAPT3", "RAPT4", "RAPT1"])
+    parser.add_argument(
+        "--method",
+        required=True,
+        choices=["sa", "pt"],
+        help="Sampling method: sa=Gibbs SA, pt=PT Gibbs",
+    )
+    parser.add_argument(
+        "--beta-mult",
+        required=True,
+        type=float,
+        help="Effective β multiplier (1=native β, 10=10×β)",
+    )
+    parser.add_argument("--wall-seconds", type=float, default=10000.0)
+    parser.add_argument("--num-chains", type=int, default=8192, help="Parallel chains for Gibbs SA")
+    parser.add_argument(
+        "--pt-chains-per-temp", type=int, default=4096, help="Chains per temperature for PT Gibbs"
+    )
+    parser.add_argument("--pt-swap-interval", type=int, default=5)
+    parser.add_argument("--pt-collect-interval", type=int, default=50)
+    parser.add_argument("--sa-steps-per-temp", type=int, default=20)
+    parser.add_argument("--sa-burn-in", type=int, default=100)
+    parser.add_argument("--seed", type=int, default=20260220)
+    parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--output-dir", required=True, type=Path)
+    return parser
+
+
+def _manifest_settings(args: argparse.Namespace) -> dict[str, Any]:
+    return {
+        "dataset": args.dataset,
+        "method": args.method,
+        "beta_mult": float(args.beta_mult),
+        "wall_seconds": float(args.wall_seconds),
+        "num_chains": int(args.num_chains),
+        "pt_chains_per_temp": int(args.pt_chains_per_temp),
+        "pt_swap_interval": int(args.pt_swap_interval),
+        "pt_collect_interval": int(args.pt_collect_interval),
+        "sa_steps_per_temp": int(args.sa_steps_per_temp),
+        "sa_burn_in": int(args.sa_burn_in),
+        "temperature_scaling": "both_conditionals",
+        "requested_device": str(args.device),
+        "output_dir": str(args.output_dir.expanduser().resolve()),
+    }
+
+
+def _write_manifest(path: Path, payload: dict[str, Any]) -> None:
+    path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
+def start_run_manifest(
+    *,
+    args: argparse.Namespace,
+    resolved_device: str,
+    started_at: str | None = None,
+) -> Path:
+    """Materialize a running manifest before checkpoint loading or sampling."""
+    checkpoint = args.checkpoint.expanduser().resolve()
+    output_dir = args.output_dir.expanduser().resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / "run_manifest.json"
+    payload = {
+        "schema_version": 1,
+        "status": "running",
+        "started_at": started_at or _utc_now(),
+        "completed_at": None,
+        "dataset": args.dataset,
+        "seed": int(args.seed),
+        "resolved_device": str(resolved_device),
+        "input_artifacts": {
+            "checkpoint": _artifact_record(checkpoint),
+            "script": _artifact_record(Path(__file__)),
+            "annealing_module": _artifact_record(
+                _PROJECT_ROOT / "selex_rbm" / "sampling" / "annealing.py"
+            ),
+        },
+        "settings": _manifest_settings(args),
+        "output_artifacts": {},
+        "validation": {"status": "pending"},
+        "error": None,
+    }
+    _write_manifest(path, payload)
+    return path
+
+
+def _validate_completed_outputs(
+    *,
+    result_path: Path,
+    top200_path: Path,
+) -> dict[str, Any]:
+    ranked = json.loads(top200_path.read_text(encoding="utf-8"))
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    if len(ranked) != 200:
+        raise ValueError(f"top200.json must contain exactly 200 rows, found {len(ranked)}")
+    sequences = [str(row[0]) for row in ranked]
+    energies = [float(row[1]) for row in ranked]
+    if len(set(sequences)) != 200:
+        raise ValueError("top200.json contains duplicate sequences")
+    if not all(math.isfinite(value) for value in energies):
+        raise ValueError("top200.json contains non-finite energy")
+    if any(right < left for left, right in zip(energies, energies[1:])):
+        raise ValueError("top200.json energies are not sorted")
+    metrics = result["metrics"]
+    expected = {
+        "E@1": energies[0],
+        "E@10": energies[9],
+        "E@200": energies[199],
+        "mean_top200": float(np.mean(energies)),
+    }
+    for key, value in expected.items():
+        if not math.isclose(float(metrics[key]), value, rel_tol=0.0, abs_tol=1e-12):
+            raise ValueError(f"benchmark_result.json {key} does not match top200.json")
+    round_trip = json.loads(json.dumps(energies))
+    if round_trip != energies:
+        raise ValueError("top200 energies did not survive JSON round-trip")
+    return {
+        "status": "passed",
+        "n_top_sequences": 200,
+        "top200_sorted_unique": True,
+        "top200_metrics_crosschecked": True,
+        "top200_full_precision": True,
+    }
+
+
+def finish_run_manifest(
+    *,
+    manifest_path: Path,
+    status: str,
+    completed_at: str | None = None,
+    result_path: Path | None = None,
+    top200_path: Path | None = None,
+    error: BaseException | None = None,
+) -> dict[str, Any]:
+    """Finalize a running manifest as completed or failed."""
+    if status not in {"completed", "failed"}:
+        raise ValueError(f"unsupported terminal status: {status}")
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if payload["status"] != "running":
+        raise ValueError(f"manifest is not running: {payload['status']}")
+    payload["status"] = status
+    payload["completed_at"] = completed_at or _utc_now()
+    if status == "completed":
+        if result_path is None or top200_path is None:
+            raise ValueError("completed runs require benchmark_result.json and top200.json")
+        payload["validation"] = _validate_completed_outputs(
+            result_path=result_path,
+            top200_path=top200_path,
+        )
+        payload["output_artifacts"] = {
+            "benchmark_result": _artifact_record(result_path),
+            "top200": _artifact_record(top200_path),
+        }
+    else:
+        payload["validation"] = {"status": "failed"}
+        payload["error"] = {
+            "type": type(error).__name__ if error is not None else "unknown",
+            "message": str(error) if error is not None else "unknown failure",
+        }
+    _write_manifest(manifest_path, payload)
+    return payload
+
+
+def _record_manifest_failure(function: Callable[..., Any]) -> Callable[..., Any]:
+    def wrapped(*args: Any, **kwargs: Any) -> Any:
+        global _ACTIVE_MANIFEST_PATH
+        try:
+            return function(*args, **kwargs)
+        except BaseException as error:
+            if _ACTIVE_MANIFEST_PATH is not None and _ACTIVE_MANIFEST_PATH.exists():
+                finish_run_manifest(
+                    manifest_path=_ACTIVE_MANIFEST_PATH,
+                    status="failed",
+                    error=error,
+                )
+                _ACTIVE_MANIFEST_PATH = None
+            raise
+
+    return wrapped
 
 
 def _score_indices(params: RbmParameters, indices: np.ndarray) -> float:
@@ -146,38 +369,20 @@ def _get_last_beta(model, device: torch.device) -> float:
     return float(betas[-1].item())
 
 
-def main():
-    parser = argparse.ArgumentParser(description="RBM direct sampling benchmark (single method)")
-    parser.add_argument("--checkpoint", required=True, type=Path)
-    parser.add_argument("--dataset", required=True, choices=["RAPT3", "RAPT4"])
-    parser.add_argument(
-        "--method",
-        required=True,
-        choices=["sa", "pt"],
-        help="Sampling method: sa=Gibbs SA, pt=PT Gibbs",
-    )
-    parser.add_argument(
-        "--beta-mult",
-        required=True,
-        type=float,
-        help="Effective β multiplier (1=native β, 10=10×β)",
-    )
-    parser.add_argument("--wall-seconds", type=float, default=10000.0)
-    parser.add_argument("--num-chains", type=int, default=8192, help="Parallel chains for Gibbs SA")
-    parser.add_argument(
-        "--pt-chains-per-temp", type=int, default=4096, help="Chains per temperature for PT Gibbs"
-    )
-    parser.add_argument("--pt-swap-interval", type=int, default=5)
-    parser.add_argument("--pt-collect-interval", type=int, default=50)
-    parser.add_argument("--sa-steps-per-temp", type=int, default=20)
-    parser.add_argument("--sa-burn-in", type=int, default=100)
-    parser.add_argument("--device", default="cuda:0")
-    parser.add_argument("--output-dir", required=True, type=Path)
-    args = parser.parse_args()
-
+@_record_manifest_failure
+def main(argv: list[str] | None = None) -> None:
+    global _ACTIVE_MANIFEST_PATH
+    args = _build_parser().parse_args(argv)
     device = torch.device(args.device if torch.cuda.is_available() else "cpu")
-    out_dir = args.output_dir
+    out_dir = args.output_dir.expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    args.output_dir = out_dir
+    args.checkpoint = args.checkpoint.expanduser().resolve()
+    seed_everything(int(args.seed))
+    _ACTIVE_MANIFEST_PATH = start_run_manifest(
+        args=args,
+        resolved_device=str(device),
+    )
 
     mult_label = (
         f"{args.beta_mult:.0f}x" if args.beta_mult == int(args.beta_mult) else f"{args.beta_mult}x"
@@ -343,8 +548,10 @@ def main():
             print(f"  {k}: {v:.4f}")
 
     ranked = tracker.ranked()
-    with open(out_dir / "top200.json", "w") as f:
-        json.dump(ranked[:200], f, indent=2)
+    top200_path = out_dir / "top200.json"
+    with top200_path.open("w", encoding="utf-8") as handle:
+        json.dump(ranked[:200], handle, indent=2)
+        handle.write("\n")
 
     summary = {
         "dataset": args.dataset,
@@ -357,10 +564,21 @@ def main():
         "effective_beta": eff_beta,
         "t_target": t_target,
         "e_only": True,
+        "temperature_scaling": "both_conditionals",
         "metrics": metrics,
     }
-    with open(out_dir / "benchmark_result.json", "w") as f:
-        json.dump(summary, f, indent=2)
+    result_path = out_dir / "benchmark_result.json"
+    with result_path.open("w", encoding="utf-8") as handle:
+        json.dump(summary, handle, indent=2)
+        handle.write("\n")
+
+    finish_run_manifest(
+        manifest_path=_ACTIVE_MANIFEST_PATH,
+        status="completed",
+        result_path=result_path,
+        top200_path=top200_path,
+    )
+    _ACTIVE_MANIFEST_PATH = None
 
     print(f"\nResults saved to {out_dir}")
 

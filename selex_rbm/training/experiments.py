@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Mapping, Sequence
-from typing import Dict, Iterable
+from typing import Dict, Iterable, cast
 
 from selex_rbm.training.config import load_training_config
 from selex_rbm.training.services import run_trainer_with_services
@@ -99,11 +99,11 @@ def _write_markdown_summary(output_root: Path, records: Sequence[Mapping[str, ob
     ]
 
     for entry in records:
-        enabled = (
-            ", ".join(entry.get("enabled_blocks", []))
-            if isinstance(entry.get("enabled_blocks"), (list, tuple))
-            else str(entry.get("enabled_blocks"))
-        )
+        enabled_blocks = entry.get("enabled_blocks")
+        if isinstance(enabled_blocks, (list, tuple)):
+            enabled = ", ".join(cast(Sequence[str], enabled_blocks))
+        else:
+            enabled = str(enabled_blocks)
         dot_meta = entry.get("meta") if isinstance(entry.get("meta"), Mapping) else {}
         row = [
             str(entry.get("mode", "-")),
@@ -121,7 +121,7 @@ def _write_markdown_summary(output_root: Path, records: Sequence[Mapping[str, ob
         a_name = str(a.get("mode", "mode_a"))
         b_name = str(b.get("mode", "mode_b"))
         try:
-            diff = int(a.get("visible_dim", 0)) - int(b.get("visible_dim", 0))
+            diff = int(cast(int, a.get("visible_dim", 0))) - int(cast(int, b.get("visible_dim", 0)))
             lines.extend(["", f"Visible dimension difference ({a_name} - {b_name}): {diff}"])
         except (TypeError, ValueError):
             pass

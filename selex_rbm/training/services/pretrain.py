@@ -1,4 +1,4 @@
-"""Pretrain service scaffolding for the modular trainer."""
+"""Pretrain-stage metadata for the modular integration trainer."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ class PretrainResult:
 
 
 class PretrainService:
-    """Placeholder implementation until the modular pretrain loop is wired in."""
+    """Record the intentionally skipped pretrain stage in service-mode smoke runs."""
 
     def __init__(self, config: TrainingConfig) -> None:
         self.config = config
@@ -40,12 +40,7 @@ class PretrainService:
         context: TrainingServicesContext,
         dataset_artifacts: DatasetArtifacts,
     ) -> PretrainResult:
-        """Execute optional pretrain stages.
-
-        The current scaffolding does not perform work; it returns metadata so the
-        orchestrator can surface telemetry. Concrete logic will arrive with
-        Objective A Phase 2.
-        """
+        """Record that the integration harness does not execute pretraining."""
 
         context.metadata.setdefault("pretrain", {})
         context.metadata["pretrain"]["status"] = "skipped"

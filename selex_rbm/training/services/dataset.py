@@ -5,14 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple, cast
 
 import logging
 
 import torch
 
-from selex_rbm.config import TrainingConfig
-from selex_rbm.data import RnaSeqBetaDataset
+from selex_rbm.config import StructFeatureConfig, TrainingConfig
+from selex_rbm.data import RnaSeqBetaDataset, SplitMetadata
 from selex_rbm.data import shared as shared_utils
 from selex_rbm.data.shared import CountsTensorBundle, SplitLoadResult
 from selex_rbm.data.struct_features import (
@@ -54,7 +54,7 @@ class DatasetArtifacts:
     Q: int
     num_betas: int
     round_list: Sequence[int]
-    split_metadata: Optional[shared_utils.SplitMetadata] = None
+    split_metadata: Optional[SplitMetadata] = None
     split_report: Optional[shared_utils.ValidationReport] = None
     visible_dim: int | None = None
     feature_layout: Optional[StructFeatureLayout] = None
@@ -141,7 +141,7 @@ class DatasetService:
 
         split_result: SplitLoadResult = shared_utils.load_or_prepare_split(
             dataset,
-            data_cfg.split_file,
+            cast(str, data_cfg.split_file),
             test_fraction=data_cfg.test_fraction,
             random_seed=data_cfg.split_seed,
         )
@@ -242,7 +242,7 @@ class DatasetService:
                 seq_total = int(seq_total_attr)
             else:
                 try:
-                    seq_total = len(dataset)  # type: ignore[arg-type]
+                    seq_total = len(dataset)
                 except TypeError:
                     seq_total = feature_layout.sequence_length
             dot_metrics = compute_dot_bracket_metrics(
@@ -301,7 +301,7 @@ class DatasetService:
                         "fasta_path": dot_meta_context.get("fasta_path"),
                     }
                 struct_summary["dot_bracket_consistency"] = dot_metrics
-            dataset = FeatureAwareDataset(dataset, struct_store)
+            dataset = cast(RnaSeqBetaDataset, FeatureAwareDataset(dataset, struct_store))
         else:
             visible_dim = D * Q
 
@@ -337,7 +337,7 @@ class DatasetService:
         self,
         context: TrainingServicesContext,
         dataset: RnaSeqBetaDataset,
-    ) -> Optional[StructuralFeatureStore]:
+    ) -> Tuple[Optional[StructuralFeatureStore], Optional[Dict[str, Any]]]:
         struct_cfg = getattr(self.config.runtime, "struct_features", None)
         if struct_cfg is None or not struct_cfg.enabled:
             return None, None
@@ -350,7 +350,7 @@ class DatasetService:
         input_files: Optional[List[str]] = None
         if hasattr(dataset, "get_source_files"):
             try:
-                input_files = list(dataset.get_source_files())  # type: ignore[call-arg]
+                input_files = list(dataset.get_source_files())
             except Exception:
                 input_files = None
 
@@ -470,7 +470,7 @@ class DatasetService:
     def _load_sequence_metadata(
         self,
         dataset: RnaSeqBetaDataset,
-        struct_cfg,
+        struct_cfg: StructFeatureConfig,
         cache_root: Path,
     ) -> Dict[int, Dict[str, object]]:
         num_seqs = getattr(dataset, "num_seqs", len(dataset))
@@ -509,7 +509,7 @@ class DatasetService:
     def _load_dot_bracket_mapping(
         self,
         dataset: RnaSeqBetaDataset,
-        struct_cfg,
+        struct_cfg: StructFeatureConfig,
     ) -> Tuple[Dict[int, str], DotBracketAlphabet]:
         cfg = struct_cfg.dot_bracket
         if not cfg.fasta:
@@ -575,7 +575,7 @@ class DatasetService:
     def _default_struct_feature_builders(
         self,
         dataset: RnaSeqBetaDataset,
-        struct_cfg,
+        struct_cfg: StructFeatureConfig,
         cache_root: Path,
     ) -> Mapping[str, Any]:
         """Instantiate default builders when tests or callers did not inject stubs."""

@@ -60,6 +60,20 @@ def _filter_field_payload(cls, payload: Dict[str, Any]) -> Dict[str, Any]:
     return {k: v for k, v in payload.items() if k in allowed}
 
 
+def _reject_unknown_fields(
+    cls: type[Any],
+    payload: Mapping[str, Any],
+    section: str,
+    *,
+    aliases: Sequence[str] = (),
+) -> None:
+    allowed = {f.name for f in fields(cls)} | set(aliases)
+    unknown = sorted(set(payload) - allowed)
+    if unknown:
+        noun = "option" if len(unknown) == 1 else "options"
+        raise ValueError(f"unknown {section} {noun}: {', '.join(unknown)}")
+
+
 def _normalise_string_list(values: Optional[Any]) -> list[str]:
     items: list[str] = []
     if values is None:
@@ -648,6 +662,13 @@ class MainTrainingConfig:
     div_factor: float = 10.0
     final_div_factor: float = 1.0e2
     three_phase: bool = False
+    # Explicit optimizer and scheduler defaults used by the paper protocols.
+    weight_decay: float = 1.0e-2
+    adam_beta1: float = 0.9
+    adam_beta2: float = 0.999
+    cycle_momentum: bool = True
+    base_momentum: float = 0.85
+    max_momentum: float = 0.95
     use_gpu_sampling: bool = True
     pseudo_likelihood_chunk_size: int = 0
     recycle_gpu_sampling_caches: bool = False
@@ -656,15 +677,31 @@ class MainTrainingConfig:
 
 
 @dataclass
+class OutputConfig:
+    """Output location overrides for a training run."""
+
+    output_dir: Optional[str] = None
+
+
+@dataclass
 class TrainingConfig:
     runtime: RuntimeConfig = field(default_factory=RuntimeConfig)
     data: DataConfig = field(default_factory=DataConfig)
     pretrain: PretrainConfig = field(default_factory=PretrainConfig)
     main: MainTrainingConfig = field(default_factory=MainTrainingConfig)
+    outputs: OutputConfig = field(default_factory=OutputConfig)
+    hparams: Dict[str, Any] = field(default_factory=dict)
 
     @staticmethod
     def from_dict(payload: Dict[str, Any]) -> "TrainingConfig":
+        allowed_sections = {"runtime", "data", "pretrain", "main", "outputs", "hparams"}
+        unknown_sections = sorted(set(payload) - allowed_sections)
+        if unknown_sections:
+            noun = "section" if len(unknown_sections) == 1 else "sections"
+            raise ValueError(f"unknown training-config {noun}: {', '.join(unknown_sections)}")
+
         runtime_section_raw = dict(payload.get("runtime", {}))
+        _reject_unknown_fields(RuntimeConfig, runtime_section_raw, "runtime")
         runtime_section = _filter_field_payload(RuntimeConfig, runtime_section_raw)
         guard_source = runtime_section_raw.get("vram_guard")
         if guard_source is not None:
@@ -716,10 +753,18 @@ class TrainingConfig:
         elif "struct_features" not in runtime_section:
             runtime_section["struct_features"] = StructFeatureConfig()
 
-        data_section = _filter_field_payload(DataConfig, payload.get("data", {}))
-        pretrain_section = _filter_field_payload(PretrainConfig, payload.get("pretrain", {}))
+        data_payload = payload.get("data", {})
+        _reject_unknown_fields(DataConfig, data_payload, "data")
+        data_section = _filter_field_payload(DataConfig, data_payload)
+        pretrain_payload = payload.get("pretrain", {})
+        _reject_unknown_fields(PretrainConfig, pretrain_payload, "pretrain")
+        pretrain_section = _filter_field_payload(PretrainConfig, pretrain_payload)
         main_payload = payload.get("main", {})
+        _reject_unknown_fields(MainTrainingConfig, main_payload, "main", aliases=("reg_lambda",))
         main_section = _filter_field_payload(MainTrainingConfig, main_payload)
+        outputs_payload = payload.get("outputs", {})
+        _reject_unknown_fields(OutputConfig, outputs_payload, "outputs")
+        outputs_section = _filter_field_payload(OutputConfig, outputs_payload)
         # Backward compatibility: accept legacy `reg_lambda` key.
         if "l1_square_lambda" not in main_section and "reg_lambda" in main_payload:
             main_section["l1_square_lambda"] = main_payload["reg_lambda"]
@@ -728,6 +773,8 @@ class TrainingConfig:
             data=DataConfig(**data_section),
             pretrain=PretrainConfig(**pretrain_section),
             main=MainTrainingConfig(**main_section),
+            outputs=OutputConfig(**outputs_section),
+            hparams=dict(payload.get("hparams", {})),
         )
 
 

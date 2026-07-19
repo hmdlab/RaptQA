@@ -1,0 +1,27 @@
+# Paper-exact RAPT1 SQBM+ config for the shipped design checkpoint.
+#
+# The published SQBM+ pool used weight_constraint=2.0, num_solves=1000,
+# top_k=1000, and near_k=10. For a credential-free local smoke test, pass
+# `--solver-mode simulated --num-solves 1` explicitly; both values differ from
+# the recorded protocol.
+
+data_dir = "./selex_data/RAPT1/processed/counts"
+checkpoint_dir = "./paper_results/models/RAPT1/multi_beta"
+epoch = 19999
+
+weight_constraint = 2.0
+top_k = 1000
+near_k = 10
+timeout_ms = 10000
+max_hiddens = 0
+num_solves = 1000
+beta_index = -1
+# Local post-processing seed; external-solver randomness is service controlled.
+seed = 4321
+csv_encoding = "utf-8-sig"
+
+[solver]
+mode = "sqbm"
+simulation_samples = 2000
+simulation_batch_size = 0
+simulation_device = "auto"

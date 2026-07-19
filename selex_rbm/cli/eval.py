@@ -17,7 +17,7 @@ from selex_rbm.eval import EvalRunConfig, load_eval_config, run_from_config
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="selex-rbm-eval",
+        prog="raptqa-eval",
         description="Evaluate SELEX RBM checkpoints using a TOML configuration file.",
     )
     parser.add_argument(

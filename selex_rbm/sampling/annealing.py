@@ -104,7 +104,7 @@ def _gibbs_step_e_only(
     betas = rbm.beta_schedule().to(device)[beta_idx]
     W2d = rbm.W.view(rbm.D * rbm.Q, rbm.hidden_units)
     lin_E = v_flat @ W2d + rbm.b_h.unsqueeze(0)
-    p_h_E = torch.sigmoid(betas.unsqueeze(1) * lin_E)
+    p_h_E = torch.sigmoid((betas.unsqueeze(1) * lin_E) / temperature)
     h_E = torch.bernoulli(p_h_E)
 
     # Reconstruct v from E-component only: logits = β * (W^T·h + b_v)
@@ -167,6 +167,7 @@ def simulated_annealing_samples(
     # Initial burn-in at default temperature (1.0)
     for _ in range(schedule.burn_in):
         if isinstance(rbm, MultiTemperatureRBM):
+            assert beta_tensor is not None
             v_flat = _gibbs_step_multi(rbm, v_flat, beta_tensor, temperature=1.0)
         else:
             v_flat = _gibbs_step_single(rbm, v_flat, temperature=1.0)
@@ -174,6 +175,7 @@ def simulated_annealing_samples(
     # Simulated annealing phase
     for temp in _iterate_temperatures(schedule):
         if isinstance(rbm, MultiTemperatureRBM):
+            assert beta_tensor is not None
             v_flat = _gibbs_step_multi(rbm, v_flat, beta_tensor, temperature=temp)
         else:
             v_flat = _gibbs_step_single(rbm, v_flat, temperature=temp)
@@ -212,21 +214,20 @@ def parallel_tempering_samples(
     N = chains_per_temp
 
     rbm = rbm.to(device)
-    is_multi = isinstance(rbm, MultiTemperatureRBM)
-
-    replicas = []
+    replicas: list[torch.Tensor] = []
     for _ in range(n_temps):
         v = _initialise_visible(N, rbm.D, rbm.Q, device)
         replicas.append(v)
 
-    if is_multi:
+    if isinstance(rbm, MultiTemperatureRBM):
         beta_tensor = torch.full((N,), int(beta_idx), device=device, dtype=torch.long)
     else:
         beta_tensor = None
 
     for sweep in range(1, num_sweeps + 1):
         for i, temp in enumerate(temps):
-            if is_multi:
+            if isinstance(rbm, MultiTemperatureRBM):
+                assert beta_tensor is not None
                 replicas[i] = _gibbs_step_multi(rbm, replicas[i], beta_tensor, temperature=temp)
             else:
                 replicas[i] = _gibbs_step_single(rbm, replicas[i], temperature=temp)
@@ -234,16 +235,13 @@ def parallel_tempering_samples(
         if sweep % swap_interval == 0:
             start = sweep % 2
             for i in range(start, n_temps - 1, 2):
-                e_i = (
-                    _compute_energy_multi(rbm, replicas[i], beta_tensor)
-                    if is_multi
-                    else torch.zeros(N, device=device)
-                )
-                e_j = (
-                    _compute_energy_multi(rbm, replicas[i + 1], beta_tensor)
-                    if is_multi
-                    else torch.zeros(N, device=device)
-                )
+                if isinstance(rbm, MultiTemperatureRBM):
+                    assert beta_tensor is not None
+                    e_i = _compute_energy_multi(rbm, replicas[i], beta_tensor)
+                    e_j = _compute_energy_multi(rbm, replicas[i + 1], beta_tensor)
+                else:
+                    e_i = torch.zeros(N, device=device)
+                    e_j = torch.zeros(N, device=device)
                 delta = (1.0 / temps[i] - 1.0 / temps[i + 1]) * (e_j - e_i)
                 accept_prob = torch.clamp(torch.exp(-delta), max=1.0)
                 accept = torch.rand(N, device=device) < accept_prob
@@ -266,7 +264,7 @@ def timeboxed_gibbs_sa(
     collect_interval: int = 1,
     e_only: bool = False,
     device: torch.device,
-) -> tuple[torch.Tensor, dict]:
+) -> tuple[torch.Tensor, dict[str, int | float | bool]]:
     """Run Gibbs SA repeatedly within a wall-time budget.
 
     Each round: random init → burn-in → SA anneal → collect final states.
@@ -279,21 +277,21 @@ def timeboxed_gibbs_sa(
     import time as _time
 
     rbm = rbm.to(device)
-    is_multi = isinstance(rbm, MultiTemperatureRBM)
-    if is_multi:
+    if isinstance(rbm, MultiTemperatureRBM):
         beta_tensor = torch.full((num_chains,), int(beta_idx), device=device, dtype=torch.long)
     else:
         beta_tensor = None
 
-    def _step(v, temp):
-        if e_only and is_multi:
+    def _step(v: torch.Tensor, temp: float) -> torch.Tensor:
+        if e_only and isinstance(rbm, MultiTemperatureRBM):
+            assert beta_tensor is not None
             return _gibbs_step_e_only(rbm, v, beta_tensor, temperature=temp)
-        elif is_multi:
+        if isinstance(rbm, MultiTemperatureRBM):
+            assert beta_tensor is not None
             return _gibbs_step_multi(rbm, v, beta_tensor, temperature=temp)
-        else:
-            return _gibbs_step_single(rbm, v, temperature=temp)
+        return _gibbs_step_single(rbm, v, temperature=temp)
 
-    collected = []
+    collected: list[torch.Tensor] = []
     rounds = 0
     t0 = _time.monotonic()
 
@@ -329,7 +327,7 @@ def timeboxed_pt_gibbs(
     collect_interval: int = 50,
     e_only: bool = False,
     device: torch.device,
-) -> tuple[torch.Tensor, dict]:
+) -> tuple[torch.Tensor, dict[str, int | float | bool]]:
     """Run parallel tempering Gibbs within a wall-time budget.
 
     Continuously runs PT sweeps, collecting coldest-replica states every
@@ -345,23 +343,22 @@ def timeboxed_pt_gibbs(
     N = chains_per_temp
 
     rbm = rbm.to(device)
-    is_multi = isinstance(rbm, MultiTemperatureRBM)
-
     replicas = [_initialise_visible(N, rbm.D, rbm.Q, device) for _ in range(n_temps)]
-    if is_multi:
+    if isinstance(rbm, MultiTemperatureRBM):
         beta_tensor = torch.full((N,), int(beta_idx), device=device, dtype=torch.long)
     else:
         beta_tensor = None
 
-    def _step(v, temp):
-        if e_only and is_multi:
+    def _step(v: torch.Tensor, temp: float) -> torch.Tensor:
+        if e_only and isinstance(rbm, MultiTemperatureRBM):
+            assert beta_tensor is not None
             return _gibbs_step_e_only(rbm, v, beta_tensor, temperature=temp)
-        elif is_multi:
+        if isinstance(rbm, MultiTemperatureRBM):
+            assert beta_tensor is not None
             return _gibbs_step_multi(rbm, v, beta_tensor, temperature=temp)
-        else:
-            return _gibbs_step_single(rbm, v, temperature=temp)
+        return _gibbs_step_single(rbm, v, temperature=temp)
 
-    collected = []
+    collected: list[torch.Tensor] = []
     sweep = 0
     swaps_accepted = 0
     swaps_proposed = 0
@@ -375,7 +372,8 @@ def timeboxed_pt_gibbs(
         if sweep % swap_interval == 0:
             start = sweep % 2
             for i in range(start, n_temps - 1, 2):
-                if is_multi:
+                if isinstance(rbm, MultiTemperatureRBM):
+                    assert beta_tensor is not None
                     e_i = _compute_energy_multi(rbm, replicas[i], beta_tensor)
                     e_j = _compute_energy_multi(rbm, replicas[i + 1], beta_tensor)
                 else:
@@ -384,7 +382,7 @@ def timeboxed_pt_gibbs(
                 delta = (1.0 / temps[i] - 1.0 / temps[i + 1]) * (e_j - e_i)
                 accept_prob = torch.clamp(torch.exp(-delta), max=1.0)
                 accept = torch.rand(N, device=device) < accept_prob
-                n_accept = accept.sum().item()
+                n_accept = int(accept.sum().item())
                 swaps_accepted += n_accept
                 swaps_proposed += N
                 mask = accept.unsqueeze(1).float()

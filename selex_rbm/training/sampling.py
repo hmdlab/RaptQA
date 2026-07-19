@@ -8,7 +8,7 @@ from typing import Any, Dict, Optional, Sequence, Tuple
 import torch
 from torch.utils.data import DataLoader, Dataset, Subset, WeightedRandomSampler
 
-from selex_rbm.data import RnaSeqBetaDataset, SeqSubset
+from selex_rbm.data import DatasetItem, RnaSeqBetaDataset, SeqSubset
 from selex_rbm.training.heuristics import (
     MemoryDecision,
     SamplerMemoryPolicy,
@@ -184,7 +184,7 @@ def create_weighted_subset_loader(
 ) -> DataLoader[Any]:
     """Create a DataLoader that samples a subset proportionally to read counts."""
 
-    subset: Subset[RnaSeqBetaDataset] = Subset(dataset, list(indices))
+    subset: Subset[DatasetItem] = Subset(dataset, list(indices))
     weights = [dataset.get_full_record(i)[2] for i in indices]
     sample_count = len(weights) * sample_multiplier or batch_size
     return _create_weighted_loader(

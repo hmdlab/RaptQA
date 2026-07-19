@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 import numpy as np
 import torch
@@ -13,12 +13,17 @@ import torch.optim as optim
 from torch.optim.lr_scheduler import OneCycleLR
 from torch.utils.data import DataLoader
 
+from selex_rbm.config import MainTrainingConfig
+from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.models import (
     MultiTemperatureRBM,
     SingleTemperatureRBM,
     compute_loss,
     reconstruction_error,
 )
+from selex_rbm.training.artifacts import ArtifactManager
+from selex_rbm.training.checkpointing import CheckpointManager
+from selex_rbm.training.logging import ExperimentLogger
 from selex_rbm.training.metrics import (
     compute_activation_sparsity_loss,
     compute_free_energy_for_loader_by_beta_subset,
@@ -36,6 +41,7 @@ from selex_rbm.training.plots import (
     plot_training_history,
 )
 from selex_rbm.training.reporting import print_distribution_comparison
+from selex_rbm.training.sampling import GpuSamplingTensors
 from selex_rbm.training.services.diagnostics import DiagnosticsService
 from selex_rbm.utils import format_bytes, log_cuda_memory, memory_debug_enabled, tensor_nbytes
 
@@ -61,20 +67,20 @@ def run_main_training_loop(
     lr_main: float,
     lr_beta: float,
     train_indices: Sequence[int],
-    train_loader,
-    train_loader_eval,
-    train_weights,
-    train_idx_tensor,
-    test_loader,
-    test_loader_eval,
-    test_weights,
-    test_idx_tensor,
-    gpu_sampling,
-    all_onehot,
-    all_bidx,
+    train_loader: Optional[DataLoader[Any]],
+    train_loader_eval: DataLoader[Any],
+    train_weights: torch.Tensor,
+    train_idx_tensor: Optional[torch.Tensor],
+    test_loader: Optional[DataLoader[Any]],
+    test_loader_eval: DataLoader[Any],
+    test_weights: torch.Tensor,
+    test_idx_tensor: Optional[torch.Tensor],
+    gpu_sampling: Optional[GpuSamplingTensors],
+    all_onehot: Optional[torch.Tensor],
+    all_bidx: Optional[torch.Tensor],
     subset_recycling: bool,
-    ds_train,
-    ds_test,
+    ds_train: Any,
+    ds_test: Any,
     idx_final: int,
     round_list: Sequence[int],
     num_betas: int,
@@ -88,7 +94,7 @@ def run_main_training_loop(
     final_div_factor: float,
     three_phase: bool,
     resume: bool,
-    checkpoint_mgr,
+    checkpoint_mgr: CheckpointManager,
     target_active_units: int,
     activation_sparsity_lambda: float,
     round_weight_train: Sequence[float],
@@ -98,22 +104,26 @@ def run_main_training_loop(
     enable_heavy_logging: bool,
     samples_per_round_main: int,
     samples_for_distribution_main: int,
-    data_counts_map_all,
-    train_data_counts_map,
-    test_data_counts_map,
-    dataset,
-    artifact_mgr,
-    experiment_logger,
+    data_counts_map_all: torch.Tensor,
+    train_data_counts_map: torch.Tensor,
+    test_data_counts_map: torch.Tensor,
+    dataset: RnaSeqBetaDataset,
+    artifact_mgr: ArtifactManager,
+    experiment_logger: ExperimentLogger,
     output_dir: Path,
     diagnostics: Optional[DiagnosticsService],
-    main_cfg,
+    main_cfg: MainTrainingConfig,
 ) -> Optional[Dict[str, Any]]:
     # 6) Instantiate the main MultiTemperatureRBM and load pretrain weights
     # -----------------------------
     if epochs_main <= 0:
         print("[INFO] No main training epochs specified, exiting.")
         experiment_logger.close()
-        return
+        return None
+
+    # Reporting helpers retain their historical ``list[int]`` API, while this
+    # stable entry point accepts any integer sequence.
+    reporting_rounds = list(round_list)
 
     if device.type == "cuda":
         torch.cuda.empty_cache()
@@ -134,25 +144,27 @@ def run_main_training_loop(
 
     # Copy the pretrained E parameters when available.
     if pretrain_E:
-        checkpoint_E = torch.load(pretrainE_path, map_location=device)
+        checkpoint_E = torch.load(cast(Path, pretrainE_path), map_location=device)
         # `pretrain_model_E` is the MultiTemperatureRBM used during the E pretrain phase.
-        pretrain_model_E.load_state_dict(checkpoint_E["model_state_dict"])
+        typed_pretrain_model_E = cast(MultiTemperatureRBM, pretrain_model_E)
+        typed_pretrain_model_E.load_state_dict(checkpoint_E["model_state_dict"])
         with torch.no_grad():
             # Copy the E parameters scaled by beta_max back into the main model.
             beta_max = rbm.beta_schedule().to(device)[-1].item()
-            rbm.W.copy_(pretrain_model_E.W / beta_max)
-            rbm.b_v.copy_(pretrain_model_E.b_v / beta_max)
-            rbm.b_h.copy_(pretrain_model_E.b_h / beta_max)
+            rbm.W.copy_(typed_pretrain_model_E.W / beta_max)
+            rbm.b_v.copy_(typed_pretrain_model_E.b_v / beta_max)
+            rbm.b_h.copy_(typed_pretrain_model_E.b_h / beta_max)
         print("[INFO] Copied E parameters from pretrained MultiTemperatureRBM to main model")
 
     # Copy over the pretrained G parameters when available.
     if pretrain_G:
-        checkpoint_G = torch.load(pretrainG_path, map_location=device)
-        single_rbm_G.load_state_dict(checkpoint_G["model_state_dict"])
+        checkpoint_G = torch.load(cast(Path, pretrainG_path), map_location=device)
+        typed_single_rbm_G = cast(SingleTemperatureRBM, single_rbm_G)
+        typed_single_rbm_G.load_state_dict(checkpoint_G["model_state_dict"])
         with torch.no_grad():
-            rbm.U.copy_(single_rbm_G.W)  # G parameters are not beta-scaled.
-            rbm.c_v.copy_(single_rbm_G.b_v)
-            rbm.b_ht.copy_(single_rbm_G.b_h)
+            rbm.U.copy_(typed_single_rbm_G.W)  # G parameters are not beta-scaled.
+            rbm.c_v.copy_(typed_single_rbm_G.b_v)
+            rbm.b_ht.copy_(typed_single_rbm_G.b_h)
         print("[INFO] Copied G parameters from single_rbm_G to MultiTemperatureRBM")
 
     # Optimiser / scheduler mirror the legacy configuration: shared learning
@@ -165,7 +177,11 @@ def run_main_training_loop(
     if rbm.beta_schedule.K > 2:
         param_groups.append({"params": rbm.beta_schedule.diff_params, "lr": lr_beta})
 
-    optimizer = optim.AdamW(param_groups)
+    optimizer = optim.AdamW(
+        param_groups,
+        weight_decay=main_cfg.weight_decay,
+        betas=(main_cfg.adam_beta1, main_cfg.adam_beta2),
+    )
     steps_per_epoch = (len(train_indices) // batch_size) + 1
     total_steps_main = steps_per_epoch * epochs_main
     if rbm.beta_schedule.K > 2:
@@ -182,6 +198,9 @@ def run_main_training_loop(
         div_factor=div_factor,
         final_div_factor=final_div_factor,
         three_phase=three_phase,
+        cycle_momentum=main_cfg.cycle_momentum,
+        base_momentum=main_cfg.base_momentum,
+        max_momentum=main_cfg.max_momentum,
     )
 
     start_epoch = 0
@@ -508,7 +527,7 @@ def run_main_training_loop(
                         plot_marginal_distribution_comparison_by_round(
                             rbm=rbm,
                             dataset=dataset,
-                            round_list=round_list,
+                            round_list=reporting_rounds,
                             out_dir=str(debug_dir),
                             epoch=ep,
                             device=device,
@@ -523,7 +542,7 @@ def run_main_training_loop(
                         metrics_by_round = print_distribution_comparison(
                             rbm=rbm,
                             data_counts_map=data_counts_map_all,
-                            round_list=round_list,
+                            round_list=reporting_rounds,
                             output_file=str(dist_comp_file),
                             samples_per_round=samples_per_round_main,
                             device=device,
@@ -853,7 +872,7 @@ def run_main_training_loop(
             # 11) Round-wise metric history plots.
             round_metrics_fig = artifact_mgr.path(f"round_wise_metrics_history_epoch_{ep}.png")
             plot_round_wise_metrics_history(
-                round_list,
+                reporting_rounds,
                 round_recon_history_train,
                 round_recon_history_test,
                 round_pl_history_train,
@@ -884,7 +903,7 @@ def run_main_training_loop(
             metrics_by_round = print_distribution_comparison(
                 rbm=rbm,
                 data_counts_map=data_counts_map_all,
-                round_list=round_list,
+                round_list=reporting_rounds,
                 output_file=str(dist_comp_file),
                 samples_per_round=samples_per_round_main,
                 device=device,
@@ -935,7 +954,7 @@ def run_main_training_loop(
             plot_marginal_distribution_comparison_by_round(
                 rbm=rbm,
                 dataset=dataset,
-                round_list=round_list,
+                round_list=reporting_rounds,
                 out_dir=str(output_dir),
                 epoch=ep,
                 device=device,
@@ -946,7 +965,7 @@ def run_main_training_loop(
             distribution_metrics_history[ep] = metrics_by_round
             dist_metrics_fig = artifact_mgr.path(f"distribution_metrics_history_epoch_{ep}.png")
             plot_distribution_metrics_history(
-                distribution_metrics_history, round_list, str(dist_metrics_fig)
+                distribution_metrics_history, reporting_rounds, str(dist_metrics_fig)
             )
             for local_idx, metrics in enumerate(metrics_by_round or []):
                 if metrics:

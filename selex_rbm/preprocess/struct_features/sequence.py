@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, Mapping, Sequence
+from typing import Any, Dict, Mapping, Sequence, cast
 
 import torch
 
@@ -48,7 +48,7 @@ class SequenceAttributeBuilder:
         for metric in self._optional:
             raw = attrs.get(metric, 0.0)
             try:
-                values.append(float(raw))
+                values.append(float(cast(Any, raw)))
             except (TypeError, ValueError):
                 values.append(0.0)
         return torch.tensor(values, dtype=torch.float32)

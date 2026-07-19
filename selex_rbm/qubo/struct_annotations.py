@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, Iterator, Mapping, Optional
+from typing import Any, Callable, Dict, Iterator, Mapping, Optional, cast
 
 import torch
 
@@ -35,9 +35,9 @@ def _iter_struct_dirs(cache_root: Path) -> Iterator[Path]:
             yield path
 
 
-def _load_manifest(path: Path) -> Optional[dict]:
+def _load_manifest(path: Path) -> Optional[Dict[str, Any]]:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return cast(Dict[str, Any], json.loads(path.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError):
         return None
 
@@ -293,14 +293,14 @@ class StructuralAnnotationProvider:
         if consensus_payload:
             structure = consensus_payload.get("structure")
             try:
-                delta_g = float(consensus_payload.get("delta_g"))
+                delta_g = float(cast(Any, consensus_payload.get("delta_g")))
             except (TypeError, ValueError):
                 delta_g = None
             try:
                 sci_value = consensus_payload.get("sci")
                 sci = (
-                    float(sci_value)
-                    if sci_value is not None and not math.isnan(float(sci_value))
+                    float(cast(Any, sci_value))
+                    if sci_value is not None and not math.isnan(float(cast(Any, sci_value)))
                     else None
                 )
             except (TypeError, ValueError):

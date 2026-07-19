@@ -17,7 +17,8 @@ def add_struct_feature_args(parser: ArgumentParser) -> None:
         type=str,
         help=(
             "Comma-separated list of structural feature blocks to enable. "
-            "Recognised values include 'sequence', 'per-base', 'msa', and 'dot-bracket'."
+            "Model commands support 'sequence', 'msa', and 'dot-bracket'; "
+            "per-base descriptors are preprocessing-only."
         ),
     )
     parser.add_argument(

@@ -8,6 +8,16 @@ from selex_rbm.qubo.config import (
     load_qubo_config,
     serialise_qubo_config,
 )
+from selex_rbm.cli import qubo as qubo_cli
+
+
+def test_qubo_cli_help_lists_supported_external_backends() -> None:
+    help_text = qubo_cli._build_parser().format_help()
+
+    assert "sqbm" in help_text
+    assert "simulated" in help_text
+    assert "fixstars" in help_text
+    assert "fujitsu-da4" in help_text
 
 
 def test_load_qubo_config_reads_fixstars_solver(tmp_path: Path) -> None:

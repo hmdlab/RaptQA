@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import os
 from pathlib import Path
-from typing import Callable, Dict, Iterable, Mapping, Optional, Sequence
+from typing import Callable, Dict, Iterable, Mapping, Optional, Protocol, Sequence
 
 import shutil
 import torch
@@ -57,6 +57,10 @@ _BASE_ALPHABET = ("A", "C", "G", "U")
 _BASE_INDEX = {base: idx for idx, base in enumerate(_BASE_ALPHABET)}
 
 
+class _SequenceDataset(Protocol):
+    def id_to_sequence(self, seq_id: int) -> str: ...
+
+
 class DotBracketFeatureBuilder:
     """Convert dot-bracket secondary structures into per-position one-hot tensors."""
 
@@ -79,12 +83,10 @@ class DotBracketFeatureBuilder:
         self._source = source
         self._fasta_path = fasta_path
         self._concat_base_one_hot = bool(concat_base_one_hot)
+        self._sequence_fetcher: Optional[Callable[[int], str]] = sequence_fetcher
         if self._concat_base_one_hot:
             if sequence_fetcher is None:
                 raise ValueError("sequence_fetcher is required when concat_base_one_hot is enabled")
-            self._sequence_fetcher: Callable[[int], str] = sequence_fetcher
-        else:
-            self._sequence_fetcher = None
 
     def build(
         self,
@@ -162,7 +164,7 @@ class RNAfoldDotBracketBuilder:
 
     def __init__(
         self,
-        dataset,
+        dataset: _SequenceDataset,
         *,
         sequence_length: int,
         rnafold_cmd: str = "RNAfold",
