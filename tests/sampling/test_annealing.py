@@ -50,6 +50,21 @@ def test_simulated_annealing_returns_onehot_single():
     assert torch.allclose(samples.sum(dim=2), torch.ones(4, 2))
 
 
+def test_simulated_annealing_returns_onehot_multi():
+    rbm = MultiTemperatureRBM(D=2, Q=4, hidden_units=3, num_betas=2)
+    schedule = AnnealingSchedule(temperatures=[1.5, 1.0], steps_per_temp=1, burn_in=1)
+    samples = simulated_annealing_samples(
+        rbm,
+        beta_idx=1,
+        num_samples=4,
+        schedule=schedule,
+        device=torch.device("cpu"),
+    )
+
+    assert samples.shape == (4, 2, 4)
+    assert torch.allclose(samples.sum(dim=2), torch.ones(4, 2))
+
+
 def test_e_only_temperature_scales_both_conditional_distributions(monkeypatch):
     """A temperature change must represent one common effective energy scale."""
     rbm = SimpleNamespace(

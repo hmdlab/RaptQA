@@ -152,7 +152,9 @@ def _write_pairwise_csv(
 ) -> None:
     upper_idx = np.triu_indices(len(sequences), k=1)
     rows = []
-    for i, j in zip(*upper_idx):
+    for i_raw, j_raw in zip(*upper_idx):
+        i = int(i_raw)
+        j = int(j_raw)
         rows.append(
             {
                 "seq_a": sequences[i],
