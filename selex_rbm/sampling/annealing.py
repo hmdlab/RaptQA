@@ -73,7 +73,7 @@ def _gibbs_step_multi(
     cv_flat = rbm.c_v.view(-1).unsqueeze(0)
 
     if rbm.use_E:
-        if rbm.W is None or rbm.b_v is None:
+        if h_E is None or rbm.W is None or rbm.b_v is None:
             raise ValueError("Multi-temperature annealing requires base-sequence parameters")
         betas = rbm.beta_schedule().to(device)[beta_idx]
         W2dT = rbm.W.permute(2, 0, 1).reshape(rbm.hidden_units, rbm.D * rbm.Q)
