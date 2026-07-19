@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 import sys
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -17,7 +16,6 @@ if str(REPO_ROOT) not in sys.path:
 from selex_rbm.qubo.builder import build_qubo_problem, load_rbm_parameters
 from selex_rbm.qubo.config import load_qubo_config
 from selex_rbm.qubo.export import write_qubo_input_bundle
-
 
 PAPER_TARGETS = {
     "RAPT3": {

@@ -8,7 +8,6 @@ import pytest
 
 from selex_rbm.config import DataConfig, MainTrainingConfig, PretrainConfig, RuntimeConfig
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PAPER_CONFIGS = {
     "rapt1_prod.toml": "RAPT1",

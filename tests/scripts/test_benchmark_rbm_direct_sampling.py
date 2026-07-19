@@ -13,7 +13,6 @@ import numpy as np
 import pytest
 import torch
 
-
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "analysis" / "benchmark_rbm_direct_sampling.py"
 ANNEALING_MODULE = ROOT / "selex_rbm" / "sampling" / "annealing.py"

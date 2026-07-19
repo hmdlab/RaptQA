@@ -5,7 +5,6 @@ import pytest
 
 from selex_rbm.data import RnaSeqBetaDataset
 
-
 DATASET_DIR = Path("selex_data/toy_data_10/processed/counts")
 
 

@@ -90,7 +90,6 @@ from selex_rbm.utils import (
     tensor_nbytes,
 )
 
-
 DEFAULT_VRAM_GUARD = VRAMGuardConfig(
     threshold_mib=4096,
     soft_margin_mib=2048,
@@ -1556,7 +1555,7 @@ class Trainer:
                         # Activation sparsity loss (applied only on the final round).
                     if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
                         # Obtain activation probabilities for the forward pass.
-                        (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                        _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
                         if p_h_E_positive is not None:
                             final_round_mask = bidx_batch == idx_final
@@ -1590,7 +1589,7 @@ class Trainer:
 
                     # Activation sparsity loss (applied only on the final round).
                     if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                        (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                        _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
                         if p_h_E_positive is not None:
                             final_round_mask = bidx_batch == idx_final
@@ -1674,7 +1673,7 @@ class Trainer:
                             total_batch_loss += loss_val_sub * float(size_sub)
 
                         if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                            (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                            _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
                             if p_h_E_positive is not None:
                                 final_round_mask = bidx_batch == idx_final
@@ -1786,7 +1785,7 @@ class Trainer:
                         loss_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
                         # Activation sparsity loss (applied only on the final round).
                     if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                        (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                        _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
                         if p_h_E_positive is not None:
                             final_round_mask = bidx_batch == idx_final

@@ -26,7 +26,6 @@ import torch
 from selex_rbm.data import RnaSeqBetaDataset, build_data_counts_map_gpu
 from selex_rbm.data.shared import CountsTensorBundle
 
-
 FallbackPolicy = Literal["cpu", "skip", "error"]
 DecisionStatus = Literal["ok", "chunked", "cpu", "abort"]
 

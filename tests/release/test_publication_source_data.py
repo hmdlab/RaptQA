@@ -11,7 +11,6 @@ import sys
 import pandas as pd
 import pytest
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_DATA_ROOT = REPO_ROOT / "paper_results" / "source_data"
 PAPER_SEEDS = {

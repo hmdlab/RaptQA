@@ -29,7 +29,6 @@ import matplotlib
 matplotlib.use("Agg", force=True)
 import matplotlib.pyplot as plt
 
-
 ROOT_DIR = Path(
     os.environ.get("RAPTQA_REPOSITORY_ROOT", Path(__file__).resolve().parents[2])
 ).resolve()

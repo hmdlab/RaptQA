@@ -19,7 +19,6 @@ from torch.utils.data import Dataset, Subset
 
 from selex_rbm.data.augmented_dataset import FeatureAwareDataset
 
-
 _CACHE_VERSION = 1
 _CACHE_THRESHOLD = 1000
 

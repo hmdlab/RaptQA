@@ -18,7 +18,6 @@ from selex_rbm.preprocess.filtering import (
 )
 from selex_rbm.qubo.config import load_qubo_config
 
-
 PAPER_EVAL_SINGLE_CHECKPOINTS = {
     dataset: Path(
         f"paper_results/models/{dataset}/single_beta/" "single_beta_checkpoint_epoch_19999.pth"

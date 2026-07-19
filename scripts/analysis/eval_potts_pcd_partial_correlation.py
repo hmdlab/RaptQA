@@ -40,7 +40,6 @@ if str(_PROJECT_ROOT) not in sys.path:
 from selex_rbm.baselines.potts_dca import MultiBetaPottsDCA, PottsDCASpec
 from scripts.analysis import eval_potts_pcd as paper_eval
 
-
 SEQUENCE_COLUMN = "Aptamer_sequence"
 COUNT_COLUMN = "read_counts"
 _ROUND_RE = re.compile(r"-(\d+)R(?:_|\.|-)", re.IGNORECASE)

@@ -27,7 +27,6 @@ import sys
 import tempfile
 from typing import Iterable
 
-
 SNAPSHOT_NAME = "analysis_completion_20260714"
 PAPER_SEEDS = (
     123,

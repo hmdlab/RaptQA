@@ -10,7 +10,6 @@ import torch
 from selex_rbm.data.struct_features import CacheManifest, FeatureRecord
 from selex_rbm.preprocess.struct_features.pipeline import StructPipelineResult
 
-
 BASE_SEQUENCE_LENGTH = 2
 BASE_Q = 4
 

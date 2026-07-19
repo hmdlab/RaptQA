@@ -31,7 +31,6 @@ from selex_rbm.utils import pick_free_gpu
 from .config import SampleRunConfig, serialise_sample_config
 from .annealing import AnnealingSchedule, default_schedule, simulated_annealing_samples
 
-
 RbmModel = Union[MultiTemperatureRBM, SingleTemperatureRBM]
 
 

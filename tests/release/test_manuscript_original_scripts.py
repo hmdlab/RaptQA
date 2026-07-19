@@ -6,7 +6,6 @@ import sys
 
 import pytest
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE_ROOT = REPO_ROOT / "scripts" / "manuscript_original"
 ARCHIVED_SCRIPTS = (

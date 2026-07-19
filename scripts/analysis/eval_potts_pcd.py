@@ -34,7 +34,6 @@ if str(_PROJECT_ROOT) not in sys.path:
 from selex_rbm.baselines.potts_dca import MultiBetaPottsDCA, PottsDCASpec
 from selex_rbm.baselines.potts_dca_ais import compute_potts_dca_ais_nll
 
-
 TARGET_TO_DATASET = {
     "Integrin": "RAPT3",
     "hFGF9": "RAPT4",

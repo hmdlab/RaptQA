@@ -10,7 +10,6 @@ import pytest
 
 from scripts.analysis import aggregate_potts_pcd_results as aggregate
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TRAINING_CODE_DEPENDENCIES = (
     "scripts/analysis/train_potts_pcd.py",

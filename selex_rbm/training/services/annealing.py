@@ -9,7 +9,6 @@ import math
 
 from selex_rbm.training.services.resource_guard import VRAMDecision, VRAMResourceGuard
 
-
 _ALLOWED_MODES = {"linear", "exponential", "list"}
 
 

@@ -38,7 +38,6 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from selex_rbm.analysis.qubo_diff import load_qubo_run  # noqa: E402
 
-
 _ALPHABET = "ACGU"
 _ALPHA_TO_IDX = {c: i for i, c in enumerate(_ALPHABET)}
 

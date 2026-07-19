@@ -25,7 +25,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-
 DEFAULT_SEEDS_10 = [27182818, 31415926, 16180339, 123, 456, 789, 1337, 4242, 9001, 10007]
 
 

@@ -24,7 +24,6 @@ import tempfile
 import tomllib
 from typing import Any, Iterable
 
-
 REPOSITORY_ROOT = Path(
     os.environ.get("RAPTQA_REPOSITORY_ROOT", Path(__file__).resolve().parents[2])
 ).resolve()

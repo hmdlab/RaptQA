@@ -37,7 +37,6 @@ from selex_rbm.eval.metrics import (
 )
 from selex_rbm.models import MultiTemperatureRBM, SingleTemperatureRBM
 
-
 # -----------------------------
 # Style helpers
 # -----------------------------

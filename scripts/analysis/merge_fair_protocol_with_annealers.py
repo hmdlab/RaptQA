@@ -18,7 +18,6 @@ import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
 
-
 FAIR_METHODS = ("neal", "ptemcee")
 DEFAULT_SQBM_BASE_SOLVES = 1000
 DEFAULT_SQBM_EXTRA_SOLVES = (10, 100, 10000)

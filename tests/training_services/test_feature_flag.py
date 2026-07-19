@@ -7,7 +7,6 @@ import pytest
 from selex_rbm.config import TrainingConfig
 from selex_rbm.training.engine import Trainer
 
-
 _FLAG_ENV: Final = "SELEX_RBM_TRAINER_SERVICES"
 
 

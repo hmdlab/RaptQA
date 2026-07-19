@@ -16,7 +16,6 @@ from selex_rbm.config import StructFeatureConfig
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data.struct_features import FeatureRecord, StructFeatureLayout
 
-
 _TOKENS_MSA = ("A", "C", "G", "U", "-")
 _RNAFOLD_INSTALL_URL = "https://www.tbi.univie.ac.at/RNA/"
 

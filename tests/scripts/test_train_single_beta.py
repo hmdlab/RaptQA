@@ -6,7 +6,6 @@ import sys
 
 import pytest
 
-
 MODULE_PATH = Path(__file__).resolve().parents[2] / "scripts" / "analysis" / "train_single_beta.py"
 SPEC = importlib.util.spec_from_file_location("raptqa_train_single_beta", MODULE_PATH)
 assert SPEC is not None and SPEC.loader is not None

@@ -351,7 +351,7 @@ def run_main_training_loop(
                     # Activation sparsity loss (applied only on the final round).
                 if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
                     # Obtain activation probabilities for the forward pass.
-                    (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                    _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
                     if p_h_E_positive is not None:
                         final_round_mask = bidx_batch == idx_final
@@ -381,7 +381,7 @@ def run_main_training_loop(
 
                 # Activation sparsity loss (applied only on the final round).
                 if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                    (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                    _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
                     if p_h_E_positive is not None:
                         final_round_mask = bidx_batch == idx_final
@@ -461,7 +461,7 @@ def run_main_training_loop(
                         total_batch_loss += loss_val_sub * float(size_sub)
 
                     if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                        (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                        _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
                         if p_h_E_positive is not None:
                             final_round_mask = bidx_batch == idx_final
@@ -569,7 +569,7 @@ def run_main_training_loop(
                     loss_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
                     # Activation sparsity loss (applied only on the final round).
                 if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                    (_, (p_h_E_positive, _)) = rbm.sample_h(v_batch, bidx_batch)
+                    _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
                     if p_h_E_positive is not None:
                         final_round_mask = bidx_batch == idx_final

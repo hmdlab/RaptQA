@@ -8,7 +8,6 @@ from selex_rbm.config import TrainingConfig, load_training_config
 from selex_rbm.training.config import resolve_training_config
 from selex_rbm.training.output import derive_result_directory
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -58,8 +57,7 @@ data_dir = "counts"
 [main]
 epochs = 1
 checkpoint_interval = 1000
-""".strip()
-        + "\n",
+""".strip() + "\n",
         encoding="utf-8",
     )
 

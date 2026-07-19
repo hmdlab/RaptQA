@@ -19,7 +19,6 @@ from selex_rbm.utils import strip_gap_characters
 from .builder import QuboProblem, RbmParameters, initialise_single_rbm
 from .config import SolverConfig
 
-
 FloatArray = npt.NDArray[np.float64]
 IntArray = npt.NDArray[np.int_]
 

@@ -41,7 +41,6 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 
-
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_VERSION = 2
 SEEDS = (123, 456, 789, 1337, 4242, 9001, 10007, 16180339, 27182818, 31415926)

@@ -14,7 +14,6 @@ import numpy.typing as npt
 
 from .builder import QuboProblem
 
-
 FloatArray = npt.NDArray[np.float64]
 IntArray = npt.NDArray[np.int_]
 

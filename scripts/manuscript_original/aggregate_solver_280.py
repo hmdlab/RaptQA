@@ -30,7 +30,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-
 REPOSITORY_ROOT = Path(
     os.environ.get("RAPTQA_REPOSITORY_ROOT", Path(__file__).resolve().parents[2])
 ).resolve()

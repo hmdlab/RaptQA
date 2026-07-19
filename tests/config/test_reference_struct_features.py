@@ -10,7 +10,6 @@ from selex_rbm.qubo import load_qubo_config
 from selex_rbm.sampling import load_sample_config
 from selex_rbm.training.config import load_training_config
 
-
 REFERENCE_DIR = Path("config/reference")
 STRUCT_FEATURE_EXCEPTIONS = {
     "rapt3_struct_experiment_short",

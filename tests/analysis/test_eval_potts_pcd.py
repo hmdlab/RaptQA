@@ -13,7 +13,6 @@ import torch.nn.functional as F
 
 from selex_rbm.baselines.potts_dca import MultiBetaPottsDCA, PottsDCASpec
 
-
 SCRIPT_PATH = Path(__file__).resolve().parents[2] / "scripts" / "analysis" / "eval_potts_pcd.py"
 SPEC = importlib.util.spec_from_file_location("eval_potts_pcd", SCRIPT_PATH)
 assert SPEC is not None and SPEC.loader is not None

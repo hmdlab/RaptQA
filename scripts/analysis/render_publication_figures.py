@@ -19,7 +19,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-
 DATASET_ORDER = ("RAPT3", "RAPT4", "RAPT1")
 TARGET_LABELS = {"RAPT3": "Integrin αVβ3", "RAPT4": "hFGF9", "RAPT1": "TG2"}
 DATASET_COLORS = {"RAPT3": "#2C7FB8", "RAPT4": "#31A354", "RAPT1": "#D95F0E"}

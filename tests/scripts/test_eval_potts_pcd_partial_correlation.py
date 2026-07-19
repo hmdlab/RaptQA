@@ -14,7 +14,6 @@ import torch
 
 from selex_rbm.baselines.potts_dca import MultiBetaPottsDCA, PottsDCASpec
 
-
 SCRIPT_PATH = (
     Path(__file__).resolve().parents[2]
     / "scripts"

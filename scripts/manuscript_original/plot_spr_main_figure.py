@@ -6,6 +6,7 @@ with single-concentration relative binding and colors points by `distance_all`.
 The reported-value provenance columns are retained in the input but are not
 used as plotting variables.
 """
+
 from __future__ import annotations
 
 import argparse

@@ -5,7 +5,6 @@ from pathlib import Path
 
 from scripts.analysis import export_paper_qubo_inputs as exporter
 
-
 EXPECTED_PROTOCOL_CONFIGS = {
     "RAPT3": "config/reference/qubo_rapt3.toml",
     "RAPT4": "config/reference/qubo_rapt4.toml",

@@ -11,7 +11,6 @@ import pytest
 
 from selex_rbm.preprocess import filter_sequences, load_sequence_filter_config
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 PAPER_DATASETS = {
