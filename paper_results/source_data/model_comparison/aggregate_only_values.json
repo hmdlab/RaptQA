@@ -1,0 +1,56 @@
+{
+  "archived_source_record": {
+    "path_in_archived_workspace": "inputs/model_comparison_legacy_values.json",
+    "sha256": "a90b1c5ad5f1e98e7c2ba12d1f89106b364b2d64d6e132d3b40e91ec17c98adf",
+    "source_available_in_release": false
+  },
+  "description": "Aggregate-only NLL values retained for the publication model comparison",
+  "limitation": "The release does not contain the ten individual seed values for these rows; mean and sample SD are retained at their reported precision.",
+  "reported_decimal_strings_preserved": true,
+  "rows": [
+    {
+      "dataset": "RAPT3",
+      "mean": "1.1197",
+      "metric": "nll_nats_per_nt",
+      "model": "single_beta_rbm",
+      "n_seeds": "10",
+      "n_sequences_per_seed": "69",
+      "sd": "0.0021",
+      "source_locator": "ten-seed aggregate reported in the manuscript",
+      "source_status": "manuscript_reported_aggregate",
+      "target": "Integrin alphaVbeta3",
+      "uncertainty_status": "reported_sample_sd",
+      "value_precision": "reported_4dp"
+    },
+    {
+      "dataset": "RAPT4",
+      "mean": "1.2279",
+      "metric": "nll_nats_per_nt",
+      "model": "single_beta_rbm",
+      "n_seeds": "10",
+      "n_sequences_per_seed": "79",
+      "sd": "0.0008",
+      "source_locator": "ten-seed aggregate reported in the manuscript",
+      "source_status": "manuscript_reported_aggregate",
+      "target": "hFGF9",
+      "uncertainty_status": "reported_sample_sd",
+      "value_precision": "reported_4dp"
+    },
+    {
+      "dataset": "RAPT4",
+      "mean": "1.1076",
+      "metric": "nll_nats_per_nt",
+      "model": "multi_beta_rbm",
+      "n_seeds": "10",
+      "n_sequences_per_seed": "79",
+      "sd": "0.0031",
+      "source_locator": "ten-seed aggregate from an archived analysis source; individual seed values are unavailable",
+      "source_status": "archived_source_aggregate",
+      "target": "hFGF9",
+      "uncertainty_status": "sample_sd_from_archived_aggregate",
+      "value_precision": "reported_4dp"
+    }
+  ],
+  "schema_version": 1,
+  "seed_level_values_in_release": false
+}

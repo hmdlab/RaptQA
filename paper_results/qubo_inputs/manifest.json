@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "description": "Solver-independent QUBO coefficient bundles for the recorded publication protocols",
+  "energy_convention": "x^T Q x + offset; upper-triangle terms once",
+  "entries": [
+    {
+      "protocol": "RAPT1",
+      "dataset": "RAPT1",
+      "target": "human transglutaminase 2 (TG2)",
+      "solver": "SQBM+",
+      "source_config": "config/reference/qubo_rapt1.toml",
+      "source_config_sha256": "3b47207c96bd081e4ad274618d8e9fa3e95a9bbb3170afb13c87c5b5565f015f",
+      "checkpoint": "paper_results/models/RAPT1/multi_beta/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "9c19024574dec48737331157013c1c6bfd13b0660ab2edb340f05860ca0c73f5",
+      "files": {
+        "coefficients": {
+          "path": "RAPT1/coefficients.csv",
+          "sha256": "35fa76206eb1028d6294da1fcdaff7af53dac2696290c558932ccf8ecaf5a300",
+          "size_bytes": 614592
+        },
+        "metadata": {
+          "path": "RAPT1/metadata.json",
+          "sha256": "97692add3f151e45b2945c2accc0bfb74fb108a10e552cc454517fdb6cff6c1d",
+          "size_bytes": 942
+        },
+        "variables": {
+          "path": "RAPT1/variables.csv",
+          "sha256": "83504002deb1794f33ec0b2a6a259f7b4fbf272ae54e3c8fb4ae3534bb60fe1d",
+          "size_bytes": 5655
+        }
+      }
+    },
+    {
+      "protocol": "RAPT1_FIXSTARS",
+      "dataset": "RAPT1",
+      "target": "human transglutaminase 2 (TG2)",
+      "solver": "Fixstars Amplify AE",
+      "source_config": "config/reference/qubo_rapt1_fixstars.toml",
+      "source_config_sha256": "e1477e9edd4c95cdff7accd0952cc9599bd645db4d5291d996ff1f17e73d8eba",
+      "checkpoint": "paper_results/models/RAPT1/multi_beta/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "9c19024574dec48737331157013c1c6bfd13b0660ab2edb340f05860ca0c73f5",
+      "files": {
+        "coefficients": {
+          "path": "RAPT1_fixstars/coefficients.csv",
+          "sha256": "a55b56da0a493602458c7c5f0ea0f43ccb32fb733a257ac07ae64f51a327e0c3",
+          "size_bytes": 614616
+        },
+        "metadata": {
+          "path": "RAPT1_fixstars/metadata.json",
+          "sha256": "aed0a8f70640b8d5085b75500d79430c14838c8c48bf66a82aed17b32fd0f95a",
+          "size_bytes": 975
+        },
+        "variables": {
+          "path": "RAPT1_fixstars/variables.csv",
+          "sha256": "83504002deb1794f33ec0b2a6a259f7b4fbf272ae54e3c8fb4ae3534bb60fe1d",
+          "size_bytes": 5655
+        }
+      }
+    },
+    {
+      "protocol": "RAPT3",
+      "dataset": "RAPT3",
+      "target": "Integrin alphaVbeta3",
+      "solver": "SQBM+",
+      "source_config": "config/reference/qubo_rapt3.toml",
+      "source_config_sha256": "fd5ba038c979898ebc79a4791cab89915d20741bc76ce54bb2b9feb130200227",
+      "checkpoint": "paper_results/models/RAPT3/multi_beta/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "b22cbe6855cccde574a12a1601bec95a432be3a00c950250004c4df76f2a133b",
+      "files": {
+        "coefficients": {
+          "path": "RAPT3/coefficients.csv",
+          "sha256": "f34f6a43dfb84bda292c32b8f7716e660c28feb01d07d4440c0ac67cc7ff3cf9",
+          "size_bytes": 483236
+        },
+        "metadata": {
+          "path": "RAPT3/metadata.json",
+          "sha256": "56a8f0e8ed680475f4e784c72f3512d26a468e4bd83b63a179c90c4f369252e1",
+          "size_bytes": 934
+        },
+        "variables": {
+          "path": "RAPT3/variables.csv",
+          "sha256": "3382625ade5389994a0c31908b1e776123a4fcd08a622ec1d38e906bee71ee6a",
+          "size_bytes": 7655
+        }
+      }
+    },
+    {
+      "protocol": "RAPT4",
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "solver": "SQBM+",
+      "source_config": "config/reference/qubo_rapt4.toml",
+      "source_config_sha256": "1ba885ac9fae8e8d1c17cc8fcd50d76127a1a4786a65ce95f953c96dcb670856",
+      "checkpoint": "paper_results/models/RAPT4/multi_beta/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "204986ca110e97674086fab2e4fd16cde84655ebe802f6b2a844305f6bfe6daf",
+      "files": {
+        "coefficients": {
+          "path": "RAPT4/coefficients.csv",
+          "sha256": "5e472aa0cf3b3853e3295e1672801e4c3c4fb8cb5de3937ee66f879656bcee8b",
+          "size_bytes": 448334
+        },
+        "metadata": {
+          "path": "RAPT4/metadata.json",
+          "sha256": "288ebf3c95c717ff44c716bbc833d42e85624dc220411e5474d6a86d3e07317c",
+          "size_bytes": 919
+        },
+        "variables": {
+          "path": "RAPT4/variables.csv",
+          "sha256": "880457f4ab8f8340aff6f815d25f329ce0fe79d2d674c6ade22aa1a42b855035",
+          "size_bytes": 6655
+        }
+      }
+    }
+  ]
+}

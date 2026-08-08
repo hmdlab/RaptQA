@@ -1,0 +1,33 @@
+{
+  "embedded_sensorgram_graphics": [
+    {
+      "figure_id": "fig_spr_rapt1_sensorgram_a",
+      "pptx_member": "ppt/media/image4.emf",
+      "sha256": "ee9e9de5d4027ab4ed2ac85f2c81468abebcc291aac382a6547656a86e90f8d7"
+    },
+    {
+      "figure_id": "fig_spr_rapt1_sensorgram_b",
+      "pptx_member": "ppt/media/image5.emf",
+      "sha256": "2c27c22063a4c117e4e574f05d3447db8b9554e59968371a3a466f18d93cdb4a"
+    },
+    {
+      "figure_id": "fig_spr_rapt3_sensorgram",
+      "pptx_member": "ppt/media/image6.emf",
+      "sha256": "18c0c9303bdb4b5ea6f1dccca28b8061162429126aa64006b6d2ecf8b3fbf768"
+    },
+    {
+      "figure_id": "fig_spr_rapt4_sensorgram",
+      "pptx_member": "ppt/media/image7.emf",
+      "sha256": "2879f03a90239526078d499400f135be8efa44d6921426c253e4ee45869f9ecb"
+    }
+  ],
+  "extraction_script": {
+    "path": "scripts/manuscript_original/extract_experimental_figures.py",
+    "sha256": "52b1151bf5e6c5267fa34dcda4d8875dcfb7c554f01bc1b9b5d14a55a9496153"
+  },
+  "numeric_sensorgram_time_series_included": false,
+  "selected_measurement_deck": {
+    "filename": "260227 解析結果.pptx",
+    "sha256": "3830de15fe96e8c9d46de0da8ee33bbd6fe033894c445148a261362aabf16f9b"
+  }
+}

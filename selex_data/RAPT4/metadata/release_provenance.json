@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "dataset_id": "RAPT4",
+  "target": "hFGF9",
+  "source": {
+    "archive": "DDBJ Sequence Read Archive",
+    "study_accession": "DRA019577",
+    "study_url": "https://ddbj.nig.ac.jp/resource/sra-submission/DRA019577",
+    "runs_by_round": {
+      "R1": "DRR615208",
+      "R2": "DRR615209",
+      "R3": "DRR615210",
+      "R4": "DRR615211",
+      "R5": "DRR615212",
+      "R6": "DRR615213"
+    }
+  },
+  "released_model_input": {
+    "count_files": [
+      "selex_data/RAPT4/processed/counts/RAPT4-1R.csv",
+      "selex_data/RAPT4/processed/counts/RAPT4-2R.csv",
+      "selex_data/RAPT4/processed/counts/RAPT4-3R.csv",
+      "selex_data/RAPT4/processed/counts/RAPT4-4R.csv",
+      "selex_data/RAPT4/processed/counts/RAPT4-5R.csv",
+      "selex_data/RAPT4/processed/counts/RAPT4-6R.csv"
+    ],
+    "sequence_normalization": "uppercase and replace T with U",
+    "length_selection_rule": "read-count-weighted modal sequence length",
+    "target_length_nt": 35,
+    "round_specific_records": 123166,
+    "unique_sequences": 121460,
+    "total_reads": 152589,
+    "round_summary": "selex_data/RAPT4/processed/csv/round_stats.csv"
+  },
+  "split": {
+    "path": "selex_data/RAPT4/metadata/split_info.json",
+    "configured_seed": 1234,
+    "seed_embedded_in_split_file": false,
+    "seed_evidence": [
+      {
+        "path": "config/reference/rapt4_main.toml",
+        "sha256": "b9831d694d073cc4ee593dc449f7bb150e202d5cc33d43e8b5eb0cf443b7176e"
+      },
+      {
+        "path": "paper_results/models/RAPT4/multi_beta/config_resolved.toml",
+        "sha256": "d3ccf39017b541e91a69cee1a7ed684e6650ce397d71187d596840d451a9a7ae"
+      }
+    ],
+    "training_sequences": 109314,
+    "test_sequences": 12146,
+    "split_file_sha256": "b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd",
+    "ordered_training_sequences_sha256": "9db9fc472c98a4f3d933fdbfa2b878ed988cf6e29e5d32f00a45a433b608c7ef",
+    "ordered_test_sequences_sha256": "1840d1c496d58fe033f76f9a94faa17d2d91d15c9d9fca64dcaa761f053da8bf",
+    "membership_hash_algorithm": "SHA-256 over each stored sequence encoded as ASCII followed by LF, in JSON list order",
+    "membership_note": "The stored lists and ordered SHA-256 digests define release membership and order."
+  },
+  "processed_dataset_version": {
+    "identifier": null,
+    "note": "The processed dataset has no separate version identifier. SHA256SUMS.txt identifies the exact released files."
+  }
+}

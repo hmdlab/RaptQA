@@ -1,0 +1,524 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-07-13T23:43:58.710590Z",
+  "validation": {
+    "status": "passed",
+    "only_intended_ais_parameters_differ": true,
+    "standard_ais": {
+      "chains": 128,
+      "intermediates": 1000,
+      "gibbs_steps": 2
+    },
+    "high_precision_ais": {
+      "chains": 512,
+      "intermediates": 2000,
+      "gibbs_steps": 2
+    },
+    "same_checkpoints": true,
+    "same_split_and_round_data": true,
+    "same_protocol_and_ais_seed": true,
+    "same_sequence_selection_and_reconstruction": true,
+    "validated_selections": [
+      {
+        "dataset": "RAPT3",
+        "n_rows": 200,
+        "identical_columns_excluding_nll": [
+          "dataset",
+          "target",
+          "training_seed",
+          "dataset_index",
+          "sequence_id",
+          "sequence",
+          "round",
+          "beta_index",
+          "read_count",
+          "read_count_rank",
+          "in_top_n",
+          "read_count_ge_3",
+          "read_count_ge_5",
+          "read_count_ge_10",
+          "single_reconstruction_hamming_per_nt",
+          "multi_reconstruction_hamming_per_nt",
+          "delta_reconstruction_multi_minus_single"
+        ]
+      },
+      {
+        "dataset": "RAPT4",
+        "n_rows": 214,
+        "identical_columns_excluding_nll": [
+          "dataset",
+          "target",
+          "training_seed",
+          "dataset_index",
+          "sequence_id",
+          "sequence",
+          "round",
+          "beta_index",
+          "read_count",
+          "read_count_rank",
+          "in_top_n",
+          "read_count_ge_3",
+          "read_count_ge_5",
+          "read_count_ge_10",
+          "single_reconstruction_hamming_per_nt",
+          "multi_reconstruction_hamming_per_nt",
+          "delta_reconstruction_multi_minus_single"
+        ]
+      },
+      {
+        "dataset": "RAPT1",
+        "n_rows": 200,
+        "identical_columns_excluding_nll": [
+          "dataset",
+          "target",
+          "training_seed",
+          "dataset_index",
+          "sequence_id",
+          "sequence",
+          "round",
+          "beta_index",
+          "read_count",
+          "read_count_rank",
+          "in_top_n",
+          "read_count_ge_3",
+          "read_count_ge_5",
+          "read_count_ge_10",
+          "single_reconstruction_hamming_per_nt",
+          "multi_reconstruction_hamming_per_nt",
+          "delta_reconstruction_multi_minus_single"
+        ]
+      }
+    ]
+  },
+  "comparison_rows": [
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 27182818,
+      "model": "multi",
+      "rc_threshold": 5,
+      "n_sequences": 69,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_precision_ais_chains": 512,
+      "high_precision_ais_intermediates": 2000,
+      "ais_gibbs_steps": 2,
+      "ais_seed": 1234,
+      "standard_nll_nats_per_nt": 0.919562231976053,
+      "high_precision_nll_nats_per_nt": 0.926469885784647,
+      "shift_high_minus_standard_nll_nats_per_nt": 0.006907653808593928,
+      "standard_sem_nll_per_nt": 0.007004355639219284,
+      "high_precision_sem_nll_per_nt": 0.0020468387752771377,
+      "standard_sem_log_z": 0.28017422556877136,
+      "high_precision_sem_log_z": 0.08187355101108551
+    },
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "training_seed": 27182818,
+      "model": "single",
+      "rc_threshold": 5,
+      "n_sequences": 69,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_precision_ais_chains": 512,
+      "high_precision_ais_intermediates": 2000,
+      "ais_gibbs_steps": 2,
+      "ais_seed": 1234,
+      "standard_nll_nats_per_nt": 1.159969194384589,
+      "high_precision_nll_nats_per_nt": 1.1667051868162295,
+      "shift_high_minus_standard_nll_nats_per_nt": 0.006735992431640581,
+      "standard_sem_nll_per_nt": 0.004102741181850433,
+      "high_precision_sem_nll_per_nt": 0.0017022406682372093,
+      "standard_sem_log_z": 0.16410964727401733,
+      "high_precision_sem_log_z": 0.06808962672948837
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 27182818,
+      "model": "multi",
+      "rc_threshold": 5,
+      "n_sequences": 79,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_precision_ais_chains": 512,
+      "high_precision_ais_intermediates": 2000,
+      "ais_gibbs_steps": 2,
+      "ais_seed": 1234,
+      "standard_nll_nats_per_nt": 1.1092250499759833,
+      "high_precision_nll_nats_per_nt": 1.1077846202884836,
+      "shift_high_minus_standard_nll_nats_per_nt": -0.0014404296874996891,
+      "standard_sem_nll_per_nt": 0.002153660569872175,
+      "high_precision_sem_nll_per_nt": 0.0008160871586629322,
+      "standard_sem_log_z": 0.07537811994552612,
+      "high_precision_sem_log_z": 0.02856305055320263
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "training_seed": 27182818,
+      "model": "single",
+      "rc_threshold": 5,
+      "n_sequences": 79,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_precision_ais_chains": 512,
+      "high_precision_ais_intermediates": 2000,
+      "ais_gibbs_steps": 2,
+      "ais_seed": 1234,
+      "standard_nll_nats_per_nt": 1.2128789974164358,
+      "high_precision_nll_nats_per_nt": 1.2131846091630878,
+      "shift_high_minus_standard_nll_nats_per_nt": 0.0003056117466520014,
+      "standard_sem_nll_per_nt": 0.0009433216282299586,
+      "high_precision_sem_nll_per_nt": 0.00031015431242329734,
+      "standard_sem_log_z": 0.03301625698804855,
+      "high_precision_sem_log_z": 0.010855400934815407
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 27182818,
+      "model": "multi",
+      "rc_threshold": 5,
+      "n_sequences": 58,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_precision_ais_chains": 512,
+      "high_precision_ais_intermediates": 2000,
+      "ais_gibbs_steps": 2,
+      "ais_seed": 1234,
+      "standard_nll_nats_per_nt": 0.8410442133059447,
+      "high_precision_nll_nats_per_nt": 0.8530233799726112,
+      "shift_high_minus_standard_nll_nats_per_nt": 0.01197916666666654,
+      "standard_sem_nll_per_nt": 0.016948036352793374,
+      "high_precision_sem_nll_per_nt": 0.00692442903916041,
+      "standard_sem_log_z": 0.5084410905838013,
+      "high_precision_sem_log_z": 0.20773287117481232
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "training_seed": 27182818,
+      "model": "single",
+      "rc_threshold": 5,
+      "n_sequences": 58,
+      "standard_ais_chains": 128,
+      "standard_ais_intermediates": 1000,
+      "high_precision_ais_chains": 512,
+      "high_precision_ais_intermediates": 2000,
+      "ais_gibbs_steps": 2,
+      "ais_seed": 1234,
+      "standard_nll_nats_per_nt": 1.0683850211658696,
+      "high_precision_nll_nats_per_nt": 1.0675534171619634,
+      "shift_high_minus_standard_nll_nats_per_nt": -0.00083160400390625,
+      "standard_sem_nll_per_nt": 0.004229746262232463,
+      "high_precision_sem_nll_per_nt": 0.0019109698633352915,
+      "standard_sem_log_z": 0.12689238786697388,
+      "high_precision_sem_log_z": 0.057329095900058746
+    }
+  ],
+  "dataset_conclusions": [
+    {
+      "dataset": "RAPT3",
+      "target": "Integrin",
+      "rc_threshold": 5,
+      "n_sequences": 69,
+      "standard_multi_minus_single": -0.24040696240853587,
+      "high_precision_multi_minus_single": -0.24023530103158253,
+      "standard_multi_lower": true,
+      "high_precision_multi_lower": true,
+      "direction_unchanged": true,
+      "multi_lower_conclusion_remains": true
+    },
+    {
+      "dataset": "RAPT4",
+      "target": "hFGF9",
+      "rc_threshold": 5,
+      "n_sequences": 79,
+      "standard_multi_minus_single": -0.10365394744045253,
+      "high_precision_multi_minus_single": -0.10539998887460422,
+      "standard_multi_lower": true,
+      "high_precision_multi_lower": true,
+      "direction_unchanged": true,
+      "multi_lower_conclusion_remains": true
+    },
+    {
+      "dataset": "RAPT1",
+      "target": "TG2",
+      "rc_threshold": 5,
+      "n_sequences": 58,
+      "standard_multi_minus_single": -0.22734080785992494,
+      "high_precision_multi_minus_single": -0.21453003718935215,
+      "standard_multi_lower": true,
+      "high_precision_multi_lower": true,
+      "direction_unchanged": true,
+      "multi_lower_conclusion_remains": true
+    }
+  ],
+  "all_multi_lower_conclusions_remain": true,
+  "tg2_standard_ais_sem_across_seeds": {
+    "available": true,
+    "n_seeds": 10,
+    "seeds": [
+      123,
+      456,
+      789,
+      1337,
+      4242,
+      9001,
+      10007,
+      16180339,
+      27182818,
+      31415926
+    ],
+    "ais_protocol": {
+      "enabled": true,
+      "chains": 128,
+      "intermediates": 1000,
+      "gibbs_steps": 2,
+      "alpha": 4.0,
+      "seed": 1234
+    },
+    "ranges": {
+      "multi_sem_log_z": {
+        "min": 0.30835193395614624,
+        "max": 0.754419207572937,
+        "mean": 0.4786025136709213
+      },
+      "multi_sem_nll_per_nt": {
+        "min": 0.010278397798538208,
+        "max": 0.0251473069190979,
+        "mean": 0.015953417122364043
+      },
+      "single_sem_log_z": {
+        "min": 0.12151604890823364,
+        "max": 0.27853384613990784,
+        "mean": 0.1572263777256012
+      },
+      "single_sem_nll_per_nt": {
+        "min": 0.004050534963607788,
+        "max": 0.009284461537996927,
+        "mean": 0.0052408792575200395
+      }
+    },
+    "seedwise": [
+      {
+        "training_seed": 123,
+        "multi_sem_log_z": 0.754419207572937,
+        "multi_sem_nll_per_nt": 0.0251473069190979,
+        "single_sem_log_z": 0.14589102566242218,
+        "single_sem_nll_per_nt": 0.004863034188747406
+      },
+      {
+        "training_seed": 456,
+        "multi_sem_log_z": 0.30835193395614624,
+        "multi_sem_nll_per_nt": 0.010278397798538208,
+        "single_sem_log_z": 0.17711631953716278,
+        "single_sem_nll_per_nt": 0.005903877317905426
+      },
+      {
+        "training_seed": 789,
+        "multi_sem_log_z": 0.4310826361179352,
+        "multi_sem_nll_per_nt": 0.014369421203931173,
+        "single_sem_log_z": 0.12151604890823364,
+        "single_sem_nll_per_nt": 0.004050534963607788
+      },
+      {
+        "training_seed": 1337,
+        "multi_sem_log_z": 0.4655163288116455,
+        "multi_sem_nll_per_nt": 0.015517210960388184,
+        "single_sem_log_z": 0.1305791139602661,
+        "single_sem_nll_per_nt": 0.00435263713200887
+      },
+      {
+        "training_seed": 4242,
+        "multi_sem_log_z": 0.43313416838645935,
+        "multi_sem_nll_per_nt": 0.014437805612881978,
+        "single_sem_log_z": 0.27853384613990784,
+        "single_sem_nll_per_nt": 0.009284461537996927
+      },
+      {
+        "training_seed": 9001,
+        "multi_sem_log_z": 0.4092487394809723,
+        "multi_sem_nll_per_nt": 0.013641624649365743,
+        "single_sem_log_z": 0.1372215896844864,
+        "single_sem_nll_per_nt": 0.00457405298948288
+      },
+      {
+        "training_seed": 10007,
+        "multi_sem_log_z": 0.47852981090545654,
+        "multi_sem_nll_per_nt": 0.01595099369684855,
+        "single_sem_log_z": 0.154109388589859,
+        "single_sem_nll_per_nt": 0.0051369796196619666
+      },
+      {
+        "training_seed": 16180339,
+        "multi_sem_log_z": 0.36702418327331543,
+        "multi_sem_nll_per_nt": 0.012234139442443847,
+        "single_sem_log_z": 0.13990311324596405,
+        "single_sem_nll_per_nt": 0.004663437108198802
+      },
+      {
+        "training_seed": 27182818,
+        "multi_sem_log_z": 0.5084410905838013,
+        "multi_sem_nll_per_nt": 0.016948036352793374,
+        "single_sem_log_z": 0.12689238786697388,
+        "single_sem_nll_per_nt": 0.004229746262232463
+      },
+      {
+        "training_seed": 31415926,
+        "multi_sem_log_z": 0.6302770376205444,
+        "multi_sem_nll_per_nt": 0.02100923458735148,
+        "single_sem_log_z": 0.16050094366073608,
+        "single_sem_nll_per_nt": 0.005350031455357869
+      }
+    ]
+  },
+  "source_files": [
+    {
+      "dataset": "RAPT3",
+      "precision": "standard",
+      "kind": "summary",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm/RAPT3/seed27182818/seed_summary.json",
+      "size_bytes": 4213,
+      "sha256": "a81796fa8ca759042234a9da8c1ffab3ff7aea5f33dfd97309cd83a6acb3f427"
+    },
+    {
+      "dataset": "RAPT3",
+      "precision": "standard",
+      "kind": "manifest",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm/RAPT3/seed27182818/manifest.json",
+      "size_bytes": 5615,
+      "sha256": "b237332fcdb3ea3df2aa66e1277bb0e267c6106dde30cdd0b323f2a975a13ade"
+    },
+    {
+      "dataset": "RAPT3",
+      "precision": "standard",
+      "kind": "per_sequence",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm/RAPT3/seed27182818/per_sequence.csv",
+      "size_bytes": 36980,
+      "sha256": "e3a9f9c0a40f7ba116bbe029aa8e4320e00ffae58e106916e86aced2600c6106"
+    },
+    {
+      "dataset": "RAPT3",
+      "precision": "high_precision",
+      "kind": "summary",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm_high_precision/RAPT3/seed27182818/seed_summary.json",
+      "size_bytes": 4213,
+      "sha256": "20b3ceb99ab1691b92f2866ff1477998ff2c8b70c6b2c836e706e103a172e99e"
+    },
+    {
+      "dataset": "RAPT3",
+      "precision": "high_precision",
+      "kind": "manifest",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm_high_precision/RAPT3/seed27182818/manifest.json",
+      "size_bytes": 5702,
+      "sha256": "29c48ada6d15c6f93e654c6b06083c794e12e5c56e7345debadb697dc59a21f4"
+    },
+    {
+      "dataset": "RAPT3",
+      "precision": "high_precision",
+      "kind": "per_sequence",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm_high_precision/RAPT3/seed27182818/per_sequence.csv",
+      "size_bytes": 36885,
+      "sha256": "9b81e3c68f38d38c5d9dd71a69c6a6e533d6638bbe631d2b32c1fac03ffb7f0b"
+    },
+    {
+      "dataset": "RAPT4",
+      "precision": "standard",
+      "kind": "summary",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm/RAPT4/seed27182818/seed_summary.json",
+      "size_bytes": 4235,
+      "sha256": "0379118bf283b89f44082595fb26b672f9f228db07c375c9a9e73f0a59c026fd"
+    },
+    {
+      "dataset": "RAPT4",
+      "precision": "standard",
+      "kind": "manifest",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm/RAPT4/seed27182818/manifest.json",
+      "size_bytes": 5958,
+      "sha256": "5df46011a721334384e5fd65616940ad4c791219be0b7f179cb1697eb357db70"
+    },
+    {
+      "dataset": "RAPT4",
+      "precision": "standard",
+      "kind": "per_sequence",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm/RAPT4/seed27182818/per_sequence.csv",
+      "size_bytes": 43859,
+      "sha256": "44def80ca62df9e80e8b00697ec44c3da1f383c6d89cb00877fa35408a5b519e"
+    },
+    {
+      "dataset": "RAPT4",
+      "precision": "high_precision",
+      "kind": "summary",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm_high_precision/RAPT4/seed27182818/seed_summary.json",
+      "size_bytes": 4196,
+      "sha256": "822635c2303ed14659fde9cbb034d75f3b98113d475202a05c09b4f23205bf43"
+    },
+    {
+      "dataset": "RAPT4",
+      "precision": "high_precision",
+      "kind": "manifest",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm_high_precision/RAPT4/seed27182818/manifest.json",
+      "size_bytes": 6045,
+      "sha256": "740dd7bf733e0b957f392e7429024ce7b59334cfdcb6e1cb330a84708ec0d3e5"
+    },
+    {
+      "dataset": "RAPT4",
+      "precision": "high_precision",
+      "kind": "per_sequence",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm_high_precision/RAPT4/seed27182818/per_sequence.csv",
+      "size_bytes": 43862,
+      "sha256": "56f85197b28a57f1c124b936b7bf1b4ec9488b42470e39fa5b66a606dab8baad"
+    },
+    {
+      "dataset": "RAPT1",
+      "precision": "standard",
+      "kind": "summary",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm/RAPT1/seed27182818/seed_summary.json",
+      "size_bytes": 4191,
+      "sha256": "7123c357d02da01a5c2971f1f9fda74be097270f74473df27e56a5bd3728ce0c"
+    },
+    {
+      "dataset": "RAPT1",
+      "precision": "standard",
+      "kind": "manifest",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm/RAPT1/seed27182818/manifest.json",
+      "size_bytes": 7468,
+      "sha256": "18553f4bd2915008bc4c328e59ce9cc3daa65610f4026fa508b8ec558ec3583a"
+    },
+    {
+      "dataset": "RAPT1",
+      "precision": "standard",
+      "kind": "per_sequence",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm/RAPT1/seed27182818/per_sequence.csv",
+      "size_bytes": 38016,
+      "sha256": "488435779830ec5406d765ec8118f83433400ea6d4ddb603d00c2c300a87c86e"
+    },
+    {
+      "dataset": "RAPT1",
+      "precision": "high_precision",
+      "kind": "summary",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm_high_precision/RAPT1/seed27182818/seed_summary.json",
+      "size_bytes": 4181,
+      "sha256": "3e28f487efc6d8fe4c600ab8c9f9488c078c2fe27db74316a930ed129b8a7b8f"
+    },
+    {
+      "dataset": "RAPT1",
+      "precision": "high_precision",
+      "kind": "manifest",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm_high_precision/RAPT1/seed27182818/manifest.json",
+      "size_bytes": 7555,
+      "sha256": "65db30341290f4fc855da9e102a8b9b0b6f9aabe48021f566e28c37324a10e8f"
+    },
+    {
+      "dataset": "RAPT1",
+      "precision": "high_precision",
+      "kind": "per_sequence",
+      "path": "manuscript://outputs/analysis_completion_20260714/rbm_high_precision/RAPT1/seed27182818/per_sequence.csv",
+      "size_bytes": 37978,
+      "sha256": "598706305b8cffc578a6787f795b547ab115310050c4c433434d4428995db9b6"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# Re-select the 100 edit-distance-diverse Fixstars benchmark sequences.
+#
+# This list was filtered for pairwise diversity only; it was not filtered for
+# novelty against observed SELEX reads. The current generic filter reproduces
+# its sequence order and original ranks, while using its standard output schema.
+
+input_csv = "./paper_results/generated/RAPT1_fixstars_solutions.csv"
+target_row_name = "sequence"
+exclude_dist_zero = false
+min_dist_to_original = 0
+distance_threshold = 5
+max_selected = 100
+initial_sequence_index = 1
+additional_info_rows = ["energy"]
+output_dir = "./artifacts/candidates/RAPT1/fixstars"
+output_filename = "RAPT1_filtered_ed5.csv"

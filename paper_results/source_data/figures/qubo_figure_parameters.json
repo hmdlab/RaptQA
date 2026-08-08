@@ -1,0 +1,9 @@
+{
+  "TG2_baseline_line": "not shown in the published figure/caption",
+  "baseline_by_dataset": {
+    "RAPT3": -23.595766067504883,
+    "RAPT4": -5.698519706726074
+  },
+  "distance_bins": "integer centered",
+  "objective_bins": 40
+}

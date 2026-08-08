@@ -1,0 +1,18 @@
+{
+  "data_dir": "data/RAPT1/processed/counts",
+  "round_index": 8,
+  "split_json": "data/RAPT1/processed/counts/split_info.json",
+  "epochs": 20000,
+  "batch_size": 65536,
+  "cd_k": 2,
+  "lr": 0.0001,
+  "hidden_factor": 4,
+  "l1_square_lambda": 0.001,
+  "l1_lambda": 0.0,
+  "seed": 27182818,
+  "light_interval": 200,
+  "checkpoint_interval": 1000,
+  "counts_are_log": false,
+  "train_size": 3078,
+  "test_size": 327
+}

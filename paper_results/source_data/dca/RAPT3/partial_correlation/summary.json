@@ -1,0 +1,327 @@
+{
+  "analysis": "Potts-DCA E(s) vs log10 enrichment, controlling for GC fraction",
+  "n_training_seeds": 10,
+  "training_seeds": [
+    123,
+    456,
+    789,
+    1337,
+    4242,
+    9001,
+    10007,
+    16180339,
+    27182818,
+    31415926
+  ],
+  "n_sequences_per_seed": 61,
+  "gc_partial_pearson_r_mean": -0.5087395595842426,
+  "gc_partial_pearson_r_sd_population_ddof0": 0.0019102984407004357,
+  "gc_partial_pearson_r_sd_sample_ddof1": 0.0020136313610938255,
+  "energy_definition": "-(v dot h_E + 0.5 * v.T dot sym(J_E_masked) dot v)",
+  "background_G_terms_included": false,
+  "enrichment_metadata": {
+    "source_type": "public_raw_fastq",
+    "split_json": "repository://selex_data/RAPT3/metadata/split_info.json",
+    "split_json_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+    "previous_round": 5,
+    "final_round": 6,
+    "rc_threshold_both_rounds": 5,
+    "sequence_length": 40,
+    "forward_primer": "AAUACGACUCACUAUAGGGAGAACUUCGACCAGAAG",
+    "reverse_primer": "UAUGUGCGCAUACAUGGAUCCUC",
+    "previous_fastq": "training-run://public_raw/DRA009384/DRR201872.fastq.bz2",
+    "previous_fastq_sha256": "ac43efcf2ce1764fd2b7616e4a1301697927ebaeded9dcd93bd72d760a86b84c",
+    "final_fastq": "training-run://public_raw/DRA009384/DRR201873.fastq.bz2",
+    "final_fastq_sha256": "ea2f56e3b9cfbf9d135b62b442fe950f31bc23fb7df41c993280239cd81f69c3",
+    "previous_fastq_raw_reads": 116917,
+    "previous_fastq_reads_with_both_primers": 85553,
+    "previous_fastq_wrong_length_or_invalid": 26744,
+    "previous_fastq_filtered_fixed_length_reads": 58809,
+    "previous_fastq_filtered_fixed_length_unique": 13792,
+    "final_fastq_raw_reads": 82488,
+    "final_fastq_reads_with_both_primers": 59304,
+    "final_fastq_wrong_length_or_invalid": 24168,
+    "final_fastq_filtered_fixed_length_reads": 35136,
+    "final_fastq_filtered_fixed_length_unique": 6181,
+    "unique_sequences_previous_fixed_length": 13792,
+    "unique_sequences_final_fixed_length": 6181,
+    "total_reads_previous_fixed_length": 58809,
+    "total_reads_final_fixed_length": 35136,
+    "n_test_sequences_both_rounds_at_threshold": 61
+  },
+  "per_seed": [
+    {
+      "training_seed": 123,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_123/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "753f334ec91a1a40b80287340e9138d40764146e3fa9ce6e1451f62ee30a6a54",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.4240011925361635,
+      "raw_pearson_p": 0.0006611044129261843,
+      "gc_partial_pearson_r": -0.5078329150131644,
+      "gc_partial_pearson_p_df_n_minus_3": 3.445911930275657e-05,
+      "partial_test_degrees_of_freedom": 58
+    },
+    {
+      "training_seed": 456,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_456/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "a279db798a55dc3116ebf72af8dca60e8ac03f4b01a99f054466cd07b3e095a7",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.4243121480269824,
+      "raw_pearson_p": 0.0006544471516414098,
+      "gc_partial_pearson_r": -0.5082975440589673,
+      "gc_partial_pearson_p_df_n_minus_3": 3.3801358627415014e-05,
+      "partial_test_degrees_of_freedom": 58
+    },
+    {
+      "training_seed": 789,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_789/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "c0151dd25ca2fa52892b4161fc896f06ac8f10277a341b703e1f6e29bd6fcf3a",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.42515321726944794,
+      "raw_pearson_p": 0.00063674379686531,
+      "gc_partial_pearson_r": -0.508186965683942,
+      "gc_partial_pearson_p_df_n_minus_3": 3.395683967000024e-05,
+      "partial_test_degrees_of_freedom": 58
+    },
+    {
+      "training_seed": 1337,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_1337/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "937178e4408847aafe7ab9dbaf1f984e52f7ec491968cf1e72c6dde06f973f95",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.4241987447756157,
+      "raw_pearson_p": 0.0006568679400764455,
+      "gc_partial_pearson_r": -0.5084096719271589,
+      "gc_partial_pearson_p_df_n_minus_3": 3.364437126109191e-05,
+      "partial_test_degrees_of_freedom": 58
+    },
+    {
+      "training_seed": 4242,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_4242/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "224799073a31cc2947d3c7a49903b92758628395f76446e64d2390ec45e0b20c",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.42548051708068607,
+      "raw_pearson_p": 0.000629972690649497,
+      "gc_partial_pearson_r": -0.5097343069766623,
+      "gc_partial_pearson_p_df_n_minus_3": 3.184011204458502e-05,
+      "partial_test_degrees_of_freedom": 58
+    },
+    {
+      "training_seed": 9001,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_9001/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "52e14f188ad822fd9b92da9f27ef77c7c29040ff63ebb5a6eebb3b2aba0f0e56",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.42411016854876316,
+      "raw_pearson_p": 0.000658764391198815,
+      "gc_partial_pearson_r": -0.5088359231991493,
+      "gc_partial_pearson_p_df_n_minus_3": 3.305372009823802e-05,
+      "partial_test_degrees_of_freedom": 58
+    },
+    {
+      "training_seed": 10007,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_10007/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "2efcb9e529dc21f760bafd5ca7bb77de5dc860f64fa3fb4190594d8473c6c34f",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.42821679981435334,
+      "raw_pearson_p": 0.0005758674846109504,
+      "gc_partial_pearson_r": -0.5121344431784287,
+      "gc_partial_pearson_p_df_n_minus_3": 2.8797002380342118e-05,
+      "partial_test_degrees_of_freedom": 58
+    },
+    {
+      "training_seed": 16180339,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_16180339/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "fe7840b2c77397f4da4f4df8cb3a00f3b86fbd4a5d5810acfd7d9f55484940eb",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.4208998669547224,
+      "raw_pearson_p": 0.000730936780994429,
+      "gc_partial_pearson_r": -0.5058090514103444,
+      "gc_partial_pearson_p_df_n_minus_3": 3.746462176565035e-05,
+      "partial_test_degrees_of_freedom": 58
+    },
+    {
+      "training_seed": 27182818,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_27182818/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "9f3c4b877cde369abe9b8a10d0e75f2b79cab05773ea2b1326282b678986f047",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.428633107946544,
+      "raw_pearson_p": 0.0005680157080694447,
+      "gc_partial_pearson_r": -0.5116966101020007,
+      "gc_partial_pearson_p_df_n_minus_3": 2.9331229693484428e-05,
+      "partial_test_degrees_of_freedom": 58
+    },
+    {
+      "training_seed": 31415926,
+      "checkpoint": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_31415926/checkpoint_epoch_19999.pth",
+      "checkpoint_sha256": "24ab44fc65a84156f8aed029230b26173194d27550fd525efe5be5cc2ef6280a",
+      "n_sequences": 61,
+      "raw_pearson_r": -0.4211434530039985,
+      "raw_pearson_p": 0.000725219690631771,
+      "gc_partial_pearson_r": -0.5064581642926077,
+      "gc_partial_pearson_p_df_n_minus_3": 3.6475258556142444e-05,
+      "partial_test_degrees_of_freedom": 58
+    }
+  ],
+  "run_provenance": {
+    "schema_version": 1,
+    "canonical_contract": {
+      "dataset": "RAPT3",
+      "study_accession": "DRA009384",
+      "previous_round": 5,
+      "final_round": 6,
+      "sequence_length": 40,
+      "rc_threshold_both_rounds": 5,
+      "expected_n": 61,
+      "training_seeds": [
+        123,
+        456,
+        789,
+        1337,
+        4242,
+        9001,
+        10007,
+        16180339,
+        27182818,
+        31415926
+      ],
+      "primers": {
+        "forward": "AAUACGACUCACUAUAGGGAGAACUUCGACCAGAAG",
+        "reverse": "UAUGUGCGCAUACAUGGAUCCUC"
+      },
+      "split_sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+    },
+    "raw_fastq": {
+      "previous": {
+        "path": "training-run://public_raw/DRA009384/DRR201872.fastq.bz2",
+        "size_bytes": 6323056,
+        "sha256": "ac43efcf2ce1764fd2b7616e4a1301697927ebaeded9dcd93bd72d760a86b84c",
+        "round": 5,
+        "run_accession": "DRR201872",
+        "hash_scope": "compressed raw file bytes as stored"
+      },
+      "final": {
+        "path": "training-run://public_raw/DRA009384/DRR201873.fastq.bz2",
+        "size_bytes": 4140636,
+        "sha256": "ea2f56e3b9cfbf9d135b62b442fe950f31bc23fb7df41c993280239cd81f69c3",
+        "round": 6,
+        "run_accession": "DRR201873",
+        "hash_scope": "compressed raw file bytes as stored"
+      }
+    },
+    "split": {
+      "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+      "size_bytes": 5636349,
+      "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785"
+    },
+    "checkpoints": [
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_10007/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586853,
+        "sha256": "2efcb9e529dc21f760bafd5ca7bb77de5dc860f64fa3fb4190594d8473c6c34f"
+      },
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_123/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "753f334ec91a1a40b80287340e9138d40764146e3fa9ce6e1451f62ee30a6a54"
+      },
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_1337/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "937178e4408847aafe7ab9dbaf1f984e52f7ec491968cf1e72c6dde06f973f95"
+      },
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_16180339/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586853,
+        "sha256": "fe7840b2c77397f4da4f4df8cb3a00f3b86fbd4a5d5810acfd7d9f55484940eb"
+      },
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_27182818/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "9f3c4b877cde369abe9b8a10d0e75f2b79cab05773ea2b1326282b678986f047"
+      },
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_31415926/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586853,
+        "sha256": "24ab44fc65a84156f8aed029230b26173194d27550fd525efe5be5cc2ef6280a"
+      },
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_4242/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "224799073a31cc2947d3c7a49903b92758628395f76446e64d2390ec45e0b20c"
+      },
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_456/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "a279db798a55dc3116ebf72af8dca60e8ac03f4b01a99f054466cd07b3e095a7"
+      },
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_789/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "c0151dd25ca2fa52892b4161fc896f06ac8f10277a341b703e1f6e29bd6fcf3a"
+      },
+      {
+        "path": "training-run://runs_potts_pcd_jg_weighted_20260713/RAPT3/seed_9001/checkpoint_epoch_19999.pth",
+        "size_bytes": 42586887,
+        "sha256": "52e14f188ad822fd9b92da9f27ef77c7c29040ff63ebb5a6eebb3b2aba0f0e56"
+      }
+    ],
+    "training_data_dir": "repository://selex_data/RAPT3/processed/counts",
+    "training_data_files": [
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-3R_Result_Counts.csv",
+        "size_bytes": 8437934,
+        "sha256": "c101ce39f4a3f4b8ebdc1894346cdaaa08f62d5295a93b03011e8e1849cc4aa5"
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-4R_Result_Counts.csv",
+        "size_bytes": 4071469,
+        "sha256": "cd358d427dcec05055fd211bc08d0a9ea5557490ff5aade50bc5a0c29fdcbc03"
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-5R_Result_Counts.csv",
+        "size_bytes": 2137012,
+        "sha256": "46374ce753e998ea150ca03f5db7b9001643f7202aeb03cb7b2f61cbb7f49753"
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-6R_Result_Counts.csv",
+        "size_bytes": 1038526,
+        "sha256": "2b42c95d5649943544be0ae65778c96765b9e5523af88e56e31a49ca3f930002"
+      }
+    ],
+    "analysis_dependencies": [
+      {
+        "path": "workstation://Work/AIST-RNA-annealer/RaptQA/.tmp_dca_eval_36nt_20260724/scripts/analysis/eval_potts_pcd_partial_correlation.py",
+        "size_bytes": 32403,
+        "sha256": "60da0e467b7e9dae97a092e5162ca0fb75eb6d0a0ec1d9befb78b53091179990"
+      },
+      {
+        "path": "workstation://Work/AIST-RNA-annealer/RaptQA/.tmp_dca_eval_36nt_20260724/scripts/analysis/eval_potts_pcd.py",
+        "size_bytes": 56419,
+        "sha256": "56fddbbefd4cee73e7656a7e3c94026f76830e047745131b5ed9c9947726e96f"
+      },
+      {
+        "path": "workstation://Work/AIST-RNA-annealer/RaptQA/.tmp_dca_eval_36nt_20260724/scripts/analysis/train_potts_pcd.py",
+        "size_bytes": 49328,
+        "sha256": "1da5ee13ae99018b69de3a839b00345482a7d182b9d8bac2eb65d6f5e2bfdbc6"
+      },
+      {
+        "path": "workstation://Work/AIST-RNA-annealer/RaptQA/.tmp_dca_eval_36nt_20260724/selex_rbm/baselines/potts_dca.py",
+        "size_bytes": 8404,
+        "sha256": "083048c9b1078ad98795f824bc931c5899a65e876218df21f6d0f283a38f3e04"
+      },
+      {
+        "path": "workstation://Work/AIST-RNA-annealer/RaptQA/.tmp_dca_eval_36nt_20260724/selex_rbm/models.py",
+        "size_bytes": 48937,
+        "sha256": "67f69a7cc6bf223808f27d778463eff46005ae2a14c3555c2f3819133d9aa4f2"
+      }
+    ],
+    "environment": {
+      "python": "3.11.3 (main, Jul 25 2025, 14:49:05) [GCC 13.3.0]",
+      "platform": "Linux-6.14.0-36-generic-x86_64-with-glibc2.39",
+      "numpy": "2.3.2",
+      "pandas": "2.3.1",
+      "scipy": "1.15.3",
+      "torch": "2.7.1+cu126",
+      "torch_cuda": "12.6"
+    }
+  }
+}

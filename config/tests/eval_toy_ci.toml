@@ -1,0 +1,25 @@
+[paths]
+data_dir = "./selex_data/toy_data_10/processed/counts"
+split_json = "./selex_data/toy_data_10/metadata/split_info.json"
+checkpoint_dir = "./config/tests/fixtures/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+single_checkpoint = "./config/tests/fixtures/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre100_epE2_epG_1_cdPre1_epMain5_usePCDTrue_hE2_hG2_batch512_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse/pretrainE/pretrained_E_in_MultiTemperatureRBM.pth"
+output_dir = "./artifacts/eval_smoke/toy"
+
+[evaluation]
+epoch = 4
+ignore_g = false
+weighted_stats = true
+unweighted_stats = true
+top_n = 10
+num_samples = 200
+burn_in = 20
+seed = 4321
+fac_hidden_unit_e = 2
+fac_hidden_unit_g = 2
+
+[ais]
+compute = false
+chains = 10
+intermediates = 50
+gibbs_steps = 1
+alpha = 4.0

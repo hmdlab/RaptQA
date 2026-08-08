@@ -1,0 +1,22 @@
+# Recorded Integrin SQBM+ publication protocol using the shipped design checkpoint.
+# Pass `--solver-mode simulated --num-solves 1` for a credential-free smoke
+# test; both values differ from the recorded protocol.
+data_dir = "./selex_data/RAPT3/processed/counts"
+checkpoint_dir = "./paper_results/models/RAPT3/multi_beta"
+epoch = 19999
+
+weight_constraint = 1.0  # kappa for penalty scale (see Methods)
+top_k = 3000             # emit top-3k sequences for downstream diffing
+near_k = 1               # annotate top-1 nearest neighbours per candidate
+timeout_ms = 10000       # solver timeout (SQBM-compatible)
+max_hiddens = 0
+num_solves = 1000         # paper candidate-generation setting
+beta_index = -1           # default to last beta
+seed = 4321               # local post-processing seed, not the SQBM+ seed
+csv_encoding = "utf-8-sig"
+
+[solver]
+mode = "sqbm"
+# solver.token is resolved from environment variables (e.g. AMPLIFY_TOKEN_SQBM)
+simulation_samples = 2000
+simulation_device = "auto"  # fall back to CPU when CUDA is unavailable

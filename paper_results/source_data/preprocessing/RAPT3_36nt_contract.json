@@ -1,0 +1,86 @@
+{
+  "analysis": "RAPT3 raw-FASTQ preprocessing QC with canonical 36-nt anchor",
+  "dataset": "RAPT3",
+  "forward_anchor_length_nt": 36,
+  "forward_anchor_match": "exact substring anywhere in read; upstream bases unconstrained",
+  "forward_extraction_anchor_dna": "AATACGACTCACTATAGGGAGAACTTCGACCAGAAG",
+  "intervening_region_length_nt": 40,
+  "reported_37nt_forward_filtering_motif_dna": "TAATACGACTCACTATAGGGAGAACTTCGACCAGAAG",
+  "reported_to_operational_relationship": "reported 37-nt filtering motif is T plus the operational 36-nt extraction anchor; extraction does not require or constrain any upstream base",
+  "reverse_anchor_dna": "TATGTGCGCATACATGGATCCTC",
+  "reverse_anchor_length_nt": 23,
+  "schema_version": 1,
+  "source_artifacts": [
+    {
+      "canonical_count_csv": {
+        "repository_path": "selex_data/RAPT3/processed/counts/RAPT3-3R_Result_Counts.csv",
+        "sha256": "c101ce39f4a3f4b8ebdc1894346cdaaa08f62d5295a93b03011e8e1849cc4aa5",
+        "size_bytes": 8437934
+      },
+      "raw_fastq": {
+        "archive_locator": "DRA009384/DRR201870",
+        "file_name": "DRR201870.fastq.bz2",
+        "sha256": "9098e01f7cc50ca61cd8720d14df3ffedea1c50d072f9c60b6929e0883b663dd",
+        "size_bytes": 8491789
+      },
+      "round": 3,
+      "run_accession": "DRR201870"
+    },
+    {
+      "canonical_count_csv": {
+        "repository_path": "selex_data/RAPT3/processed/counts/RAPT3-4R_Result_Counts.csv",
+        "sha256": "cd358d427dcec05055fd211bc08d0a9ea5557490ff5aade50bc5a0c29fdcbc03",
+        "size_bytes": 4071469
+      },
+      "raw_fastq": {
+        "archive_locator": "DRA009384/DRR201871",
+        "file_name": "DRR201871.fastq.bz2",
+        "sha256": "6b44594eed3eb81aee885e77a35f420b0049a99c9db277c99bd122c922ea778c",
+        "size_bytes": 6883466
+      },
+      "round": 4,
+      "run_accession": "DRR201871"
+    },
+    {
+      "canonical_count_csv": {
+        "repository_path": "selex_data/RAPT3/processed/counts/RAPT3-5R_Result_Counts.csv",
+        "sha256": "46374ce753e998ea150ca03f5db7b9001643f7202aeb03cb7b2f61cbb7f49753",
+        "size_bytes": 2137012
+      },
+      "raw_fastq": {
+        "archive_locator": "DRA009384/DRR201872",
+        "file_name": "DRR201872.fastq.bz2",
+        "sha256": "ac43efcf2ce1764fd2b7616e4a1301697927ebaeded9dcd93bd72d760a86b84c",
+        "size_bytes": 6323056
+      },
+      "round": 5,
+      "run_accession": "DRR201872"
+    },
+    {
+      "canonical_count_csv": {
+        "repository_path": "selex_data/RAPT3/processed/counts/RAPT3-6R_Result_Counts.csv",
+        "sha256": "2b42c95d5649943544be0ae65778c96765b9e5523af88e56e31a49ca3f930002",
+        "size_bytes": 1038526
+      },
+      "raw_fastq": {
+        "archive_locator": "DRA009384/DRR201873",
+        "file_name": "DRR201873.fastq.bz2",
+        "sha256": "ea2f56e3b9cfbf9d135b62b442fe950f31bc23fb7df41c993280239cd81f69c3",
+        "size_bytes": 4140636
+      },
+      "round": 6,
+      "run_accession": "DRR201873"
+    }
+  ],
+  "study_accession": "DRA009384",
+  "validation": {
+    "absolute_paths_removed": true,
+    "all_fixed_length_counts_match": true,
+    "canonical_artifact_hashes_and_sizes_verified": true,
+    "filtering_counts_recomputed_from_raw_fastq": true,
+    "fixed_length_counts_recomputed_from_canonical_csv": true,
+    "raw_fastq_and_canonical_csv_sequence_counts_match": true,
+    "round_count": 4,
+    "status": "passed"
+  }
+}

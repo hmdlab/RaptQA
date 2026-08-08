@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Training outputs (generated at runtime)
+Result_*/
+*/Result_*/
+*/*/Result_*/
+*/*/epoch_*/
+*/*/eval_*/
+*/*/plots_*/
+*/*/hidden_units/
+*/*/qubo_smoke/
+
+# Fixtures (allow test fixtures through)
+!config/tests/fixtures/**/
+
+# Environment
+.venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Data caches (auto-regenerated)
+.rna_seq_beta_cache_v*.pt
+artifacts/
+
+# Downloaded study data (third-party; keep the synthetic toy fixture versioned)
+selex_data/RAPT1/raw/
+selex_data/RAPT3/raw/
+selex_data/RAPT4/raw/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/

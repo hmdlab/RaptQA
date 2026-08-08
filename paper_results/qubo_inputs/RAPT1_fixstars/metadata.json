@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "dataset": "RAPT1",
+  "target": "human transglutaminase 2 (TG2)",
+  "source_config": "config/reference/qubo_rapt1_fixstars.toml",
+  "checkpoint": "paper_results/models/RAPT1/multi_beta/checkpoint_epoch_19999.pth",
+  "checkpoint_sha256": "9c19024574dec48737331157013c1c6bfd13b0660ab2edb340f05860ca0c73f5",
+  "dimensions": {
+    "sequence_length": 30,
+    "alphabet_size": 4,
+    "hidden_units": 120,
+    "binary_variables": 240
+  },
+  "variable_order": "visible_position_major_ACGU_then_hidden",
+  "energy_convention": "x^T Q x + offset; upper-triangle terms once",
+  "offset": 54.63688015937805,
+  "weight_constraint_kappa": 1.0,
+  "penalty_scale_lambda": 1.821229338645935,
+  "max_hiddens": 0,
+  "files": {
+    "coefficients": "coefficients.csv",
+    "variables": "variables.csv"
+  },
+  "protocol": "RAPT1_FIXSTARS",
+  "solver": "Fixstars Amplify AE",
+  "source_config_sha256": "e1477e9edd4c95cdff7accd0952cc9599bd645db4d5291d996ff1f17e73d8eba"
+}

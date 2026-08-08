@@ -1,0 +1,15 @@
+{
+  "timestamp": "2026-01-21T10:13:14.601572+00:00",
+  "device": "cuda:1",
+  "command": [
+    "<TRAIN_ROOT>/selex_rbm/cli/train.py",
+    "--config",
+    "config/rapt1_hE4_ep20000_countsfix_20260121.toml"
+  ],
+  "python_version": "3.11.3 (main, Jul 25 2025, 14:49:05) [GCC 13.3.0]",
+  "torch_version": "2.7.1+cu126",
+  "config_input_path": "<TRAIN_ROOT>/config/rapt1_hE4_ep20000_countsfix_20260121.toml",
+  "working_directory": "<REDACTED>/RaptQA-run",
+  "git_revision": "2aba01c5d8d23be3350f5e12009afbf893a616b9",
+  "git_dirty": true
+}

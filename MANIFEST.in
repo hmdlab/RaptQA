@@ -1,0 +1,13 @@
+include CITATION.cff
+recursive-include docs *.md
+recursive-include config *.md *.toml
+recursive-include constraints *.md *.txt
+recursive-include scripts *.md *.py *.sh
+recursive-include selex_data/toy_data_10 *.csv *.fastq *.json
+include selex_data/RAPT*/README.md
+include paper_results/README.md
+prune tests
+include tests/run_smoke_suite.py
+prune .github
+prune artifacts
+global-exclude __pycache__ *.py[cod]

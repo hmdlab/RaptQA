@@ -1,0 +1,4 @@
+dataset,target,mode_length,rounds,final_round,n_observed_all,n_observed_final,n_qubo_solutions,distance_all_min,distance_all_max,distance_all_median,distance_all_frac_ge1,distance_all_frac_6to9,distance_all_frac_eq0,distance_final_min,distance_final_max,distance_final_median,distance_final_frac_ge1,distance_final_frac_6to9,distance_final_frac_eq0
+RAPT3,Integrin alphaVbeta3,40,3|4|5|6,6,117423,6181,1000,0,3,2.0,0.971,0.0,0.029,0,3,2.0,0.979,0.0,0.021
+RAPT4,hFGF9,35,1|2|3|4|5|6,6,121460,17121,1000,5,10,8.0,1.0,0.996,0.0,6,10,8.0,1.0,0.982,0.0
+RAPT1,TG2,30,0|1|2|3|4|5|6|7|8,8,306989,3405,1000,1,10,7.0,1.0,0.819,0.0,1,14,8.0,1.0,0.747,0.0

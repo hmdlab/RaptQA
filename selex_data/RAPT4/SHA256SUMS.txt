@@ -1,0 +1,10 @@
+5d0dea30378ac9e6f14321151f4bb7ee791e2df16acd706ecca9b587b87f6f67  ./README.md
+b58c7ffb2dbf035089de7f3d51664a45c64bdaa38908248617387560aaf50c34  ./metadata/release_provenance.json
+b6de6b10eff21f3d580031660f99c7540479ce1cb131beb3f577cfef05998efd  ./metadata/split_info.json
+232beac30b33e03e5872c6e23f4eb82cb91c9e768bf9d51391503a7fbc6b1159  ./processed/counts/RAPT4-1R.csv
+673955ab463c6e14bfccecf1841abf5ead286fb16c7c040663c747d596a6ebca  ./processed/counts/RAPT4-2R.csv
+28b7f659c93d08639c0e62383f67fb6393cd58547ebe4e162467e75aa9a745fb  ./processed/counts/RAPT4-3R.csv
+d63fac3c02d2bf1966276ac2795c9ec35890d3316f38f3c47c713201a0fa1a71  ./processed/counts/RAPT4-4R.csv
+37687a0c99d6a84bde670ba8b924b6889e04ea37ec0bacc8cb7a21d40cc819a9  ./processed/counts/RAPT4-5R.csv
+2575db08744aa113fa11418c9c2f6c6e1f0313b3dfb9166823cb11f97f7e5fbc  ./processed/counts/RAPT4-6R.csv
+1bef4d69e53b9c759eb3eac07a60edab64e1d2dd12fe367a40de3391c07258fb  ./processed/csv/round_stats.csv

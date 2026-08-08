@@ -1,0 +1,95 @@
+{
+  "RAPT1": {
+    "ais_alpha": 4.0,
+    "ais_chains": 128,
+    "ais_gibbs_steps": 2,
+    "ais_intermediates": 1000,
+    "ais_seed": 1234,
+    "dataset": "RAPT1",
+    "n_sequences": 58,
+    "nll": {
+      "mean_difference": -0.227340807859925,
+      "median_difference": -0.2304351806640625,
+      "multi_lower_fraction": 0.7931034482758621,
+      "multi_mean": 0.8410442133059447,
+      "n": 58,
+      "n_equal": 0,
+      "single_mean": 1.0683850211658696
+    },
+    "reconstruction": {
+      "mean_difference": -0.16494252873563217,
+      "median_difference": -0.16666666666666669,
+      "multi_lower_fraction": 0.8448275862068966,
+      "multi_mean": 0.1281609195402299,
+      "n": 58,
+      "n_equal": 8,
+      "single_mean": 0.29310344827586204
+    },
+    "sequence_length": 30,
+    "target": "TG2",
+    "training_seed": 27182818,
+    "validation_status": "passed"
+  },
+  "RAPT3": {
+    "ais_alpha": 4.0,
+    "ais_chains": 128,
+    "ais_gibbs_steps": 2,
+    "ais_intermediates": 1000,
+    "ais_seed": 1234,
+    "dataset": "RAPT3",
+    "n_sequences": 69,
+    "nll": {
+      "mean_difference": -0.24040696240853573,
+      "median_difference": -0.20315513610839853,
+      "multi_lower_fraction": 0.8695652173913043,
+      "multi_mean": 0.919562231976053,
+      "n": 69,
+      "n_equal": 0,
+      "single_mean": 1.1599691943845887
+    },
+    "reconstruction": {
+      "mean_difference": -0.15905797101449276,
+      "median_difference": -0.14999999999999997,
+      "multi_lower_fraction": 0.9565217391304348,
+      "multi_mean": 0.2351449275362319,
+      "n": 69,
+      "n_equal": 0,
+      "single_mean": 0.3942028985507246
+    },
+    "sequence_length": 40,
+    "target": "Integrin",
+    "training_seed": 27182818,
+    "validation_status": "passed"
+  },
+  "RAPT4": {
+    "ais_alpha": 4.0,
+    "ais_chains": 128,
+    "ais_gibbs_steps": 2,
+    "ais_intermediates": 1000,
+    "ais_seed": 1234,
+    "dataset": "RAPT4",
+    "n_sequences": 79,
+    "nll": {
+      "mean_difference": -0.10365394744045264,
+      "median_difference": -0.09806932721819195,
+      "multi_lower_fraction": 0.9367088607594937,
+      "multi_mean": 1.1092250499759833,
+      "n": 79,
+      "n_equal": 0,
+      "single_mean": 1.2128789974164358
+    },
+    "reconstruction": {
+      "mean_difference": -0.1124773960216998,
+      "median_difference": -0.08571428571428574,
+      "multi_lower_fraction": 0.7721518987341772,
+      "multi_mean": 0.42965641952983724,
+      "n": 79,
+      "n_equal": 7,
+      "single_mean": 0.5421338155515371
+    },
+    "sequence_length": 35,
+    "target": "hFGF9",
+    "training_seed": 27182818,
+    "validation_status": "passed"
+  }
+}

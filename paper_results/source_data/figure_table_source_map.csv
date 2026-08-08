@@ -1,0 +1,69 @@
+item_type,item_id,source_requirement,source_data,render_command,note
+figure,figs/fig_beta_schedule_overlay.pdf,empirical,figures/beta_schedules.csv,python scripts/analysis/render_publication_figures.py --figures beta-schedules,checkpoint-derived beta schedule source data
+figure,figs/fig_energy_hist_RAPT1_round0.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT1_round3.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT1_round6.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT1_round8.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT3_round3.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT3_round4.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT3_round5.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT3_round6.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT4_round1.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT4_round3.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT4_round5.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_energy_hist_RAPT4_round6.pdf,empirical,figures/energy_distribution_histograms.csv,python scripts/analysis/render_publication_figures.py --figures energy-distributions,"existing checkpoint, split, and count data"
+figure,figs/fig_g_rbm_stats_weight_distributions.pdf,empirical,figures/integrin_weight_histogram.csv;figures/integrin_weight_distribution_summary.csv;figures/integrin_visible_bias_by_position.csv,python scripts/analysis/render_publication_figures.py --figures integrin-weights,checkpoint tensors and positionwise statistics
+figure,figs/fig_learning_curves_all_targets.pdf,empirical,figures/learning_curves.csv;figures/learning_curve_run_validation.csv,python scripts/analysis/render_publication_figures.py --figures learning-curves,learning-curve metrics for all three targets
+figure,figs/fig_model_comp_ais_direct.pdf,empirical,rbm/per_sequence/RAPT1_rc5.csv;rbm/per_sequence/RAPT3_rc5.csv;rbm/per_sequence/RAPT4_rc5.csv,python scripts/analysis/render_publication_figures.py --figures per-sequence,per-sequence model-comparison values for all three targets
+figure,figs/fig_model_comp_ais_direct_RAPT1.pdf,empirical,rbm/per_sequence/RAPT1_rc5.csv;rbm/per_sequence/RAPT3_rc5.csv;rbm/per_sequence/RAPT4_rc5.csv,python scripts/analysis/render_publication_figures.py --figures per-sequence,per-sequence model-comparison values for all three targets
+figure,figs/fig_model_comp_ais_direct_RAPT4.pdf,empirical,rbm/per_sequence/RAPT1_rc5.csv;rbm/per_sequence/RAPT3_rc5.csv;rbm/per_sequence/RAPT4_rc5.csv,python scripts/analysis/render_publication_figures.py --figures per-sequence,per-sequence model-comparison values for all three targets
+figure,figs/fig_model_comparison_summary.pdf,empirical,model_comparison/source_data.csv,python scripts/analysis/render_publication_figures.py --figures model-comparison,model-comparison summary values
+figure,figs/fig_qubo_dist1.pdf,empirical,distance/top1000_candidates.csv;distance/dataset_summary.csv;figures/qubo_figure_parameters.json,python scripts/analysis/render_publication_figures.py --figures qubo,"top-1,000 design-score and distance analysis"
+figure,figs/fig_qubo_dist1_RAPT4.pdf,empirical,distance/top1000_candidates.csv;distance/dataset_summary.csv;figures/qubo_figure_parameters.json,python scripts/analysis/render_publication_figures.py --figures qubo,"top-1,000 design-score and distance analysis"
+figure,figs/fig_qubo_distance_RAPT1.pdf,empirical,distance/top1000_candidates.csv;distance/dataset_summary.csv;figures/qubo_figure_parameters.json,python scripts/analysis/render_publication_figures.py --figures qubo,"top-1,000 design-score and distance analysis"
+figure,figs/fig_qubo_objective.pdf,empirical,distance/top1000_candidates.csv;distance/dataset_summary.csv;figures/qubo_figure_parameters.json,python scripts/analysis/render_publication_figures.py --figures qubo,"top-1,000 design-score and distance analysis"
+figure,figs/fig_qubo_objective_RAPT1.pdf,empirical,distance/top1000_candidates.csv;distance/dataset_summary.csv;figures/qubo_figure_parameters.json,python scripts/analysis/render_publication_figures.py --figures qubo,"top-1,000 design-score and distance analysis"
+figure,figs/fig_qubo_objective_RAPT4.pdf,empirical,distance/top1000_candidates.csv;distance/dataset_summary.csv;figures/qubo_figure_parameters.json,python scripts/analysis/render_publication_figures.py --figures qubo,"top-1,000 design-score and distance analysis"
+figure,figs/fig_rank_curve_legend.pdf,empirical,solver/rank_curves.csv;solver/rank_summary.csv,python scripts/analysis/render_publication_figures.py --figures solver-ranks,280-seed solver comparison reported in the manuscript
+figure,figs/fig_rank_curve_rapt1_solver_compare.pdf,empirical,solver/rank_curves.csv;solver/rank_summary.csv,python scripts/analysis/render_publication_figures.py --figures solver-ranks,280-seed solver comparison reported in the manuscript
+figure,figs/fig_rank_curve_rapt3_solver_compare.pdf,empirical,solver/rank_curves.csv;solver/rank_summary.csv,python scripts/analysis/render_publication_figures.py --figures solver-ranks,280-seed solver comparison reported in the manuscript
+figure,figs/fig_rank_curve_rapt4_solver_compare.pdf,empirical,solver/rank_curves.csv;solver/rank_summary.csv,python scripts/analysis/render_publication_figures.py --figures solver-ranks,280-seed solver comparison reported in the manuscript
+figure,figs/fig_seq1_unit066_logo_supp.pdf,empirical,figures/integrin_motif_logo_weights.csv,python scripts/analysis/render_publication_figures.py --figures integrin-motifs,checkpoint-derived hidden-unit weight matrices
+figure,figs/fig_seq1_unit081_logo.pdf,empirical,figures/integrin_motif_logo_weights.csv,python scripts/analysis/render_publication_figures.py --figures integrin-motifs,checkpoint-derived hidden-unit weight matrices
+figure,figs/fig_seq1_unit085_logo.pdf,empirical,figures/integrin_motif_logo_weights.csv,python scripts/analysis/render_publication_figures.py --figures integrin-motifs,checkpoint-derived hidden-unit weight matrices
+figure,figs/fig_spr_main.pdf,empirical,spr/candidate_source_data.csv;spr/objective_response_correlations.csv,python scripts/analysis/render_publication_figures.py --figures spr,candidate-level SPR measurements and design scores
+figure,figs/fig_spr_rapt1_sensorgram_a.pdf,empirical,spr/sensorgram_provenance.json;spr/spr_measurements.csv,,sensorgram graphic used in the manuscript; numeric time series are not included
+figure,figs/fig_spr_rapt1_sensorgram_b.pdf,empirical,spr/sensorgram_provenance.json;spr/spr_measurements.csv,,sensorgram graphic used in the manuscript; numeric time series are not included
+figure,figs/fig_spr_rapt3_sensorgram.pdf,empirical,spr/sensorgram_provenance.json;spr/spr_measurements.csv,,sensorgram graphic used in the manuscript; numeric time series are not included
+figure,figs/fig_spr_rapt4_sensorgram.pdf,empirical,spr/sensorgram_provenance.json;spr/spr_measurements.csv,,sensorgram graphic used in the manuscript; numeric time series are not included
+figure,figs/overview.pdf,conceptual,,,"manual slide-1 PPTX export; conceptual figure, no empirical source data"
+figure,figs/fig_spr_tg2_supp.pdf,empirical,spr/candidate_source_data.csv;spr/objective_response_correlations.csv,python scripts/analysis/render_publication_figures.py --figures spr,candidate-level SPR measurements and design scores
+figure,fig:enrichment_topk_vs_round,empirical,preprocessing/enrichment_topk_RAPT1.csv;preprocessing/enrichment_topk_RAPT3.csv;preprocessing/enrichment_topk_RAPT4.csv,,TeX-native supplementary plot
+table,tab:energy_notation,method_definition,,,
+table,tab:framework_io,method_definition,,,
+table,tab:round_to_r_mapping,method_definition,,,
+table,tab:round_summary_RAPT3,empirical,preprocessing/RAPT3_36nt_qc_by_round.csv,,
+table,tab:filter_failures_RAPT3,empirical,preprocessing/RAPT3_36nt_qc_by_round.csv,,
+table,tab:filtering_parameters_RAPT3,method_definition,preprocessing/RAPT3_36nt_contract.json,,
+table,tab:ais_sem,empirical,rbm/ais_precision_comparison.csv;dca/ais_precision_summary.csv,,
+table,tab:hyperparams_pertarget,method_definition,,,
+table,tab:hyperparams_rbm,method_definition,,,
+table,tab:aux_eval_design,empirical,rbm/per_sequence_summary.csv,,
+table,tab:ablation_rapt3,empirical,ablation/integrin_component_ablation_aggregates.csv;ablation/evaluator/condition_aggregate.csv;ablation/evaluator/per_seed.csv;ablation/evaluator/partial_correlation_per_sequence.csv;ablation/evaluator/nll_per_sequence.csv,,
+table,tab:l1sq_sensitivity,empirical,ablation/integrin_l1sq_sensitivity_aggregates.csv;ablation/evaluator/condition_aggregate.csv;ablation/evaluator/per_seed.csv;ablation/evaluator/partial_correlation_per_sequence.csv;ablation/evaluator/nll_per_sequence.csv,,
+table,tab:baseline_fairness,empirical,fairness/checkpoint_metrics.csv;fairness/pairwise_comparisons.csv,,
+table,tab:dca_comparison,empirical,model_comparison/source_data.csv;dca/RAPT3/partial_correlation/summary.json;dca/RAPT3/partial_correlation/per_seed.csv,,
+table,tab:threshold_sensitivity,empirical,threshold/representative_statistics.csv;threshold/tg2_ten_seed_statistics.csv,,
+table,tab:threshold_nll_performance,empirical,threshold/representative_statistics.csv;threshold/tg2_ten_seed_statistics.csv,,
+table,tab:spr_tg2_fixstars_supp,empirical,spr/candidate_source_data.csv,,
+table,tab:spr_tg2_sqbm_supp,empirical,spr/candidate_source_data.csv,,
+table,tab:solver_benchmark_protocol_supp,method_definition,,,
+table,tab:solver_rank_summary_supp,empirical,solver/rank_summary.csv,,
+table,tab:solver_paired_wilcoxon_supp,empirical,solver/paired_wilcoxon.csv;solver/seedwise_minimum.csv,,
+table,tab:sqbm_ns_convergence_supp,empirical,solver/sampling_budget_minima.csv,,
+table,tab:spr_objective_response_correlation_supp,empirical,spr/objective_response_correlations.csv,,
+table,tab:spr_rapt3_summary_supp,empirical,spr/candidate_source_data.csv,,
+table,tab:spr_rapt4_summary_supp,empirical,spr/candidate_source_data.csv,,
+table,tab:spr_tg2_sqbm_measurement_supp,empirical,spr/candidate_source_data.csv,,
+table,tab:spr_cross_target_full_supp,empirical,spr/candidate_source_data.csv,,
+table,supplementary_top_sequence_tables,empirical,preprocessing/top50_sequences_by_round.csv,,

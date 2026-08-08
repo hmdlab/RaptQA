@@ -1,0 +1,12 @@
+data_dir = "./selex_data/toy_data_10/processed/counts"
+checkpoint_dir = "./selex_data/toy_data_10/processed/counts/Result_lrMain0.001_lrBeta0.0001_l1sq0.001_betaReg1e-06_lrE0.001_lrG0.0001_useETrue_useGFalse_Npre50_epE1_epG_0_cdPre1_epMain3_usePCDTrue_hE2_hG2_batch128_pctStart0.1_divFactor10.0_finalDiv100.0_threePhaseFalse"
+epoch = 2
+beta_index = -1
+num_samples = 5000
+top_x = 200
+top_y = 5
+burn_in = 50
+csv_encoding = "utf-8-sig"
+save_config_copy = true
+ignore_g = false
+sampler_mode = "gibbs"

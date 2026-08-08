@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+message: "If you use RaptQA, please cite the accompanying manuscript."
+title: "RaptQA"
+type: software
+version: 1.0.0
+license: MPL-2.0
+repository-code: "https://github.com/hmdlab/RaptQA"
+authors:
+  - family-names: Uno
+    given-names: Shumpei
+  - family-names: Nakamura
+    given-names: Shigetaka
+  - family-names: Kawahara
+    given-names: Daiki
+  - family-names: Nakamura
+    given-names: Yoshikazu
+  - family-names: Shirai
+    given-names: Tatsuhiko
+  - family-names: Fujiwara
+    given-names: Dai
+  - family-names: Adachi
+    given-names: Tatsuo
+  - family-names: Togawa
+    given-names: Nozomu
+  - family-names: Hamada
+    given-names: Michiaki
+    email: mhamada@waseda.jp
+preferred-citation:
+  type: article
+  title: "Learning fitness landscapes from HT-SELEX for annealing-guided RNA aptamer design"
+  year: 2026
+  authors:
+    - family-names: Uno
+      given-names: Shumpei
+    - family-names: Nakamura
+      given-names: Shigetaka
+    - family-names: Kawahara
+      given-names: Daiki
+    - family-names: Nakamura
+      given-names: Yoshikazu
+    - family-names: Shirai
+      given-names: Tatsuhiko
+    - family-names: Fujiwara
+      given-names: Dai
+    - family-names: Adachi
+      given-names: Tatsuo
+    - family-names: Togawa
+      given-names: Nozomu
+    - family-names: Hamada
+      given-names: Michiaki

@@ -1,0 +1,5 @@
+experiment_id,target,dataset,solver,candidate_group,analysis_scope,analysis_subset,n_candidates,spearman_rho,exact_permutation_p_two_sided,response_positive_count_ge_10_percent,objective_min,objective_max,response_min_percent,response_max_percent
+integrin_20260202,Integrin alphaVbeta3,RAPT3,SQBM+,low_energy_diversity,within_experiment_candidate_group,all_candidates,10,-0.7333333333333332,0.020233134920634922,3,-23.595765243756176,-21.47427832238046,-12.1237,221.9667
+hfgf9_20260115_20260202,hFGF9,RAPT4,SQBM+,low_energy_diversity,within_experiment_candidate_group,all_candidates,10,0.0303030303030303,0.9459700176366843,4,-6.957027487646153,-6.604292350508583,-1.98421,59.97714
+tg2_sqbm_20260202,TG2,RAPT1,SQBM+,low_energy_diversity,within_experiment_candidate_group,all_candidates,10,-0.309090909090909,0.38690586419753087,1,-18.702568464123985,-18.34412328366908,-26.81931889,42.33070545
+tg2_fixstars_20260227,TG2,RAPT1,Fixstars Amplify AE,lower_objective_diversity,within_experiment_candidate_group,all_candidates,10,-0.10303030303030303,0.7850225970017637,0,-19.51859885757333,-19.22165034075639,-73.01620947476039,-5.149678634035517

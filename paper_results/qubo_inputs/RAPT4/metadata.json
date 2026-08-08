@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "dataset": "RAPT4",
+  "target": "hFGF9",
+  "source_config": "config/reference/qubo_rapt4.toml",
+  "checkpoint": "paper_results/models/RAPT4/multi_beta/checkpoint_epoch_19999.pth",
+  "checkpoint_sha256": "204986ca110e97674086fab2e4fd16cde84655ebe802f6b2a844305f6bfe6daf",
+  "dimensions": {
+    "sequence_length": 35,
+    "alphabet_size": 4,
+    "hidden_units": 140,
+    "binary_variables": 280
+  },
+  "variable_order": "visible_position_major_ACGU_then_hidden",
+  "energy_convention": "x^T Q x + offset; upper-triangle terms once",
+  "offset": 69.84674215316772,
+  "weight_constraint_kappa": 1.0,
+  "penalty_scale_lambda": 1.9956212043762207,
+  "max_hiddens": 0,
+  "files": {
+    "coefficients": "coefficients.csv",
+    "variables": "variables.csv"
+  },
+  "protocol": "RAPT4",
+  "solver": "SQBM+",
+  "source_config_sha256": "1ba885ac9fae8e8d1c17cc8fcd50d76127a1a4786a65ce95f953c96dcb670856"
+}

@@ -1,0 +1,117 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raptqa"
+version = "1.0.0"
+description = "RaptQA: Annealing-guided aptamer design with multi-temperature RBMs."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MPL-2.0"
+license-files = [
+  "LICENSE",
+  "DATA_LICENSE.md",
+  "LICENSES/CC-BY-4.0.txt",
+  "THIRD_PARTY_LICENSES.md",
+]
+authors = [
+  { name = "Shumpei Uno" },
+  { name = "Shigetaka Nakamura" },
+  { name = "Daiki Kawahara" },
+  { name = "Yoshikazu Nakamura" },
+  { name = "Tatsuhiko Shirai" },
+  { name = "Dai Fujiwara" },
+  { name = "Tatsuo Adachi" },
+  { name = "Nozomu Togawa" },
+  { name = "Michiaki Hamada" },
+]
+maintainers = [
+  { name = "Michiaki Hamada", email = "mhamada@waseda.jp" },
+]
+dependencies = [
+  "logomaker>=0.8",
+  "matplotlib>=3.7",
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "rapidfuzz>=3.0",
+  "scikit-learn>=1.3",
+  "scipy>=1.11",
+  "seaborn>=0.12",
+  "torch>=2.6",
+]
+
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.urls]
+Homepage = "https://github.com/hmdlab/RaptQA"
+Repository = "https://github.com/hmdlab/RaptQA"
+Documentation = "https://github.com/hmdlab/RaptQA/blob/main/docs/REPRODUCTION.md"
+
+[project.optional-dependencies]
+qubo = [
+  "amplify>=1.0",
+]
+# Repository-only classical comparison scripts import these distributions.
+# They are intentionally unpinned because the original solver-comparison
+# environment did not record their versions; see constraints/README.md.
+paper-benchmarks = [
+  "dimod",
+  "dwave-neal",
+  "ptemcee",
+]
+ci = [
+  "black==26.3.1",
+  "build>=1.2",
+  "mypy>=1.10",
+  "pytest>=8.3",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+raptqa-train = "selex_rbm.cli.train:main"
+raptqa-preprocess = "selex_rbm.cli.preprocess:main"
+raptqa-qubo = "selex_rbm.cli.qubo:main"
+raptqa-eval = "selex_rbm.cli.eval:main"
+raptqa-sample = "selex_rbm.cli.sample:main"
+
+[tool.setuptools.packages.find]
+include = ["selex_rbm", "selex_rbm.*"]
+
+[tool.setuptools]
+# Python module is selex_rbm (import selex_rbm)
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["selex_rbm"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["selex_rbm/legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**/*.py" = ["E402", "F401", "F841", "I001"]
+"tests/**/*.py" = ["E402", "F401", "F841"]
+"tests/run_smoke_suite.py" = ["E402", "I001"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "silent"
+warn_unused_configs = true
+exclude = ["^selex_rbm/legacy", "^scripts", "^tests"]
+files = ["selex_rbm"]
