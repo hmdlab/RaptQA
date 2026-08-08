@@ -136,9 +136,10 @@ PYTHONPATH=. python tests/run_smoke_suite.py
 
 If you use RaptQA in your research, please cite:
 
-> Shumpei Uno, Shigetaka Nakamura, Tatsuhiko Shirai, Dai Fujiwara, Tatsuo
-> Adachi, Nozomu Togawa & Michiaki Hamada. "Learning fitness landscapes from
-> HT-SELEX for annealing-guided RNA aptamer design." Manuscript (2026).
+> Shumpei Uno, Shigetaka Nakamura, Daiki Kawahara, Yoshikazu Nakamura,
+> Tatsuhiko Shirai, Dai Fujiwara, Tatsuo Adachi, Nozomu Togawa & Michiaki
+> Hamada. "Learning fitness landscapes from HT-SELEX for annealing-guided RNA
+> aptamer design." Manuscript (2026).
 
 Machine-readable metadata is provided in [CITATION.cff](CITATION.cff).
 

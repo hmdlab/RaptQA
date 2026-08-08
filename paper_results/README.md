@@ -20,9 +20,9 @@ paper_results/
 `-- SHA256SUMS.txt
 ```
 
-Each target under `models/` includes a representative multi-beta checkpoint and
-an independent final-round single-beta checkpoint, together with its training
-metadata.
+Each target under `models/` includes the checkpoints used for candidate design
+and representative evaluation. RAPT1 additionally separates its design model
+from the seed-27182818 member of the uniform model-comparison series.
 
 | Dataset | Target | Sequence length | Fitness-side hidden units | Rounds |
 | --- | --- | ---: | ---: | --- |
@@ -40,7 +40,14 @@ when rerunning a protocol.
 TG2 candidate generation. Its multi-beta checkpoint has SHA-256
 `9c19024574dec48737331157013c1c6bfd13b0660ab2edb340f05860ca0c73f5`.
 The uniformly retrained ten-seed model-comparison series is a separate set of
-models, including its member with the same numeric seed.
+models, including its member with the same numeric seed. The latter's
+representative multi- and single-beta checkpoints are released under
+`models/RAPT1/model_comparison_seed27182818/`; their SHA-256 values are
+`073d198c535c2199689f7df40f05d12f63628420cf1f7d31d0cc4b9775bf3ac8`
+and
+`0eabc2472b8ad42b9d55757b1e7e6ca746f47846bd24a78b661938c4647b6019`,
+respectively. The reference NLL evaluation uses this pair, whereas the QUBO
+and candidate-design configurations continue to use the design checkpoint.
 
 ## Candidate-design outputs
 

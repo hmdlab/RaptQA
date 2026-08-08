@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 import sys
 import tomllib
@@ -12,6 +13,11 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.analysis import launch_potts_pcd_paper_runs as dca_launcher
 from selex_rbm.eval import EvaluationEngine, load_eval_config
+from selex_rbm.eval.services import (
+    dataset_read_count_threshold_sequences,
+    load_split_artifacts,
+)
+from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.preprocess.filtering import (
     filter_sequences,
     load_sequence_filter_config,
@@ -19,11 +25,54 @@ from selex_rbm.preprocess.filtering import (
 from selex_rbm.qubo.config import load_qubo_config
 
 PAPER_EVAL_SINGLE_CHECKPOINTS = {
-    dataset: Path(
-        f"paper_results/models/{dataset}/single_beta/" "single_beta_checkpoint_epoch_19999.pth"
-    )
-    for dataset in ("RAPT1", "RAPT3", "RAPT4")
+    "RAPT1": Path(
+        "paper_results/models/RAPT1/model_comparison_seed27182818/"
+        "single_beta/single_beta_checkpoint_epoch_19999.pth"
+    ),
+    **{
+        dataset: Path(
+            f"paper_results/models/{dataset}/single_beta/" "single_beta_checkpoint_epoch_19999.pth"
+        )
+        for dataset in ("RAPT3", "RAPT4")
+    },
 }
+
+PAPER_EVAL_MULTI_CHECKPOINTS = {
+    "RAPT1": Path(
+        "paper_results/models/RAPT1/model_comparison_seed27182818/"
+        "multi_beta/checkpoint_epoch_19999.pth"
+    ),
+    **{
+        dataset: Path(f"paper_results/models/{dataset}/multi_beta/checkpoint_epoch_19999.pth")
+        for dataset in ("RAPT3", "RAPT4")
+    },
+}
+
+PAPER_EVAL_CHECKPOINT_SHA256 = {
+    "RAPT1": (
+        "073d198c535c2199689f7df40f05d12f63628420cf1f7d31d0cc4b9775bf3ac8",
+        "0eabc2472b8ad42b9d55757b1e7e6ca746f47846bd24a78b661938c4647b6019",
+    ),
+    "RAPT3": (
+        "b22cbe6855cccde574a12a1601bec95a432be3a00c950250004c4df76f2a133b",
+        "9760ce75382d4337939eeda0a75f0508d8ae7f08032c268af7f39b5e538167d2",
+    ),
+    "RAPT4": (
+        "204986ca110e97674086fab2e4fd16cde84655ebe802f6b2a844305f6bfe6daf",
+        "c08712e8db0b0cf2377763c0f2b526768c19cb18795504abbd63f423f2eae791",
+    ),
+}
+
+PAPER_NLL_COHORT_SIZES = {"RAPT1": 58, "RAPT3": 69, "RAPT4": 79}
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
 
 PAPER_QUBO_PROTOCOLS = {
     "qubo_rapt3.toml": {"mode": "sqbm", "weight_constraint": 1.0, "seed": 4321},
@@ -114,12 +163,49 @@ def test_paper_eval_resolves_independent_single_checkpoint_and_seed(dataset: str
     resolved = EvaluationEngine(config)._resolve_config()
 
     expected_single = PAPER_EVAL_SINGLE_CHECKPOINTS[dataset]
-    expected_multi = Path(f"paper_results/models/{dataset}/multi_beta/checkpoint_epoch_19999.pth")
+    expected_multi = PAPER_EVAL_MULTI_CHECKPOINTS[dataset]
+    expected_multi_sha, expected_single_sha = PAPER_EVAL_CHECKPOINT_SHA256[dataset]
     assert resolved.seed == 1234
+    assert resolved.reset_rng_per_model is True
+    assert resolved.output_dir == Path(f"artifacts/eval_reference/{dataset}_rc5")
     assert resolved.single_checkpoint == expected_single
-    assert resolved.single_checkpoint != expected_multi
+    assert resolved.checkpoint_dir == expected_multi.parent
     assert (REPO_ROOT / expected_single).is_file()
     assert (REPO_ROOT / expected_multi).is_file()
+    assert _sha256(REPO_ROOT / expected_multi) == expected_multi_sha
+    assert _sha256(REPO_ROOT / expected_single) == expected_single_sha
+
+
+@pytest.mark.parametrize("dataset", sorted(PAPER_NLL_COHORT_SIZES))
+def test_paper_eval_uses_canonical_rc5_fixed_test_cohort(
+    dataset: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import selex_rbm.data as data_module
+
+    monkeypatch.setattr(data_module, "_CACHE_THRESHOLD", sys.maxsize)
+    config_path = REPO_ROOT / "config" / "reference" / f"eval_{dataset.lower()}.toml"
+    config = load_eval_config(config_path)
+    dataset_obj = RnaSeqBetaDataset(str(REPO_ROOT / config.data_dir))
+    split = load_split_artifacts(dataset_obj, REPO_ROOT / config.split_json)
+    final_beta = dataset_obj.get_num_betas() - 1
+    final_test = [
+        idx for idx in split.test_indices if dataset_obj.get_full_record(idx)[1] == final_beta
+    ]
+
+    assert config.read_count_threshold == 5
+    selected = dataset_read_count_threshold_sequences(
+        dataset_obj,
+        final_test,
+        read_count_threshold=config.read_count_threshold,
+        frequency_already_log=False,
+    )
+    assert len(selected) == PAPER_NLL_COHORT_SIZES[dataset]
+    released = pd.read_csv(
+        REPO_ROOT / "paper_results/source_data/rbm/per_sequence" / f"{dataset}_rc5.csv"
+    )
+    assert [entry[0] for entry in selected] == released["dataset_index"].tolist()
+    assert [entry[1] for entry in selected] == released["sequence"].tolist()
+    assert [entry[2] for entry in selected] == released["read_count"].tolist()
 
 
 @pytest.mark.parametrize("config_name", sorted(MEASURED_FIRST_TEN))
@@ -168,6 +254,16 @@ def test_rapt3_qubo_uses_shipped_paper_checkpoint_without_external_cache() -> No
     assert (REPO_ROOT / config.checkpoint_dir / "checkpoint_epoch_19999.pth").is_file()
     assert config.struct_features.enabled == []
     assert config.struct_features.cache_root in (None, "")
+
+
+def test_rapt1_qubo_continues_to_use_design_checkpoint() -> None:
+    config = load_qubo_config(REPO_ROOT / "config/reference/qubo_rapt1.toml")
+    checkpoint = REPO_ROOT / config.checkpoint_dir / "checkpoint_epoch_19999.pth"
+
+    assert config.checkpoint_dir == Path("paper_results/models/RAPT1/multi_beta")
+    assert _sha256(checkpoint) == (
+        "9c19024574dec48737331157013c1c6bfd13b0660ab2edb340f05860ca0c73f5"
+    )
 
 
 @pytest.mark.parametrize("config_name", PAPER_QUBO_PROTOCOLS)

@@ -8,7 +8,7 @@ from typing import Callable, Literal, Optional, Tuple
 import numpy as np
 import torch
 import torch.nn.functional as F
-from scipy.stats import norm, t
+from scipy.stats import norm, rankdata, t
 
 from selex_rbm.models import (
     MultiTemperatureRBM,
@@ -152,10 +152,18 @@ def d_cohen_z(diff_array: np.ndarray) -> float:
 
 
 def rank_biserial(diff_array: np.ndarray) -> float:
-    n_positive = (diff_array > 0).sum()
-    n_negative = (diff_array < 0).sum()
-    N_total_signed = n_positive + n_negative
-    return (n_positive - n_negative) / N_total_signed if N_total_signed > 0 else np.nan
+    """Return the signed rank-biserial correlation for paired differences."""
+
+    differences = np.asarray(diff_array, dtype=float)
+    differences = differences[np.isfinite(differences) & (differences != 0)]
+    if differences.size == 0:
+        return np.nan
+
+    ranks = rankdata(np.abs(differences), method="average")
+    positive_rank_sum = float(ranks[differences > 0].sum())
+    negative_rank_sum = float(ranks[differences < 0].sum())
+    total_rank_sum = positive_rank_sum + negative_rank_sum
+    return (positive_rank_sum - negative_rank_sum) / total_rank_sum
 
 
 def get_magnitude_description(value: float, metric_type: str) -> str:

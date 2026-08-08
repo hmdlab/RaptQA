@@ -46,6 +46,32 @@ def test_build_metric_table_formats_cells() -> None:
     assert "±" in table.rows[0][5]
 
 
+def test_build_metric_table_uses_explicit_cohort_label() -> None:
+    from selex_rbm.eval.metrics import AggregatedMetrics
+
+    metrics = AggregatedMetrics(
+        recon_error_unweighted=0.25,
+        recon_error_weighted=0.23,
+        pseudo_neglog_unweighted=1.05,
+        pseudo_neglog_weighted=0.98,
+        ais_neglog_unweighted=1.20,
+        ais_neglog_weighted=1.15,
+    )
+
+    table = build_metric_table(
+        top_n=69,
+        cohort_label="Final-round fixed-test sequences with read count >= 5 (n=69)",
+        single=metrics,
+        potts=metrics,
+        ais_sem_single=0.01,
+        ais_sem_potts=0.02,
+    )
+
+    assert table.title == (
+        "Final-round fixed-test sequences with read count >= 5 (n=69): " "Mean Performance Metrics"
+    )
+
+
 def test_compute_statistical_summary_includes_recommendations() -> None:
     samples_single = _metric_samples(include_ais=True)
     offset = np.array([0.1, 0.06, 0.08, 0.12])

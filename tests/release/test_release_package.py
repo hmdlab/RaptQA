@@ -295,6 +295,8 @@ def test_package_metadata_uses_manuscript_authors() -> None:
     assert [author["name"] for author in project["authors"]] == [
         "Shumpei Uno",
         "Shigetaka Nakamura",
+        "Daiki Kawahara",
+        "Yoshikazu Nakamura",
         "Tatsuhiko Shirai",
         "Dai Fujiwara",
         "Tatsuo Adachi",

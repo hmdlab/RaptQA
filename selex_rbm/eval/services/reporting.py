@@ -25,7 +25,7 @@ from selex_rbm.eval.metrics import (
 
 @dataclass(slots=True)
 class MetricTable:
-    """Structured representation of the top-N metric summary table."""
+    """Structured representation of the evaluation-cohort metric table."""
 
     title: str
     headers: List[str]
@@ -60,6 +60,7 @@ def build_metric_table(
     potts: AggregatedMetrics,
     ais_sem_single: float,
     ais_sem_potts: float,
+    cohort_label: Optional[str] = None,
 ) -> MetricTable:
     """Create the metric summary table rows/headers used by the reporter."""
 
@@ -77,7 +78,8 @@ def build_metric_table(
         "AIS neg-ll (uw)",
         "AIS neg-ll (w)",
     ]
-    title = f"Top-{top_n} Sequences: Mean Performance Metrics"
+    title_prefix = cohort_label or f"Top-{top_n} Sequences"
+    title = f"{title_prefix}: Mean Performance Metrics"
     rows = [
         [
             "Single-β",
@@ -125,15 +127,15 @@ def build_correlation_table(
         return "N/A" if np.isnan(value) else f"{value:+.3f}"
 
     metrics: List[Tuple[Optional[np.ndarray], str]] = [
-        (metrics_single.reconstruction, "Single ReconErr"),
-        (metrics_potts.reconstruction, "Potts ReconErr"),
-        (metrics_single.pseudo_neg_loglik, "Single PseudoNegLogPL"),
-        (metrics_potts.pseudo_neg_loglik, "Potts PseudoNegLogPL"),
+        (metrics_single.reconstruction, "Single-β ReconErr"),
+        (metrics_potts.reconstruction, "Multi-β ReconErr"),
+        (metrics_single.pseudo_neg_loglik, "Single-β PseudoNegLogPL"),
+        (metrics_potts.pseudo_neg_loglik, "Multi-β PseudoNegLogPL"),
     ]
     if metrics_single.ais_neg_loglik is not None:
-        metrics += ((metrics_single.ais_neg_loglik, "Single AIS neg-logLL"),)
+        metrics += ((metrics_single.ais_neg_loglik, "Single-β AIS neg-logLL"),)
     if metrics_potts.ais_neg_loglik is not None:
-        metrics += ((metrics_potts.ais_neg_loglik, "Potts AIS neg-logLL"),)
+        metrics += ((metrics_potts.ais_neg_loglik, "Multi-β AIS neg-logLL"),)
 
     rows: List[List[str]] = []
     for values, label in metrics:

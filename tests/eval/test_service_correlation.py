@@ -49,11 +49,11 @@ def test_build_correlation_table_formats_values() -> None:
     pearson_val, pearson_p = pearsonr(log_counts[mask_recon], single.reconstruction[mask_recon])
     spearman_val, spearman_p = spearmanr(log_counts[mask_recon], single.reconstruction[mask_recon])
 
-    assert rows["Single ReconErr"][0] == f"{pearson_val:+.3f}"
-    assert rows["Single ReconErr"][1] == format_p_value(pearson_p)
-    assert rows["Single ReconErr"][2] == f"{spearman_val:+.3f}"
-    assert rows["Single ReconErr"][3] == format_p_value(spearman_p)
-    assert "Potts AIS neg-logLL" in rows
+    assert rows["Single-β ReconErr"][0] == f"{pearson_val:+.3f}"
+    assert rows["Single-β ReconErr"][1] == format_p_value(pearson_p)
+    assert rows["Single-β ReconErr"][2] == f"{spearman_val:+.3f}"
+    assert rows["Single-β ReconErr"][3] == format_p_value(spearman_p)
+    assert "Multi-β AIS neg-logLL" in rows
 
 
 def test_build_correlation_table_handles_missing_values() -> None:
@@ -78,6 +78,6 @@ def test_build_correlation_table_handles_missing_values() -> None:
 
     assert table.title.endswith("RC (log10-transformed) )")
     rows = {row[0]: row[1:] for row in table.rows}
-    assert rows["Single ReconErr"][0] == "N/A"
-    assert rows["Potts PseudoNegLogPL"][2] == "N/A"
-    assert "Single AIS neg-logLL" not in rows
+    assert rows["Single-β ReconErr"][0] == "N/A"
+    assert rows["Multi-β PseudoNegLogPL"][2] == "N/A"
+    assert "Single-β AIS neg-logLL" not in rows

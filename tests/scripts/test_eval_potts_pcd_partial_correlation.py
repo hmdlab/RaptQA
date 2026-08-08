@@ -77,7 +77,7 @@ def _paper_cli_args(
         "--rc-threshold",
         "5",
         "--expected-n",
-        "60",
+        "61",
     ]
     for checkpoint in checkpoints:
         args.extend(["--checkpoint", str(checkpoint)])
@@ -175,6 +175,40 @@ def test_load_enrichment_from_raw_fastq_uses_exact_primers_and_length(
     assert metadata["previous_fastq_raw_reads"] == 216
 
 
+def test_canonical_forward_anchor_is_36_nt_and_not_read_start_anchored(
+    tmp_path: Path,
+) -> None:
+    anchor = "AATACGACTCACTATAGGGAGAACTTCGACCAGAAG"
+    reverse = partial.CANONICAL_REVERSE_PRIMER
+    fastq = tmp_path / "reads.fastq.bz2"
+    _write_fastq_bz2(
+        fastq,
+        [
+            anchor + "AAAA" + reverse,
+            "G" + anchor + "CCCC" + reverse,
+            "CTA" + anchor + "GGGG" + reverse,
+        ],
+    )
+
+    assert partial.CANONICAL_FORWARD_PRIMER == anchor
+    assert len(partial.CANONICAL_FORWARD_PRIMER) == 36
+    assert partial.CANONICAL_EXPECTED_N == 61
+
+    frame, metadata = partial._collect_fastq_counts(
+        fastq,
+        forward_primer=partial.CANONICAL_FORWARD_PRIMER,
+        reverse_primer=reverse,
+        sequence_length=4,
+    )
+
+    assert frame.set_index("sequence")["read_count"].to_dict() == {
+        "AAAA": 1,
+        "CCCC": 1,
+        "GGGG": 1,
+    }
+    assert metadata["filtered_fixed_length_reads"] == 3
+
+
 def test_canonical_raw_contract_binds_each_round_to_raw_byte_sha256(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -216,8 +250,7 @@ def test_canonical_raw_contract_binds_each_round_to_raw_byte_sha256(
             previous_fastq=previous,
             final_fastq=final,
             split_json=split,
-            # Omitting the initial T captures additional 5'-truncated reads and
-            # changes the canonical set from n=60 to n=61 on the real data.
+            # Dropping another base changes the exact 36-nt canonical anchor.
             forward_primer=partial.CANONICAL_FORWARD_PRIMER[1:],
             reverse_primer=partial.CANONICAL_REVERSE_PRIMER,
         )
@@ -265,7 +298,7 @@ def test_paper_cli_rejects_processed_count_tables_as_raw_substitute(
             "--final-round",
             "6",
             "--expected-n",
-            "60",
+            "61",
         ],
     )
 
@@ -299,9 +332,9 @@ def test_paper_output_records_frozen_raw_code_and_environment_provenance(
     monkeypatch.setattr(partial, "CANONICAL_SPLIT_SHA256", _sha256(split))
     enrichment = pd.DataFrame(
         {
-            "sequence": [f"{'A' * 38}{index:02d}" for index in range(60)],
-            "log10_enrichment": np.linspace(-1.0, 1.0, 60),
-            "gc_fraction": np.linspace(0.1, 0.9, 60),
+            "sequence": [f"{'A' * 38}{index:02d}" for index in range(61)],
+            "log10_enrichment": np.linspace(-1.0, 1.0, 61),
+            "gc_fraction": np.linspace(0.1, 0.9, 61),
         }
     )
     enrichment_metadata = {"source_type": "public_raw_fastq"}
@@ -315,7 +348,7 @@ def test_paper_output_records_frozen_raw_code_and_environment_provenance(
             "training_seed": partial.PAPER_TRAINING_SEEDS,
             "checkpoint": [str(path) for path in checkpoints],
             "checkpoint_sha256": [_sha256(path) for path in checkpoints],
-            "n_sequences": [60] * 10,
+            "n_sequences": [61] * 10,
             "gc_partial_pearson_r": np.linspace(-0.52, -0.50, 10),
         }
     )
@@ -379,9 +412,9 @@ def test_paper_run_rejects_input_changed_during_evaluation(
     monkeypatch.setattr(partial, "CANONICAL_SPLIT_SHA256", _sha256(split))
     enrichment = pd.DataFrame(
         {
-            "sequence": ["A" * 40] * 60,
-            "log10_enrichment": np.linspace(-1.0, 1.0, 60),
-            "gc_fraction": np.linspace(0.1, 0.9, 60),
+            "sequence": ["A" * 40] * 61,
+            "log10_enrichment": np.linspace(-1.0, 1.0, 61),
+            "gc_fraction": np.linspace(0.1, 0.9, 61),
         }
     )
     monkeypatch.setattr(
@@ -398,7 +431,7 @@ def test_paper_run_rejects_input_changed_during_evaluation(
                     "training_seed": partial.PAPER_TRAINING_SEEDS,
                     "checkpoint": [str(path) for path in checkpoints],
                     "checkpoint_sha256": [_sha256(path) for path in checkpoints],
-                    "n_sequences": [60] * 10,
+                    "n_sequences": [61] * 10,
                     "gc_partial_pearson_r": np.linspace(-0.52, -0.50, 10),
                 }
             ),

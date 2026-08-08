@@ -9,8 +9,10 @@ import pandas as pd
 import torch
 
 from selex_rbm.analysis.energy_vs_enrichment import (
+    DEFAULT_FORWARD,
     EnergyVsEnrichmentConfig,
     EnergyVsEnrichmentResult,
+    _trim_sequence,
     run_from_config,
 )
 
@@ -54,6 +56,21 @@ class EnergyVsEnrichmentPipelineTests(unittest.TestCase):
         }
         ckpt_path = self.checkpoint_dir / f"checkpoint_epoch_{epoch}.pth"
         torch.save(checkpoint, ckpt_path)
+
+    def test_default_forward_anchor_is_canonical_36_nt_substring(self) -> None:
+        anchor = "AAUACGACUCACUAUAGGGAGAACUUCGACCAGAAG"
+
+        self.assertEqual(DEFAULT_FORWARD, anchor)
+        self.assertEqual(len(DEFAULT_FORWARD), 36)
+        self.assertEqual(
+            _trim_sequence(
+                "G" + anchor + "ACGU" + "UAUGUGCGCAUACAUGGAUCCUC",
+                DEFAULT_FORWARD,
+                "UAUGUGCGCAUACAUGGAUCCUC",
+                4,
+            ),
+            "ACGU",
+        )
 
     def test_pipeline_generates_expected_outputs(self) -> None:
         forward = "AAA"

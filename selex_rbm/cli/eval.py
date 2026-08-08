@@ -42,7 +42,20 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
-        "--top-n", type=int, help="Number of top sequences to analyse (default 50)."
+        "--top-n",
+        type=int,
+        help=(
+            "Use an auxiliary final-round Top-N evaluation cohort (default 50); "
+            "overrides a configured read-count threshold."
+        ),
+    )
+    parser.add_argument(
+        "--read-count-threshold",
+        type=float,
+        help=(
+            "Evaluate all fixed-test, final-round sequences at or above this raw "
+            "read count (for example, 5 for the paper NLL cohort)."
+        ),
     )
     parser.add_argument(
         "--overlap-max-n",
@@ -145,6 +158,9 @@ def _apply_overrides(cfg: EvalRunConfig, args: argparse.Namespace) -> EvalRunCon
         updates["summary_path"] = args.summary_path
     if args.top_n is not None:
         updates["top_n"] = args.top_n
+        updates["read_count_threshold"] = None
+    if args.read_count_threshold is not None:
+        updates["read_count_threshold"] = args.read_count_threshold
     if args.overlap_max_n is not None:
         updates["overlap_max_n"] = args.overlap_max_n
     if args.num_samples is not None:
@@ -190,6 +206,9 @@ def _apply_overrides(cfg: EvalRunConfig, args: argparse.Namespace) -> EvalRunCon
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+
+    if args.top_n is not None and args.read_count_threshold is not None:
+        parser.error("--top-n and --read-count-threshold are mutually exclusive")
 
     cfg = load_eval_config(args.config)
     cfg = _apply_overrides(cfg, args)

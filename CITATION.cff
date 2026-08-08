@@ -10,6 +10,10 @@ authors:
     given-names: Shumpei
   - family-names: Nakamura
     given-names: Shigetaka
+  - family-names: Kawahara
+    given-names: Daiki
+  - family-names: Nakamura
+    given-names: Yoshikazu
   - family-names: Shirai
     given-names: Tatsuhiko
   - family-names: Fujiwara
@@ -30,6 +34,10 @@ preferred-citation:
       given-names: Shumpei
     - family-names: Nakamura
       given-names: Shigetaka
+    - family-names: Kawahara
+      given-names: Daiki
+    - family-names: Nakamura
+      given-names: Yoshikazu
     - family-names: Shirai
       given-names: Tatsuhiko
     - family-names: Fujiwara

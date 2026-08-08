@@ -28,9 +28,9 @@ are in [docs/REPRODUCTION.md](../docs/REPRODUCTION.md).
 
 | File | Protocol |
 | --- | --- |
-| `eval_rapt1.toml` | TG2 representative multi-/single-beta evaluation |
-| `eval_rapt3.toml` | Integrin representative evaluation |
-| `eval_rapt4.toml` | hFGF9 representative evaluation |
+| `eval_rapt1.toml` | TG2 representative AIS-NLL evaluation (fixed test, final round, RC >= 5) |
+| `eval_rapt3.toml` | Integrin representative AIS-NLL evaluation (fixed test, final round, RC >= 5) |
+| `eval_rapt4.toml` | hFGF9 representative AIS-NLL evaluation (fixed test, final round, RC >= 5) |
 | `eval_toy.toml` | Toy evaluation with AIS disabled |
 
 ## QUBO

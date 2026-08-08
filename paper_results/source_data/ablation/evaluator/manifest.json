@@ -1,0 +1,3047 @@
+{
+  "analysis": "integrin_ablation_l1_canonical_36nt",
+  "environment": {
+    "device": {
+      "compute_capability": "7.0",
+      "index": 0,
+      "name": "Tesla V100-SXM2-32GB",
+      "requested": "cuda:0",
+      "total_memory_bytes": 34072559616,
+      "type": "cuda"
+    },
+    "numpy": "2.3.2",
+    "pandas": "2.3.1",
+    "platform": "Linux-6.14.0-36-generic-x86_64-with-glibc2.39",
+    "python": "3.11.3 (main, Jul 25 2025, 14:49:05) [GCC 13.3.0]",
+    "scipy": "1.15.3",
+    "timestamp_utc": "2026-07-25T10:22:06.532065+00:00",
+    "torch": "2.7.1+cu126",
+    "torch_cuda": "12.6"
+  },
+  "evaluation_only": true,
+  "inputs": {
+    "analysis_dependencies": [
+      {
+        "path": "repository://scripts/analysis/eval_integrin_ablation_l1_sweep.py",
+        "sha256": "51c26a62e50e0c3b026190cf7a050d768c6f5061bff78de84e53140ef683a701",
+        "size_bytes": 85712
+      },
+      {
+        "path": "repository://scripts/analysis/launch_integrin_ablation_l1sq_sweep.py",
+        "sha256": "26f4023a8c4017de3294f2ae236da9afa5244bb6f8f9f063df2a93f28c41225f",
+        "size_bytes": 54388
+      },
+      {
+        "path": "repository://selex_rbm/models.py",
+        "sha256": "f9fba3e1f30ac6d12d8c06cd37225e63d95ecc3b49d237ae09374905be698e15",
+        "size_bytes": 48933
+      },
+      {
+        "path": "repository://selex_rbm/eval/metrics.py",
+        "sha256": "a7447d3e65af1b7d4615c8961feec503e6e2fc3cacda14735bc02f8662f7c41c",
+        "size_bytes": 21206
+      },
+      {
+        "path": "repository://selex_rbm/data/__init__.py",
+        "sha256": "8559236fea0d69058aacfe0693555bbc079434f7cf4398278cdab4c21ccca4fc",
+        "size_bytes": 15182
+      }
+    ],
+    "final_fastq": {
+      "path": "training-run://public_raw/DRA009384/DRR201873.fastq.bz2",
+      "sha256": "ea2f56e3b9cfbf9d135b62b442fe950f31bc23fb7df41c993280239cd81f69c3",
+      "size_bytes": 4140636
+    },
+    "launcher_frozen_data_inputs": [
+      {
+        "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+        "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+        "size_bytes": 5636349
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-3R_Result_Counts.csv",
+        "sha256": "c101ce39f4a3f4b8ebdc1894346cdaaa08f62d5295a93b03011e8e1849cc4aa5",
+        "size_bytes": 8437934
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-4R_Result_Counts.csv",
+        "sha256": "cd358d427dcec05055fd211bc08d0a9ea5557490ff5aade50bc5a0c29fdcbc03",
+        "size_bytes": 4071469
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-5R_Result_Counts.csv",
+        "sha256": "46374ce753e998ea150ca03f5db7b9001643f7202aeb03cb7b2f61cbb7f49753",
+        "size_bytes": 2137012
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-6R_Result_Counts.csv",
+        "sha256": "2b42c95d5649943544be0ae65778c96765b9e5523af88e56e31a49ca3f930002",
+        "size_bytes": 1038526
+      }
+    ],
+    "launcher_manifest": {
+      "full_grid_semantically_validated": true,
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/integrin_ablation_l1sq_manifest.json",
+      "runtime_sources_current_filesystem_validated": true,
+      "schema_version": 2,
+      "selected_generated_config_hashes_validated": 80,
+      "selected_job_record_hashes_validated": 80,
+      "sha256": "2465be63c756534b68a83db6b0f1062fb84ddd3fcb7814f3a40ad45185e7feb7",
+      "size_bytes": 37787
+    },
+    "previous_fastq": {
+      "path": "training-run://public_raw/DRA009384/DRR201872.fastq.bz2",
+      "sha256": "ac43efcf2ce1764fd2b7616e4a1301697927ebaeded9dcd93bd72d760a86b84c",
+      "size_bytes": 6323056
+    },
+    "runs": [
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_27182818/checkpoint_epoch_19999.pth",
+          "sha256": "1e086a5de4848a2bd74eddddf3261a9e97701976a4690b2bafc7d858a1f66dfe",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_27182818.toml",
+          "sha256": "7f442e06bdd082e7d116a5322129d4ba57495b676d01e3001212fe16a76468a8",
+          "size_bytes": 1408
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_27182818.json",
+          "sha256": "adc1047971741e2d506d8fb36b326c84078a463cf90382bffebd9f573b1ccee9",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_27182818/config_resolved.toml",
+          "sha256": "bfbd56de26665d9f45d5f84e28fa98a7d7a1798b38c7b71a3e8ca41dffed1d0f",
+          "size_bytes": 2171
+        },
+        "seed": 27182818
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_31415926/checkpoint_epoch_19999.pth",
+          "sha256": "844738b938d29d71f87cb9cd481ae272e39da24526425558d78629d14451f371",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_31415926.toml",
+          "sha256": "527743771d3c9700636e7fecf01855804b2d44ac57c598bbbfa02072040d9d4e",
+          "size_bytes": 1408
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_31415926.json",
+          "sha256": "7b8f4167ef2f293cf4c05ba1a880a72911a124de71dda5217d93d51cf9487931",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_31415926/config_resolved.toml",
+          "sha256": "941bf32b9c6ab49a1a924e1de842b95bb7f2df42c2355326d5f7aad9eff1caf1",
+          "size_bytes": 2171
+        },
+        "seed": 31415926
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_16180339/checkpoint_epoch_19999.pth",
+          "sha256": "b195e2e5429ffcf5b6d3f218e572c34df6e3318acd2b685b85b4961bbc3b0119",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_16180339.toml",
+          "sha256": "5f6a315f6c00ac5ff207f55f5154d9b7515537b8b3a42fe9173f7ecad30b3f0f",
+          "size_bytes": 1408
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_16180339.json",
+          "sha256": "2298d05938ac3f46ad9093681e1406a9324b54d54cac06e3177d34e100084a13",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_16180339/config_resolved.toml",
+          "sha256": "cbb0ae228f9289eac67aa00af2a6fd0e766a1767256c0bb6b37079aa26130c91",
+          "size_bytes": 2171
+        },
+        "seed": 16180339
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_123/checkpoint_epoch_19999.pth",
+          "sha256": "e69cc24f8f9cbd55d43cd5d752109c3e5c19cd53a70574a31529a95ccb5ad29b",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_123.toml",
+          "sha256": "a63e2cca1b4b9b84f1c91e3779fcf6e6f85edabcceabb100438e5dec64ff1abc",
+          "size_bytes": 1398
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_123.json",
+          "sha256": "d6879eeef84f233a905d55151aae8d198887dc595f13324b61535d4239953fe1",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_123/config_resolved.toml",
+          "sha256": "a50b937809bb536d5435d2955432e321d0579dbf9c0f3effc44f919efe9380fd",
+          "size_bytes": 2156
+        },
+        "seed": 123
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_456/checkpoint_epoch_19999.pth",
+          "sha256": "bd2e12bff4cf8a2ae05f11dcfc5974e6094cbc1690125140e7fcb54a1daf9257",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_456.toml",
+          "sha256": "5c640a4e2703854bf388339333f53d47fa04315806db6be6fb260c69eb738ef0",
+          "size_bytes": 1398
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_456.json",
+          "sha256": "74f07d0af4c71a6e1b730461011144bb2af8c6378906c103fbba4f6d0d64e24a",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_456/config_resolved.toml",
+          "sha256": "12b2ffba94259323a39b427fcee41feed79e809129752227362dbb400544c035",
+          "size_bytes": 2156
+        },
+        "seed": 456
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_789/checkpoint_epoch_19999.pth",
+          "sha256": "dcf2e2f5d94609963cefa8db36e2461000af274a943cfd06146fd8ad770f8858",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_789.toml",
+          "sha256": "9c5e4809ebebbcd10ab42ce7eb439e7214b3fb7fbf6500314d82ffa8e844ce19",
+          "size_bytes": 1398
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_789.json",
+          "sha256": "df6d0e26813c9466bdc5d096fa7e8c2c8955e48e12528784cc54ca60b118f012",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_789/config_resolved.toml",
+          "sha256": "ab2c3be15e735497965fa204882b29d0908dc8bd6580ebb1d9df126b86c2ae9f",
+          "size_bytes": 2156
+        },
+        "seed": 789
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_1337/checkpoint_epoch_19999.pth",
+          "sha256": "d9c6386141fc6ed78890187b12d528ccef98619658c9c362cd169d4dd3b89c80",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_1337.toml",
+          "sha256": "40a20ada060209a969bb3424e624e3632785b806695f1829f7a572a52e588c24",
+          "size_bytes": 1400
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_1337.json",
+          "sha256": "112ab270b9166802ec7ec8724192dce10a96cb7134d17408278de4c94df46a01",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_1337/config_resolved.toml",
+          "sha256": "287399f39ceeb107b4738a74a415bf9624f816234776ebf1a29920457eb9c9aa",
+          "size_bytes": 2159
+        },
+        "seed": 1337
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_4242/checkpoint_epoch_19999.pth",
+          "sha256": "6a45ce504d99ab410dafc8e66f9055826466382278da118444757db1ea1cf1b6",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_4242.toml",
+          "sha256": "f0a7a81a0ac4efc8efea17e0478f333db8756c6bd89766c5e668d3214e350125",
+          "size_bytes": 1400
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_4242.json",
+          "sha256": "7341557557ceb66ca3b4ccfd7be4ae3c61bc241f0f60d3c7c6b650335f59aa1e",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_4242/config_resolved.toml",
+          "sha256": "9e5c66be825d009647340cb920de2b0248cabe81204523f5a493c5cca9a9b048",
+          "size_bytes": 2159
+        },
+        "seed": 4242
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_9001/checkpoint_epoch_19999.pth",
+          "sha256": "2bacc1f459c584b5c7913ede817060a1c890d81a6de7a803c5f1cc1a9453fd92",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_9001.toml",
+          "sha256": "21298fe998372237e241fc0e4ed1039cb5204a4f087293421a195c46f2c2a851",
+          "size_bytes": 1400
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_9001.json",
+          "sha256": "554db1af7fbbce5ec173c2bdd425281e7e35024170195745eae365e343688d4f",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_9001/config_resolved.toml",
+          "sha256": "52d47d8bcbf59695300466d9f3f960313851a63da710325e344c1ceb3d2f6fa6",
+          "size_bytes": 2159
+        },
+        "seed": 9001
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_10007/checkpoint_epoch_19999.pth",
+          "sha256": "a2e8243275a79fcf5d8f7c9c4094ba07c56720262ed1a927f5e7cda86ea6570a",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "reference",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/reference/seed_10007.toml",
+          "sha256": "666d8608490438704f994833eda78bb9cec46a2ab9f4f1d117845816cf8234b2",
+          "size_bytes": 1402
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/reference/seed_10007.json",
+          "sha256": "8b1c5638d6005eb5336162e24ceaaf68a648b02d40d748761554cb47ed26ecc5",
+          "size_bytes": 2185
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/reference/seed_10007/config_resolved.toml",
+          "sha256": "3390890e90a2014c7036bab3be774137fafaef33f190379cea366f84f2ae909d",
+          "size_bytes": 2162
+        },
+        "seed": 10007
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_27182818/checkpoint_epoch_19999.pth",
+          "sha256": "1c854838d2bb7aaf25823fd6b55b5de43098d77e4db278829b3dfbd20d78ac43",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_27182818.toml",
+          "sha256": "f9a14fb9f0a8826a652d25453ab3d1e3d8b5e9b385db1fa424e5f96c870a04cd",
+          "size_bytes": 1406
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_27182818.json",
+          "sha256": "2bd5668fe4ad6051606b6f26a6a977e25ea9b183bc3178c7f72ecb1f2e5f246a",
+          "size_bytes": 2197
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_27182818/config_resolved.toml",
+          "sha256": "bd495b9188b1f51a9968c1ae0f48cdfecf1fc01ad3c694f8844e092c640e42df",
+          "size_bytes": 2168
+        },
+        "seed": 27182818
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_31415926/checkpoint_epoch_19999.pth",
+          "sha256": "0422402a104b5dd3254bd53ccb51c0c9c9642eeac6347e62dd990544e6338b1f",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_31415926.toml",
+          "sha256": "83d46218f8ef6fe20f05023ffe07a76f3fbe6b01ff7ae156f827658efdfa022e",
+          "size_bytes": 1406
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_31415926.json",
+          "sha256": "e053363088f65f4de77fee528d19aaaefc87becf10c0cc038b5113bbd47f1f8e",
+          "size_bytes": 2197
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_31415926/config_resolved.toml",
+          "sha256": "887c69020ade543e6c0f29d0e32a79bf0d4df588822f9163d9aa76ba6578b79f",
+          "size_bytes": 2168
+        },
+        "seed": 31415926
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_16180339/checkpoint_epoch_19999.pth",
+          "sha256": "ec3808b0a654112d68c358b65513768cd6a53fbfd8871232b153af27d76bc7ab",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_16180339.toml",
+          "sha256": "c19c32beff05c0842edc89d790fd84aed4525017e86359c5c53c332c473d2ae4",
+          "size_bytes": 1406
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_16180339.json",
+          "sha256": "03e50952cce83e19b9a2404895e12c16db9da79a431e480b4b865a328a4c5aff",
+          "size_bytes": 2197
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_16180339/config_resolved.toml",
+          "sha256": "c095ebfa4085a6c5103770aae1915aa57f234a9fa65bf8c54ab86d0c8335ac81",
+          "size_bytes": 2168
+        },
+        "seed": 16180339
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_123/checkpoint_epoch_19999.pth",
+          "sha256": "7319dfa43eeb2d8058287a31479a612c33657838a0f53cc73b5f4ac9528141af",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_123.toml",
+          "sha256": "25ac0c90a643a245f5f1afb385fc341b6136ac237717d14a36d4f03f80b965ce",
+          "size_bytes": 1396
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_123.json",
+          "sha256": "1fa73391bd1c70ef7d12770cd6768c70404f1eb88c5f0ca83e2b50873a4d76c6",
+          "size_bytes": 2167
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_123/config_resolved.toml",
+          "sha256": "30a146e0c5ddd2bf05493cac1224f17264297a9cc8e2e075d012d76829cbe142",
+          "size_bytes": 2153
+        },
+        "seed": 123
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_456/checkpoint_epoch_19999.pth",
+          "sha256": "a18b231b308aa23de428214b93c4fe6322718e133faed1f5a793b702743f8c3d",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_456.toml",
+          "sha256": "d19d679c25ae1282f0a011a0f1a983649d266ec661dc4fdc90bd4532b11c4323",
+          "size_bytes": 1396
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_456.json",
+          "sha256": "1f3eb9cd000412a50802348aeefea3f2bcbf0c5c818160fb6687e38e920fb8f4",
+          "size_bytes": 2167
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_456/config_resolved.toml",
+          "sha256": "6e4017597cf8ae363d493dd5e7f65f584a088086bbab31e9253cab45294a7824",
+          "size_bytes": 2153
+        },
+        "seed": 456
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_789/checkpoint_epoch_19999.pth",
+          "sha256": "d437dc7f6cd6a63bba68b735055bcb3dbc1a287dc8a1bfdda683876b19213a6e",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_789.toml",
+          "sha256": "40cf4f9c02b1b00d28d7322af2a1ae27499955ac72c9bc5d748dac634784f74e",
+          "size_bytes": 1396
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_789.json",
+          "sha256": "c88e5bc585f80377c8e96466235bb76af12537593236d579d7a8c79909046ddc",
+          "size_bytes": 2167
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_789/config_resolved.toml",
+          "sha256": "b38e0e6a0c7580ed6e4948b594bd4296df15452fe46abd1d4efd79834041aacc",
+          "size_bytes": 2153
+        },
+        "seed": 789
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_1337/checkpoint_epoch_19999.pth",
+          "sha256": "af6ae35840b68755104df89be17e685fc2064627f0be2407f9c6b9214cf825c8",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_1337.toml",
+          "sha256": "4d5f634e5f0ecabc3b5ab58d13dbe9855f25812e8bd75f36023730e2a7d37b77",
+          "size_bytes": 1398
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_1337.json",
+          "sha256": "24f1af8c58ead495795f81f4c9517479a97a4a5e2436bc68918ca1ffe5babd42",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_1337/config_resolved.toml",
+          "sha256": "1845e20834f7dac836c89c13ff1385561da99fba308ecdc486c6345e9b8c07d6",
+          "size_bytes": 2156
+        },
+        "seed": 1337
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_4242/checkpoint_epoch_19999.pth",
+          "sha256": "dfe4564027d6d451a8aef423c9c5bf22faf5f63ed80bedb7cdade01a5ff6a122",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_4242.toml",
+          "sha256": "59711602d5594da8dc11c7a560a04536fc15bd8f5a09d3ccd1ecb84f41783c00",
+          "size_bytes": 1398
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_4242.json",
+          "sha256": "eecf287874d7fcd5da903fb97a3447ed8eb4bee85c9ad9a8b2cf3fe37f1853f3",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_4242/config_resolved.toml",
+          "sha256": "0ca2ccf1e535aa1b0a94d170884a25bd42e4a70e70be77c967367afeed60318f",
+          "size_bytes": 2156
+        },
+        "seed": 4242
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_9001/checkpoint_epoch_19999.pth",
+          "sha256": "276e1870d815e05f64cf69efb8fa17af12bb956746e4c57a12224b441cc4d257",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_9001.toml",
+          "sha256": "ad51265813bf15395da29f847bf468193a59b3c9da73104992bb22359343a2f9",
+          "size_bytes": 1398
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_9001.json",
+          "sha256": "6fbfa809a9b5555e09decf4eb01378324518103ed8ac2c13ed75112af1255dc0",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_9001/config_resolved.toml",
+          "sha256": "bcb0b0270bafbdfbd8deaaa863aa62ffa1c9ab35ae32fba9774067417c284597",
+          "size_bytes": 2156
+        },
+        "seed": 9001
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_10007/checkpoint_epoch_19999.pth",
+          "sha256": "2212818a86628ae1b3142c8d258ddb477d30688889ea1eb2bea7a5ffeba99f5c",
+          "size_bytes": 422893
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "freeze_g",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/freeze_g/seed_10007.toml",
+          "sha256": "08d5d303c24d019fac2ccc5f5e2c7ce620dd1f849262defddca4b2336010ed06",
+          "size_bytes": 1400
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/freeze_g/seed_10007.json",
+          "sha256": "724009048af6f215bde41f728199d95abc1d8765ebff65009a04b62a228abdd2",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/freeze_g/seed_10007/config_resolved.toml",
+          "sha256": "44f63721fc0865a7a859283ecd619c73bae449f7383d395760db9633aa217754",
+          "size_bytes": 2159
+        },
+        "seed": 10007
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_27182818/checkpoint_epoch_19999.pth",
+          "sha256": "286762ba304d2e5312909ff4ab088cea41d745d3799a909d00822ca77498fe55",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_27182818.toml",
+          "sha256": "28cb1ae02c3490739b45ac49161e6464def3687c861bc327b6911ea4752abba0",
+          "size_bytes": 1403
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_27182818.json",
+          "sha256": "63680fc2e16e435e217ef488db131dfc4e4f554e5f7363f80fc4390d2edfb4f3",
+          "size_bytes": 2167
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_27182818/config_resolved.toml",
+          "sha256": "4187f778f4cb57a51152b218fb4a97fa8d665bb70a87f088365a15f97ac47772",
+          "size_bytes": 2160
+        },
+        "seed": 27182818
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_31415926/checkpoint_epoch_19999.pth",
+          "sha256": "a213f47f68c6e1ba2d5e47e9bbd69ab50775669b6c29141236cbc9ef5353e644",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_31415926.toml",
+          "sha256": "18ecde3b98cf35e2645ad63a5ed970e934892db8e70b0d3679b91ac8497002d3",
+          "size_bytes": 1403
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_31415926.json",
+          "sha256": "46485bbc8de63d79adf6c16dacef7d001edd495f1f2dee4600cfcb411fc47c4c",
+          "size_bytes": 2167
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_31415926/config_resolved.toml",
+          "sha256": "f7d1f67f45f1fa7551b624996d320353e25250b80f1133f252fe01275ca0b935",
+          "size_bytes": 2160
+        },
+        "seed": 31415926
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_16180339/checkpoint_epoch_19999.pth",
+          "sha256": "761b2874cf7c11211c7d24e0ed1ec10394fecd72afd788afacab0d3c9affae46",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_16180339.toml",
+          "sha256": "e13b687e81c85ec280398422bfda2d7040c33f2d82191284fad8809516fc3e8b",
+          "size_bytes": 1403
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_16180339.json",
+          "sha256": "84e4066e7d1aad66c914a1e713422c8f60c2de968f830a2057c75712ebbcbdbb",
+          "size_bytes": 2167
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_16180339/config_resolved.toml",
+          "sha256": "876d0d0721ef41dd075404615199309aeca04a7e0505be1eaad8b82a0111fe8f",
+          "size_bytes": 2160
+        },
+        "seed": 16180339
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_123/checkpoint_epoch_19999.pth",
+          "sha256": "0c4fb4c3c369379d7100f32e08b0ba7b2ea0b72e4b6b07037c59586d4f62de2e",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_123.toml",
+          "sha256": "0d9621dddea35c7ac46386534bd92fc8b8c63caee6cb45b001341acd59629105",
+          "size_bytes": 1393
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_123.json",
+          "sha256": "6bb310ef1239f900d4cce311f3951ef82fe4007414490b7eae1ff9308149e160",
+          "size_bytes": 2137
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_123/config_resolved.toml",
+          "sha256": "a7a1ad447f91cbda394713b8cbf9a9d64e39e8a95ff358071daaed1a4bbc8932",
+          "size_bytes": 2145
+        },
+        "seed": 123
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_456/checkpoint_epoch_19999.pth",
+          "sha256": "b75b9eb080774d3dc6f6131a3acb4e58bf58348564d88e5bf83783f29d0c884a",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_456.toml",
+          "sha256": "34231ffbbedbbef7e756f9928b72fae916254a66c173a88fc607426eb7958f51",
+          "size_bytes": 1393
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_456.json",
+          "sha256": "997f2c4636d3710ab3be8023232dea94d060b1ad40a873e88f7ac2dbf6dc08c0",
+          "size_bytes": 2137
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_456/config_resolved.toml",
+          "sha256": "5dc17e89fb115d2a871e1b4f321e894526e3a15d0f17ec8d5cd9a4f93162fc5d",
+          "size_bytes": 2145
+        },
+        "seed": 456
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_789/checkpoint_epoch_19999.pth",
+          "sha256": "4c5bb4d0516a8efd8046e0f47c26e11152ca3df49234b5e06ee815fafd191574",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_789.toml",
+          "sha256": "c7d7c6f4399dac684f79310adaf4baef3be1a59f8b4bfa8acae60279c225a535",
+          "size_bytes": 1393
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_789.json",
+          "sha256": "0ebdeca7495506e308b4368aa6e335cd3e7e6eec498891b7e3f738e842d0e7aa",
+          "size_bytes": 2137
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_789/config_resolved.toml",
+          "sha256": "b1c6b36c62eb26bf4f0af856cf65db18083a0e9871c23ba285184178406cd798",
+          "size_bytes": 2145
+        },
+        "seed": 789
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_1337/checkpoint_epoch_19999.pth",
+          "sha256": "a4cab1b43d3ad080754edde7745312f507edc5fad1dd2105dcccaac8da6b0e90",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_1337.toml",
+          "sha256": "b131b53c18c0ef4b4caf6c799ea44882ea984a9225874aa6e8833dbf55d52c96",
+          "size_bytes": 1395
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_1337.json",
+          "sha256": "f53ee81578f71eabea10786248e615726ea4fac1b5c49899b51f47fab87283ec",
+          "size_bytes": 2143
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_1337/config_resolved.toml",
+          "sha256": "2918150c2673eb90674fed39a68a2b6174884f819cd2163634c1c2c6ae6e7c7c",
+          "size_bytes": 2148
+        },
+        "seed": 1337
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_4242/checkpoint_epoch_19999.pth",
+          "sha256": "8453734738f2420f46c1ee2cac597b218548c3846880ae8a414117e15139d029",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_4242.toml",
+          "sha256": "771128220798e56caddf75df22277564070329513d2138614f185dbf2b52c2b2",
+          "size_bytes": 1395
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_4242.json",
+          "sha256": "67b9c77ccbb7005ecf2bd313adef1a73f4fc78f18ea2c72629262bb178e72a15",
+          "size_bytes": 2143
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_4242/config_resolved.toml",
+          "sha256": "e8d5d776fbcf3728f85eb66ffff3f5257920449cc7e593b357e09512a1e90591",
+          "size_bytes": 2148
+        },
+        "seed": 4242
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_9001/checkpoint_epoch_19999.pth",
+          "sha256": "dd048ac57f9ee1605247a85b0e3718efe7b7807da7efba2ea0e52f5ffdcf9a4f",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_9001.toml",
+          "sha256": "59732c48e2ef2d70780d65a7cfecc069d9715d2aa41e685c7a1a55c83c4ec517",
+          "size_bytes": 1395
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_9001.json",
+          "sha256": "ce663556813a65bde2f7008800e9019acfc23e412a1a58c148756775fb2675cc",
+          "size_bytes": 2143
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_9001/config_resolved.toml",
+          "sha256": "100f9b6990a2b79f0e15a7ffedd5564ab8b74418ad69162d5b4b94bf85bd7a06",
+          "size_bytes": 2148
+        },
+        "seed": 9001
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_10007/checkpoint_epoch_19999.pth",
+          "sha256": "2021b311699d466d0e6363a7b070c8e6d7f9cced14bf6ca767f82d2b63f530d1",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "cd2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/cd2/seed_10007.toml",
+          "sha256": "f833092209e4f3de492421303f9a0cbbcbb72440e194034edb12e959deb88195",
+          "size_bytes": 1397
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/cd2/seed_10007.json",
+          "sha256": "501fcef2c53ec2c0acea9493218fe8fea819e91a3abf54de8d71c21791828129",
+          "size_bytes": 2149
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/cd2/seed_10007/config_resolved.toml",
+          "sha256": "42246244911a73a93e59ca10ce64a9b7eb8a22eb34b3fc7b9675d3bf6af4e957",
+          "size_bytes": 2151
+        },
+        "seed": 10007
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_27182818/checkpoint_epoch_19999.pth",
+          "sha256": "e82ca23c4181f32c3552360e609cbce9482253096602b6553b378877d4d86525",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_27182818.toml",
+          "sha256": "a2cf007d96456e355978a9a2dc29f44b197fbec8e2e7e577a6ea1f884680a4fc",
+          "size_bytes": 1403
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_27182818.json",
+          "sha256": "2f7366c717be47e46e1a3e29c0b6f24c063285cb694ac728a2fd9169ce66b7a2",
+          "size_bytes": 2185
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_27182818/config_resolved.toml",
+          "sha256": "2e06b21d474cd14d0e6f4adbcf201b850d19db6f21ea750c84bca3a3b9d1430a",
+          "size_bytes": 2163
+        },
+        "seed": 27182818
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_31415926/checkpoint_epoch_19999.pth",
+          "sha256": "7376e84b01760d7538b819a51be7593d8bc0fff9b2f69e0caade94bf9730f61c",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_31415926.toml",
+          "sha256": "3ed101b84969b014a7ef3bd8d12a9e9c96aa23525f0968953601bc025699e7d0",
+          "size_bytes": 1403
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_31415926.json",
+          "sha256": "a462b25042bd1936b37dff13aaf26e0abfdf06fc07f424020c6cfb992d7eb766",
+          "size_bytes": 2185
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_31415926/config_resolved.toml",
+          "sha256": "3c93bc1b1bc2a3ed159304bc22bf06e09ae44aea2905dc92e71213c821e4f092",
+          "size_bytes": 2163
+        },
+        "seed": 31415926
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_16180339/checkpoint_epoch_19999.pth",
+          "sha256": "e3fa52e48702ecad261a01cc7f1edba3b03fee5eb6cf9108a2cffaab26255525",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_16180339.toml",
+          "sha256": "55e4513ca37678987d957095d02d38bab1549d0cf9c9142053a0e00ab5b01dc1",
+          "size_bytes": 1403
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_16180339.json",
+          "sha256": "97232e5b0b088a4a7577317e088f611959e7c6fbeb263298cf1dfa3c39e91b97",
+          "size_bytes": 2185
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_16180339/config_resolved.toml",
+          "sha256": "c75fa721bad54ace40e408b6433525b6f574a7444dd2d615c89ed51829b924d8",
+          "size_bytes": 2163
+        },
+        "seed": 16180339
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_123/checkpoint_epoch_19999.pth",
+          "sha256": "15af733b368247505716c79049b945edde8e144812b5338fc85c48fc91c97397",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_123.toml",
+          "sha256": "f97db5da2b776b780da42850bbf420c69cc7cc4b68ecc51eafa9ae2453aced64",
+          "size_bytes": 1393
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_123.json",
+          "sha256": "47c95d45627135c38005781340989893b73e52b05b8e6eeb8976e4dcb35ffddd",
+          "size_bytes": 2155
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_123/config_resolved.toml",
+          "sha256": "8faa31b140afaed63b64153f38d4f9fff9bf53c15084085832c61fb90943b010",
+          "size_bytes": 2148
+        },
+        "seed": 123
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_456/checkpoint_epoch_19999.pth",
+          "sha256": "3c9cbf725a7cde1aaf973fc61f9f395492fa0dd72af81eae29933323e8d91a06",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_456.toml",
+          "sha256": "48c94ae4dbf006860695c4972c5c2035dc19c9ff6dac1ee8cfcb2efecbd5a0cb",
+          "size_bytes": 1393
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_456.json",
+          "sha256": "65cb1f06285f06cb0fe16a1d8396fb1ba3b85eb332d161eb3bdadc041b79d2a2",
+          "size_bytes": 2155
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_456/config_resolved.toml",
+          "sha256": "9d0b1abf292187933ce66b3d443c59af119151a68736d83cf0b522aae1b0fe3c",
+          "size_bytes": 2148
+        },
+        "seed": 456
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_789/checkpoint_epoch_19999.pth",
+          "sha256": "24c110341b0742dcca8dcf00a8a81e7a59d4bfbc3c235563f8708ba1a1c5ed58",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_789.toml",
+          "sha256": "f69768458b2601ae5a1a3708718a39054ec7dfd07144525d8c97aa14f46aec80",
+          "size_bytes": 1393
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_789.json",
+          "sha256": "105b9f0ac44e9db322c553e58d7ed34763b4722d7d5ef944c43165018130e0c2",
+          "size_bytes": 2155
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_789/config_resolved.toml",
+          "sha256": "6b6c75c83fb9f291d83d7540c6b48ed5b1aa1e3e880e216faccb5e037cd0596f",
+          "size_bytes": 2148
+        },
+        "seed": 789
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_1337/checkpoint_epoch_19999.pth",
+          "sha256": "6204689caf0a32805c69871f192502efe9edd42dcf0c119ffcc3b877b332055f",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_1337.toml",
+          "sha256": "6a1893fc477c1744a817826d47c93ab77a0703d3d69b793cda1aa7004d2f492c",
+          "size_bytes": 1395
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_1337.json",
+          "sha256": "3288d8343ad51d46da5329f09f603a909c6cfcfa37ce4cd05bcdc37e013a9c18",
+          "size_bytes": 2161
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_1337/config_resolved.toml",
+          "sha256": "f2edb3010ea11d719b9750231e158581aba03f4e645de659b15b5e61b96dc735",
+          "size_bytes": 2151
+        },
+        "seed": 1337
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_4242/checkpoint_epoch_19999.pth",
+          "sha256": "53c636b97b34bf091b7ab7e75d1c72db6244760dd670536c1d07298f5e239e3d",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_4242.toml",
+          "sha256": "fc44e2c9a2bb3766a228243651392b29bdac0af4b2e40187b9982ad8ae79abf9",
+          "size_bytes": 1395
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_4242.json",
+          "sha256": "e39a103c7f1cd1396470bab943ceb87f09c029f6cbdb47e7f2f66951907da8f1",
+          "size_bytes": 2161
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_4242/config_resolved.toml",
+          "sha256": "0bab02875aedaed43507e62fa0f631ec29d191af124be38545847634a5743eec",
+          "size_bytes": 2151
+        },
+        "seed": 4242
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_9001/checkpoint_epoch_19999.pth",
+          "sha256": "6659978d15d39b4bc9da5c4f889b190701eeb78ec2de1c9146e221e89aa6d090",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_9001.toml",
+          "sha256": "40da9a9b1f0d4a6a161606e3c79598ff185c7588e4f0c1cfbe161991a050a358",
+          "size_bytes": 1395
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_9001.json",
+          "sha256": "405d50f4cb6ac0b56dfd2839ef1b1008aa044bc4614964d2b309999c934d0eac",
+          "size_bytes": 2161
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_9001/config_resolved.toml",
+          "sha256": "aa7f0a2b3a71eca06282c6d8aac8b9ab4040ab374001df2e82c1922fe26f6748",
+          "size_bytes": 2151
+        },
+        "seed": 9001
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_10007/checkpoint_epoch_19999.pth",
+          "sha256": "9c4104da39f3705089820f83782a9a311b9ed4fe601f4f0c2c9c7caeb76ab928",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_0",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_0/seed_10007.toml",
+          "sha256": "0a923573b520f1f2467b7a9d25ed9bbac98e751ad08221822fb6372b3386cb7b",
+          "size_bytes": 1397
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_0/seed_10007.json",
+          "sha256": "3a4fc33517ec9b160c400a3c99b04d73811b7adc820d2bfbbd2989e97b74b73c",
+          "size_bytes": 2167
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_0/seed_10007/config_resolved.toml",
+          "sha256": "f84241351644e2e57bcb460e9dc48d60df406d26825ebef1f6a9e7975ae5663c",
+          "size_bytes": 2154
+        },
+        "seed": 10007
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_27182818/checkpoint_epoch_19999.pth",
+          "sha256": "45bc1271b741d3a5b22ac72f4b094eba61bf12ceb8e664f83674ec8149a852a7",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_27182818.toml",
+          "sha256": "6aafb754e260d080d637db139ce2151e0ecaaa54227cc46e3435cb7bb97c28e9",
+          "size_bytes": 1409
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_27182818.json",
+          "sha256": "d340446230faec2433687b7a78b3f25a7fbdd6edec7b04594d89eaafcb98bd40",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_27182818/config_resolved.toml",
+          "sha256": "b2af2b4fe0391de0ad4f518acf9e209a1e54dfea05fbbcda62596b3bee81f2f6",
+          "size_bytes": 2172
+        },
+        "seed": 27182818
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_31415926/checkpoint_epoch_19999.pth",
+          "sha256": "18043fa16567c4849e7c3a7c3077010ea053613fb230b0d61521e65cbf20c573",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_31415926.toml",
+          "sha256": "8671e72e6e8f22d7290d3df21dbbae7db16a701ae7c5bb925abc7f1b47e3b171",
+          "size_bytes": 1409
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_31415926.json",
+          "sha256": "9d94ed9865e5f85920a7fde47123d6b0711bfbe867b5e95060207ca44bd9de7f",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_31415926/config_resolved.toml",
+          "sha256": "9ccaf2527bcaf508b71290db8469f8fd7644bc4377609108bc3803617d87dcfe",
+          "size_bytes": 2172
+        },
+        "seed": 31415926
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_16180339/checkpoint_epoch_19999.pth",
+          "sha256": "1de7fd3814496c344d53ed4d48a08dec0ddbc9c381899ebb8e664784dca2d1ee",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_16180339.toml",
+          "sha256": "d2720761a1f1e8b57d42998672bb7e8d3784a809e809c127c3863bf233d69433",
+          "size_bytes": 1409
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_16180339.json",
+          "sha256": "5e79bb62c6edb876427bb68bb28a240f18264955129e806dc773928ef15a9ca8",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_16180339/config_resolved.toml",
+          "sha256": "feafa425e95f0a6aed005f2fd19d5423b493059c70e6a9479db16896ef245722",
+          "size_bytes": 2172
+        },
+        "seed": 16180339
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_123/checkpoint_epoch_19999.pth",
+          "sha256": "1870e0dd82c598dafb70c69c2b8ba8708cdd099e247bc61056c9ba4c51472479",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_123.toml",
+          "sha256": "1f5efe44150e80d3a93312f69859d5ae7c051bb3c940f6b722d66669280e4ee0",
+          "size_bytes": 1399
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_123.json",
+          "sha256": "0721b592e51cd68b0853f18c4111e298107727ff405a3ae85a18634403145401",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_123/config_resolved.toml",
+          "sha256": "e49c0a13173c8042231f813cee7865c530ed4680f17a620a4eeb196293eda839",
+          "size_bytes": 2157
+        },
+        "seed": 123
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_456/checkpoint_epoch_19999.pth",
+          "sha256": "2f075c65e18db4ff5d694504f439c7ecd564d268dfe637816c82890c59e5687d",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_456.toml",
+          "sha256": "35e79a19c28ce51adb9ee68bd56193f57b9a80244820c618cd26daefa699da86",
+          "size_bytes": 1399
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_456.json",
+          "sha256": "54606eeb39926a0c9e1b6859542c3da2931202ff232005b6bcc2fb76c1793ecb",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_456/config_resolved.toml",
+          "sha256": "d8839810cead337bf586ad075e7f0beccd378ea6e3fb679bf9450f890fddbc8d",
+          "size_bytes": 2157
+        },
+        "seed": 456
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_789/checkpoint_epoch_19999.pth",
+          "sha256": "4156cecb5563060dbf64b1bc01e2438d37bedaf81ce34e8d6dd9537fd6f3385f",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_789.toml",
+          "sha256": "05f82d2479c38b64785040f35ea91645b20c40903e393f9f20b74abfdd7da52b",
+          "size_bytes": 1399
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_789.json",
+          "sha256": "dbcac23d8a904e18814e6afb9cb5965aac37b9a4ed2bf37daec7f828844770cd",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_789/config_resolved.toml",
+          "sha256": "e471c24367168cf6a15b32b010a6bc96caf0d6b0c6856fe35622515d1baad078",
+          "size_bytes": 2157
+        },
+        "seed": 789
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_1337/checkpoint_epoch_19999.pth",
+          "sha256": "b74d1859bf1878e0d32288199ae204babad8107592c3cc7c83ba57f88693aaa9",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_1337.toml",
+          "sha256": "dd6c362eb4dc36e274b1bbf7dceee241c4ad76bf9afadcdabdc3cb583b36144a",
+          "size_bytes": 1401
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_1337.json",
+          "sha256": "f0f0fe1fa03f6950c8bb572dc9282855c530415273f17a3a94fab4a51f0fdf78",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_1337/config_resolved.toml",
+          "sha256": "1cb526e5df80233e06045ed3276284d0406da6aed40fc473875dfb3538ad505d",
+          "size_bytes": 2160
+        },
+        "seed": 1337
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_4242/checkpoint_epoch_19999.pth",
+          "sha256": "0269e822db76fee91e36ba9b81e11db8a0b4557ba68d7f0314cb0ed22d7fa1c1",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_4242.toml",
+          "sha256": "13bc3f3a57dad0626debcdf32e2b0642ebafaa71681788f921283f83ca3ab17e",
+          "size_bytes": 1401
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_4242.json",
+          "sha256": "8cf1151700eabfc55bd64816e1cbe203c28de6536a45a1e93d430d567100a8e1",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_4242/config_resolved.toml",
+          "sha256": "fbb3ff70a1e40153d390505f387b6131ffe2f37e8bbb448c44c2e6b8b8ef32fa",
+          "size_bytes": 2160
+        },
+        "seed": 4242
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_9001/checkpoint_epoch_19999.pth",
+          "sha256": "e468724a4be4e4bbac3033571cd42234c1af8047e12ac26397aa22f25904ba6f",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_9001.toml",
+          "sha256": "c921c1f65653fb9d9af45ec570b4331fb4c873981d69862fa85b2656814e9285",
+          "size_bytes": 1401
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_9001.json",
+          "sha256": "f40bdd075d6a2d63490954f05a7e8ebab1882ee19e81c450ff0f70878a8866f2",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_9001/config_resolved.toml",
+          "sha256": "707ee1dc1a0c9b9e804251d430a263dc8549d2276af0cbf7db582b576dbb632a",
+          "size_bytes": 2160
+        },
+        "seed": 9001
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_10007/checkpoint_epoch_19999.pth",
+          "sha256": "503802aa92957514ce17abc1b759a9c5eec2ec19d6a6b18b82e709f6fdd89503",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-4/seed_10007.toml",
+          "sha256": "54917b961b36e6b97a7e63f4c5ee052cd164b36545fcf8314b2f54c923d9f5f1",
+          "size_bytes": 1403
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-4/seed_10007.json",
+          "sha256": "02f0369ba023cf51832b3f09af95a839ad1165e06675151fb3323ee7ab57ad17",
+          "size_bytes": 2185
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-4/seed_10007/config_resolved.toml",
+          "sha256": "fe128d22fd7f51b2cd4bd2c6fcb5037d2bd719daf7f901ea1ba090363370993b",
+          "size_bytes": 2163
+        },
+        "seed": 10007
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_27182818/checkpoint_epoch_19999.pth",
+          "sha256": "907f9e91836f6d781d6564c98e63ba95252ee4ba79b563e8eb3e50a482704092",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_27182818.toml",
+          "sha256": "b2fd6a87529e60365c4656e655e9e880dab0163e873755e06bf6863ecb535226",
+          "size_bytes": 1409
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_27182818.json",
+          "sha256": "cce498f8ff2beedc4959241c8c54908a16812887bb366227759b75e970454026",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_27182818/config_resolved.toml",
+          "sha256": "f402392cc1175b4a77eb2f96c798e654fc50776fa83fc174e20c78a16fa898fb",
+          "size_bytes": 2172
+        },
+        "seed": 27182818
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_31415926/checkpoint_epoch_19999.pth",
+          "sha256": "d0e384ba4683c50dc8441a0850c6e714dafce6269d6ac7112248c0cff3fcef7c",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_31415926.toml",
+          "sha256": "2eebe7bc5b6608174b1ea3b3d0754332fc1177ee1eebb616bd342ca20bfc386f",
+          "size_bytes": 1409
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_31415926.json",
+          "sha256": "42d4cb1a4ede036f2b2184cffd435049b1d431ec8e56682ea3525b3c3e38f9c6",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_31415926/config_resolved.toml",
+          "sha256": "e581576b52c456d1869c4ff4c2b35fab9bc645b7f8996171649157b2ad1091ee",
+          "size_bytes": 2172
+        },
+        "seed": 31415926
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_16180339/checkpoint_epoch_19999.pth",
+          "sha256": "40c5a3708cebe041cd96f041d613fa28e66f99446df863284941bdb37f55bb93",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_16180339.toml",
+          "sha256": "e7bc2b0b399a9087f2a9eadcd66dd08aea98f15f1eb6f4f7b5e47eb56c00fc74",
+          "size_bytes": 1409
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_16180339.json",
+          "sha256": "5e40c1397d6695cc18d04787aaa17421a294689f2271a1f5d4ca65b6f4ba8c5c",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_16180339/config_resolved.toml",
+          "sha256": "7854aeaafb65a014571a934507af60934e596332ca79a8654bcb4f58b9c2d02e",
+          "size_bytes": 2172
+        },
+        "seed": 16180339
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_123/checkpoint_epoch_19999.pth",
+          "sha256": "c54e7085a9970e9e4646115e001de6813a7872c5bf071e58700c019c3428869f",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_123.toml",
+          "sha256": "e006c09b761a19794d3e94f72b9e3f4eacf30f34a3b6908179cc73b3b87851e8",
+          "size_bytes": 1399
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_123.json",
+          "sha256": "1cc63c676e41e9e5ab1475822ddd16109efa8af52c44e5113b2304d8d1b9590e",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_123/config_resolved.toml",
+          "sha256": "2a46963203a1995b4c6e0e31cc19bb0699debbcd0655ef1624a886984a37e928",
+          "size_bytes": 2157
+        },
+        "seed": 123
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_456/checkpoint_epoch_19999.pth",
+          "sha256": "3742ce49fa839208c46a7040714ae7be214c4b45210eb7134a069183ccf3460b",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_456.toml",
+          "sha256": "ffa0a5f1c69dcc503aafea2d2666d0fe4a9dbc49c99d9fbdc7f06ee0538ee5e3",
+          "size_bytes": 1399
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_456.json",
+          "sha256": "3c59c16f08660eb047d5c69e11f96d59082efae4ab813171faab7f962c419f45",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_456/config_resolved.toml",
+          "sha256": "429a73092efb4df13996b587b4d478447ee33bfbafbb4b60c726145908e3a445",
+          "size_bytes": 2157
+        },
+        "seed": 456
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_789/checkpoint_epoch_19999.pth",
+          "sha256": "821311c74377840e7003500308b9b6f4c673af2c24a2135be151a7142c73ea2a",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_789.toml",
+          "sha256": "b72a92015c734350c55cbc19739a18d65ca8359ebef6c1fb45b553bca60464a8",
+          "size_bytes": 1399
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_789.json",
+          "sha256": "d863eb61a041e88fba6e73a42b5ccc06f98c393647476c4b8f773004833bbf51",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_789/config_resolved.toml",
+          "sha256": "457d22a0beb03d46060c0da729b79a5f995e54cb779bfc570dfcd766de57fa22",
+          "size_bytes": 2157
+        },
+        "seed": 789
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_1337/checkpoint_epoch_19999.pth",
+          "sha256": "bb92abd7ecf95662084dd0b8b198d63bf946d8380a8aa142dbf1a4dece5723c2",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_1337.toml",
+          "sha256": "083b289ac2d2aa8d74c09e3e62791ad64dff1a01a6891efc8255b8a351555c61",
+          "size_bytes": 1401
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_1337.json",
+          "sha256": "7915be93c6e34d119aef2ec3e588ce8279eb30127e8bf302e75b9455a189c267",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_1337/config_resolved.toml",
+          "sha256": "86b3a33133a951bdf2233faa99c80db8cd116778ea0ceb859bb6ceb30ed865d0",
+          "size_bytes": 2160
+        },
+        "seed": 1337
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_4242/checkpoint_epoch_19999.pth",
+          "sha256": "465e948b89ce5cc44b1ca4403bdd553b2d9e8cab0d28bf40a8d78d7fa493ad10",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_4242.toml",
+          "sha256": "d45171919f22afaa372824e580b0b6e42c1f70e5477a677ccf2b5085d1c04a3e",
+          "size_bytes": 1401
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_4242.json",
+          "sha256": "e04472adf1d8d9e57f84f36d712e67594edd557f673a5e82ef2e9d1bb244e3e3",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_4242/config_resolved.toml",
+          "sha256": "efce321a6573105c34068bdf23544cc0dafd4a228d77774cdeb40d017c718158",
+          "size_bytes": 2160
+        },
+        "seed": 4242
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_9001/checkpoint_epoch_19999.pth",
+          "sha256": "a7b9e0e83d7b5667a15ad359ef033078981c9ce5fc58a72829a8a181c62dd50c",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_9001.toml",
+          "sha256": "6855d037aaad481ae5ea2a1919fbb9132bfc8c299182dc9003e32211d3c941fd",
+          "size_bytes": 1401
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_9001.json",
+          "sha256": "8ccd889de5bdb9981c5f902af6ce844ace90d1727f196d30791e7ee9771c615e",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_9001/config_resolved.toml",
+          "sha256": "02986b39b4caa94ebe362311058b94299355f4a7231dec8b0ef479e59a6b0d1c",
+          "size_bytes": 2160
+        },
+        "seed": 9001
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_10007/checkpoint_epoch_19999.pth",
+          "sha256": "5fcb9a3cd57f313865cc39acf9beff88a0187eb7463504fb0699cf1762efd725",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-4",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-4/seed_10007.toml",
+          "sha256": "9d590f99c0b759d56a859fc48183a9b7265e9e097af942aa04a4715161c97fc6",
+          "size_bytes": 1403
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-4/seed_10007.json",
+          "sha256": "51e66953211e99176cf617ad495e03f9e8ea8d3b284d4e265cd135eb6c0f236c",
+          "size_bytes": 2185
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-4/seed_10007/config_resolved.toml",
+          "sha256": "a303e467274edc0123b53700f33fdc4fc503e91bd8b5cc5df2259f643aecef06",
+          "size_bytes": 2163
+        },
+        "seed": 10007
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_27182818/checkpoint_epoch_19999.pth",
+          "sha256": "a6674e0cd53196683e345414716b82881ce6145659e95b3a20aea969ad514ccb",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_27182818.toml",
+          "sha256": "d7743c48dd6d364e3e98710f4d3997e2d1af4a9d3b5d0d3d0e3e3315e10ed42d",
+          "size_bytes": 1408
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_27182818.json",
+          "sha256": "bb1a009d1192b2170835eb56b28f879bebe265c7744f8350adbed80165b8a518",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_27182818/config_resolved.toml",
+          "sha256": "9a19fb495d8b34c182138c5170c95e502d11dce7426eb0871f882fc8a2499bfc",
+          "size_bytes": 2171
+        },
+        "seed": 27182818
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_31415926/checkpoint_epoch_19999.pth",
+          "sha256": "45e29549c02ce980a59e650eaddcffdb382da810c67cd2df6f0d58e99e38dbfa",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_31415926.toml",
+          "sha256": "0bc4323d84e56eb6ad10aa15c7cea1c8ca5664eca2099661a472ab97349ec263",
+          "size_bytes": 1408
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_31415926.json",
+          "sha256": "8d093f0a9291d168f66be51d265a16b3876bb56e0007c22f2f5340cf6be5e095",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_31415926/config_resolved.toml",
+          "sha256": "6c1fb0560c4ae1fdd316375b85a958da892ba5caaea5c8d029cd4a28e48b522e",
+          "size_bytes": 2171
+        },
+        "seed": 31415926
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_16180339/checkpoint_epoch_19999.pth",
+          "sha256": "5926e47463d7956374e419aa6a2aab839f064daf002dc95ae350378c0c342c35",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_16180339.toml",
+          "sha256": "cc22265bf4f5c168e8e4e099cf2607cabc927024c1b84212fdd1c5e24cfd7de9",
+          "size_bytes": 1408
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_16180339.json",
+          "sha256": "e050ea8ab13cdd61d001925527b54ef2b2bb28db6b8619a15d0c87cb01f2f192",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_16180339/config_resolved.toml",
+          "sha256": "47aa4a8de4c63a56da7ca5973e796d1e69a841248c1e926e7ca75d43cd3562a2",
+          "size_bytes": 2171
+        },
+        "seed": 16180339
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_123/checkpoint_epoch_19999.pth",
+          "sha256": "8a0d1fc5e644b21fec9e16c293453b68649feb4ca741e76c6a03562dc19cc06e",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_123.toml",
+          "sha256": "2c84e77013e0a1446d660db8b246e5c4001716cd162c35f38c73e4bcc52af49c",
+          "size_bytes": 1398
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_123.json",
+          "sha256": "b2e66c1ae06fddc4ccc78d37370085b5a1761c9b2aa1a0492cfdf75af03cc8c6",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_123/config_resolved.toml",
+          "sha256": "8a9395ea933d26e89077b7578b1bf3b59984824a3dba704cb2526fea2bde84bd",
+          "size_bytes": 2156
+        },
+        "seed": 123
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_456/checkpoint_epoch_19999.pth",
+          "sha256": "5014958d9791742130c89311b622e335c1325ae509bb13a2047986dfcc7e57c7",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_456.toml",
+          "sha256": "82f17c420b40a5a2042b8ed11ea8e63b629a20095375ca995647928b300cf378",
+          "size_bytes": 1398
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_456.json",
+          "sha256": "b49fb0d04415a93576ca74f8e17d11e879984d7d55b02206ae2482cf1e66994d",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_456/config_resolved.toml",
+          "sha256": "c61ec8952b84e2291157590680143ee11eaaee4975609e80c9cfa6a517f6a5d6",
+          "size_bytes": 2156
+        },
+        "seed": 456
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_789/checkpoint_epoch_19999.pth",
+          "sha256": "3e7f093b833adfabe3817c7adf0281e8dc531bd7038316b1005007ffc93b09b2",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_789.toml",
+          "sha256": "f81f6b18a6d0181d7f5f9e344d21481ab060d277759430fd5a35db2fcf486863",
+          "size_bytes": 1398
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_789.json",
+          "sha256": "7cc48db13d289c445551c0d8c9a2e925242d7eab06807314085b77f5d1a9bd1c",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_789/config_resolved.toml",
+          "sha256": "305522f4eaf8822ebb3c3a44266eb499e67fcb2bdbd34834d9559e70dbb19e47",
+          "size_bytes": 2156
+        },
+        "seed": 789
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_1337/checkpoint_epoch_19999.pth",
+          "sha256": "99f9530693173592dfd9ef66043c9bc400a322b4d197e7124639510bddfbaa64",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_1337.toml",
+          "sha256": "790ba47928bf2f787b36a013933d88fd3c23305f52708921362b9457d00939d7",
+          "size_bytes": 1400
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_1337.json",
+          "sha256": "91b49b8049438fc236dc19a7d340f5ebc205708e160ae4e8e1137cff69310fc3",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_1337/config_resolved.toml",
+          "sha256": "bcc197008f20b16b616866273a86dc5036e4bebc430a344ab3a868562bc9207a",
+          "size_bytes": 2159
+        },
+        "seed": 1337
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_4242/checkpoint_epoch_19999.pth",
+          "sha256": "905f3c5540ca472b0a428f49e978e361af7ac5ce2b72b1b00ae2c5c09be0f0cc",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_4242.toml",
+          "sha256": "3ac8a7b6400d5120a8187d8d9395140135259fb05b4a20bce2981caac3003d21",
+          "size_bytes": 1400
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_4242.json",
+          "sha256": "763586ec03586dfe149dca57065430f8594be7d20132651589c01e931e06e541",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_4242/config_resolved.toml",
+          "sha256": "1e120e65463d58fa43a2e53461ab2aade7d91caeee43a575124bc04c74164ea3",
+          "size_bytes": 2159
+        },
+        "seed": 4242
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_9001/checkpoint_epoch_19999.pth",
+          "sha256": "ce2b807741a3c7a124b8ff81cd2bf47553b92d61c2d5354faeb7d784f7fbc172",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_9001.toml",
+          "sha256": "00460424afec82fb07cda5e6de35471dab9a181ab83f56a8b5dd43d9bab011b6",
+          "size_bytes": 1400
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_9001.json",
+          "sha256": "cdb449fd22511e0bec1a7ac5b03462f3d5549507e130421e0da1ac825e28b692",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_9001/config_resolved.toml",
+          "sha256": "979599e307670924ff898e9f190e2b23d28ef8520867396207eec1700e8a1313",
+          "size_bytes": 2159
+        },
+        "seed": 9001
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_10007/checkpoint_epoch_19999.pth",
+          "sha256": "a51a384ece109303284266f30d05020f8fdb114c46c3470105730d845b75d6f0",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_3e-3",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_3e-3/seed_10007.toml",
+          "sha256": "6984a36537aaaed98f21fb7f03eaab33593d3fff1060e4d4c12daf08eb2eeb44",
+          "size_bytes": 1402
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_3e-3/seed_10007.json",
+          "sha256": "a25de6f21befade1a4e496c510130334a3c47e14f2155dd6dc354ff7063a18af",
+          "size_bytes": 2185
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_3e-3/seed_10007/config_resolved.toml",
+          "sha256": "d4ea3153565f1fa4d013853b1efee142ddc1401056c367003e7ab55655ad2ae0",
+          "size_bytes": 2162
+        },
+        "seed": 10007
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_27182818/checkpoint_epoch_19999.pth",
+          "sha256": "3d5684cd23c8f9f44ac9dfb77d94f154105b69c6cb8ce63190afe7603eedc02e",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_27182818.toml",
+          "sha256": "3c0b49b0d00645ebdb9c2513e21701656178fd43a6da7e1b61012c429ff691c4",
+          "size_bytes": 1407
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_27182818.json",
+          "sha256": "79a41fd64e992214dca23d6952caec68404b7d0c87dc530652b2b092da33427e",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_27182818/config_resolved.toml",
+          "sha256": "4c9b431e815bbe33e1e092fba3bcba9e91a8b69ce8d9baf14fcb1c15bf3353df",
+          "size_bytes": 2170
+        },
+        "seed": 27182818
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_31415926/checkpoint_epoch_19999.pth",
+          "sha256": "72cbdc88efbbfaa7b498f0db2cd11c41b96bcb2ae6aa1902b3c5a14327855b27",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_31415926.toml",
+          "sha256": "5a230c1bb47204fc71e0d526ab26f6a0d80ac63c7aef1b31c2ff47b44bd57fbe",
+          "size_bytes": 1407
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_31415926.json",
+          "sha256": "756b1dc830c89547666eb06dcc53eeac32aa0b5e52e94c8078080841c5ee8f49",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_31415926/config_resolved.toml",
+          "sha256": "ebde4322cd7ca8d8df444a208f73af8a13d4c0ae0cfaee25ce5dc88d01c28379",
+          "size_bytes": 2170
+        },
+        "seed": 31415926
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_16180339/checkpoint_epoch_19999.pth",
+          "sha256": "a4e4f704b7ba588ec63c2ebf81e9d9466cca2feb5c88c18ae1bab1e84ce5c4b0",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_16180339.toml",
+          "sha256": "4248ee410e972de3b197ba43c8e437c8edc71bfb0ea637e6ac2eb5fd91cc0f68",
+          "size_bytes": 1407
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_16180339.json",
+          "sha256": "4b665f5f5714ad66f8368848b5d3b713725a94615d318bfa082aabd52a3b43d8",
+          "size_bytes": 2203
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_16180339/config_resolved.toml",
+          "sha256": "d32fd9c69f77526d0868800f2182f322f26b90f2aae2f4ad0344bdb2be37d18c",
+          "size_bytes": 2170
+        },
+        "seed": 16180339
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_123/checkpoint_epoch_19999.pth",
+          "sha256": "eaa942ab53a459f7cef24279a59253079d9547cb5c45a1f650b6c8924c4d1be3",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_123.toml",
+          "sha256": "913769c0893cb3cab9a3713505d2d21635390bb397f7732cfb256d54fbfd101b",
+          "size_bytes": 1397
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_123.json",
+          "sha256": "2ec0554764244e82f29770a4d92b481c2d079c82a3ae866780fd629cf09fdbba",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_123/config_resolved.toml",
+          "sha256": "f2e2713331fc45581f28fa4ce7ad7763a91b4b8832ff3ad8e14da60c9af02b33",
+          "size_bytes": 2155
+        },
+        "seed": 123
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_456/checkpoint_epoch_19999.pth",
+          "sha256": "9720c30d79d3d3703de60784c5d44e274714df755700e07323463c8e16e218c0",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_456.toml",
+          "sha256": "1e67774d4b0a2d1d845c985457d6b754805ea7440a07e6dad5df7888e6964a24",
+          "size_bytes": 1397
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_456.json",
+          "sha256": "e26c3deea567938f1d1fed7bf292140eba65beff9e326bfa870c4c3fcff30d9a",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_456/config_resolved.toml",
+          "sha256": "baf905130ac75bfa0ffcf89e99dbfd345da1e4ccc016e0e9571360f3d6af9ce1",
+          "size_bytes": 2155
+        },
+        "seed": 456
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_789/checkpoint_epoch_19999.pth",
+          "sha256": "631147e9b68bbefa1e1972971d627e3aa9fd0a72882ff16d26a1cf5c7c6b9ab6",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_789.toml",
+          "sha256": "48236b372b29fc2ba640f8cce44df2bf01aa7633ceff2b2abb62039e936b3af4",
+          "size_bytes": 1397
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_789.json",
+          "sha256": "01fc9f3840af04d3d73fbcb745d76e74362a783322856d4752d11e4da0f7b4fa",
+          "size_bytes": 2173
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_789/config_resolved.toml",
+          "sha256": "5c082f8f813292fc0dd1fdebe764567d2da7080f2c3d812037c43ba105b03f10",
+          "size_bytes": 2155
+        },
+        "seed": 789
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_1337/checkpoint_epoch_19999.pth",
+          "sha256": "2e5ef7f2d6339d48e365ca41093b6e1e802a48e1e8018d27648053a14c0ff447",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_1337.toml",
+          "sha256": "0ee1ceaedc794b511a6e8f20149aba49b32149dbf853f582f584c7c0749b346d",
+          "size_bytes": 1399
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_1337.json",
+          "sha256": "b6e3941ee74d60c8790c8c04961d308fcc5a0dd02d29b05f91b87f183bacdc84",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_1337/config_resolved.toml",
+          "sha256": "0e29f723f5b23f4b5277ece87c2b6b4af71f0b0a1d7a7292423b1d14305c4c4c",
+          "size_bytes": 2158
+        },
+        "seed": 1337
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_4242/checkpoint_epoch_19999.pth",
+          "sha256": "02eef8631cc3f86bd6c1ecc3c3670ceb4c1ee747cade249743ab9bf25a7ef91f",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_4242.toml",
+          "sha256": "f447800b550c27d7dd6acc21e3108571c586e691c884603f49839bc027dbb19e",
+          "size_bytes": 1399
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_4242.json",
+          "sha256": "8c45e5b7a04e9d717b1c4aea70000c45fe3cff77b9d8958b27f65676358a528a",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_4242/config_resolved.toml",
+          "sha256": "43ccaa9f1ea031ce629f4ef9e72be941ddb6ee7d748220de59455ba486983455",
+          "size_bytes": 2158
+        },
+        "seed": 4242
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_9001/checkpoint_epoch_19999.pth",
+          "sha256": "55065070cdbea0cf743956469c5f2d2f38738db0217802e57097e8fc1c504d37",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_9001.toml",
+          "sha256": "0f6375386a65f5f88b0def20f2acadb114385936e0299ea108761388c662102d",
+          "size_bytes": 1399
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_9001.json",
+          "sha256": "5d0a9f90c3ce2f8719cbfc40e9151dc7a126ccd20910ccdb6ae0477ad1de0227",
+          "size_bytes": 2179
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_9001/config_resolved.toml",
+          "sha256": "caf44db45ba1bb2294e780ce7f889050f9a517f09cf57d8dd7469ce16e427bf8",
+          "size_bytes": 2158
+        },
+        "seed": 9001
+      },
+      {
+        "checkpoint": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_10007/checkpoint_epoch_19999.pth",
+          "sha256": "1cd8b376bba7e8d89fb2dceb135ac5039744cfd37103929faee19ee13c8ffb54",
+          "size_bytes": 633049
+        },
+        "checkpoint_hash_archive": null,
+        "condition": "l1sq_1e-2",
+        "generated_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_configs/l1sq_1e-2/seed_10007.toml",
+          "sha256": "39b33dc62ba963095a9e1f8c0ebae62b6cf696bc2703be857cc46314e8f24a40",
+          "size_bytes": 1401
+        },
+        "launcher_base_config": {
+          "path": "repository://config/reference/rapt3_prod.toml",
+          "sha256": "4c5b2f9d0ddc6fae06f83f2a32ba15c29d380c4b67f5fbe82960201d7cee8f11",
+          "size_bytes": 1481
+        },
+        "launcher_job_record": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/_job_records/l1sq_1e-2/seed_10007.json",
+          "sha256": "e3f7c0329417738bda6c8f29a6c3fc7f377c0ea16b19d4f1dd972e012759a131",
+          "size_bytes": 2185
+        },
+        "resolved_config": {
+          "path": "manuscript://outputs/integrin_36nt_recompute_20260724/training_v3/l1sq_1e-2/seed_10007/config_resolved.toml",
+          "sha256": "f7e174ec0969f3136046023ef383d4070848076eb0a7b38bd0942dc0c70a1e15",
+          "size_bytes": 2161
+        },
+        "seed": 10007
+      }
+    ],
+    "split_json": {
+      "path": "repository://selex_data/RAPT3/metadata/split_info.json",
+      "sha256": "850865aff805ea8e925bc1109877231e9a322e32d3002108562f3bff90850785",
+      "size_bytes": 5636349
+    },
+    "training_count_csvs": [
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-3R_Result_Counts.csv",
+        "sha256": "c101ce39f4a3f4b8ebdc1894346cdaaa08f62d5295a93b03011e8e1849cc4aa5",
+        "size_bytes": 8437934
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-4R_Result_Counts.csv",
+        "sha256": "cd358d427dcec05055fd211bc08d0a9ea5557490ff5aade50bc5a0c29fdcbc03",
+        "size_bytes": 4071469
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-5R_Result_Counts.csv",
+        "sha256": "46374ce753e998ea150ca03f5db7b9001643f7202aeb03cb7b2f61cbb7f49753",
+        "size_bytes": 2137012
+      },
+      {
+        "path": "repository://selex_data/RAPT3/processed/counts/RAPT3-6R_Result_Counts.csv",
+        "sha256": "2b42c95d5649943544be0ae65778c96765b9e5523af88e56e31a49ca3f930002",
+        "size_bytes": 1038526
+      }
+    ]
+  },
+  "outputs": {
+    "condition_aggregate.csv": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/condition_aggregate.csv",
+      "sha256": "20d90a22b330618c0a62cac8c13cf86118d0cccc0ee6815d1e57a5fa2736d650",
+      "size_bytes": 1653
+    },
+    "condition_aggregate.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/condition_aggregate.json",
+      "sha256": "3317ccdb7e63cc9daee2ef0a0b45fb710acb6e8f2621560125386f4771161c37",
+      "size_bytes": 4807
+    },
+    "nll_per_sequence.csv": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/nll_per_sequence.csv",
+      "sha256": "def6abacd388d19e3b762da84dfb7bf5bdfa1e3dd341d13e7fd64c9a4244afb8",
+      "size_bytes": 875618
+    },
+    "partial_correlation_per_sequence.csv": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/partial_correlation_per_sequence.csv",
+      "sha256": "fc6af982b8722ac82f3a5c5f98ed95739ad07fcbe864bb4002a9bd6c7ea75065",
+      "size_bytes": 1146059
+    },
+    "per_seed.csv": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/per_seed.csv",
+      "sha256": "131e0c68a6c31692d9a47e5330281a677f4a3b544a0ff3022e7eb866b616eec4",
+      "size_bytes": 25599
+    },
+    "runs/cd2/seed_10007/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_10007/result.json",
+      "sha256": "1c0ac268f2db1db6379e8549407957196d68420fcd92e2d12973b58f50583566",
+      "size_bytes": 8329
+    },
+    "runs/cd2/seed_123/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_123/result.json",
+      "sha256": "ad18a0086f59464527d9256eadf9d415acdc622279020be21de95e0349fec900",
+      "size_bytes": 8319
+    },
+    "runs/cd2/seed_1337/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_1337/result.json",
+      "sha256": "ded265a770de6357681cdf70485498603def5f72e5c56b556bb714b0966f0128",
+      "size_bytes": 8326
+    },
+    "runs/cd2/seed_16180339/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_16180339/result.json",
+      "sha256": "341024a4600beba13c8f6fedae8b6728bffb917c1ad0a82eaf495ae187d7b6c3",
+      "size_bytes": 8353
+    },
+    "runs/cd2/seed_27182818/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_27182818/result.json",
+      "sha256": "33827dde915ba9bb29d3c7a0247e7e466147ee1c9f3db70b16c9f10a85146e88",
+      "size_bytes": 8356
+    },
+    "runs/cd2/seed_31415926/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_31415926/result.json",
+      "sha256": "317711e510621d6bdf4e9d588fa8041b74507cda4a9fc74c8f3780bdb74081c2",
+      "size_bytes": 8352
+    },
+    "runs/cd2/seed_4242/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_4242/result.json",
+      "sha256": "d54fe900644e546841a714dbb21d2773d480fedf69731c9643a8dfbdc91a1592",
+      "size_bytes": 8324
+    },
+    "runs/cd2/seed_456/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_456/result.json",
+      "sha256": "2a4a71e05579b29185ce1d938cee1dbd62a0c0445a588ade359828bbd21fba16",
+      "size_bytes": 8320
+    },
+    "runs/cd2/seed_789/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_789/result.json",
+      "sha256": "76fafe886f4bbafe5391e0aec82be804f9b838dbfc82000d3fac2aaeba44be3a",
+      "size_bytes": 8320
+    },
+    "runs/cd2/seed_9001/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/cd2/seed_9001/result.json",
+      "sha256": "c2f768455fda38fc9cc2fdcce982ed8b064ff5e501eb353b8ee5cf1aa05ea835",
+      "size_bytes": 8325
+    },
+    "runs/freeze_g/seed_10007/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_10007/result.json",
+      "sha256": "cdd9b3e743ccb4027ea656d14eb100dc5bf1f6dd9ddd2c587227ec70e9e3f927",
+      "size_bytes": 8368
+    },
+    "runs/freeze_g/seed_123/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_123/result.json",
+      "sha256": "d8bf5303a67e538b060ad0b77b6942c32a345c7d78322f743038070559964b34",
+      "size_bytes": 8355
+    },
+    "runs/freeze_g/seed_1337/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_1337/result.json",
+      "sha256": "3c7bb09ccaf275fdb3d6aedce13e57fcbf674a9cdec87ad17b183a72a564325f",
+      "size_bytes": 8361
+    },
+    "runs/freeze_g/seed_16180339/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_16180339/result.json",
+      "sha256": "f8b376ce60d285255780663da4328996d0c0e88bcfc86641cc0c1500cedf47b1",
+      "size_bytes": 8391
+    },
+    "runs/freeze_g/seed_27182818/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_27182818/result.json",
+      "sha256": "4ae3caca47ec63689bd32fbda5cdc70b1cfd3c30edf9a56345e98255c0243889",
+      "size_bytes": 8391
+    },
+    "runs/freeze_g/seed_31415926/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_31415926/result.json",
+      "sha256": "95a748e57abe11401c330298356532f418ff12a55f28fe1cb52f46c19ffce0d6",
+      "size_bytes": 8388
+    },
+    "runs/freeze_g/seed_4242/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_4242/result.json",
+      "sha256": "430ae81c72acc31abcd6d9cfff8fdc6299911272d16da14b4b7d0ab145d3bd42",
+      "size_bytes": 8363
+    },
+    "runs/freeze_g/seed_456/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_456/result.json",
+      "sha256": "aec755468cb893cad6da49403345e2efccc70e23e7be950a566f717ef0cc91c0",
+      "size_bytes": 8355
+    },
+    "runs/freeze_g/seed_789/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_789/result.json",
+      "sha256": "855a04235eb4be7c1b7fc9df7a4a8fae82cf3d6aae668affc9e341d98346ec79",
+      "size_bytes": 8356
+    },
+    "runs/freeze_g/seed_9001/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/freeze_g/seed_9001/result.json",
+      "sha256": "7b51ed16cbda37324344bbe6ad1be6e5860288e6ee0f2b5a31886a41f3539bca",
+      "size_bytes": 8363
+    },
+    "runs/l1sq_0/seed_10007/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_10007/result.json",
+      "sha256": "aae4888a2b4d1c1edcd149c3d5f31145e65c05df63c8fd21223364407ad51978",
+      "size_bytes": 8357
+    },
+    "runs/l1sq_0/seed_123/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_123/result.json",
+      "sha256": "3944a8aedcf834c1226c1cd472fba899c2578589d906ed511ba8733569451780",
+      "size_bytes": 8342
+    },
+    "runs/l1sq_0/seed_1337/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_1337/result.json",
+      "sha256": "7f9d94fef1a448c7bc367f44dbcf088deb624a3dc875810893a95a44afab2086",
+      "size_bytes": 8351
+    },
+    "runs/l1sq_0/seed_16180339/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_16180339/result.json",
+      "sha256": "f41fd1d16b01448fd671fe7d2598e9f380aef4df309dbf7dafb20cda7d54b2eb",
+      "size_bytes": 8373
+    },
+    "runs/l1sq_0/seed_27182818/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_27182818/result.json",
+      "sha256": "93c4683b2bfa98ad92954f5c243831581a8c1b39e895755f89318ce4df321778",
+      "size_bytes": 8374
+    },
+    "runs/l1sq_0/seed_31415926/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_31415926/result.json",
+      "sha256": "0f0b67a2a1276cb5bb25fd2da0f049e558e387c4dc11e98a83c7bc4968bf907a",
+      "size_bytes": 8375
+    },
+    "runs/l1sq_0/seed_4242/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_4242/result.json",
+      "sha256": "49d03349dd950dedb3b87fcb640068cd431ed0fc28e569bcef6072894c125fe5",
+      "size_bytes": 8348
+    },
+    "runs/l1sq_0/seed_456/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_456/result.json",
+      "sha256": "141e91ba7597fa6b202202fb644cc4edc8ea35b001fa15b58fdcd95f88ebb6bb",
+      "size_bytes": 8339
+    },
+    "runs/l1sq_0/seed_789/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_789/result.json",
+      "sha256": "07dd8ed12bbc10e4bffcf4147951813ba197fa8618e38d19b1dce5ddb0a33794",
+      "size_bytes": 8344
+    },
+    "runs/l1sq_0/seed_9001/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_0/seed_9001/result.json",
+      "sha256": "11ba5be954816fcc217e99a32aa619c7f09f88a0a6336f96508a119ab83ca0bd",
+      "size_bytes": 8348
+    },
+    "runs/l1sq_1e-2/seed_10007/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_10007/result.json",
+      "sha256": "3aac74f0cb267fbd9fa1b85749cb7902feb1c01525c31c5ab7eb0d6da3baa73b",
+      "size_bytes": 8374
+    },
+    "runs/l1sq_1e-2/seed_123/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_123/result.json",
+      "sha256": "0f05684f2ed4e33b3b05256fec06931a9c7cdd884e1cf6a3bf017315e9d268e7",
+      "size_bytes": 8362
+    },
+    "runs/l1sq_1e-2/seed_1337/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_1337/result.json",
+      "sha256": "4188624771e45f7b9d1b4039c476eca4563360efc9ca07340d8450d0ec42b1b2",
+      "size_bytes": 8367
+    },
+    "runs/l1sq_1e-2/seed_16180339/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_16180339/result.json",
+      "sha256": "5f43cf9bf47cfac312a74d6e535152371127bc77280147eb2ecbfe39d3bc48c3",
+      "size_bytes": 8394
+    },
+    "runs/l1sq_1e-2/seed_27182818/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_27182818/result.json",
+      "sha256": "bbb32442164f640220562f9c0abe768b200d772023f9a6875fe606717bef1fd4",
+      "size_bytes": 8394
+    },
+    "runs/l1sq_1e-2/seed_31415926/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_31415926/result.json",
+      "sha256": "92f2fd8c1e7e47f7198d29baada223e3ae7b1c353bcd3b9584f99b3bc9038544",
+      "size_bytes": 8399
+    },
+    "runs/l1sq_1e-2/seed_4242/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_4242/result.json",
+      "sha256": "2676e275266ab3b09d174e9efa88042224c54273a96603660282bab3f2dc5db1",
+      "size_bytes": 8367
+    },
+    "runs/l1sq_1e-2/seed_456/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_456/result.json",
+      "sha256": "45dc63340d73f844b5ba4d3677c19793fc6634857054821d0059f32490c05a3c",
+      "size_bytes": 8359
+    },
+    "runs/l1sq_1e-2/seed_789/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_789/result.json",
+      "sha256": "64b2b2149bf1ab4e52937655a84d32ec340116523f2321d7c391d2cc77137a99",
+      "size_bytes": 8359
+    },
+    "runs/l1sq_1e-2/seed_9001/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-2/seed_9001/result.json",
+      "sha256": "6f3d2ad9ff664caebac72c974576cdd24aa2b05b021170f930202297f263f3d6",
+      "size_bytes": 8366
+    },
+    "runs/l1sq_1e-4/seed_10007/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_10007/result.json",
+      "sha256": "26a50e6044f4a21f0bae7e189cdd6487742500df0f2b3b1794f832fba236b2fd",
+      "size_bytes": 8375
+    },
+    "runs/l1sq_1e-4/seed_123/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_123/result.json",
+      "sha256": "b233658785cbde8a387389f08538bef86e5276a4f41ca3c836086e68ea5be0e1",
+      "size_bytes": 8363
+    },
+    "runs/l1sq_1e-4/seed_1337/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_1337/result.json",
+      "sha256": "e51f05836400ef8f33f44ab87f8c27bc38f8743e3998487b50efdbbbaa2631ca",
+      "size_bytes": 8368
+    },
+    "runs/l1sq_1e-4/seed_16180339/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_16180339/result.json",
+      "sha256": "5c9268da6c2e6d1f89bfaa0f1ddc16984f53216582589934170401dd59104dfb",
+      "size_bytes": 8394
+    },
+    "runs/l1sq_1e-4/seed_27182818/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_27182818/result.json",
+      "sha256": "2792858291eacc5715d8eadaefea46cfd2fdb1df192bc19ee9d66d786d6ff441",
+      "size_bytes": 8398
+    },
+    "runs/l1sq_1e-4/seed_31415926/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_31415926/result.json",
+      "sha256": "d001be42d7859fdf72417b332672c4d66734f3ac9561b1ade6e0436a322a7fde",
+      "size_bytes": 8398
+    },
+    "runs/l1sq_1e-4/seed_4242/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_4242/result.json",
+      "sha256": "be9c3cf9d0a11abf9825508930edcdcf8e89064927c9937c939f41e006dde404",
+      "size_bytes": 8369
+    },
+    "runs/l1sq_1e-4/seed_456/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_456/result.json",
+      "sha256": "76aae74db814e771ae76ff7ac5b291d903f655c1993b221a703b2ffd1a36b91a",
+      "size_bytes": 8363
+    },
+    "runs/l1sq_1e-4/seed_789/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_789/result.json",
+      "sha256": "750a6e1bbac1d6dc0f593c7917425c4430f203df418c25bcc4be79b31a70498b",
+      "size_bytes": 8363
+    },
+    "runs/l1sq_1e-4/seed_9001/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_1e-4/seed_9001/result.json",
+      "sha256": "b4dd6801abeebfbc9f63a974e8b66edc54d8543e21a21dd1300fc6305f7d9ec0",
+      "size_bytes": 8370
+    },
+    "runs/l1sq_3e-3/seed_10007/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_10007/result.json",
+      "sha256": "3bbe340e208ee3d64de8a7e8013eb38411fa059e8ccc765a83ed074ca9279b42",
+      "size_bytes": 8376
+    },
+    "runs/l1sq_3e-3/seed_123/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_123/result.json",
+      "sha256": "f5927e4ed408d1f72e841e47a9c37964d574c79c7119a3a5d8865c97f3db13e7",
+      "size_bytes": 8362
+    },
+    "runs/l1sq_3e-3/seed_1337/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_1337/result.json",
+      "sha256": "a2b44f04f595ec3d568cd6c3e654c245a4d844aaf3d6461c161460adf9be3f9f",
+      "size_bytes": 8368
+    },
+    "runs/l1sq_3e-3/seed_16180339/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_16180339/result.json",
+      "sha256": "5b9a6a083e2f5ffd980d0adbf767ff8c32decb347527ad35374db67a4b6b54f0",
+      "size_bytes": 8397
+    },
+    "runs/l1sq_3e-3/seed_27182818/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_27182818/result.json",
+      "sha256": "73a92f899427a46726ca0d30e22354183ba51339e29af1af8a1d445aae8fe3fa",
+      "size_bytes": 8397
+    },
+    "runs/l1sq_3e-3/seed_31415926/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_31415926/result.json",
+      "sha256": "51318fcb8d45299ad1a65d10ec95593f719f7b90318921634616eab2a3028b57",
+      "size_bytes": 8397
+    },
+    "runs/l1sq_3e-3/seed_4242/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_4242/result.json",
+      "sha256": "f2dd4708400773d230c1208867478f8f4b8a4d878e4acd0de5a0bcd10a308f3e",
+      "size_bytes": 8368
+    },
+    "runs/l1sq_3e-3/seed_456/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_456/result.json",
+      "sha256": "6361e56e2604522636c79a7f9b8146334d848f430956c61101ee27c9bd638478",
+      "size_bytes": 8364
+    },
+    "runs/l1sq_3e-3/seed_789/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_789/result.json",
+      "sha256": "3347c19e310493298f69848739de4f9c05679c24f330f5fe5f69860f616be1f6",
+      "size_bytes": 8359
+    },
+    "runs/l1sq_3e-3/seed_9001/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-3/seed_9001/result.json",
+      "sha256": "18b30b24d7df88edaa06e491f526ef129ffb88118be51ecb7f1dd2e7a04f322a",
+      "size_bytes": 8367
+    },
+    "runs/l1sq_3e-4/seed_10007/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_10007/result.json",
+      "sha256": "9e9137056665c11462ef06e9a676be7d7d29d61efc044b3320911d1800add015",
+      "size_bytes": 8375
+    },
+    "runs/l1sq_3e-4/seed_123/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_123/result.json",
+      "sha256": "267c2ececed1f9c73e0d403948a0e6261e89fbac1fdb1bafb74f21c0cd895dd4",
+      "size_bytes": 8362
+    },
+    "runs/l1sq_3e-4/seed_1337/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_1337/result.json",
+      "sha256": "b424feb9cc767720cc4791189ec03198fddcd84b78c47cd8ee28c114ba256ba4",
+      "size_bytes": 8368
+    },
+    "runs/l1sq_3e-4/seed_16180339/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_16180339/result.json",
+      "sha256": "ab29a0b5a78c59cfdba5f1f844d4b863dc65e3b78b6532930ee65edb300f5063",
+      "size_bytes": 8396
+    },
+    "runs/l1sq_3e-4/seed_27182818/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_27182818/result.json",
+      "sha256": "aab58f2f74e89a700363ed599758eed2e21358c5819191500390d5bf2a2c4d76",
+      "size_bytes": 8396
+    },
+    "runs/l1sq_3e-4/seed_31415926/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_31415926/result.json",
+      "sha256": "812b69dd4a402070aabfd83d06d940be8f65f28693069e7c420285b9d758c2c8",
+      "size_bytes": 8395
+    },
+    "runs/l1sq_3e-4/seed_4242/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_4242/result.json",
+      "sha256": "bf0e21b63f630d63084be40ced2239c96716af0979d64cdcee032f5a104faf56",
+      "size_bytes": 8370
+    },
+    "runs/l1sq_3e-4/seed_456/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_456/result.json",
+      "sha256": "8b1af41df9bf1ce23de87ef36bf594cd0f9b2ab348d5e545b49d6ec9de0773c6",
+      "size_bytes": 8361
+    },
+    "runs/l1sq_3e-4/seed_789/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_789/result.json",
+      "sha256": "c525bb92ab85caf74ddb944e1a609412a993bf185b11ea6a1d8252fe761c7926",
+      "size_bytes": 8361
+    },
+    "runs/l1sq_3e-4/seed_9001/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/l1sq_3e-4/seed_9001/result.json",
+      "sha256": "afac93d4a2bcacf8960a0165d32768f657ef7a53514556e3dade4f2425fc4435",
+      "size_bytes": 8367
+    },
+    "runs/reference/seed_10007/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_10007/result.json",
+      "sha256": "f0b851ae3d2581f1e5f578e79d799202263aa8364fae02fa07fa0629828919cf",
+      "size_bytes": 8377
+    },
+    "runs/reference/seed_123/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_123/result.json",
+      "sha256": "eede49a6e28a1f6ae90c83c59d8f543a927565756741b44524bb88a4012bf06d",
+      "size_bytes": 8360
+    },
+    "runs/reference/seed_1337/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_1337/result.json",
+      "sha256": "00fb38beb105d958c8d4fdc91ecad2b5f3d730963fcdf83a02c97a510c0aca87",
+      "size_bytes": 8370
+    },
+    "runs/reference/seed_16180339/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_16180339/result.json",
+      "sha256": "484c57a4bfc2c3a55989e3205d403da9caa3513377ddf08ebb4ca77f63598153",
+      "size_bytes": 8392
+    },
+    "runs/reference/seed_27182818/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_27182818/result.json",
+      "sha256": "009138b406bc4ab0cfca30eea49292f8c7b3f4cc66b4e68835f055ca967d23ad",
+      "size_bytes": 8399
+    },
+    "runs/reference/seed_31415926/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_31415926/result.json",
+      "sha256": "45bb052f37830a27a9f19a841f3465840f2eb486c5ebd99f337e20f913b8092c",
+      "size_bytes": 8399
+    },
+    "runs/reference/seed_4242/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_4242/result.json",
+      "sha256": "f67c978dfe042b797063add94f85755db1ea9c517d773d841d5ba6d17926e5da",
+      "size_bytes": 8369
+    },
+    "runs/reference/seed_456/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_456/result.json",
+      "sha256": "527a670aa6946fd9cc61d5b37e3e48e39f6d8f3e5e61754238a1095dc208bdfd",
+      "size_bytes": 8360
+    },
+    "runs/reference/seed_789/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_789/result.json",
+      "sha256": "b3927ef526675b53caffc588b376cc83ae7aa43cb02f2780b2697f0c88395abb",
+      "size_bytes": 8361
+    },
+    "runs/reference/seed_9001/result.json": {
+      "path": "manuscript://outputs/integrin_36nt_recompute_20260724/ablation_l1_evaluation/runs/reference/seed_9001/result.json",
+      "sha256": "046e87b0d8234e655cb41bede6b2836f04e42cc33f94bc0a39146efac6f14dc3",
+      "size_bytes": 8368
+    }
+  },
+  "partial_only": false,
+  "protocol": {
+    "aggregate_standard_deviation": "sample SD across training seeds, ddof=1",
+    "ais": {
+      "alpha": 4.0,
+      "chains_M": 128,
+      "evaluation_seed": 1234,
+      "gibbs_steps_S": 2,
+      "intermediates_K": 1000
+    },
+    "nll": {
+      "beta_index": 3,
+      "cohort": "fixed test, final round, read count >=5",
+      "n": 69,
+      "round": 6,
+      "sequence_length": 40,
+      "unweighted_across_sequences": true
+    },
+    "nominal_significance_alpha": 0.05,
+    "partial_correlation": {
+      "final_fastq_filtering": {
+        "filtered_fixed_length_reads": 35136,
+        "filtered_fixed_length_unique": 6181,
+        "no_forward_anchor": 6572,
+        "no_reverse_anchor": 16612,
+        "raw_reads": 82488,
+        "wrong_length_or_invalid": 24168
+      },
+      "final_round": 6,
+      "forward_anchor_match": "exact substring; upstream bases unconstrained",
+      "forward_extraction_anchor_dna": "AATACGACTCACTATAGGGAGAACTTCGACCAGAAG",
+      "n_selected": 61,
+      "previous_fastq_filtering": {
+        "filtered_fixed_length_reads": 58809,
+        "filtered_fixed_length_unique": 13792,
+        "no_forward_anchor": 7111,
+        "no_reverse_anchor": 24253,
+        "raw_reads": 116917,
+        "wrong_length_or_invalid": 26744
+      },
+      "previous_round": 5,
+      "read_count_threshold_both_rounds": 5,
+      "reverse_anchor_dna": "TATGTGCGCATACATGGATCCTC",
+      "sequence_length": 40,
+      "source_type": "canonical_public_raw_fastq",
+      "total_final_fixed_length_reads": 35136,
+      "total_previous_fixed_length_reads": 58809
+    }
+  },
+  "schema_version": 1,
+  "selection": {
+    "conditions": [
+      "reference",
+      "freeze_g",
+      "cd2",
+      "l1sq_0",
+      "l1sq_1e-4",
+      "l1sq_3e-4",
+      "l1sq_3e-3",
+      "l1sq_1e-2"
+    ],
+    "is_full_8_condition_10_seed_sweep": true,
+    "n_runs": 80,
+    "seeds": [
+      27182818,
+      31415926,
+      16180339,
+      123,
+      456,
+      789,
+      1337,
+      4242,
+      9001,
+      10007
+    ]
+  },
+  "status": "complete",
+  "training_performed": false,
+  "validation": {
+    "all_inputs_hash_pinned_and_unchanged": true,
+    "all_selected_checkpoint_and_config_hashes_match_launcher_job_records": true,
+    "all_selected_checkpoints_present_and_strictly_loaded": true,
+    "all_selected_generated_configs_match_full_launcher_contract": true,
+    "all_selected_resolved_configs_match_condition_and_seed": true,
+    "evaluation_data_match_launcher_frozen_training_inputs": true,
+    "launcher_runtime_sources_match_current_filesystem": true,
+    "nll_cohort_n": 69,
+    "nll_per_sequence_row_count": 5520,
+    "partial_cohort_n": 61,
+    "partial_per_sequence_row_count": 4880,
+    "per_seed_row_count": 80,
+    "status": "passed"
+  }
+}

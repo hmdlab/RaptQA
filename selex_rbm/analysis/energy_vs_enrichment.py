@@ -29,7 +29,7 @@ LOGGER = logging.getLogger(__name__)
 ROUND_PATTERN = re.compile(r"(\d+)R", re.IGNORECASE)
 ALPHABET = ("A", "C", "G", "U")
 BASE_TO_INDEX = {base: idx for idx, base in enumerate(ALPHABET)}
-DEFAULT_FORWARD = "TAATACGACTCACTATAGGGAGAACTTCGACCAGAAG".replace("T", "U")
+DEFAULT_FORWARD = "AATACGACTCACTATAGGGAGAACTTCGACCAGAAG".replace("T", "U")
 DEFAULT_REVERSE = "TATGTGCGCATACATGGATCCTC".replace("T", "U")
 
 __all__ = [

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, List, Sequence, Set, Tuple
@@ -76,8 +77,44 @@ def dataset_top_n_sequences(
     return tuples
 
 
+def dataset_read_count_threshold_sequences(
+    dataset: RnaSeqBetaDataset,
+    data_indices: Sequence[int],
+    read_count_threshold: float,
+    *,
+    frequency_already_log: bool,
+) -> List[Tuple[int, str, float]]:
+    """Return all sequences meeting a raw read-count threshold.
+
+    Entries are ordered by decreasing read count with the input order as the
+    stable tie-break, matching :func:`dataset_top_n_sequences`. Returned
+    weights retain the dataset representation so downstream weighted metrics
+    preserve their existing semantics.
+    """
+
+    threshold = float(read_count_threshold)
+    if not math.isfinite(threshold) or threshold < 0:
+        raise ValueError("read_count_threshold must be a finite non-negative value")
+    if frequency_already_log:
+        raise ValueError(
+            "read-count threshold selection requires raw-count datasets; "
+            "the stored log transform is not self-describing"
+        )
+
+    candidates: List[Tuple[int, str, float, int]] = []
+    for order, idx in enumerate(data_indices):
+        _, _, stored_count, seq_id = dataset.get_full_record(int(idx))
+        weight = float(stored_count)
+        if weight >= threshold:
+            candidates.append((int(idx), dataset.id_to_sequence(int(seq_id)), weight, order))
+
+    candidates.sort(key=lambda item: (-item[2], item[3]))
+    return [(idx, sequence, weight) for idx, sequence, weight, _ in candidates]
+
+
 __all__ = [
     "EvaluationSplitArtifacts",
+    "dataset_read_count_threshold_sequences",
     "dataset_top_n_sequences",
     "load_split_artifacts",
 ]

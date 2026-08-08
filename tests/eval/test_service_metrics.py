@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from selex_rbm.eval.metrics import MetricSamples
+from selex_rbm.eval.metrics import MetricSamples, rank_biserial
 from selex_rbm.eval.services import aggregate_metric_samples
 
 
@@ -33,3 +33,19 @@ def test_aggregate_metric_samples_without_ais() -> None:
     assert aggregated.ais_neglog_unweighted is None
     assert aggregated.ais_neglog_weighted is None
     assert aggregated.recon_error_weighted == np.mean(samples.reconstruction)
+
+
+def test_rank_biserial_uses_signed_rank_sums() -> None:
+    differences = np.array([1.0, 2.0, -3.0])
+
+    assert rank_biserial(differences) == 0.0
+
+
+def test_rank_biserial_excludes_zeros_and_averages_ties() -> None:
+    differences = np.array([1.0, -1.0, 0.0, 2.0, np.nan])
+
+    assert rank_biserial(differences) == 0.5
+
+
+def test_rank_biserial_returns_nan_without_nonzero_differences() -> None:
+    assert np.isnan(rank_biserial(np.array([0.0, np.nan])))

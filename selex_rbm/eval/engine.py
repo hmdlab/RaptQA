@@ -46,6 +46,7 @@ from .services import (
     build_correlation_table,
     build_metric_table,
     compute_statistical_summary,
+    dataset_read_count_threshold_sequences,
     dataset_top_n_sequences,
     load_split_artifacts,
     prepare_count_tensors,
@@ -94,6 +95,24 @@ def _ais_suffix(cfg: EvalRunConfig) -> str:
     if not cfg.compute_ais:
         return ""
     return f"_AIS_K{cfg.ais_intermediates}_M{cfg.ais_chains}_S{cfg.ais_gibbs_steps}_alpha{cfg.ais_alpha}"
+
+
+def _format_threshold(value: float) -> str:
+    return f"{value:g}"
+
+
+def _evaluation_cohort_slug(cfg: EvalRunConfig) -> str:
+    if cfg.read_count_threshold is not None:
+        return f"rcGE{_format_threshold(cfg.read_count_threshold)}"
+    return f"topN_{cfg.top_n}"
+
+
+def _set_random_seed(seed: int, device: Optional[torch.device] = None) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if device is not None and device.type == "cuda":
+        torch.cuda.manual_seed_all(seed)
 
 
 class EvaluationEngine:
@@ -176,9 +195,9 @@ class EvaluationEngine:
         )
 
         suffix = _ais_suffix(cfg) + ("_Eonly" if cfg.ignore_g else "")
-        default_output = (
-            checkpoint_dir
-            / f"eval_epoch_{cfg.epoch}_topN_{cfg.top_n}_samples_{cfg.num_samples}{suffix}"
+        cohort_slug = _evaluation_cohort_slug(cfg)
+        default_output = checkpoint_dir / (
+            f"eval_epoch_{cfg.epoch}_{cohort_slug}_samples_{cfg.num_samples}{suffix}"
         )
         output_dir = Path(cfg.output_dir or default_output)
         summary_path = Path(cfg.summary_path or (output_dir / "evaluation_summary.txt"))
@@ -226,9 +245,7 @@ class EvaluationEngine:
         reporter.log(f"[INFO] Using data_dir={cfg.data_dir}")
         reporter.log(f"[INFO] Using checkpoint_dir={cfg.checkpoint_dir}")
 
-        torch.manual_seed(cfg.seed)
-        np.random.seed(cfg.seed)
-        random.seed(cfg.seed)
+        _set_random_seed(cfg.seed)
         reporter.log(f"[INFO] Random seeds set to {cfg.seed}.")
 
         dataset = RnaSeqBetaDataset(str(cfg.data_dir))
@@ -331,22 +348,38 @@ class EvaluationEngine:
         if not final_round_test_indices:
             raise RuntimeError("No test data found for final round.")
 
-        top_n_tuples = dataset_top_n_sequences(dataset, final_round_test_indices, cfg.top_n)
-        if not top_n_tuples:
-            raise RuntimeError(f"No Top-{cfg.top_n} sequences available.")
+        if cfg.read_count_threshold is not None:
+            evaluation_tuples = dataset_read_count_threshold_sequences(
+                dataset,
+                final_round_test_indices,
+                cfg.read_count_threshold,
+                frequency_already_log=freq_already_log,
+            )
+            cohort_description = (
+                "Final-round fixed-test sequences with read count >= "
+                f"{_format_threshold(cfg.read_count_threshold)} (n={len(evaluation_tuples)})"
+            )
+        else:
+            evaluation_tuples = dataset_top_n_sequences(
+                dataset, final_round_test_indices, cfg.top_n
+            )
+            cohort_description = f"Top-{cfg.top_n} Sequences"
+        if not evaluation_tuples:
+            raise RuntimeError(f"No sequences available for cohort: {cohort_description}.")
+        reporter.log(f"[INFO] Evaluation cohort: {cohort_description}")
 
-        top_indices = [t[0] for t in top_n_tuples]
-        top_seq_ids = [int(dataset.get_full_record(idx)[3]) for idx in top_indices]
+        evaluation_indices = [t[0] for t in evaluation_tuples]
+        evaluation_seq_ids = [int(dataset.get_full_record(idx)[3]) for idx in evaluation_indices]
         dot_metrics_top = None
         if struct_store is not None:
             dot_metrics_top = compute_dot_bracket_metrics(
                 struct_store,
-                sequence_ids=top_seq_ids,
+                sequence_ids=evaluation_seq_ids,
             )
-        rc_weights = np.array([t[2] for t in top_n_tuples], dtype=np.float64)
+        rc_weights = np.array([t[2] for t in evaluation_tuples], dtype=np.float64)
         counts_bundle = prepare_count_tensors(
             dataset=dataset,
-            indices=top_indices,
+            indices=evaluation_indices,
             device=device,
             round_count=num_betas,
             struct_store=struct_store,
@@ -356,7 +389,11 @@ class EvaluationEngine:
         v_augmented = counts_bundle.augmented if counts_bundle.augmented is not None else base_batch
         b_batch = counts_bundle.beta_indices
 
+        if cfg.reset_rng_per_model:
+            _set_random_seed(cfg.seed, device)
         recon_single, pseudo_single = compute_single_metrics(single_rbm, base_batch)
+        if cfg.reset_rng_per_model:
+            _set_random_seed(cfg.seed, device)
         recon_potts, pseudo_potts = compute_beta_metrics(
             potts_rbm,
             v_augmented,
@@ -371,6 +408,8 @@ class EvaluationEngine:
             visible_layout is None or visible_layout.total_dim == D_len * 4
         )
         if can_compute_ais:
+            if cfg.reset_rng_per_model:
+                _set_random_seed(cfg.seed, device)
             ais_tensor_single, sem_single = compute_ais_log_likelihood_temperature_annealing(
                 single_rbm,
                 base_batch,
@@ -382,6 +421,8 @@ class EvaluationEngine:
                 device,
                 log_fn=reporter.log,
             )
+            if cfg.reset_rng_per_model:
+                _set_random_seed(cfg.seed, device)
             ais_tensor_potts, sem_potts = compute_ais_log_likelihood_temperature_annealing(
                 potts_rbm,
                 v_augmented,
@@ -436,11 +477,12 @@ class EvaluationEngine:
         ).metrics
 
         metric_table = build_metric_table(
-            top_n=cfg.top_n,
+            top_n=len(evaluation_tuples),
             single=agg_single,
             potts=agg_potts,
             ais_sem_single=ais_sem_single,
             ais_sem_potts=ais_sem_potts,
+            cohort_label=cohort_description,
         )
         reporter.log("")
         reporter.log_table(metric_table.title, metric_table.headers, metric_table.rows)
@@ -462,9 +504,9 @@ class EvaluationEngine:
             total = cast(int, dot_metrics_top["total"])
             match_ratio = cast(float, dot_metrics_top["match_ratio"])
             reporter.log(
-                "[INFO] Dot-bracket consistency (top-%d): matched=%d/%d (%.4f)"
+                "[INFO] Dot-bracket consistency (%s): matched=%d/%d (%.4f)"
                 % (
-                    cfg.top_n,
+                    cohort_description,
                     annotated,
                     total,
                     match_ratio,
@@ -474,17 +516,17 @@ class EvaluationEngine:
                 coverage_mean = cast(float, dot_metrics_top["coverage_mean"])
                 coverage_std = cast(float, dot_metrics_top["coverage_std"])
                 reporter.log(
-                    "[INFO] Dot-bracket coverage (annotated top-%d): mean=%.4f, std=%.4f"
+                    "[INFO] Dot-bracket coverage (annotated %s): mean=%.4f, std=%.4f"
                     % (
-                        cfg.top_n,
+                        cohort_description,
                         coverage_mean,
                         coverage_std,
                     )
                 )
             else:
                 reporter.log(
-                    "[INFO] Dot-bracket coverage (annotated top-%d): no dot-bracket records available"
-                    % cfg.top_n
+                    "[INFO] Dot-bracket coverage (annotated %s): no dot-bracket records available"
+                    % cohort_description
                 )
 
         scatter_plot_metrics_vs_rc(
@@ -524,7 +566,7 @@ class EvaluationEngine:
         )
 
         reporter.log("")
-        reporter.log("=== Shapiro-Wilk Test for Normality of Differences (Potts - Single) ===")
+        reporter.log("=== Shapiro-Wilk Test for Normality of Differences (Multi-β - Single-β) ===")
         for line in stats_summary.shapiro_lines:
             reporter.log(line)
 

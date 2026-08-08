@@ -42,7 +42,10 @@ RAPT1_MAX_LEN=32
 # Sequencer: Ion Torrent PGM, Rounds 3–6
 RAPT3_RUNS=("DRR201870" "DRR201871" "DRR201872" "DRR201873")
 RAPT3_ROUND_NAMES=("RAPT3-3R" "RAPT3-4R" "RAPT3-5R" "RAPT3-6R")
-RAPT3_FWD_PRIMER="TAATACGACTCACTATAGGGAGAACTTCGACCAGAAG"
+# Operational 36-nt extraction anchor used to generate the released model
+# inputs.  The preprocessing search is an exact substring match and therefore
+# does not constrain bases upstream of this anchor.
+RAPT3_FWD_PRIMER="AATACGACTCACTATAGGGAGAACTTCGACCAGAAG"
 RAPT3_REV_PRIMER="TATGTGCGCATACATGGATCCTC"
 RAPT3_RANDOM_LEN=40  # nt
 

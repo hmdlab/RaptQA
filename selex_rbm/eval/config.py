@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import tomllib
 from dataclasses import dataclass, field, fields
@@ -32,10 +33,15 @@ class EvalRunConfig:
 
     # Sampling / evaluation parameters
     top_n: int = 50
+    # When set, evaluate every fixed-test, final-round sequence whose raw read
+    # count meets the threshold. This takes precedence over the auxiliary
+    # Top-N cohort.
+    read_count_threshold: Optional[float] = None
     overlap_max_n: int = 100
     num_samples: int = 1000
     burn_in: int = 50
     seed: int = 1234
+    reset_rng_per_model: bool = False
 
     # AIS parameters
     compute_ais: bool = True
@@ -55,6 +61,14 @@ class EvalRunConfig:
     config_path: Optional[Path] = None
     save_config_copy: bool = True
     struct_features: StructFeatureConfig = field(default_factory=StructFeatureConfig)
+
+    def __post_init__(self) -> None:
+        if self.read_count_threshold is None:
+            return
+        threshold = float(self.read_count_threshold)
+        if not math.isfinite(threshold) or threshold < 0:
+            raise ValueError("read_count_threshold must be a finite non-negative value")
+        self.read_count_threshold = threshold
 
     def with_updates(self, **overrides: Any) -> "EvalRunConfig":
         data = {f.name: getattr(self, f.name) for f in fields(self)}
@@ -221,11 +235,16 @@ def serialise_eval_config(cfg: EvalRunConfig) -> Dict[str, Dict[str, object]]:
                 "ignore_g",
                 "weighted_stats",
                 "unweighted_stats",
-                "top_n",
+                *(
+                    ("read_count_threshold",)
+                    if resolved.get("read_count_threshold") is not None
+                    else ("top_n",)
+                ),
                 "overlap_max_n",
                 "num_samples",
                 "burn_in",
                 "seed",
+                "reset_rng_per_model",
                 "fac_hidden_unit_e",
                 "fac_hidden_unit_g",
                 "frequency_already_log",

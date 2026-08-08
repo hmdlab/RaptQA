@@ -1553,18 +1553,18 @@ class Trainer:
                             total_batch_loss += loss_val_sub * float(size_sub)
 
                         # Activation sparsity loss (applied only on the final round).
-                    if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                        # Obtain activation probabilities for the forward pass.
-                        _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
+                        if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
+                            # Obtain activation probabilities for the forward pass.
+                            _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
-                        if p_h_E_positive is not None:
-                            final_round_mask = bidx_batch == idx_final
-                            if final_round_mask.any():
-                                p_h_final_round = p_h_E_positive[final_round_mask]
-                                sparsity_loss = compute_activation_sparsity_loss(
-                                    p_h_final_round, target_sparsity_p
-                                )
-                                total_batch_loss += activation_sparsity_lambda * sparsity_loss
+                            if p_h_E_positive is not None:
+                                final_round_mask = bidx_batch == idx_final
+                                if final_round_mask.any():
+                                    p_h_final_round = p_h_E_positive[final_round_mask]
+                                    sparsity_loss = compute_activation_sparsity_loss(
+                                        p_h_final_round, target_sparsity_p
+                                    )
+                                    total_batch_loss += activation_sparsity_lambda * sparsity_loss
 
                         total_batch_loss = total_batch_loss / float(B_)
                         total_batch_loss.backward()
@@ -1587,18 +1587,18 @@ class Trainer:
                             vneg, _ = rbm(vneg, bidx_batch)
                         loss_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
 
-                    # Activation sparsity loss (applied only on the final round).
-                    if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                        _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
+                        # Activation sparsity loss (applied only on the final round).
+                        if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
+                            _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
-                        if p_h_E_positive is not None:
-                            final_round_mask = bidx_batch == idx_final
-                            if final_round_mask.any():
-                                p_h_final_round = p_h_E_positive[final_round_mask]
-                                sparsity_loss = compute_activation_sparsity_loss(
-                                    p_h_final_round, target_sparsity_p
-                                )
-                                loss_val += activation_sparsity_lambda * sparsity_loss
+                            if p_h_E_positive is not None:
+                                final_round_mask = bidx_batch == idx_final
+                                if final_round_mask.any():
+                                    p_h_final_round = p_h_E_positive[final_round_mask]
+                                    sparsity_loss = compute_activation_sparsity_loss(
+                                        p_h_final_round, target_sparsity_p
+                                    )
+                                    loss_val += activation_sparsity_lambda * sparsity_loss
 
                         loss_val.backward()
                         optimizer.step()
@@ -1784,17 +1784,17 @@ class Trainer:
                             vneg, _ = rbm(vneg, bidx_batch)
                         loss_val, _, _ = compute_loss(rbm, v_batch, bidx_batch, vneg, bidx_batch)
                         # Activation sparsity loss (applied only on the final round).
-                    if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
-                        _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
+                        if activation_sparsity_lambda > 0 and target_sparsity_p > 0:
+                            _, (p_h_E_positive, _) = rbm.sample_h(v_batch, bidx_batch)
 
-                        if p_h_E_positive is not None:
-                            final_round_mask = bidx_batch == idx_final
-                            if final_round_mask.any():
-                                p_h_final_round = p_h_E_positive[final_round_mask]
-                                sparsity_loss = compute_activation_sparsity_loss(
-                                    p_h_final_round, target_sparsity_p
-                                )
-                                loss_val += activation_sparsity_lambda * sparsity_loss
+                            if p_h_E_positive is not None:
+                                final_round_mask = bidx_batch == idx_final
+                                if final_round_mask.any():
+                                    p_h_final_round = p_h_E_positive[final_round_mask]
+                                    sparsity_loss = compute_activation_sparsity_loss(
+                                        p_h_final_round, target_sparsity_p
+                                    )
+                                    loss_val += activation_sparsity_lambda * sparsity_loss
 
                         loss_val.backward()
                         optimizer.step()

@@ -3,17 +3,20 @@ data_dir = "./selex_data/RAPT4/processed/counts"
 split_json = "./selex_data/RAPT4/metadata/split_info.json"
 checkpoint_dir = "./paper_results/models/RAPT4/multi_beta"
 single_checkpoint = "./paper_results/models/RAPT4/single_beta/single_beta_checkpoint_epoch_19999.pth"
+output_dir = "./artifacts/eval_reference/RAPT4_rc5"
 
 [evaluation]
 epoch = 19999
 ignore_g = false
 weighted_stats = true
 unweighted_stats = true
-top_n = 200
+# Main-paper NLL cohort: fixed validation split, final round, raw read count >= 5.
+read_count_threshold = 5
 overlap_max_n = 500
 num_samples = 5000
 burn_in = 100
 seed = 1234
+reset_rng_per_model = true       # Match the paper evaluator's per-model RNG reset.
 fac_hidden_unit_e = 4
 fac_hidden_unit_g = 4
 

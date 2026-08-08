@@ -10,8 +10,8 @@ inputs used for the RaptQA manuscript. Run commands from the repository root.
 | `models/RAPT1/multi_beta/checkpoint_epoch_19999.pth` | `raptqa-train --config config/reference/rapt1_prod.toml` | CUDA GPU recommended |
 | `models/RAPT3/multi_beta/checkpoint_epoch_19999.pth` | `raptqa-train --config config/reference/rapt3_prod.toml` | CUDA GPU recommended |
 | `models/RAPT4/multi_beta/checkpoint_epoch_19999.pth` | `raptqa-train --config config/reference/rapt4_main.toml` | CUDA GPU recommended |
-| `models/*/single_beta/*.pth` | `scripts/analysis/train_single_beta.py` | CUDA GPU recommended |
-| Representative NLL and reconstruction evaluation | `raptqa-eval --config config/reference/eval_<dataset>.toml` | Shipped checkpoints |
+| Independent single-beta checkpoints under `models/` | `scripts/analysis/train_single_beta.py` | CUDA GPU recommended |
+| Representative AIS-NLL evaluation | `raptqa-eval --config config/reference/eval_<dataset>.toml` | Shipped checkpoints |
 | `source_data/dca/` | Potts-PCD launcher and aggregator | Long CUDA workload |
 | Integrin DCA partial correlation | `eval_potts_pcd_partial_correlation.py` | Pinned compressed FASTQ and DCA checkpoints |
 | Recorded QUBO solver pools | `raptqa-qubo --config config/reference/qubo_*.toml` | Corresponding remote solver access |
@@ -107,10 +107,13 @@ for dataset in RAPT1 RAPT3 RAPT4; do
 done
 ```
 
-The RAPT1 checkpoints in `paper_results/models/RAPT1/` are the design/QUBO
-run. The later ten-seed model-comparison series is distinct; checkpoint roles
-and the design-checkpoint hash are recorded in
+The RAPT1 checkpoints in `paper_results/models/RAPT1/{multi_beta,single_beta}`
+are the design/QUBO run. The later ten-seed model-comparison series is
+distinct; checkpoint roles and the design-checkpoint hash are recorded in
 [`paper_results/README.md`](../paper_results/README.md#rapt1-checkpoint-identity).
+The seed-27182818 member used for the representative TG2 NLL analysis is
+released separately under
+`paper_results/models/RAPT1/model_comparison_seed27182818/`.
 
 ## 3. Evaluate representative models
 
@@ -123,10 +126,24 @@ raptqa-eval --config config/reference/eval_rapt3.toml
 raptqa-eval --config config/reference/eval_rapt4.toml
 ```
 
-The paper settings evaluate the fixed final-round test subset with
-`top_n = 200` and use AIS with 128 chains, 1,000 intermediate distributions,
-and two Gibbs updates per intermediate distribution. Each evaluation config
-names the independent single-beta checkpoint explicitly.
+The paper settings evaluate the fixed validation split's final-round sequences
+with raw read count >= 5 (`read_count_threshold = 5`): RAPT1/TG2 (n=58),
+RAPT3/Integrin (n=69), and RAPT4/hFGF9 (n=79). AIS uses 128 chains, 1,000
+intermediate distributions, and two Gibbs updates per intermediate
+distribution. Each evaluation config names the independent single-beta
+checkpoint explicitly and writes results under `artifacts/eval_reference/`.
+The evaluator resets the random-number generators before each model's metrics,
+matching the source-data calculation.
+
+These commands evaluate the seed-27182818 representative checkpoints. Their
+unweighted mean NLL values are recorded in
+`paper_results/source_data/rbm/per_sequence_summary.json`; the main model-
+comparison figure reports the corresponding ten-seed aggregates rather than
+these representative values.
+
+For auxiliary diagnostics on a fixed number of high-count sequences, override
+the canonical threshold cohort with, for example, `--top-n 200`. This Top-N
+cohort is not the main-paper NLL evaluation set.
 
 ## 4. Train and evaluate the Potts-PCD baseline
 
@@ -159,6 +176,24 @@ python scripts/analysis/eval_potts_pcd_partial_correlation.py --help
 Its released results are under
 `paper_results/source_data/dca/RAPT3/partial_correlation/`. Files under
 `source_data/fairness/` are the separate RBM capacity/data-matching analysis.
+Both analyses use the exact 36-nt forward extraction anchor
+`AATACGACTCACTATAGGGAGAACTTCGACCAGAAG`, allow arbitrary upstream read bases,
+and validate the resulting fixed-test R5/R6 cohort at n=61
+(partial-correlation test df=58). The NLL cohort remains the independent
+fixed-test, final-round read-count >=5 cohort at n=69.
+
+The Integrin component-ablation and L1-squared sweep has a separate immutable
+8-condition x 10-seed training/evaluation contract. Inspect the two entry
+points before launching the long GPU run:
+
+```bash
+python scripts/analysis/launch_integrin_ablation_l1sq_sweep.py --help
+python scripts/analysis/eval_integrin_ablation_l1_sweep.py --help
+```
+
+The training sweep must produce all 80 final checkpoints. The evaluator must
+then complete both per-sequence analyses before its outputs can enter the
+publication Source Data bundle.
 
 ## 5. Export or solve the QUBOs
 
@@ -248,6 +283,18 @@ conceptual artwork, and sensorgram graphics are separate presentation assets.
 Current 280-seed solver aggregates and paired tests are under
 `paper_results/source_data/solver/`; use those files rather than historical
 wide-form benchmark exports.
+
+Rebuild the curated bundle by supplying the stable bulk snapshot separately
+from the four newly validated Integrin result directories:
+
+```bash
+python scripts/analysis/build_publication_source_data.py \
+  --snapshot-root ../manuscript/outputs/analysis_completion_20260714 \
+  --integrin-dca-root <recompute-root>/dca_partial_correlation \
+  --integrin-fairness-root <recompute-root>/fairness \
+  --integrin-ablation-root <recompute-root>/ablation_l1_evaluation \
+  --integrin-preprocessing-root <recompute-root>/preprocessing_qc
+```
 
 ## 8. Verify released artifacts
 

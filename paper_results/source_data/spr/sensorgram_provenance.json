@@ -13,7 +13,7 @@
   ],
   "extraction_script": {
     "path": "scripts/manuscript_original/extract_experimental_figures.py",
-    "sha256": "056e899ba0175cd5221cabbb1024ef9f833b3c2182c2bccf289acb15f5403ab2"
+    "sha256": "b4615ccbeead6180c3407e51c199aba1d4b67e9c83d6676ab1de87322c8b8e2f"
   },
   "numeric_sensorgram_time_series_included": false,
   "selected_measurement_deck": {

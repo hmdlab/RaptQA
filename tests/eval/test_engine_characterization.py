@@ -2,13 +2,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import torch
 
 from selex_rbm.data import RnaSeqBetaDataset
 from selex_rbm.data import shared as shared_utils
-from selex_rbm.eval.config import EvalRunConfig, discover_single_checkpoint
-from selex_rbm.eval.engine import EvaluationEngine
-from selex_rbm.eval.services import dataset_top_n_sequences, prepare_count_tensors
+from selex_rbm.eval.config import (
+    EvalRunConfig,
+    discover_single_checkpoint,
+    serialise_eval_config,
+)
+from selex_rbm.eval.engine import EvaluationEngine, _set_random_seed
+from selex_rbm.eval.services import (
+    dataset_read_count_threshold_sequences,
+    dataset_top_n_sequences,
+    prepare_count_tensors,
+)
 
 DATASET_DIR = Path("selex_data/toy_data_10/processed/counts")
 
@@ -34,6 +43,73 @@ def test_get_top_n_sequences_respects_readcount_and_stable_ties() -> None:
 
     tie_indices = [entry[0] for entry in results if entry[2] == weights[-1]]
     assert tie_indices == sorted(tie_indices)
+
+
+def test_get_read_count_threshold_sequences_keeps_all_eligible_stable_sorted() -> None:
+    dataset = RnaSeqBetaDataset(str(DATASET_DIR))
+    indices = [0, 1, 2, 3, 4, 9, 10]
+
+    results = dataset_read_count_threshold_sequences(
+        dataset,
+        indices,
+        read_count_threshold=2.0,
+        frequency_already_log=False,
+    )
+
+    expected = [
+        entry
+        for entry in dataset_top_n_sequences(dataset, indices, n_top_sequences=len(indices))
+        if entry[2] >= 2.0
+    ]
+    assert results == expected
+    assert all(entry[2] >= 2.0 for entry in results)
+
+
+def test_read_count_threshold_rejects_log_transformed_counts() -> None:
+    dataset = RnaSeqBetaDataset(str(DATASET_DIR))
+
+    with pytest.raises(ValueError, match="raw-count datasets"):
+        dataset_read_count_threshold_sequences(
+            dataset,
+            [0, 1, 2],
+            read_count_threshold=5,
+            frequency_already_log=True,
+        )
+
+
+@pytest.mark.parametrize("threshold", [-1, float("nan"), float("inf")])
+def test_eval_config_rejects_invalid_read_count_threshold(threshold: float) -> None:
+    with pytest.raises(ValueError, match="finite non-negative"):
+        EvalRunConfig(
+            data_dir=DATASET_DIR,
+            checkpoint_dir=Path("checkpoints"),
+            epoch=1,
+            read_count_threshold=threshold,
+        )
+
+
+def test_serialised_config_records_only_active_cohort_selector() -> None:
+    config = EvalRunConfig(
+        data_dir=DATASET_DIR,
+        checkpoint_dir=Path("checkpoints"),
+        epoch=1,
+        top_n=200,
+        read_count_threshold=5,
+    )
+
+    evaluation = serialise_eval_config(config)["evaluation"]
+
+    assert evaluation["read_count_threshold"] == 5
+    assert "top_n" not in evaluation
+
+
+def test_random_seed_reset_replays_torch_draws() -> None:
+    _set_random_seed(1234, torch.device("cpu"))
+    first = torch.rand(8)
+    _set_random_seed(1234, torch.device("cpu"))
+    second = torch.rand(8)
+
+    torch.testing.assert_close(first, second, rtol=0, atol=0)
 
 
 def test_get_tensors_from_indices_batches_in_dataset_order() -> None:
@@ -107,6 +183,31 @@ def test_evaluation_engine_resolve_config_infers_defaults(tmp_path: Path) -> Non
     assert resolved.fac_hidden_unit_e == 8
     assert resolved.fac_hidden_unit_g == 4
     assert resolved.split_json == split_path
+
+
+def test_evaluation_engine_names_read_count_threshold_output(tmp_path: Path) -> None:
+    checkpoint_dir = tmp_path / "Result_lrMain0.1_hE4_hG4"
+    checkpoint_dir.mkdir(parents=True)
+    single_checkpoint = tmp_path / "single.pth"
+    single_checkpoint.write_bytes(b"stub")
+
+    cfg = EvalRunConfig(
+        data_dir=DATASET_DIR,
+        checkpoint_dir=checkpoint_dir,
+        single_checkpoint=single_checkpoint,
+        epoch=20,
+        split_json=tmp_path / "split_info.json",
+        fac_hidden_unit_e=4,
+        fac_hidden_unit_g=4,
+        frequency_already_log=False,
+        compute_ais=False,
+        read_count_threshold=5,
+    )
+
+    resolved = EvaluationEngine(cfg)._resolve_config()
+
+    expected_output = checkpoint_dir / "eval_epoch_20_rcGE5_samples_1000"
+    assert resolved.output_dir == expected_output
 
 
 def test_discover_single_checkpoint_falls_back_to_latest_epoch(tmp_path: Path) -> None:
